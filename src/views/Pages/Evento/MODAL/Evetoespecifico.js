@@ -46,6 +46,7 @@ const EventoEspecifico = () => {
         canje: [],
         boleto: [],
         valores: [],
+        uservalor:[],
         localidades: [],
         FormaPago: [],
         pagos: [],
@@ -207,6 +208,7 @@ const EventoEspecifico = () => {
         let { data: boletos_camjeados } = await boleteriaAxios.get("Boleteria/canje/" + id)
         let { data: boletos_boleto } = await boleteriaAxios.get("Boleteria/boletos/" + id)
         let { data: boletos_eventos } = await boleteriaAxios.post("Boleteria/evento_valor", { "nombre": id })
+        let { data: boletos_user } = await boleteriaAxios.post("Boleteria/evento_user", { "nombre": id })
         let { data: datos } = await Axiosmikroserdos.get("api/registros_porEvento/" + id)
         let { data: boletos } = await boleteriaAxios.post("Boleteria/evento_forma", { "nombre": id })
 
@@ -215,6 +217,20 @@ const EventoEspecifico = () => {
             boleto: boletos_boleto.data,
             valores: boletos_eventos.data.map(elem => {
                 return {
+                    estado: elem.estado_pago,
+                    forma_pago: elem.forma_pago,
+                    cantidad: elem.cantidad,
+                    boleto: elem.boleto,
+                    comision_boleto: elem.comision_boleto,
+                    iva: elem.iba,
+                    subtotal: elem.subtotal,
+                    comision_bancaria: elem.comision_bancaria,
+                    total: elem.total
+                }
+            }),
+            uservalor: boletos_user.data.map(elem => {
+                return {
+                    operador: elem.operador,
                     estado: elem.estado_pago,
                     forma_pago: elem.forma_pago,
                     cantidad: elem.cantidad,
@@ -935,6 +951,21 @@ const EventoEspecifico = () => {
                         <div className="row">
                             <div className="col-12 p-2">
                                 <ExtendedForms data={report.valores} />
+                            </div>
+                            <div className="col-12 p-2">
+                                <HotTableView
+                                    data={report.uservalor}
+                                    preventOverflow="horizontal"
+                                    rowHeaders={true}
+                                    colHeaders={['operador', 'estado', 'forma_pago', 'CANTIDAD', 'BOLETOS', 'SUBTOTAL',  'TOTAL']}
+                                    nestedRows={true}
+                                    contextMenu={true}
+                                    bindRowsWithHeaders={true}
+                                    autoWrapRow={true}
+                                    autoWrapCol={true}
+                                    height="auto"
+                                    licenseKey="non-commercial-and-evaluation"
+                                />
                             </div>
                             <div className="col-12 p-2 text-center">
                                 {report.FormaPago.length > 0 && (
