@@ -363,7 +363,9 @@ function MesasView({ text, status, list }) {
     let sillasAmor = []
     const randon = sessionStorage.getItem("random") || ""
     let info = getDatosUsuariosLocalStorag()
+
     let envotid = sessionStorage.getItem("eventoid")
+
     if ((envotid == 'PEWIHG') && (![...mesas,].includes(text) && clienteInfo() == null)) {
       $.confirm({
         title: 'Mesas Habilitadas',
@@ -383,7 +385,40 @@ function MesasView({ text, status, list }) {
       });
       return
     }
+ 
+    if (envotid == 'UG34CO' && clienteInfo() == null) {
+      const filaSilla = text.charAt(0).toUpperCase();
 
+   
+      const localidadId = (nombre && (nombre.id_localidad ?? nombre.idcolor)) || null;
+      const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).toUpperCase() : '';
+
+      let filasPermitidas = ["D", "E"];
+      let filasBloqueadas = ["A", "B"]; 
+      if (localidadId === 433 || localidadNombre === 'EL KARMA') {
+        filasBloqueadas = ["B", "C", "D"];
+        filasPermitidas = ["E", "F"];
+      }
+
+      else if (localidadId === 428 || localidadNombre === 'TU LA VAS A PAGAR') {
+        filasBloqueadas = ["A", "B"];
+        filasPermitidas = ["D", "E"];
+      }
+
+      // Bloqueo por fila
+      if (filasBloqueadas.includes(filaSilla)) {
+        $.confirm({
+          title: 'Venta por Mesa Completa',
+          content: `La fila <strong>${filaSilla}</strong> solo está disponible para venta por mesa completa (10 sillas).<br>
+                Para venta individual, seleccione sillas en las filas: <strong>${filasPermitidas.join(' o ')}</strong>.`,
+          type: 'blue',
+          buttons: {
+            aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+          }
+        });
+        return;
+      }
+    }
     if ((envotid == '7EZFQ6') && (![...sillabloquea, ...sillasAmor, ...sillesSAmor].includes(text) && clienteInfo() == null)) return
     /*
    if (((envotid == "X5U5VR") && (clienteInfo() == null) && (mesas.includes(text.split("")[0])) || (sillabloquea.includes(text))) && clienteInfo() == null) return
