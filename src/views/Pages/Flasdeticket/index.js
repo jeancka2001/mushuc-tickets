@@ -29,7 +29,7 @@ import { Skeleton } from "@mui/material";
 import { EffectFade, Navigation, Pagination, Autoplay } from "swiper";
 import ResgistroView from "./ModalLogin/registro.js";
 import { Button, Spinner } from "react-bootstrap";
-import { Box } from "@mui/system";
+import { Box, positions } from "@mui/system";
 import 'moment-timezone'
 import 'moment/locale/es';
 require('moment/locale/es.js')
@@ -1152,7 +1152,7 @@ const IndexFlas = () => {
                               />
                             </div>
                           </a>
-                          <div className="collapse float-end container mt-4 px-0" aria-labelledby={"headingThree" + e.id} id={"collapseid" + e.id} data-parent="#accordion">
+                          {/* <div className="collapse float-end container mt-4 px-0" aria-labelledby={"headingThree" + e.id} id={"collapseid" + e.id} data-parent="#accordion">
                             <div className="card row d-flex flex-row card-body rounded-7 py-5">
                               <div className="container col-12 col-md-6">
                                 <div className="d-flex row  btn-group-vertical ">
@@ -1180,9 +1180,7 @@ const IndexFlas = () => {
 
                                     <div className=" text-center">
 
-                                      {/*<p data-toggle="modal" data-target="#carritocoompra" data-backdrop="static" data-keyboard="false"
-                                        className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => userauthi.login ? abrir(e) : usedispatch(setModal({ nombre: 'loginpage', estado: e }))} >
-                                        Comprar Entrada</p>*/}
+                                      
                                       {<p data-toggle="modal" data-target="#carritocoompra" data-backdrop="static" data-keyboard="false"
                                         className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => abrir(e)} >
                                         Comprar Entrada</p>}
@@ -1196,6 +1194,153 @@ const IndexFlas = () => {
 
                             </div>
 
+                          </div> */}
+                          <div className="collapse float-end container mt-4 px-0" aria-labelledby={"headingThree" + e.id} id={"collapseid" + e.id} data-parent="#accordion">
+                            <div className="card row d-flex flex-row card-body rounded-7 py-5">
+                              <div className="container col-12 col-md-6">
+                                <div className="d-flex row btn-group-vertical">
+                                  <div className="col-12">
+                                    <h1 style={{ fontSize: '1.4em' }}><span id="artista" className="fw-bold">{e.nombreConcierto}</span> </h1>
+                                    <h4 style={{ fontSize: '1.4em' }}><span id="tour">{e.descripcionConcierto} </span></h4>
+                                    <div className="col-12 border border-bottom my-3"></div>
+                                    <div style={{ alignItems: 'stretch', lineHeight: '0' }}>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span id="fechaEvento">{Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto} </span></b></p>
+                                      <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
+                                        <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
+                                      </div>
+                                      <p className="" style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <div className="col-12 border border-bottom mb-3"></div>
+                                      <div className="">
+                                        {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (
+                                          <p className="" style={{ fontSize: '1.0em' }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. TICKETSECUADOR S.A. actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </div>
+                                  <div className="col-12 pt-3" style={{ bottom: 10 }}>
+                                    <div className="text-center">
+                                      <p data-toggle="modal" data-target="#carritocoompra" data-backdrop="static" data-keyboard="false"
+                                        className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => abrir(e)}>
+                                        Comprar Entrada
+                                      </p>
+                                      {e.codigoEvento === "UG34CO" && (
+                                        <div className="mt-4">
+                                          <div className="col-12">
+                                            <h5 className="fw-bold mb-3 text-center" style={{ fontSize: '1.1em' }}>Playlist de DAYANARA - CORTAVENAS TOUR:</h5>
+                                          </div>
+
+                                          {/* Contenedor para ambas playlists */}
+                                          <div className="playlist-container">
+                                            
+                                            {/* Spotify Playlist */}
+                                            <div className="mb-4">
+                                              <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
+                                                <i className="bi bi-spotify me-2 text-success"></i>
+                                                SPOTIFY PLAYLIST
+                                              </h6>
+                                              <div className="playlist-wrapper rounded-4 overflow-hidden shadow-sm" style={{
+                                                height: '380px',  // Aumenta de 300px a 380px
+                                                position: 'relative'
+                                              }}>
+                                                <iframe
+                                                  src="https://open.spotify.com/embed/playlist/3TaEL0J40yiGfWUervoaC9?utm_source=generator"
+                                                  width="100%"
+                                                  height="380"  // Aumenta de 300 a 380
+                                                  frameBorder="0"
+                                                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+                                                  loading="lazy"
+                                                  style={{
+                                                    position: 'absolute',
+                                                    top: 0,
+                                                    left: 0,
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    border: 'none',
+                                                    background: 'transparent'
+                                                  }}
+                                                  title="Spotify Playlist"
+                                                ></iframe>
+                                                
+                                              </div>
+                                              
+                                            </div>
+
+                                          </div>
+                                          <div className="position-absolute start-50 translate-middle-x w-75 mb-3">
+                                            <a
+                                              href="https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1"
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="btn btn-success w-100 d-flex align-items-center justify-content-center py-2 shadow">
+                                              <i className="bi bi-spotify me-2"></i>
+                                              <span>Escuchar en Spotify</span>
+                                            </a>
+                                          </div>
+                                          
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div className="container col-12 col-md-6 rounded-7 px-0">
+                                <img
+                                  loading="lazy"
+                                  src={e.codigoEvento == "9EGM42" ? "https://api.t-ickets.com/store/img/whatsapp%20image%202023-01-30%20at%2019.51.02.jpeg" : e.mapaConcierto}
+                                  className="img-fluid rounded-7 shadow-md"
+                                  alt=""
+                                />
+
+                                {/* Playlists para el evento UG34CO - AHORA ABAJO DE LA IMAGEN */}
+                                {e.codigoEvento === "UG34CO" && (
+                                  <div className="mt-4">
+                                    {/* Botones para abrir las playlists */}
+                                    {/* Apple Music Playlist */}
+                                    <div className="mb-4">
+                                      <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
+                                        <i className="bi bi-apple me-2"></i>
+                                        APPLE MUSIC PLAYLIST
+                                      </h6>
+                                      <div className="playlist-wrapper rounded-4 overflow-hidden shadow-sm" style={{
+                                        height: '380px',  // Misma altura que Spotify
+                                        position: 'relative'
+                                      }}>
+                                        <iframe
+                                          allow="autoplay *; encrypted-media *;"
+                                          frameBorder="0"
+                                          style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            overflow: 'hidden',
+                                            background: 'transparent',
+                                            border: 'none'
+                                          }}
+                                          sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
+                                          src="https://embed.music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B?app=music&itsct=music_box&itscg=30200"
+                                          title="Apple Music Playlist"
+                                        ></iframe>
+                                      </div>
+                                    </div>
+                                    <div className="position-absolute start-50 translate-middle-x w-75 mb-3">
+                                      <a
+                                        href="https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center py-2 shadow">
+                                        <i className="bi bi-apple me-2"></i>
+                                        <span>Escuchar en Apple Music</span>
+                                      </a>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            
                           </div>
                         </a>
                       )
@@ -1459,7 +1604,7 @@ const IndexFlas = () => {
                                     <h4 style={{ fontSize: '1.4em', }}><span id="tour">{e.descripcionConcierto} </span></h4>
                                     <div className="col-12 border border-bottom my-3"></div>
                                     <div style={{ alignItems: 'stretch', lineHeight: '0', }} >
-                                      <p style={{ fontSize: '1.0em' }}>  <i className="bi bi-calendar-week-fill"></i>   <b>  Fecha:<span id="fechaEvento">{Dias[new Date(e.fechaConcierto).getDay()]}  {e.fechaConcierto} </span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}>  <i className="bi bi-calendar-week-fill"></i>   <b>  Fecha :<span id="fechaEvento">{Dias[new Date(e.fechaConcierto).getDay()]}  {e.fechaConcierto} </span></b></p>
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
