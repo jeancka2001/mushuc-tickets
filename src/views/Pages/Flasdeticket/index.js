@@ -1225,9 +1225,7 @@ const IndexFlas = () => {
                                       </p>
                                       {e.codigoEvento === "UG34CO" && (
                                         <div className="mt-4">
-                                          <div className="col-12">
-                                            <h5 className="fw-bold mb-3 text-center" style={{ fontSize: '1.1em' }}>Playlist de DAYANARA - CORTAVENAS TOUR:</h5>
-                                          </div>
+                                          
 
                                           {/* Contenedor para ambas playlists */}
                                           <div className="playlist-container">
@@ -1271,7 +1269,18 @@ const IndexFlas = () => {
                                               href="https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1"
                                               target="_blank"
                                               rel="noopener noreferrer"
-                                              className="btn btn-success w-100 d-flex align-items-center justify-content-center py-2 shadow">
+                                              className="btn btn-success w-100 d-flex align-items-center justify-content-center py-2 shadow"
+                                              onClick={(event) => {
+                                                // Intenta abrir la app, si falla abre la web
+                                                setTimeout(() => {
+                                                  window.location.href = "https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1";
+                                                }, 250);
+                                                event.preventDefault();
+                                              }}
+                                              style={{
+                                                fontSize: '0.9em',
+                                                fontWeight: '600'
+                                              }}>
                                               <i className="bi bi-spotify me-2"></i>
                                               <span>Escuchar en Spotify</span>
                                             </a>
@@ -1330,7 +1339,20 @@ const IndexFlas = () => {
                                         href="https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B"
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center py-2 shadow">
+                                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center py-2 shadow"
+                                        onClick={(event) => {
+                                          // Intenta abrir la app, si falla abre la web
+                                          setTimeout(() => {
+                                            window.location.href = "https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B";
+                                          }, 250);
+                                          event.preventDefault();
+                                        }}
+                                        style={{
+                                          fontSize: '0.9em',
+                                          fontWeight: '600',
+                                          backgroundColor: '#000',
+                                          borderColor: '#000'
+                                        }}>
                                         <i className="bi bi-apple me-2"></i>
                                         <span>Escuchar en Apple Music</span>
                                       </a>
@@ -1342,6 +1364,7 @@ const IndexFlas = () => {
 
                             
                           </div>
+                          
                         </a>
                       )
                     })
