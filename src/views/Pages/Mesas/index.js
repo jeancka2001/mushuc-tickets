@@ -366,25 +366,25 @@ function MesasView({ text, status, list }) {
 
     let envotid = sessionStorage.getItem("eventoid")
 
-    if ((envotid == 'PEWIHG') && (![...mesas,].includes(text) && clienteInfo() == null)) {
-      $.confirm({
-        title: 'Mesas Habilitadas',
-        content: 'En esta localidad solo están habilitadas las siguientes fila para venta inidividual:<br><strong></strong><br><strong>D Y E,</strong><br>' +
-          '' +
-          '',
-        type: 'blue',
-        typeAnimated: true,
-        buttons: {
-          aceptar: {
-            text: 'Aceptar',
-            btnClass: 'btn-blue',
-            action: function () {
-            }
-          }
-        }
-      });
-      return
-    }
+    // if ((envotid == 'PEWIHG') && (![...mesas,].includes(text) && clienteInfo() == null)) {
+    //   $.confirm({
+    //     title: 'Mesas Habilitadas',
+    //     content: 'En esta localidad solo están habilitadas las siguientes fila para venta inidividual:<br><strong></strong><br><strong>D Y E,</strong><br>' +
+    //       '' +
+    //       '',
+    //     type: 'blue',
+    //     typeAnimated: true,
+    //     buttons: {
+    //       aceptar: {
+    //         text: 'Aceptar',
+    //         btnClass: 'btn-blue',
+    //         action: function () {
+    //         }
+    //       }
+    //     }
+    //   });
+    //   return
+    // }
  
     if (envotid == 'UG34CO' && clienteInfo() == null) {
       const filaSilla = text.charAt(0).toUpperCase();
