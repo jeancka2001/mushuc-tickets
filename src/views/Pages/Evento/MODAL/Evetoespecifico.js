@@ -302,9 +302,15 @@ const EventoEspecifico = () => {
             document.body.appendChild(link);
             link.click();
             link.parentNode.removeChild(link);
+        console.log("descargando", link);
+        console.log("descargando", response);
+        console.log("descargando", url);
+        
+        
+
         })
             .catch(error => console.error('There was a problem with the Axios request:', error));
-
+console.log("descargando", id);
     }
     const csvOptions = {
         fieldSeparator: ',',

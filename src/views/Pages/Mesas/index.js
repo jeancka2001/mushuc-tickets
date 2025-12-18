@@ -114,6 +114,7 @@ function MesasView({ text, status, list }) {
       }
       hideAlert()
       usedispatch(setSpinersli({ spiner: false }))
+      console.log("datos", datos)
       correlativosadd(datos).then(ou => {
 
         usedispatch(setSpinersli({ spiner: false }))
@@ -182,6 +183,7 @@ function MesasView({ text, status, list }) {
       }
       hideAlert()
       usedispatch(setSpinersli({ spiner: false }))
+      console.log("datos1", datos)
       correlativosadd(datos).then(ou => {
         if (ou.success) {
           ou.insert.map((e => {
@@ -249,6 +251,7 @@ function MesasView({ text, status, list }) {
       }
       hideAlert()
       usedispatch(setSpinersli({ spiner: false }))
+      console.log("datos2", datos)
       correlativosadd(datos).then(ou => {
         usedispatch(setSpinersli({ spiner: false }))
         if (ou.success) {
@@ -402,7 +405,7 @@ function MesasView({ text, status, list }) {
 
       else if (localidadId === 428 || localidadNombre === 'TU LA VAS A PAGAR') {
         filasBloqueadas = ["A", "B"];
-        filasPermitidas = ["D", "E"];
+        filasPermitidas = ["C", "D"];
       }
 
       // Bloqueo por fila
@@ -448,7 +451,7 @@ function MesasView({ text, status, list }) {
             cancelBtnText="Cancelar"
             closeAnim={{ name: 'hideSweetAlert', duration: 500 }}
             showCancel>
-            {"la sillas " + e}
+            {"la silla " + e}
           </SweetAlert>)
       }
       return
@@ -525,7 +528,7 @@ function MesasView({ text, status, list }) {
     let datos = {
       "cedula": info.cedula,
       "estado": "disponible",
-      id: nombre.id_localidad,
+      id: nombre.codigoEvento,
       cantidad: 1,
       "mas": "mas",
       random: sessionStorage.getItem("random"),
@@ -606,6 +609,7 @@ function MesasView({ text, status, list }) {
     }
     hideAlert()
     usedispatch(setSpinersli({ spiner: false }))
+    console.log("datos4", datos)
     correlativosadd(datos).then(ou => {
       if (ou.success) {
         ou.insert.map((e => {

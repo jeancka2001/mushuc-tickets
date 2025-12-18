@@ -124,6 +124,13 @@ export const correlativosadd = async (parms) => {
         "id_operador": parseInt(id),
     }
     try {
+        console.log("correlativosadd", "https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
+            { ...parms, ...parmspro }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
             { ...parms, ...parmspro }, {
             headers: {
@@ -132,6 +139,8 @@ export const correlativosadd = async (parms) => {
             }
         }
         )
+        
+        console.log(data)
         return data
     } catch (error) {
         return error
