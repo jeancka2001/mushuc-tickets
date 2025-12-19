@@ -491,7 +491,7 @@ function PerfilPage(props) {
                               name="whatsapp"
                               required
                               value={datosPersons.whatsapp}
-
+                              onChange={(e) => handelchange(e.target)}
                               placeholder=""
                               type="text"
                             ></Form.Control>
