@@ -1225,8 +1225,36 @@ const IndexFlas = () => {
                                       </p>
                                       {e.codigoEvento === "UG34CO" && (
                                         <div className="mt-4">
-                                          
-
+                                          {/* Video de YouTube del evento - debajo del botón Comprar */}
+                                          <div className="mb-4">
+                                            <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
+                                              <i className="bi bi-youtube me-2 text-danger"></i>
+                                              VIDEO OFICIAL
+                                            </h6>
+                                            <div className="rounded-4 overflow-hidden shadow-sm" style={{
+                                              height: '315px',
+                                              position: 'relative'
+                                            }}>
+                                              <iframe
+                                                width="100%"
+                                                height="315"
+                                                src="https://www.youtube.com/embed/vfuGK-6H6r8?playlist=vfuGK-6H6r8&loop=1&rel=0"
+                                                title="YouTube video player"
+                                                frameBorder="0"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                                allowFullScreen
+                                                style={{
+                                                  position: 'absolute',
+                                                  top: 0,
+                                                  left: 0,
+                                                  width: '100%',
+                                                  height: '100%',
+                                                  border: 'none',
+                                                  background: 'transparent'
+                                                }}
+                                              ></iframe>
+                                            </div>
+                                          </div>
                                           {/* Contenedor para ambas playlists */}
                                           <div className="playlist-container">
                                             

@@ -1,13 +1,12 @@
 
-
 export const ProvinciasMap = [
     {
         provincia: "Guayas",
         mapas: [
             {
-                "nombre":"palacio",
-                "ciudad":"ciudad",
-                "description":"palacio de cristal",
+                "nombre": "palacio",
+                "ciudad": "ciudad",
+                "description": "palacio de cristal",
                 "plantilla": <svg
                     id="Capa_1"
                     xmlns="http://www.w3.org/2000/svg"
@@ -211,14 +210,14 @@ export const ProvinciasMap = [
                         className="none"
                         d="M1372.2 1273.1l-256.2 41c73.4 28.5 204.5 51.4 204.5 51.4 22.4 3.2 44.3 5.9 65.7 8.3l66.5-84.5c-50.8-6.9-80.5-16.2-80.5-16.2zM2012.1 1314l-262.2-41c-29.2 7.1-57.5 12.2-84.5 15.8l66.4 87.4c180.1-18.2 280.3-62.2 280.3-62.2zM1492.1 1293.4l-66.2 84.1c97.9 8.4 185 7.9 260.3 2.6l-47.4-88.2c-55.8 5.6-105.7 4.9-146.7 1.5z"
                     />
-                   
+
                     <g>
                         <path
                             className="st14"
                             d="M1506.1 1358.8l.6-43.6 12.9.6 3.3 36.2-10.1-.7 30.4-34.4 12.2.6-32.6 42.3-16.7-1zM1555.5 1360.7l.9-43.7 12.4-.2 4.1 43.5-17.4.4zM1587.9 1360.1l-11.6-43.3 19.4-1.3c3.8-.2 7.4 0 10.6.7 3.3.7 6.2 1.9 8.9 3.6 2.7 1.7 4.9 3.9 6.7 6.7 1.8 2.8 2.6 5.5 2.2 7.9-.3 2.5-1.8 4.6-4.4 6.2-2.7 1.7-6.4 2.8-11.2 3.1l-15.9 1.4 4.5-6.3 7.6 19.8-16.8 1.5zm9.7-20l-8.4-5.2 14-1.1c2.9-.2 4.8-.9 5.7-2.1.9-1.1.9-2.6 0-4.3-.9-1.7-2.2-3-4-3.8-1.7-.8-3.9-1.1-6.6-.9l-12.8.9 4-4.8 8.1 21.3z"
                         />
                     </g>
-                   
+
                 </svg>
             },
             {
@@ -30080,9 +30079,9 @@ export const ProvinciasMap = [
                 </svg>
             },
             {
-                "nombre":"santaana",
-                "ciudad":"Guayaquil",
-                "description":"Santa Ana Garden",
+                "nombre": "santaana",
+                "ciudad": "Guayaquil",
+                "description": "Santa Ana Garden",
                 "plantilla": <svg
                     id="Capa_1"
                     xmlns="http://www.w3.org/2000/svg"
