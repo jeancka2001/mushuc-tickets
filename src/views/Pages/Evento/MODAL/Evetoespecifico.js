@@ -27,6 +27,7 @@ require('moment/locale/es.js')
 import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
+import { set } from "date-fns";
 const EventoEspecifico = () => {
     let { id } = useParams()
     let usehistory = useNavigate()
@@ -126,6 +127,7 @@ const EventoEspecifico = () => {
                 "id_localidades": "",
                 "espacio": filtros[0].id_espacio
             })
+            
             SetCometarios(mesasComentadas.data.localidades || [])
             const estadosPermitidos = new Set(["Pendiente", "Ocupado", "pendiente", "ocupado"]);
             const acumuladorPorNombre = filtros.reduce((acc, elemento) => {
@@ -145,6 +147,7 @@ const EventoEspecifico = () => {
                 }
             }, {});
             //if (!acumuladorPorNombres) return
+            
             const resultado = Object.entries(acumuladorPorNombres).map(([nombreMesa, cantidad]) => {
                 let id = Object.values(agrupadoPorLocalidadess).find(el => el.localidad == nombreMesa)
 
@@ -154,10 +157,11 @@ const EventoEspecifico = () => {
                 return { nombreMesa, cantidad };
             });
 
-            setGobal(resultado)
-            console.log(arrayMesas)
+            // setGobal(resultado)
+            setGobal(mesasComentadas)
+            console.log("localidades:",arrayMesas)
             setDisponible(arrayMesas)
-
+console.log("filtros", filtros);
             let localidas = []
             resultado.map(elm => {
                 let nuevoObjeto = []
