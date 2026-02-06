@@ -3,6 +3,7 @@ export const index = {
     backgroundColor: "#311C7C"
 }
 export function logWithCallback(message, typo = "log") {
+    console.log("logw",message, typo)
    // if (true) return ""
     switch (typo) {
         case "error":

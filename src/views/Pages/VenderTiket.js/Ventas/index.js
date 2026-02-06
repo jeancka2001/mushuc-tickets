@@ -129,13 +129,13 @@ function ventasView() {
             }))
         }
         buscarcliente({ ...informacion }).then(ouput => {
-            
+
             ListaPrecioset(GetValores())
             setSelecte("Transferencia")
             if (!ouput.success) {
                 getCedula(nombre).then(salida => {
                     if (salida.success) {
-                        usedispatch(setToastes({ show: true, message: ouput.message, color: 'bg-warning', estado:"No hubo ninguna coincidencia"}))
+                        usedispatch(setToastes({ show: true, message: ouput.message, color: 'bg-warning', estado: "No hubo ninguna coincidencia" }))
                         setDausuario({
                             ...datos,
                             nombreCompleto: '',
@@ -260,14 +260,26 @@ function ventasView() {
 
     }
     function agregar(e) {
+        console.log(sessionStorage.getItem(Eventolocalidad))
         const valores = JSON.parse(sessionStorage.getItem(Eventolocalidad))
+
+        console.log("evento localidad", valores)
         let checks = document.getElementById("ventas")
         let user = getDatosUsuariosLocalStorag()
         logWithCallback(e)
         let mapath = { precio: valores.find(el => el.id == e.ideprecio) }
+        
+        console.log("1" , e.ideprecio)
+        
         logWithCallback({ mapath, valores })
         let protoco = moment().format("YYYYMMDDHHMMSS")
-
+        console.log("inicio")
+console.log({ check })
+console.log({ e })
+console.log({ mapath })
+console.log({ user })
+console.log({ protoco })
+console.log("fin")
         let producto = {
             cantidad: 1,
             localidad: mapath.precio.localidad,
@@ -279,7 +291,7 @@ function ventasView() {
             valor: check ? e.precio_normal : mapath.precio.precio_normal,
             nombreConcierto: sessionStorage.getItem("consierto") ? sessionStorage.getItem("consierto") : '',
         }
-
+        console.log(producto)
         logWithCallback(producto)
         if (checks.checked) {
             getVerTienda().find(e => e.localidaEspacio["idcolor"] == mapath.precio.idcolor) == undefined ? TiendaIten({ ...producto, "protocol": protoco, tipo: "correlativo" }) : TiendaIten({ ...producto, protocol: getVerTienda().find(e => e.localidaEspacio["idcolor"] == mapath.precio.idcolor).protocol, tipo: "correlativo" })
@@ -427,7 +439,7 @@ function ventasView() {
 
             if (!data.success) {
                 //return
-                if (GetMetodo() == "Tarjeta"|| GetMetodo() == "Duna") {
+                if (GetMetodo() == "Tarjeta" || GetMetodo() == "Duna") {
                     if (datos.resgistro == 0) {
                         nuevoUser()
                     }
@@ -579,14 +591,14 @@ function ventasView() {
             let texto = "*" + data.nombreCompleto + "*\nGracias por registrarse en Tickets.com.ec.\nLos datos de ingreso son:\n *Usuario*:" + data.email + "\n *Clave*:" + data.password.trim() + "\n\nPor favor, para validar tu cuenta digita la palabra *Si*";
             Emailcontec({ movil: [formatearNumero(data.movil)], nombre: data.nombreCompleto, password: data.password.trim(), email: data.email, text: texto }).then(sal => {
             }).catch(err => {
-                
+
                 setDausuario({
                     ...datos,
                     registro: 1
                 })
             })
         }).catch(err => {
-            
+
 
         })
 
@@ -831,7 +843,7 @@ function ventasView() {
                                     let tipo = String(item.mesas_array).replace('""', "");
                                     const tiendaItem = getVerTienda().find(ele => ele.id === item.id_localidad) || {};
                                     const cantidad = tiendaItem.cantidad || 0;
-                                    
+
                                     const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
                                     const valor = "" + (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)) + "+$" + parseInt(item.comision_boleto)
                                     const totales = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? parseFloat(parseInt(getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad) * (parseFloat(item.precio_normal) - parseInt(item.comision_boleto))) : 0

@@ -31548,14 +31548,14 @@ const SVGView = ({ text }) => {
                 <polygon className="st2" points="984,575 1243,370 2114,370 2357,575 2329,575 2101,392 1252,392 1012,575 " />
                 <g transform="matrix(1,0,0,1.4595974,-2.9180641,-416.61411)">
                     <g >
-                        <polygon className="none" points="2213.1,1022 1125.4,1022 1041,1133 2296,1133 " id="mapas1" />
-                        <polygon className="none" points="1206,916 1142.9,999 2196,999 2134,916 " id="mapas2" />
+                        <polygon className="none" points="2213.1,1022 1125.4,1022 1041,1133 2296,1133 " id="polygon1" />
+                        <polygon className="none" points="1206,916 1142.9,999 2196,999 2134,916 " id="polygon2" />
                     </g>
                 </g>
                 <g transform="matrix(1,0,0,1.5956784,0,-322.85769)">
                     <g >
-                        <polygon className="none" points="1092,728 2261,731 2171.7,637 1173.7,637 " id="mapas3" />
-                        <polygon className="none" points="2148,612 2081.5,542 1259,542 1196.2,612 " id="mapas4" />
+                        <polygon className="none" points="1092,728 2261,731 2171.7,637 1173.7,637 " id="polygon3" />
+                        <polygon className="none" points="2148,612 2081.5,542 1259,542 1196.2,612 " id="polygon4" />
                     </g>
                 </g>
                 <polygon className="st4" points="989,1152 988,1177 2365,1177 2365,1152 " transform="matrix(0.99550461,0,0,1,4.0141023,106.70414)" />
@@ -31566,8 +31566,8 @@ const SVGView = ({ text }) => {
                 </g>
 
                 <g transform="matrix(1.1283366,0,0,0.96991354,-212.97874,67.0411)">
-                    <polygon className="none" points="2211.5,1490 2105.8,1301 1255.9,1301 1152.4,1490 " id="mapas5" />
-                    <polygon className="none" points="1133.8,1524 992.3,1782.5 2375,1782.5 2230.5,1524 " id="mapas6" />
+                    <polygon className="none" points="2211.5,1490 2105.8,1301 1255.9,1301 1152.4,1490 " id="polygon5" />
+                    <polygon className="none" points="1133.8,1524 992.3,1782.5 2375,1782.5 2230.5,1524 " id="polygon6" />
                 </g>
 
                 <g transform="translate(14.400755,37.080186)">

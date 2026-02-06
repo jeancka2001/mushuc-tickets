@@ -157,11 +157,11 @@ const EventoEspecifico = () => {
                 return { nombreMesa, cantidad };
             });
 
-            // setGobal(resultado)
-            setGobal(mesasComentadas)
+            setGobal(resultado)
+            // setGobal(mesasComentadas)
             console.log("localidades:",arrayMesas)
             setDisponible(arrayMesas)
-console.log("filtros", filtros);
+
             let localidas = []
             resultado.map(elm => {
                 let nuevoObjeto = []
