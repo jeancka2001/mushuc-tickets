@@ -4,6 +4,7 @@ import { Accordion, Badge } from "react-bootstrap"
 import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
 import { Box, Button, Typography } from '@mui/material';
+import { QRCodeCanvas } from 'qrcode.react';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { ExportToCsv } from 'export-to-csv';
 import Modalupdate from "./ModalupdateEvento"
@@ -52,6 +53,7 @@ const EventoEspecifico = () => {
         FormaPago: [],
         pagos: [],
     })
+    
     const [espacio, setEspacio] = useState([])
     const [evento, SetEvento] = useState({
         id: '',
@@ -622,7 +624,9 @@ console.log("descargando", id);
                                                         <Typography>Concierto : {row.original.concierto} </Typography>
                                                         <Typography>Protocolo : {row.original.protocolo} </Typography>
                                                         <Typography>link : {row.original.link} </Typography>
-                                                        <Typography>QR : {row.original.qr} </Typography>
+                                                        <Typography sx={{ display: 'flex', flexDirection: 'column' }}>QR:
+                                                            <QRCodeCanvas value={row.original.qr || ''} size={128} />
+                                                        </Typography>
                                                     </Box>
                                                 )}
                                                 positionToolbarAlertBanner="bottom"
@@ -682,6 +686,7 @@ console.log("descargando", id);
                                                 localization={MRT_Localization_ES}
                                             />
                                         )}
+                                        
                                     </div>
                                     {/* Ref: Mesas */}
                                     <div className="tab-pane fade" id="refrencia">

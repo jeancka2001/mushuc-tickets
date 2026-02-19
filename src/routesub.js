@@ -26,6 +26,7 @@ const OCRApiViews = Loadable(lazy(() => import("views/Pages/Autorizacion/OCRapi"
 const ListarLogs = Loadable(lazy(() => import("views/Pages/Infolog")));
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
 const EventoStand= Loadable(lazy(() => import("views/Pages/Evento/EventoStand")));
+const QrViewer = Loadable(lazy(() => import("views/Pages/QrViewer")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -51,6 +52,14 @@ var routes = [
     path: "/Evento/:id",
     layout: "/admin",
     component: EventoEspecifico,
+    permiso: ["admin", "super_admin", "suscriptores"],
+  },
+  {
+    path: "/qr-viewer",
+    layout: "/admin",
+    name: "QR Viewer",
+    icon: "nc-icon nc-image",
+    component: QrViewer,
     permiso: ["admin", "super_admin", "suscriptores"],
   },
   {

@@ -33,6 +33,7 @@ import SuscritorViews from "views/Pages/Suscriptores";
 import UsersView from "views/Pages/Usuarios";
 import SuscritoridView from "views/Pages/Suscriptores/Suscritorid";
 import UseridView from "views/Pages/Usuarios/Usuarioid";
+import QrViewer from "views/Pages/QrViewer";
 
 var routes = [
   {
@@ -42,6 +43,14 @@ var routes = [
     icon: "nc-icon nc-chart-pie-35",
     component: Dashboard,
     permiso: ["super_admin", "subscriptor"]
+  },
+  {
+    path: "/ver_qr",
+    layout: "/admin",
+    name: "ver qrs",
+    icon: "nc-icon nc-image",
+    component: QrViewer,
+    permiso: ["superadmin", "super_admin", "admin"]
   },
   {
     path: "/inicio",
