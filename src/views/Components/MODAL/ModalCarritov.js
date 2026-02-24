@@ -325,26 +325,54 @@ const ModalCarritoView = (prop) => {
         }
         else {
             let user = getDatosUsuariosLocalStorag()
+            let indexLocalidad = precios.precios.findIndex((item) => item.id == e.id)
+            let pathPorColor = e.color ? precios.pathmapa.find((item) => item.fill == e.color) : null
+            let pathPorIndice = indexLocalidad > -1 ? precios.pathmapa[indexLocalidad] : null
+            let localidadId = e.idcolor ? e.idcolor : (e.id_localidad ? e.id_localidad : (pathPorColor ? pathPorColor.id : (pathPorIndice ? pathPorIndice.id : e.id)))
+            let espacioId = e.espacio ? e.espacio : (e.id_espacio ? e.id_espacio : (pathPorColor ? pathPorColor.espacio : (pathPorIndice ? pathPorIndice.espacio : (precios.pathmapa.length > 0 ? precios.pathmapa[0].espacio : null))) )
+            let localidadSeleccionada = {
+                ...e,
+                idcolor: localidadId,
+                espacio: espacioId,
+                typo: e.tipo ? e.tipo : (e.typo ? e.typo : e.mesas_array)
+            }
+            let fallbackPathId = `auto-${String(precios.mapa || 'mapa').replace(/\s+/g, '-').toLowerCase()}-${String(e.localidad || 'localidad').replace(/\s+/g, '-').toLowerCase()}-${String(localidadId || '0')}`
             setSpiner("")
-            let consulta = precios.precios.find((F) => F.idcolor == e.idcolor)
-            let color = precios.pathmapa.filter((E) => E.id == e.idcolor)
+            if (!localidadId || !espacioId) {
+                setSpiner("d-none")
+                usedispatch(setToastes({
+                    show: true,
+                    message: "No se encontró la configuración completa de la localidad",
+                    color: 'bg-danger',
+                    estado: "Intenta nuevamente o verifica la localidad"
+                }))
+                return
+            }
+            let consulta = precios.precios.find((F) => F.idcolor == localidadId || F.id == localidadId)
+            let color = precios.pathmapa.filter((E) => E.id == localidadId)
+            let colorLocalidad = color.length > 0 ? color : [{
+                path: fallbackPathId,
+                id: localidadId,
+                fill: e.color ? e.color : '#a12121',
+                espacio: espacioId
+            }]
             window.gtag("event", "view_item", {
                 event_category: 'E-Commerce',
                 currency: "USD",
-                value: consulta.precio_normal,
+                value: consulta ? consulta.precio_normal : localidadSeleccionada.precio_normal,
                 items: [
                     {
-                        item_id: consulta.id,
-                        item_name: consulta.localidad,
+                        item_id: consulta ? consulta.id : localidadSeleccionada.id,
+                        item_name: consulta ? consulta.localidad : localidadSeleccionada.localidad,
                         affiliation: "Mas",
-                        index: precios.precios.findIndex((F) => F.idcolor == e.idcolor),
+                        index: precios.precios.findIndex((F) => F.idcolor == localidadId || F.id == localidadId),
                         item_brand: "Google",
-                        price: consulta.precio_normal,
+                        price: consulta ? consulta.precio_normal : localidadSeleccionada.precio_normal,
                         "cantidad": 1
                     }
                 ]
             });
-            localidaandespacio(e.espacio, e.idcolor).then(ouput => {
+            localidaandespacio(espacioId, localidadId).then(ouput => {
                 let nuevoObjeto = []
                 if (ouput.data.find(e => e.typo == "fila")) {
                     ouput.data.forEach(x => {
@@ -358,11 +386,11 @@ const ModalCarritoView = (prop) => {
                             })
                         }
                     })
-                    usedispatch(cargarmapa(color))
+                    usedispatch(cargarmapa(colorLocalidad))
 
-                    usedispatch(settypo({ nombre: precios.mapa, typo: e.tipo, precio: { ...e } }))
+                    usedispatch(settypo({ nombre: precios.mapa, typo: "fila", precio: { ...localidadSeleccionada, typo: "fila" } }))
                     usedispatch(filtrarlocali(nuevoObjeto))
-                    sessionStorage.seleccionmapa = JSON.stringify(e)
+                    sessionStorage.seleccionmapa = JSON.stringify(localidadSeleccionada)
                     abrirlocalidad()
 
                 }
@@ -386,10 +414,10 @@ const ModalCarritoView = (prop) => {
                         })
                     }) : ''
                     logWithCallback(precios)
-                    usedispatch(cargarmapa([e]))
-                    usedispatch(settypo({ nombre: precios.mapa, typo: e.tipo, precio: { ...e } }))
+                    usedispatch(cargarmapa(colorLocalidad))
+                    usedispatch(settypo({ nombre: precios.mapa, typo: "mesa", precio: { ...localidadSeleccionada, typo: "mesa" } }))
                     usedispatch(filtrarlocali(nuevoObjeto))
-                    sessionStorage.seleccionmapa = JSON.stringify(e)
+                    sessionStorage.seleccionmapa = JSON.stringify(localidadSeleccionada)
                     abrirlocalidad()
                 }
                 else if (ouput.data.find(e => e.typo == "correlativo")) {
@@ -407,15 +435,18 @@ const ModalCarritoView = (prop) => {
                             color: 'bg-primary',
                             estado: "Esta loclidad no tiene disponibles  "
                         })) : ''
-                    usedispatch(cargarmapa(color))
-                    usedispatch(settypo({ nombre: precios.mapa, typo: e.tipo, precio: { ...e } }))
-                    sessionStorage.seleccionmapa = JSON.stringify(e)
+                    usedispatch(cargarmapa(colorLocalidad))
+                    usedispatch(settypo({ nombre: precios.mapa, typo: "correlativo", precio: { ...localidadSeleccionada, typo: "correlativo" } }))
+                    sessionStorage.seleccionmapa = JSON.stringify(localidadSeleccionada)
                     abrirlocalidad()
                     return
                 }
             }
             ).catch(err =>
-               logWithCallback(err)
+            {
+                setSpiner("d-none")
+                logWithCallback(err)
+            }
             )
         }
     }
