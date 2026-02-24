@@ -2,22 +2,20 @@ import { Pagination, Box } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { setPagination } from "StoreRedux/Slice/SuscritorSlice";
 export default function EventosView({ ...props }) {
+    const PAGE_SIZE = 6
     let page = useSelector(state => state.SuscritorSlice.page)
     let usedispatch = useDispatch()
     const handleChange = (event, value) => {
-        if (value == 1) {
-            usedispatch(setPagination({ inicio: 0, final: 6, page: value }))
-            return
-        }
-        let principio = value * 6
-        usedispatch(setPagination({ inicio: parseInt(principio) -6, final: parseInt(principio)/2 + 6, page: value }))
+        const inicio = (value - 1) * PAGE_SIZE
+        const final = inicio + PAGE_SIZE
+        usedispatch(setPagination({ inicio, final, page: value }))
     };
     return (
         <div className=" container-fluid text-end">
             <Box my="2" display="flex" justifyContent="end" >
-                {props.eventoslist.length > 4 ?
+                {props.eventoslist.length > PAGE_SIZE ?
                     <Pagination 
-                        count={Math.round(props.eventoslist.length /5)}
+                        count={Math.ceil(props.eventoslist.length / PAGE_SIZE)}
                         size="large"
                         boundaryCount={5}
                         page={page}
