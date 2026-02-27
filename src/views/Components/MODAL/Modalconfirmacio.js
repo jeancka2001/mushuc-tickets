@@ -246,6 +246,7 @@ const ModalReportar_pago = (prop) => {
                                             onChange={(g) => setspiner(g.target.value)}>
                                             <option value={""} disabled></option>
                                             <option value={"Deposito"}>Deposito</option>
+                                            <option value={"Transferencia"}>Transeferencia</option>
 
                                         </select>}
                                     <h5 className="mt-1" style={{ fontSize: "1.0em" }}>
