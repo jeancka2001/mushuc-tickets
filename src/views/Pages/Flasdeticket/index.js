@@ -460,6 +460,7 @@ const IndexFlas = () => {
   }
   const borrar = async (e) => {
     try {
+      hideAlert()
       setPrecios({
         precios: [],
         pathmapa: [],
@@ -513,6 +514,7 @@ const IndexFlas = () => {
 
     } catch (err) {
       logWithCallback(err)
+      hideAlert()
     }
 
   }
@@ -522,7 +524,10 @@ const IndexFlas = () => {
         warning
         style={{ display: "block", marginTop: "-100px" }}
         title="Tiene un evento ya seleccionado"
-        onConfirm={() => borrar(e)}
+        onConfirm={() => {
+          hideAlert()
+          borrar(e)
+        }}
         onCancel={() => hideAlert()}
         confirmBtnBsStyle="success"
         cancelBtnBsStyle="danger"
@@ -891,7 +896,13 @@ const IndexFlas = () => {
                                   >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
                                 </div>
                               </div>
-                              <h4 className=" font-weight-bold " style={styleswiper.titulo}>{element.encabezado}  </h4>
+                              <h4 className=" font-weight-bold " style={{
+                                ...styleswiper.titulo,
+                                fontSize: "1.15em",
+                                color: "#fff",
+                                WebkitTextStroke: "1px #000",
+                                textShadow: "1px 1px 2px #000"
+                              }}>{element.encabezado}  </h4>
                               <span className="" style={styleswiper.subtitulo}>
                                 {element.descripcion}
                               </span>
@@ -908,14 +919,11 @@ const IndexFlas = () => {
                                       onClick={() => eventocarrusel(element.evento)}
                                       style={styleswiper.button}
                                     >COMPRAR</button>
-
                                 }
                               </div>
                             </div>
                           </div>
-                          <div className=" contador  "
-
-                          >
+                          <div className=" contador  ">
                             <div className="regeresion" >
                               <h5 className="tiempo" id="regeresion"></h5>
                             </div>
@@ -963,7 +971,13 @@ const IndexFlas = () => {
                                   >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
                                 </div>
                               </div>
-                              <h4 className=" font-weight-bold  text-danger" style={styleswiper.titulo}>{element.encabezado}  </h4>
+                              <h4 className=" font-weight-bold" style={{
+                                ...styleswiper.titulo,
+                                fontSize: "1.15em",
+                                color: "#fff",
+                                WebkitTextStroke: "1px #000",
+                                textShadow: "1px 1px 2px #000"
+                              }}>{element.encabezado}  </h4>
                               <span className="d-none" style={styleswiper.subtitulo}>
                                 {element.descripcion}
                               </span>
