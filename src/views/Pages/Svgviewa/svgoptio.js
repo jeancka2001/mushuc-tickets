@@ -19100,7 +19100,7 @@ const SVGView = ({ text }) => {
                 />
             </g>
         </svg>,
-        "Casino_armada": <svg id="Capa_1" data-name="Capa 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3429.89 3330.28">
+        "Casino_armada": <svg id="Capa_1" data-name="Capa 1" xmlns="http://www.w3.org/2000/svg" viewBox="-1300 0 6061.4 4061.4">
             <polygon class="clscasar-4" points="2118 1139 2972 2563 394 2563 1134 1301 1219 1149 2118 1139" />
             <g>
                 <rect class="clscasar-1" x="399" y="2566" width="2580" height="140" />
