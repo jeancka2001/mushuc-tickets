@@ -124,6 +124,7 @@ const ModalConfima = (prop) => {
                         "url": link,
                         "cedula": clienteInfo() ? modal.estado.cedula : getDatosUsuariosLocalStorag().id,
                         "valor_pagar": (parseFloat(modal.estado.total_pago)).toFixed(2)
+                        
                     }).then(ocroupt => {
                         if (ocroupt.success) {
                             let comprobante = ocroupt.data["numero_documento"]
