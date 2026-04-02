@@ -2,6 +2,7 @@ import axios from "axios"
 import { data, post } from "jquery"
 import { Host } from "./constantes"
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag"
+import { boleteriaAxios } from "./index"
 //*api boletos
 export const Listarticketporestado = async (parms) => {
     try {
@@ -235,6 +236,15 @@ export const actualizar_beneficiario = async (parms) => {
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
         })
+        return data
+    } catch (error) {
+        return error
+    }
+}
+
+export const ListarPreregistros = async () => {
+    try {
+        const { data } = await boleteriaAxios.post("Boleteria/Listar_Preregistro", {})
         return data
     } catch (error) {
         return error

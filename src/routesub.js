@@ -27,6 +27,7 @@ const ListarLogs = Loadable(lazy(() => import("views/Pages/Infolog")));
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
 const EventoStand= Loadable(lazy(() => import("views/Pages/Evento/EventoStand")));
 const QrViewer = Loadable(lazy(() => import("views/Pages/QrViewer")));
+const PreregistrosView = Loadable(lazy(() => import("views/Pages/Preregistros")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -61,6 +62,14 @@ var routes = [
     icon: "nc-icon nc-image",
     component: QrViewer,
     permiso: ["admin", "super_admin", "suscriptores"],
+  },
+  {
+    path: "/preregistros",
+    layout: "/admin",
+    name: "Preregistros",
+    icon: "nc-icon nc-chart-bar-32",
+    component: PreregistrosView,
+    permiso: ["admin", "super_admin"],
   },
   {
     path: "/Stand/:id",
