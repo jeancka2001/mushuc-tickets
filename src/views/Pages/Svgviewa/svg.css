@@ -1706,6 +1706,7 @@
 .stgol409 {
     fill: #E5007E;
 }
+
 .stlove0 {
     fill: #222028;
 }
@@ -1890,1229 +1891,1863 @@
 
 
 
-    	.DIOME0 {
-    	    fill: #DEDEDE;
-    	}
-    
-    	.DIOME1 {
-    	    fill: #BFBBB6;
-    	}
-    
-    	.DIOME2 {
-    	    fill: #C1934E;
-    	}
-    
-    	.DIOME3 {
-    	    fill: #AC7F42;
-    	}
-    
-    	.DIOME4 {
-    	    fill: #E4E8EE;
-    	}
-    
-    	.DIOME5 {
-    	    fill: #E6007E;
-    	}
-    
-    	.DIOME6 {
-    	    fill: #009FE3;
-    	}
-    
-    	.DIOME7 {
-    	    fill: #38FF00;
-    	}
-    
-    	.DIOME8 {
-    	    enable-background: new;
-    	}
-    
-    	.DIOME9 {
-    	    fill: #56757A;
-    	}
-    
-    	.DIOME10 {
-    	    fill: #2E5056;
-    	}
-    
-    	.DIOME11 {
-    	    fill: #04313C;
-    	}
-    
-    	.DIOME12 {
-    	    fill: #01192B;
-    	}
-    
-    	.DIOME13 {
-    	    fill: #062C3F;
-    	}
-    
-    	.DIOME14 {
-    	    fill: #3B5F63;
-    	}
-    
-    	.DIOME15 {
-    	    fill: #3E4850;
-    	}
-    
-    	.DIOME16 {
-    	    fill: #45505A;
-    	}
-    
-    	.DIOME17 {
-    	    fill: #282F34;
-    	}
-    
-    	.DIOME18 {
-    	    fill: #5E6A71;
-    	}
-    
-    	.DIOME19 {
-    	    fill: #2B3238;
-    	}
-    
-    	.DIOME20 {
-    	    fill: #69767F;
-    	}
-    
-    	.DIOME21 {
-    	    fill: #838E93;
-    	}
-    
-    	.DIOME22 {
-    	    fill: #4F5C67;
-    	}
-    
-    	.DIOME23 {
-    	    fill: #293035;
-    	}
-    
-    	.DIOME24 {
-    	    fill: #282F35;
-    	}
-    
-    	.DIOME25 {
-    	    fill: #798892;
-    	}
-    
-    	.DIOME26 {
-    	    fill: #3E454A;
-    	}
-    
-    	.DIOME27 {
-    	    fill: #414F56;
-    	}
-    
-    	.DIOME28 {
-    	    fill: #292F35;
-    	}
-    
-    	.DIOME29 {
-    	    clip-path: url(#SVGID_00000109716901098741932070000003738258306800842124_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME30 {
-    	    fill: #B3B9BB;
-    	}
-    
-    	.DIOME31 {
-    	    clip-path: url(#SVGID_00000114065524259432667240000003491131894146169788_);
-    	}
-    
-    	.DIOME32 {
-    	    fill: #8CA2A8;
-    	}
-    
-    	.DIOME33 {
-    	    fill: #728387;
-    	}
-    
-    	.DIOME34 {
-    	    fill: #333E42;
-    	}
-    
-    	.DIOME35 {
-    	    fill: #22292D;
-    	}
-    
-    	.DIOME36 {
-    	    clip-path: url(#SVGID_00000063593600001552641610000016820343152730556049_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME37 {
-    	    clip-path: url(#SVGID_00000034779039947575871580000003982756203371879351_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME38 {
-    	    clip-path: url(#SVGID_00000078016785124752395360000012977959620030613671_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME39 {
-    	    clip-path: url(#SVGID_00000078016785124752395360000012977959620030613671_);
-    	    fill: #B3B9BB;
-    	}
-    
-    	.DIOME40 {
-    	    clip-path: url(#SVGID_00000052087243582330183580000011186347366055914641_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME41 {
-    	    clip-path: url(#SVGID_00000060015630354960345210000016702143787907004840_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME42 {
-    	    clip-path: url(#SVGID_00000067944414578840905660000017725986443452367038_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME43 {
-    	    clip-path: url(#SVGID_00000067944414578840905660000017725986443452367038_);
-    	    fill: #6E8489;
-    	}
-    
-    	.DIOME44 {
-    	    fill: #FFF9A9;
-    	}
-    
-    	.DIOME45 {
-    	    clip-path: url(#SVGID_00000017495119458771459400000018084384455792348853_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME46 {
-    	    clip-path: url(#SVGID_00000016782205291160620830000017668718532563854233_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME47 {
-    	    fill: #39454A;
-    	}
-    
-    	.DIOME48 {
-    	    clip-path: url(#SVGID_00000116918745631278787610000006333684228305818794_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME49 {
-    	    clip-path: url(#SVGID_00000116918745631278787610000006333684228305818794_);
-    	    fill: #B3B9BB;
-    	}
-    
-    	.DIOME50 {
-    	    fill: #232B2E;
-    	}
-    
-    	.DIOME51 {
-    	    clip-path: url(#SVGID_00000078747222375474140620000006830654371972116668_);
-    	}
-    
-    	.DIOME52 {
-    	    clip-path: url(#SVGID_00000064342846427599314370000011466897011911487163_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME53 {
-    	    fill: #99A7AA;
-    	}
-    
-    	.DIOME54 {
-    	    fill: #5E6F72;
-    	}
-    
-    	.DIOME55 {
-    	    clip-path: url(#SVGID_00000098928467914472036870000007616166845364417931_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME56 {
-    	    fill: #6E8489;
-    	}
-    
-    	.DIOME57 {
-    	    clip-path: url(#SVGID_00000093140346542361501690000011908008586214344336_);
-    	}
-    
-    	.DIOME58 {
-    	    fill: #425056;
-    	}
-    
-    	.DIOME59 {
-    	    clip-path: url(#SVGID_00000031925288833370099060000007380219188436432283_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME60 {
-    	    clip-path: url(#SVGID_00000096781094580901985510000009345570946863335057_);
-    	}
-    
-    	.DIOME61 {
-    	    clip-path: url(#SVGID_00000047021660078375387440000010626655592850483096_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME62 {
-    	    clip-path: url(#SVGID_00000143593343774037020710000006127651060064897936_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME63 {
-    	    clip-path: url(#SVGID_00000127724138780788456970000004908524873534657182_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME64 {
-    	    clip-path: url(#SVGID_00000180345630234482196760000002028330693447016343_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME65 {
-    	    clip-path: url(#SVGID_00000120550582274387227320000001724793947366623151_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME66 {
-    	    clip-path: url(#SVGID_00000145049496053971839560000009397703868766736818_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME67 {
-    	    clip-path: url(#SVGID_00000011002958507597130490000004467935153966229401_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME68 {
-    	    clip-path: url(#SVGID_00000114767798320111701230000018316732075525135788_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME69 {
-    	    clip-path: url(#SVGID_00000043433875406740798820000005335154901475249536_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME70 {
-    	    clip-path: url(#SVGID_00000043433875406740798820000005335154901475249536_);
-    	    fill: #B3B9BB;
-    	}
-    
-    	.DIOME71 {
-    	    clip-path: url(#SVGID_00000103977566484360723730000010952495560649769132_);
-    	}
-    
-    	.DIOME72 {
-    	    clip-path: url(#SVGID_00000089537829375266116200000014927656004618128556_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME73 {
-    	    clip-path: url(#SVGID_00000170262994886679267610000015243380083252190884_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME74 {
-    	    clip-path: url(#SVGID_00000071521651936434665690000015639592400220594573_);
-    	}
-    
-    	.DIOME75 {
-    	    clip-path: url(#SVGID_00000008137073120865321030000002705968718675787429_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME76 {
-    	    fill: #21282B;
-    	}
-    
-    	.DIOME77 {
-    	    clip-path: url(#SVGID_00000039833827528726959560000016351027141226176147_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME78 {
-    	    fill: #3D4A50;
-    	}
-    
-    	.DIOME79 {
-    	    clip-path: url(#SVGID_00000103264206172384011810000002410293016185474697_);
-    	}
-    
-    	.DIOME80 {
-    	    fill: #212F33;
-    	}
-    
-    	.DIOME81 {
-    	    clip-path: url(#SVGID_00000124846929474902406610000007083273194320487576_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME82 {
-    	    clip-path: url(#SVGID_00000085964808852294942250000001428888959388678796_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME83 {
-    	    clip-path: url(#SVGID_00000000187141581830373240000010516629925635733177_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME84 {
-    	    clip-path: url(#SVGID_00000059278696745180442030000012708682329644491906_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME85 {
-    	    clip-path: url(#SVGID_00000059278696745180442030000012708682329644491906_);
-    	    fill: #B3B9BB;
-    	}
-    
-    	.DIOME86 {
-    	    clip-path: url(#SVGID_00000167373260003916223520000011317829612944923830_);
-    	}
-    
-    	.DIOME87 {
-    	    fill: #768A8E;
-    	}
-    
-    	.DIOME88 {
-    	    clip-path: url(#SVGID_00000008839421681640521260000012874326392573414825_);
-    	}
-    
-    	.DIOME89 {
-    	    fill: #47565B;
-    	}
-    
-    	.DIOME90 {
-    	    clip-path: url(#SVGID_00000000206091291132831280000017092215178390134658_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME91 {
-    	    clip-path: url(#SVGID_00000042705201143724437390000009849276572177919132_);
-    	}
-    
-    	.DIOME92 {
-    	    clip-path: url(#SVGID_00000179647326947748133410000011394797676564112831_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME93 {
-    	    clip-path: url(#SVGID_00000047031019476738113720000014240646710563395223_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME94 {
-    	    clip-path: url(#SVGID_00000168814039832338803270000002244985746955812243_);
-    	}
-    
-    	.DIOME95 {
-    	    clip-path: url(#SVGID_00000107567009765949987740000000360043003657884565_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME96 {
-    	    clip-path: url(#SVGID_00000136412841614179466930000005984808092670515131_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME97 {
-    	    clip-path: url(#SVGID_00000149372023559153132580000018339270125007490201_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME98 {
-    	    clip-path: url(#SVGID_00000168805487832360975030000017778026102209597060_);
-    	    fill: #425056;
-    	}
-    
-    	.DIOME99 {
-    	    clip-path: url(#SVGID_00000168805487832360975030000017778026102209597060_);
-    	    fill: #B3B9BB;
-    	}
-    
-    	.DIOME100 {
-    	    clip-path: url(#SVGID_00000150815582092936241810000003206506479949236889_);
-    	}
-    
-    	.DIOME101 {
-    	    clip-path: url(#SVGID_00000007407521837378009340000012432495307892191638_);
-    	}
-    
-    	.DIOME102 {
-    	    clip-path: url(#SVGID_00000116941686584560018990000017798750872211825057_);
-    	    enable-background: new;
-    	}
-    
-    	.DIOME103 {
-    	    clip-path: url(#SVGID_00000142868686204277999030000006684530841950801802_);
-    	}
-    
-    	.DIOME104 {
-    	    fill: #3D454A;
-    	}
-    
-    	.DIOME105 {
-    	    fill: #505D67;
-    	}
-    
-    	.DIOME106 {
-    	    fill: #727272;
-    	}
-    
-    	.DIOME107 {
-    	    fill: #484848;
-    	}
-    
-    	.DIOME108 {
-    	    fill: #2F2F2F;
-    	}
-    
-    	.DIOME109 {
-    	    fill: #6D6D6D;
-    	}
-    
-    	.DIOME110 {
-    	    fill: #3E3E3E;
-    	}
-    
-    	.DIOME111 {
-    	    fill: #2E2E2E;
-    	}
-    
-    	.DIOME112 {
-    	    fill: #3B3B3B;
-    	}
-    
-    	.DIOME113 {
-    	    fill: #03050B;
-    	}
-    
-    	.DIOME114 {
-    	    fill: #443B37;
-    	}
-    
-    	.DIOME115 {
-    	    fill: #362E2A;
-    	}
-    
-    	.DIOME116 {
-    	    fill: #9FB0B4;
-    	}
-    
-    	.DIOME117 {
-    	    fill: url(#SVGID_00000031905216067927807420000001556900962057598850_);
-    	}
-    
-    	.DIOME118 {
-    	    fill: url(#SVGID_00000135656018531747168480000014015769880547242156_);
-    	}
-    
-    	.DIOME119 {
-    	    fill: #ED3B3B;
-    	}
-    
-    	.DIOME120 {
-    	    fill: url(#SVGID_00000122701980466584381320000012770135440977460104_);
-    	}
-    
-    	.DIOME121 {
-    	    fill: url(#SVGID_00000038384717988120138750000018366562275264531646_);
-    	}
-    
-    	.DIOME122 {
-    	    fill: url(#SVGID_00000094586646381987095310000001989410411780483249_);
-    	}
-    
-    	.DIOME123 {
-    	    fill: url(#SVGID_00000061445204286097699480000000518876968415978150_);
-    	}
-    
-    	.DIOME124 {
-    	    fill: url(#SVGID_00000002352503979216601950000006004913827851999623_);
-    	}
-    
-    	.DIOME125 {
-    	    fill: url(#SVGID_00000152965736909981314950000006536406089766050730_);
-    	}
-    
-    	.DIOME126 {
-    	    fill: url(#SVGID_00000156575573377386532810000007071348777492890261_);
-    	}
-    
-    	.DIOME127 {
-    	    fill: url(#SVGID_00000039818878481094866560000008609272911281524621_);
-    	}
-    
-    	.DIOME128 {
-    	    fill: url(#SVGID_00000118379771967055628070000014575063457704695482_);
-    	}
-    
-    	.DIOME129 {
-    	    fill: url(#SVGID_00000016033535370121574850000003752745441996540063_);
-    	}
-    
-    	.DIOME130 {
-    	    fill: url(#SVGID_00000127739186122872526660000015727080529338491023_);
-    	}
-    
-    	.DIOME131 {
-    	    fill: url(#SVGID_00000059272723805951947930000001460286011148728460_);
-    	}
-    
-    	.DIOME132 {
-    	    fill: url(#SVGID_00000080168085927158477640000010538148405880320692_);
-    	}
-    
-    	.DIOME133 {
-    	    fill: url(#SVGID_00000037688862077010029590000001024673030007022775_);
-    	}
-    
-    	.DIOME134 {
-    	    fill: url(#SVGID_00000097458318963934908960000001174395267014169998_);
-    	}
-    
-    	.DIOME135 {
-    	    fill: url(#SVGID_00000049183465376193544460000011988620954899448747_);
-    	}
-    
-    	.DIOME136 {
-    	    fill: url(#SVGID_00000036952750362078120310000015929459182223406256_);
-    	}
-    
-    	.DIOME137 {
-    	    fill: url(#SVGID_00000073710794302301914730000006064081252435953586_);
-    	}
-    
-    	.DIOME138 {
-    	    fill: url(#SVGID_00000137105718418015098720000014644996653673545119_);
-    	}
-    
-    	.DIOME139 {
-    	    fill: url(#SVGID_00000022532668042040280850000010006527434656205184_);
-    	}
-    
-    	.DIOME140 {
-    	    fill: url(#SVGID_00000180333213626800835470000012391977457141829304_);
-    	}
-    
-    	.DIOME141 {
-    	    fill: url(#SVGID_00000163059090732646015220000015561261545230530743_);
-    	}
-    
-    	.DIOME142 {
-    	    fill: #FFFFFF;
-    	}
+.DIOME0 {
+    fill: #DEDEDE;
+}
 
-                .strumi0 {
-                    fill: #E1E7EA;
-                }
-        
-                .strumi1 {
-                    fill: #EFEEF0;
-                }
-        
-                .strumi2 {
-                    fill: #F8F5F5;
-                }
-        
-                .strumi3 {
-                    fill: #C3C5D1;
-                }
-        
-                .strumi4 {
-                    fill: #DADAE1;
-                }
-        
-                .strumi5 {
-                    fill: #CED0D9;
-                }
-        
-                .strumi6 {
-                    fill: #BBBCC6;
-                }
-        
-                .strumi7 {
-                    fill: #9DA2B4;
-                }
-        
-                .strumi8 {
-                    fill: #1F2431;
-                }
-        
-                .strumi9 {
-                    fill: #585661;
-                }
-        
-                .strumi10 {
-                    fill: #A8A3AC;
-                }
-        
-                .strumi11 {
-                    fill: #767280;
-                }
-        
-                .strumi12 {
-                    fill: #8C8C9A;
-                }
-        
-                .strumi13 {
-                    fill: #B3A19E;
-                }
-        
-                .strumi14 {
-                    fill: #BCACA6;
-                }
-        
-                .strumi15 {
-                    fill: #56647A;
-                }
-        
-                .strumi16 {
-                    fill: #46566D;
-                }
-        
-                .strumi17 {
-                    fill: #F3F1FC;
-                }
-        
-                .strumi18 {
-                    fill: #DEDFFB;
-                }
-        
-                .strumi19 {
-                    fill: #F5D532;
-                }
-        
-                .strumi20 {
-                    fill: #FFFF00;
-                }
-        
-                .strumi21 {
-                    fill: #4C5C75;
-                }
-        
-                .strumi22 {
-                    fill: #FFFFFF;
-                }
-        
-                .strumi23 {
-                    fill: #FF00FF;
-                }
-        
-                .strumi24 {
-                    fill: none;
-                }
-        
-                .strumi25 {
-                    fill: #CE2827;
-                }
-        
-                .strumi26 {
-                    fill: #2E4CD0;
-                }
-        
-                .strumi27 {
-                    fill: #00FF00;
-                }
-        
-                .strumi28 {
-                    fill: #78909C;
-                }
-        
-                .strumi29 {
-                    fill: #B0BEC5;
-                }
-        
-                .strumi30 {
-                    fill: #616161;
-                }
-        
-                .strumi31 {
-                    fill: #212121;
-                }
-        
-                .strumi32 {
-                    fill: #424242;
-                }
-        
-                .strumi33 {
-                    fill: #90A4AE;
-                }
-        
-                .strumi34 {
-                    fill: #9E9E9E;
-                }
-        
-                .strumi35 {
-                    fill: #757575;
-                }
-        
-                .strumi36 {
-                    opacity: 0.1;
-                }
-        
-                .strumi37 {
-                    fill: #BDBDBD;
-                }
-        
-                .strumi38 {
-                    fill: #4D4D4D;
-                }
-        
-                .strumi39 {
-                    fill: #CFD8DC;
-                }
-        
-                .strumi40 {
-                    opacity: 0;
-                    fill: #FFFFFF;
-                }
-        
-                .strumi41 {
-                    opacity: 1.515200e-02;
-                    fill: #FFFFFE;
-                }
-        
-                .strumi42 {
-                    opacity: 3.030300e-02;
-                    fill: #FFFFFC;
-                }
-        
-                .strumi43 {
-                    opacity: 4.545500e-02;
-                    fill: #FFFFFB;
-                }
-        
-                .strumi44 {
-                    opacity: 6.060600e-02;
-                    fill: #FFFEF9;
-                }
-        
-                .strumi45 {
-                    opacity: 7.575800e-02;
-                    fill: #FFFEF8;
-                }
-        
-                .strumi46 {
-                    opacity: 9.090900e-02;
-                    fill: #FFFEF6;
-                }
-        
-                .strumi47 {
-                    opacity: 0.1061;
-                    fill: #FFFEF5;
-                }
-        
-                .strumi48 {
-                    opacity: 0.1212;
-                    fill: #FFFEF3;
-                }
-        
-                .strumi49 {
-                    opacity: 0.1364;
-                    fill: #FFFEF2;
-                }
-        
-                .strumi50 {
-                    opacity: 0.1515;
-                    fill: #FFFDF0;
-                }
-        
-                .strumi51 {
-                    opacity: 0.1667;
-                    fill: #FFFDEF;
-                }
-        
-                .strumi52 {
-                    opacity: 0.1818;
-                    fill: #FFFDED;
-                }
-        
-                .strumi53 {
-                    opacity: 0.197;
-                    fill: #FFFDEC;
-                }
-        
-                .strumi54 {
-                    opacity: 0.2121;
-                    fill: #FFFDEA;
-                }
-        
-                .strumi55 {
-                    opacity: 0.2273;
-                    fill: #FFFDE9;
-                }
-        
-                .strumi56 {
-                    opacity: 0.2424;
-                    fill: #FFFDE7;
-                }
-        
-                .strumi57 {
-                    opacity: 0.2576;
-                    fill: #FFFCE6;
-                }
-        
-                .strumi58 {
-                    opacity: 0.2727;
-                    fill: #FFFCE4;
-                }
-        
-                .strumi59 {
-                    opacity: 0.2879;
-                    fill: #FFFCE3;
-                }
-        
-                .strumi60 {
-                    opacity: 0.303;
-                    fill: #FFFCE1;
-                }
-        
-                .strumi61 {
-                    opacity: 0.3182;
-                    fill: #FFFCE0;
-                }
-        
-                .strumi62 {
-                    opacity: 0.3333;
-                    fill: #FFFCDE;
-                }
-        
-                .strumi63 {
-                    opacity: 0.3485;
-                    fill: #FFFCDD;
-                }
-        
-                .strumi64 {
-                    opacity: 0.3636;
-                    fill: #FFFBDB;
-                }
-        
-                .strumi65 {
-                    opacity: 0.3788;
-                    fill: #FFFBDA;
-                }
-        
-                .strumi66 {
-                    opacity: 0.3939;
-                    fill: #FFFBD8;
-                }
-        
-                .strumi67 {
-                    opacity: 0.4091;
-                    fill: #FFFBD7;
-                }
-        
-                .strumi68 {
-                    opacity: 0.4242;
-                    fill: #FFFBD5;
-                }
-        
-                .strumi69 {
-                    opacity: 0.4394;
-                    fill: #FFFBD4;
-                }
-        
-                .strumi70 {
-                    opacity: 0.4545;
-                    fill: #FFFAD2;
-                }
-        
-                .strumi71 {
-                    opacity: 0.4697;
-                    fill: #FFFAD1;
-                }
-        
-                .strumi72 {
-                    opacity: 0.4848;
-                    fill: #FFFACF;
-                }
-        
-                .strumi73 {
-                    opacity: 0.5;
-                    fill: #FFFACE;
-                }
-        
-                .strumi74 {
-                    opacity: 0.5152;
-                    fill: #FFFACD;
-                }
-        
-                .strumi75 {
-                    opacity: 0.5303;
-                    fill: #FFFACB;
-                }
-        
-                .strumi76 {
-                    opacity: 0.5455;
-                    fill: #FFFACA;
-                }
-        
-                .strumi77 {
-                    opacity: 0.5606;
-                    fill: #FFF9C8;
-                }
-        
-                .strumi78 {
-                    opacity: 0.5758;
-                    fill: #FFF9C7;
-                }
-        
-                .strumi79 {
-                    opacity: 0.5909;
-                    fill: #FFF9C5;
-                }
-        
-                .strumi80 {
-                    opacity: 0.6061;
-                    fill: #FFF9C4;
-                }
-        
-                .strumi81 {
-                    opacity: 0.6212;
-                    fill: #FFF9C2;
-                }
-        
-                .strumi82 {
-                    opacity: 0.6364;
-                    fill: #FFF9C1;
-                }
-        
-                .strumi83 {
-                    opacity: 0.6515;
-                    fill: #FFF8BF;
-                }
-        
-                .strumi84 {
-                    opacity: 0.6667;
-                    fill: #FFF8BE;
-                }
-        
-                .strumi85 {
-                    opacity: 0.6818;
-                    fill: #FFF8BC;
-                }
-        
-                .strumi86 {
-                    opacity: 0.697;
-                    fill: #FFF8BB;
-                }
-        
-                .strumi87 {
-                    opacity: 0.7121;
-                    fill: #FFF8B9;
-                }
-        
-                .strumi88 {
-                    opacity: 0.7273;
-                    fill: #FFF8B8;
-                }
-        
-                .strumi89 {
-                    opacity: 0.7424;
-                    fill: #FFF8B6;
-                }
-        
-                .strumi90 {
-                    opacity: 0.7576;
-                    fill: #FFF7B5;
-                }
-        
-                .strumi91 {
-                    opacity: 0.7727;
-                    fill: #FFF7B3;
-                }
-        
-                .strumi92 {
-                    opacity: 0.7879;
-                    fill: #FFF7B2;
-                }
-        
-                .strumi93 {
-                    opacity: 0.803;
-                    fill: #FFF7B0;
-                }
-        
-                .strumi94 {
-                    opacity: 0.8182;
-                    fill: #FFF7AF;
-                }
-        
-                .strumi95 {
-                    opacity: 0.8333;
-                    fill: #FFF7AD;
-                }
-        
-                .strumi96 {
-                    opacity: 0.8485;
-                    fill: #FFF7AC;
-                }
-        
-                .strumi97 {
-                    opacity: 0.8636;
-                    fill: #FFF6AA;
-                }
-        
-                .strumi98 {
-                    opacity: 0.8788;
-                    fill: #FFF6A9;
-                }
-        
-                .strumi99 {
-                    opacity: 0.8939;
-                    fill: #FFF6A7;
-                }
-        
-                .strumi100 {
-                    opacity: 0.9091;
-                    fill: #FFF6A6;
-                }
-        
-                .strumi101 {
-                    opacity: 0.9242;
-                    fill: #FFF6A4;
-                }
-        
-                .strumi102 {
-                    opacity: 0.9394;
-                    fill: #FFF6A3;
-                }
-        
-                .strumi103 {
-                    opacity: 0.9545;
-                    fill: #FFF5A1;
-                }
-        
-                .strumi104 {
-                    opacity: 0.9697;
-                    fill: #FFF5A0;
-                }
-        
-                .strumi105 {
-                    opacity: 0.9848;
-                    fill: #FFF59E;
-                }
-        
-                .strumi106 {
-                    fill: #FFF59D;
-                }
-        
-                .strumi107 {
-                    opacity: 0.2;
-                }
-        
-                .strumi108 {
-                    fill: #686868;
-                }
-        
-                .strumi109 {
-                    fill: #EF6C00;
-                }
-        
-                .strumi110 {
-                    fill: #37474F;
-                }
-        
-                .strumi111 {
-                    fill: #455A64;
-                }
-        
-                .strumi112 {
-                    fill: #607D8B;
-                }
-        
-                .strumi113 {
-                    fill: #FFE0B2;
-                }
-        
-                .strumi114 {
-                    fill: #F4511E;
-                }
-        
-                .strumi115 {
-                    fill: #FF7043;
-                }
-        
-                .strumi116 {
-                    fill: #F57C00;
-                }
-        
-                .strumi117 {
-                    fill: #FF9800;
-                }
-        
-                .strumi118 {
-                    fill: #546E7A;
-                }
-        
-                .strumi119 {
-                    fill: #FFE082;
-                }
-        
-                .strumi120 {
-                    fill: #FFCA28;
-                }
-        
-                .strumi121 {
-                    fill: #E64A19;
-                }
-        
-                .strumi122 {
-                    fill: #EEEEEE;
-                }
-                .clscasar-1 {
-                     fill: #93979d;
-                 }
-        
-                 .clscasar-2,
-                 .clscasar-3 {
-                     fill: #fff;
-                 }
-        
-                 .clscasar-4 {
-                     fill: #979089;
-                 }
-        
-                 .clscasar-5 {
-                     fill: #000000;
-                 }
-        
-                 .clscasar-6 {
-                     font-size: 110.91px;
-                 }
-        
-                 .clscasar-7 {
-                     fill: #000000;
-                 }
-        
-                 .clscasar-8 {
-                     fill: #000000;
-                 }
-        
-                 .clscasar-9 {
-                     fill: #000000;
-                 }
-        
-                 .clscasar-10 {
-                     fill: #c1c2c3;
-                 }
-        
-                 .clscasar-3 {
-                     font-family: Mont-HeavyDEMO, Mont;
-                     font-weight: 800;
-                 }
-        
-                 .clscasar-11 {
-                     fill: #000000;
-                 }
-        
-                 .clscasar-12 {
-                     font-size: 92.42px;
-                 }
-        
-                                .clscasar-13 {
-                                    fill: #000000;
-                                }
+.DIOME1 {
+    fill: #BFBBB6;
+}
+
+.DIOME2 {
+    fill: #C1934E;
+}
+
+.DIOME3 {
+    fill: #AC7F42;
+}
+
+.DIOME4 {
+    fill: #E4E8EE;
+}
+
+.DIOME5 {
+    fill: #E6007E;
+}
+
+.DIOME6 {
+    fill: #009FE3;
+}
+
+.DIOME7 {
+    fill: #38FF00;
+}
+
+.DIOME8 {
+    enable-background: new;
+}
+
+.DIOME9 {
+    fill: #56757A;
+}
+
+.DIOME10 {
+    fill: #2E5056;
+}
+
+.DIOME11 {
+    fill: #04313C;
+}
+
+.DIOME12 {
+    fill: #01192B;
+}
+
+.DIOME13 {
+    fill: #062C3F;
+}
+
+.DIOME14 {
+    fill: #3B5F63;
+}
+
+.DIOME15 {
+    fill: #3E4850;
+}
+
+.DIOME16 {
+    fill: #45505A;
+}
+
+.DIOME17 {
+    fill: #282F34;
+}
+
+.DIOME18 {
+    fill: #5E6A71;
+}
+
+.DIOME19 {
+    fill: #2B3238;
+}
+
+.DIOME20 {
+    fill: #69767F;
+}
+
+.DIOME21 {
+    fill: #838E93;
+}
+
+.DIOME22 {
+    fill: #4F5C67;
+}
+
+.DIOME23 {
+    fill: #293035;
+}
+
+.DIOME24 {
+    fill: #282F35;
+}
+
+.DIOME25 {
+    fill: #798892;
+}
+
+.DIOME26 {
+    fill: #3E454A;
+}
+
+.DIOME27 {
+    fill: #414F56;
+}
+
+.DIOME28 {
+    fill: #292F35;
+}
+
+.DIOME29 {
+    clip-path: url(#SVGID_00000109716901098741932070000003738258306800842124_);
+    enable-background: new;
+}
+
+.DIOME30 {
+    fill: #B3B9BB;
+}
+
+.DIOME31 {
+    clip-path: url(#SVGID_00000114065524259432667240000003491131894146169788_);
+}
+
+.DIOME32 {
+    fill: #8CA2A8;
+}
+
+.DIOME33 {
+    fill: #728387;
+}
+
+.DIOME34 {
+    fill: #333E42;
+}
+
+.DIOME35 {
+    fill: #22292D;
+}
+
+.DIOME36 {
+    clip-path: url(#SVGID_00000063593600001552641610000016820343152730556049_);
+    fill: #425056;
+}
+
+.DIOME37 {
+    clip-path: url(#SVGID_00000034779039947575871580000003982756203371879351_);
+    fill: #425056;
+}
+
+.DIOME38 {
+    clip-path: url(#SVGID_00000078016785124752395360000012977959620030613671_);
+    fill: #425056;
+}
+
+.DIOME39 {
+    clip-path: url(#SVGID_00000078016785124752395360000012977959620030613671_);
+    fill: #B3B9BB;
+}
+
+.DIOME40 {
+    clip-path: url(#SVGID_00000052087243582330183580000011186347366055914641_);
+    fill: #425056;
+}
+
+.DIOME41 {
+    clip-path: url(#SVGID_00000060015630354960345210000016702143787907004840_);
+    fill: #425056;
+}
+
+.DIOME42 {
+    clip-path: url(#SVGID_00000067944414578840905660000017725986443452367038_);
+    fill: #425056;
+}
+
+.DIOME43 {
+    clip-path: url(#SVGID_00000067944414578840905660000017725986443452367038_);
+    fill: #6E8489;
+}
+
+.DIOME44 {
+    fill: #FFF9A9;
+}
+
+.DIOME45 {
+    clip-path: url(#SVGID_00000017495119458771459400000018084384455792348853_);
+    fill: #425056;
+}
+
+.DIOME46 {
+    clip-path: url(#SVGID_00000016782205291160620830000017668718532563854233_);
+    fill: #425056;
+}
+
+.DIOME47 {
+    fill: #39454A;
+}
+
+.DIOME48 {
+    clip-path: url(#SVGID_00000116918745631278787610000006333684228305818794_);
+    fill: #425056;
+}
+
+.DIOME49 {
+    clip-path: url(#SVGID_00000116918745631278787610000006333684228305818794_);
+    fill: #B3B9BB;
+}
+
+.DIOME50 {
+    fill: #232B2E;
+}
+
+.DIOME51 {
+    clip-path: url(#SVGID_00000078747222375474140620000006830654371972116668_);
+}
+
+.DIOME52 {
+    clip-path: url(#SVGID_00000064342846427599314370000011466897011911487163_);
+    enable-background: new;
+}
+
+.DIOME53 {
+    fill: #99A7AA;
+}
+
+.DIOME54 {
+    fill: #5E6F72;
+}
+
+.DIOME55 {
+    clip-path: url(#SVGID_00000098928467914472036870000007616166845364417931_);
+    enable-background: new;
+}
+
+.DIOME56 {
+    fill: #6E8489;
+}
+
+.DIOME57 {
+    clip-path: url(#SVGID_00000093140346542361501690000011908008586214344336_);
+}
+
+.DIOME58 {
+    fill: #425056;
+}
+
+.DIOME59 {
+    clip-path: url(#SVGID_00000031925288833370099060000007380219188436432283_);
+    enable-background: new;
+}
+
+.DIOME60 {
+    clip-path: url(#SVGID_00000096781094580901985510000009345570946863335057_);
+}
+
+.DIOME61 {
+    clip-path: url(#SVGID_00000047021660078375387440000010626655592850483096_);
+    enable-background: new;
+}
+
+.DIOME62 {
+    clip-path: url(#SVGID_00000143593343774037020710000006127651060064897936_);
+    enable-background: new;
+}
+
+.DIOME63 {
+    clip-path: url(#SVGID_00000127724138780788456970000004908524873534657182_);
+    enable-background: new;
+}
+
+.DIOME64 {
+    clip-path: url(#SVGID_00000180345630234482196760000002028330693447016343_);
+    enable-background: new;
+}
+
+.DIOME65 {
+    clip-path: url(#SVGID_00000120550582274387227320000001724793947366623151_);
+    enable-background: new;
+}
+
+.DIOME66 {
+    clip-path: url(#SVGID_00000145049496053971839560000009397703868766736818_);
+    enable-background: new;
+}
+
+.DIOME67 {
+    clip-path: url(#SVGID_00000011002958507597130490000004467935153966229401_);
+    fill: #425056;
+}
+
+.DIOME68 {
+    clip-path: url(#SVGID_00000114767798320111701230000018316732075525135788_);
+    fill: #425056;
+}
+
+.DIOME69 {
+    clip-path: url(#SVGID_00000043433875406740798820000005335154901475249536_);
+    fill: #425056;
+}
+
+.DIOME70 {
+    clip-path: url(#SVGID_00000043433875406740798820000005335154901475249536_);
+    fill: #B3B9BB;
+}
+
+.DIOME71 {
+    clip-path: url(#SVGID_00000103977566484360723730000010952495560649769132_);
+}
+
+.DIOME72 {
+    clip-path: url(#SVGID_00000089537829375266116200000014927656004618128556_);
+    enable-background: new;
+}
+
+.DIOME73 {
+    clip-path: url(#SVGID_00000170262994886679267610000015243380083252190884_);
+    enable-background: new;
+}
+
+.DIOME74 {
+    clip-path: url(#SVGID_00000071521651936434665690000015639592400220594573_);
+}
+
+.DIOME75 {
+    clip-path: url(#SVGID_00000008137073120865321030000002705968718675787429_);
+    enable-background: new;
+}
+
+.DIOME76 {
+    fill: #21282B;
+}
+
+.DIOME77 {
+    clip-path: url(#SVGID_00000039833827528726959560000016351027141226176147_);
+    enable-background: new;
+}
+
+.DIOME78 {
+    fill: #3D4A50;
+}
+
+.DIOME79 {
+    clip-path: url(#SVGID_00000103264206172384011810000002410293016185474697_);
+}
+
+.DIOME80 {
+    fill: #212F33;
+}
+
+.DIOME81 {
+    clip-path: url(#SVGID_00000124846929474902406610000007083273194320487576_);
+    enable-background: new;
+}
+
+.DIOME82 {
+    clip-path: url(#SVGID_00000085964808852294942250000001428888959388678796_);
+    fill: #425056;
+}
+
+.DIOME83 {
+    clip-path: url(#SVGID_00000000187141581830373240000010516629925635733177_);
+    fill: #425056;
+}
+
+.DIOME84 {
+    clip-path: url(#SVGID_00000059278696745180442030000012708682329644491906_);
+    fill: #425056;
+}
+
+.DIOME85 {
+    clip-path: url(#SVGID_00000059278696745180442030000012708682329644491906_);
+    fill: #B3B9BB;
+}
+
+.DIOME86 {
+    clip-path: url(#SVGID_00000167373260003916223520000011317829612944923830_);
+}
+
+.DIOME87 {
+    fill: #768A8E;
+}
+
+.DIOME88 {
+    clip-path: url(#SVGID_00000008839421681640521260000012874326392573414825_);
+}
+
+.DIOME89 {
+    fill: #47565B;
+}
+
+.DIOME90 {
+    clip-path: url(#SVGID_00000000206091291132831280000017092215178390134658_);
+    enable-background: new;
+}
+
+.DIOME91 {
+    clip-path: url(#SVGID_00000042705201143724437390000009849276572177919132_);
+}
+
+.DIOME92 {
+    clip-path: url(#SVGID_00000179647326947748133410000011394797676564112831_);
+    enable-background: new;
+}
+
+.DIOME93 {
+    clip-path: url(#SVGID_00000047031019476738113720000014240646710563395223_);
+    enable-background: new;
+}
+
+.DIOME94 {
+    clip-path: url(#SVGID_00000168814039832338803270000002244985746955812243_);
+}
+
+.DIOME95 {
+    clip-path: url(#SVGID_00000107567009765949987740000000360043003657884565_);
+    enable-background: new;
+}
+
+.DIOME96 {
+    clip-path: url(#SVGID_00000136412841614179466930000005984808092670515131_);
+    fill: #425056;
+}
+
+.DIOME97 {
+    clip-path: url(#SVGID_00000149372023559153132580000018339270125007490201_);
+    fill: #425056;
+}
+
+.DIOME98 {
+    clip-path: url(#SVGID_00000168805487832360975030000017778026102209597060_);
+    fill: #425056;
+}
+
+.DIOME99 {
+    clip-path: url(#SVGID_00000168805487832360975030000017778026102209597060_);
+    fill: #B3B9BB;
+}
+
+.DIOME100 {
+    clip-path: url(#SVGID_00000150815582092936241810000003206506479949236889_);
+}
+
+.DIOME101 {
+    clip-path: url(#SVGID_00000007407521837378009340000012432495307892191638_);
+}
+
+.DIOME102 {
+    clip-path: url(#SVGID_00000116941686584560018990000017798750872211825057_);
+    enable-background: new;
+}
+
+.DIOME103 {
+    clip-path: url(#SVGID_00000142868686204277999030000006684530841950801802_);
+}
+
+.DIOME104 {
+    fill: #3D454A;
+}
+
+.DIOME105 {
+    fill: #505D67;
+}
+
+.DIOME106 {
+    fill: #727272;
+}
+
+.DIOME107 {
+    fill: #484848;
+}
+
+.DIOME108 {
+    fill: #2F2F2F;
+}
+
+.DIOME109 {
+    fill: #6D6D6D;
+}
+
+.DIOME110 {
+    fill: #3E3E3E;
+}
+
+.DIOME111 {
+    fill: #2E2E2E;
+}
+
+.DIOME112 {
+    fill: #3B3B3B;
+}
+
+.DIOME113 {
+    fill: #03050B;
+}
+
+.DIOME114 {
+    fill: #443B37;
+}
+
+.DIOME115 {
+    fill: #362E2A;
+}
+
+.DIOME116 {
+    fill: #9FB0B4;
+}
+
+.DIOME117 {
+    fill: url(#SVGID_00000031905216067927807420000001556900962057598850_);
+}
+
+.DIOME118 {
+    fill: url(#SVGID_00000135656018531747168480000014015769880547242156_);
+}
+
+.DIOME119 {
+    fill: #ED3B3B;
+}
+
+.DIOME120 {
+    fill: url(#SVGID_00000122701980466584381320000012770135440977460104_);
+}
+
+.DIOME121 {
+    fill: url(#SVGID_00000038384717988120138750000018366562275264531646_);
+}
+
+.DIOME122 {
+    fill: url(#SVGID_00000094586646381987095310000001989410411780483249_);
+}
+
+.DIOME123 {
+    fill: url(#SVGID_00000061445204286097699480000000518876968415978150_);
+}
+
+.DIOME124 {
+    fill: url(#SVGID_00000002352503979216601950000006004913827851999623_);
+}
+
+.DIOME125 {
+    fill: url(#SVGID_00000152965736909981314950000006536406089766050730_);
+}
+
+.DIOME126 {
+    fill: url(#SVGID_00000156575573377386532810000007071348777492890261_);
+}
+
+.DIOME127 {
+    fill: url(#SVGID_00000039818878481094866560000008609272911281524621_);
+}
+
+.DIOME128 {
+    fill: url(#SVGID_00000118379771967055628070000014575063457704695482_);
+}
+
+.DIOME129 {
+    fill: url(#SVGID_00000016033535370121574850000003752745441996540063_);
+}
+
+.DIOME130 {
+    fill: url(#SVGID_00000127739186122872526660000015727080529338491023_);
+}
+
+.DIOME131 {
+    fill: url(#SVGID_00000059272723805951947930000001460286011148728460_);
+}
+
+.DIOME132 {
+    fill: url(#SVGID_00000080168085927158477640000010538148405880320692_);
+}
+
+.DIOME133 {
+    fill: url(#SVGID_00000037688862077010029590000001024673030007022775_);
+}
+
+.DIOME134 {
+    fill: url(#SVGID_00000097458318963934908960000001174395267014169998_);
+}
+
+.DIOME135 {
+    fill: url(#SVGID_00000049183465376193544460000011988620954899448747_);
+}
+
+.DIOME136 {
+    fill: url(#SVGID_00000036952750362078120310000015929459182223406256_);
+}
+
+.DIOME137 {
+    fill: url(#SVGID_00000073710794302301914730000006064081252435953586_);
+}
+
+.DIOME138 {
+    fill: url(#SVGID_00000137105718418015098720000014644996653673545119_);
+}
+
+.DIOME139 {
+    fill: url(#SVGID_00000022532668042040280850000010006527434656205184_);
+}
+
+.DIOME140 {
+    fill: url(#SVGID_00000180333213626800835470000012391977457141829304_);
+}
+
+.DIOME141 {
+    fill: url(#SVGID_00000163059090732646015220000015561261545230530743_);
+}
+
+.DIOME142 {
+    fill: #FFFFFF;
+}
+
+.strumi0 {
+    fill: #E1E7EA;
+}
+
+.strumi1 {
+    fill: #EFEEF0;
+}
+
+.strumi2 {
+    fill: #F8F5F5;
+}
+
+.strumi3 {
+    fill: #C3C5D1;
+}
+
+.strumi4 {
+    fill: #DADAE1;
+}
+
+.strumi5 {
+    fill: #CED0D9;
+}
+
+.strumi6 {
+    fill: #BBBCC6;
+}
+
+.strumi7 {
+    fill: #9DA2B4;
+}
+
+.strumi8 {
+    fill: #1F2431;
+}
+
+.strumi9 {
+    fill: #585661;
+}
+
+.strumi10 {
+    fill: #A8A3AC;
+}
+
+.strumi11 {
+    fill: #767280;
+}
+
+.strumi12 {
+    fill: #8C8C9A;
+}
+
+.strumi13 {
+    fill: #B3A19E;
+}
+
+.strumi14 {
+    fill: #BCACA6;
+}
+
+.strumi15 {
+    fill: #56647A;
+}
+
+.strumi16 {
+    fill: #46566D;
+}
+
+.strumi17 {
+    fill: #F3F1FC;
+}
+
+.strumi18 {
+    fill: #DEDFFB;
+}
+
+.strumi19 {
+    fill: #F5D532;
+}
+
+.strumi20 {
+    fill: #FFFF00;
+}
+
+.strumi21 {
+    fill: #4C5C75;
+}
+
+.strumi22 {
+    fill: #FFFFFF;
+}
+
+.strumi23 {
+    fill: #FF00FF;
+}
+
+.strumi24 {
+    fill: none;
+}
+
+.strumi25 {
+    fill: #CE2827;
+}
+
+.strumi26 {
+    fill: #2E4CD0;
+}
+
+.strumi27 {
+    fill: #00FF00;
+}
+
+.strumi28 {
+    fill: #78909C;
+}
+
+.strumi29 {
+    fill: #B0BEC5;
+}
+
+.strumi30 {
+    fill: #616161;
+}
+
+.strumi31 {
+    fill: #212121;
+}
+
+.strumi32 {
+    fill: #424242;
+}
+
+.strumi33 {
+    fill: #90A4AE;
+}
+
+.strumi34 {
+    fill: #9E9E9E;
+}
+
+.strumi35 {
+    fill: #757575;
+}
+
+.strumi36 {
+    opacity: 0.1;
+}
+
+.strumi37 {
+    fill: #BDBDBD;
+}
+
+.strumi38 {
+    fill: #4D4D4D;
+}
+
+.strumi39 {
+    fill: #CFD8DC;
+}
+
+.strumi40 {
+    opacity: 0;
+    fill: #FFFFFF;
+}
+
+.strumi41 {
+    opacity: 1.515200e-02;
+    fill: #FFFFFE;
+}
+
+.strumi42 {
+    opacity: 3.030300e-02;
+    fill: #FFFFFC;
+}
+
+.strumi43 {
+    opacity: 4.545500e-02;
+    fill: #FFFFFB;
+}
+
+.strumi44 {
+    opacity: 6.060600e-02;
+    fill: #FFFEF9;
+}
+
+.strumi45 {
+    opacity: 7.575800e-02;
+    fill: #FFFEF8;
+}
+
+.strumi46 {
+    opacity: 9.090900e-02;
+    fill: #FFFEF6;
+}
+
+.strumi47 {
+    opacity: 0.1061;
+    fill: #FFFEF5;
+}
+
+.strumi48 {
+    opacity: 0.1212;
+    fill: #FFFEF3;
+}
+
+.strumi49 {
+    opacity: 0.1364;
+    fill: #FFFEF2;
+}
+
+.strumi50 {
+    opacity: 0.1515;
+    fill: #FFFDF0;
+}
+
+.strumi51 {
+    opacity: 0.1667;
+    fill: #FFFDEF;
+}
+
+.strumi52 {
+    opacity: 0.1818;
+    fill: #FFFDED;
+}
+
+.strumi53 {
+    opacity: 0.197;
+    fill: #FFFDEC;
+}
+
+.strumi54 {
+    opacity: 0.2121;
+    fill: #FFFDEA;
+}
+
+.strumi55 {
+    opacity: 0.2273;
+    fill: #FFFDE9;
+}
+
+.strumi56 {
+    opacity: 0.2424;
+    fill: #FFFDE7;
+}
+
+.strumi57 {
+    opacity: 0.2576;
+    fill: #FFFCE6;
+}
+
+.strumi58 {
+    opacity: 0.2727;
+    fill: #FFFCE4;
+}
+
+.strumi59 {
+    opacity: 0.2879;
+    fill: #FFFCE3;
+}
+
+.strumi60 {
+    opacity: 0.303;
+    fill: #FFFCE1;
+}
+
+.strumi61 {
+    opacity: 0.3182;
+    fill: #FFFCE0;
+}
+
+.strumi62 {
+    opacity: 0.3333;
+    fill: #FFFCDE;
+}
+
+.strumi63 {
+    opacity: 0.3485;
+    fill: #FFFCDD;
+}
+
+.strumi64 {
+    opacity: 0.3636;
+    fill: #FFFBDB;
+}
+
+.strumi65 {
+    opacity: 0.3788;
+    fill: #FFFBDA;
+}
+
+.strumi66 {
+    opacity: 0.3939;
+    fill: #FFFBD8;
+}
+
+.strumi67 {
+    opacity: 0.4091;
+    fill: #FFFBD7;
+}
+
+.strumi68 {
+    opacity: 0.4242;
+    fill: #FFFBD5;
+}
+
+.strumi69 {
+    opacity: 0.4394;
+    fill: #FFFBD4;
+}
+
+.strumi70 {
+    opacity: 0.4545;
+    fill: #FFFAD2;
+}
+
+.strumi71 {
+    opacity: 0.4697;
+    fill: #FFFAD1;
+}
+
+.strumi72 {
+    opacity: 0.4848;
+    fill: #FFFACF;
+}
+
+.strumi73 {
+    opacity: 0.5;
+    fill: #FFFACE;
+}
+
+.strumi74 {
+    opacity: 0.5152;
+    fill: #FFFACD;
+}
+
+.strumi75 {
+    opacity: 0.5303;
+    fill: #FFFACB;
+}
+
+.strumi76 {
+    opacity: 0.5455;
+    fill: #FFFACA;
+}
+
+.strumi77 {
+    opacity: 0.5606;
+    fill: #FFF9C8;
+}
+
+.strumi78 {
+    opacity: 0.5758;
+    fill: #FFF9C7;
+}
+
+.strumi79 {
+    opacity: 0.5909;
+    fill: #FFF9C5;
+}
+
+.strumi80 {
+    opacity: 0.6061;
+    fill: #FFF9C4;
+}
+
+.strumi81 {
+    opacity: 0.6212;
+    fill: #FFF9C2;
+}
+
+.strumi82 {
+    opacity: 0.6364;
+    fill: #FFF9C1;
+}
+
+.strumi83 {
+    opacity: 0.6515;
+    fill: #FFF8BF;
+}
+
+.strumi84 {
+    opacity: 0.6667;
+    fill: #FFF8BE;
+}
+
+.strumi85 {
+    opacity: 0.6818;
+    fill: #FFF8BC;
+}
+
+.strumi86 {
+    opacity: 0.697;
+    fill: #FFF8BB;
+}
+
+.strumi87 {
+    opacity: 0.7121;
+    fill: #FFF8B9;
+}
+
+.strumi88 {
+    opacity: 0.7273;
+    fill: #FFF8B8;
+}
+
+.strumi89 {
+    opacity: 0.7424;
+    fill: #FFF8B6;
+}
+
+.strumi90 {
+    opacity: 0.7576;
+    fill: #FFF7B5;
+}
+
+.strumi91 {
+    opacity: 0.7727;
+    fill: #FFF7B3;
+}
+
+.strumi92 {
+    opacity: 0.7879;
+    fill: #FFF7B2;
+}
+
+.strumi93 {
+    opacity: 0.803;
+    fill: #FFF7B0;
+}
+
+.strumi94 {
+    opacity: 0.8182;
+    fill: #FFF7AF;
+}
+
+.strumi95 {
+    opacity: 0.8333;
+    fill: #FFF7AD;
+}
+
+.strumi96 {
+    opacity: 0.8485;
+    fill: #FFF7AC;
+}
+
+.strumi97 {
+    opacity: 0.8636;
+    fill: #FFF6AA;
+}
+
+.strumi98 {
+    opacity: 0.8788;
+    fill: #FFF6A9;
+}
+
+.strumi99 {
+    opacity: 0.8939;
+    fill: #FFF6A7;
+}
+
+.strumi100 {
+    opacity: 0.9091;
+    fill: #FFF6A6;
+}
+
+.strumi101 {
+    opacity: 0.9242;
+    fill: #FFF6A4;
+}
+
+.strumi102 {
+    opacity: 0.9394;
+    fill: #FFF6A3;
+}
+
+.strumi103 {
+    opacity: 0.9545;
+    fill: #FFF5A1;
+}
+
+.strumi104 {
+    opacity: 0.9697;
+    fill: #FFF5A0;
+}
+
+.strumi105 {
+    opacity: 0.9848;
+    fill: #FFF59E;
+}
+
+.strumi106 {
+    fill: #FFF59D;
+}
+
+.strumi107 {
+    opacity: 0.2;
+}
+
+.strumi108 {
+    fill: #686868;
+}
+
+.strumi109 {
+    fill: #EF6C00;
+}
+
+.strumi110 {
+    fill: #37474F;
+}
+
+.strumi111 {
+    fill: #455A64;
+}
+
+.strumi112 {
+    fill: #607D8B;
+}
+
+.strumi113 {
+    fill: #FFE0B2;
+}
+
+.strumi114 {
+    fill: #F4511E;
+}
+
+.strumi115 {
+    fill: #FF7043;
+}
+
+.strumi116 {
+    fill: #F57C00;
+}
+
+.strumi117 {
+    fill: #FF9800;
+}
+
+.strumi118 {
+    fill: #546E7A;
+}
+
+.strumi119 {
+    fill: #FFE082;
+}
+
+.strumi120 {
+    fill: #FFCA28;
+}
+
+.strumi121 {
+    fill: #E64A19;
+}
+
+.strumi122 {
+    fill: #EEEEEE;
+}
+
+.clscasar-1 {
+    fill: #93979d;
+}
+
+.clscasar-2,
+.clscasar-3 {
+    fill: #fff;
+}
+
+.clscasar-4 {
+    fill: #979089;
+}
+
+.clscasar-5 {
+    fill: #000000;
+}
+
+.clscasar-6 {
+    font-size: 110.91px;
+}
+
+.clscasar-7 {
+    fill: #000000;
+}
+
+.clscasar-8 {
+    fill: #000000;
+}
+
+.clscasar-9 {
+    fill: #000000;
+}
+
+.clscasar-10 {
+    fill: #c1c2c3;
+}
+
+.clscasar-3 {
+    font-family: Mont-HeavyDEMO, Mont;
+    font-weight: 800;
+}
+
+.clscasar-11 {
+    fill: #000000;
+}
+
+.clscasar-12 {
+    font-size: 92.42px;
+}
+
+.clscasar-13 {
+    fill: #000000;
+}
+
+
+.strumi20 {
+    fill: #E1E7EA;
+}
+
+.strumi21 {
+    fill: #EFEEF0;
+}
+
+.strumi22 {
+    fill: #F8F5F5;
+}
+
+.strumi23 {
+    fill: #C3C5D1;
+}
+
+.strumi24 {
+    fill: #DADAE1;
+}
+
+.strumi25 {
+    fill: #CED0D9;
+}
+
+.strumi26 {
+    fill: #BBBCC6;
+}
+
+.strumi27 {
+    fill: #9DA2B4;
+}
+
+.strumi28 {
+    fill: #292D3D;
+}
+
+.strumi29 {
+    fill: #1F2431;
+}
+
+.strumi210 {
+    fill: #585661;
+}
+
+.strumi211 {
+    fill: #A8A3AC;
+}
+
+.strumi212 {
+    fill: #767280;
+}
+
+.strumi213 {
+    fill: #8C8C9A;
+}
+
+.strumi214 {
+    fill: #B3A19E;
+}
+
+.strumi215 {
+    fill: #BCACA6;
+}
+
+.strumi216 {
+    fill: #56647A;
+}
+
+.strumi217 {
+    fill: #46566D;
+}
+
+.strumi218 {
+    fill: #F3F1FC;
+}
+
+.strumi219 {
+    fill: #DEDFFB;
+}
+
+.strumi220 {
+    fill: #F5D532;
+}
+
+.strumi221 {
+    fill: #FFFF00;
+}
+
+.strumi222 {
+    fill: #4C5C75;
+}
+
+.strumi223 {
+    fill: #FFFFFF;
+}
+
+.strumi224 {
+    fill: #FF00FF;
+}
+
+.strumi225 {
+    fill: none;
+}
+
+.strumi226 {
+    fill: #CE2827;
+}
+
+.strumi227 {
+    fill: #2E4CD0;
+}
+
+.strumi228 {
+    fill: #00EDFF;
+}
+
+.strumi229 {
+    fill: #00FF00;
+}
+
+.strumi230 {
+    fill: #78909C;
+}
+
+.strumi231 {
+    fill: #B0BEC5;
+}
+
+.strumi232 {
+    fill: #616161;
+}
+
+.strumi233 {
+    fill: #212121;
+}
+
+.strumi234 {
+    fill: #424242;
+}
+
+.strumi235 {
+    fill: #90A4AE;
+}
+
+.strumi236 {
+    fill: #9E9E9E;
+}
+
+.strumi237 {
+    fill: #757575;
+}
+
+.strumi238 {
+    opacity: 0.1;
+    enable-background: new;
+}
+
+.strumi239 {
+    fill: #BDBDBD;
+}
+
+.strumi240 {
+    fill: #4D4D4D;
+}
+
+.strumi241 {
+    fill: #CFD8DC;
+}
+
+.strumi242 {
+    fill: #FFFFFF;
+    fill-opacity: 0;
+}
+
+.strumi243 {
+    opacity: 2.000000e-02;
+    fill: #FFFFFE;
+    enable-background: new;
+}
+
+.strumi244 {
+    opacity: 3.000000e-02;
+    fill: #FFFFFC;
+    enable-background: new;
+}
+
+.strumi245 {
+    opacity: 5.000000e-02;
+    fill: #FFFFFB;
+    enable-background: new;
+}
+
+.strumi246 {
+    opacity: 6.000000e-02;
+    fill: #FFFEF9;
+    enable-background: new;
+}
+
+.strumi247 {
+    opacity: 8.000000e-02;
+    fill: #FFFEF8;
+    enable-background: new;
+}
+
+.strumi248 {
+    opacity: 9.000000e-02;
+    fill: #FFFEF6;
+    enable-background: new;
+}
+
+.strumi249 {
+    opacity: 0.11;
+    fill: #FFFEF5;
+    enable-background: new;
+}
+
+.strumi250 {
+    opacity: 0.12;
+    fill: #FFFEF3;
+    enable-background: new;
+}
+
+.strumi251 {
+    opacity: 0.14;
+    fill: #FFFEF2;
+    enable-background: new;
+}
+
+.strumi252 {
+    opacity: 0.15;
+    fill: #FFFDF0;
+    enable-background: new;
+}
+
+.strumi253 {
+    opacity: 0.17;
+    fill: #FFFDEF;
+    enable-background: new;
+}
+
+.strumi254 {
+    opacity: 0.18;
+    fill: #FFFDED;
+    enable-background: new;
+}
+
+.strumi255 {
+    opacity: 0.2;
+    fill: #FFFDEC;
+    enable-background: new;
+}
+
+.strumi256 {
+    opacity: 0.21;
+    fill: #FFFDEA;
+    enable-background: new;
+}
+
+.strumi257 {
+    opacity: 0.23;
+    fill: #FFFDE9;
+    enable-background: new;
+}
+
+.strumi258 {
+    opacity: 0.24;
+    fill: #FFFDE7;
+    enable-background: new;
+}
+
+.strumi259 {
+    opacity: 0.26;
+    fill: #FFFCE6;
+    enable-background: new;
+}
+
+.strumi260 {
+    opacity: 0.27;
+    fill: #FFFCE4;
+    enable-background: new;
+}
+
+.strumi261 {
+    opacity: 0.29;
+    fill: #FFFCE3;
+    enable-background: new;
+}
+
+.strumi262 {
+    opacity: 0.3;
+    fill: #FFFCE1;
+    enable-background: new;
+}
+
+.strumi263 {
+    opacity: 0.32;
+    fill: #FFFCE0;
+    enable-background: new;
+}
+
+.strumi264 {
+    opacity: 0.33;
+    fill: #FFFCDE;
+    enable-background: new;
+}
+
+.strumi265 {
+    opacity: 0.35;
+    fill: #FFFCDD;
+    enable-background: new;
+}
+
+.strumi266 {
+    opacity: 0.36;
+    fill: #FFFBDB;
+    enable-background: new;
+}
+
+.strumi267 {
+    opacity: 0.38;
+    fill: #FFFBDA;
+    enable-background: new;
+}
+
+.strumi268 {
+    opacity: 0.39;
+    fill: #FFFBD8;
+    enable-background: new;
+}
+
+.strumi269 {
+    opacity: 0.41;
+    fill: #FFFBD7;
+    enable-background: new;
+}
+
+.strumi270 {
+    opacity: 0.42;
+    fill: #FFFBD5;
+    enable-background: new;
+}
+
+.strumi271 {
+    opacity: 0.44;
+    fill: #FFFBD4;
+    enable-background: new;
+}
+
+.strumi272 {
+    opacity: 0.45;
+    fill: #FFFAD2;
+    enable-background: new;
+}
+
+.strumi273 {
+    opacity: 0.47;
+    fill: #FFFAD1;
+    enable-background: new;
+}
+
+.strumi274 {
+    opacity: 0.48;
+    fill: #FFFACF;
+    enable-background: new;
+}
+
+.strumi275 {
+    opacity: 0.5;
+    fill: #FFFACE;
+    enable-background: new;
+}
+
+.strumi276 {
+    opacity: 0.52;
+    fill: #FFFACD;
+    enable-background: new;
+}
+
+.strumi277 {
+    opacity: 0.53;
+    fill: #FFFACB;
+    enable-background: new;
+}
+
+.strumi278 {
+    opacity: 0.55;
+    fill: #FFFACA;
+    enable-background: new;
+}
+
+.strumi279 {
+    opacity: 0.56;
+    fill: #FFF9C8;
+    enable-background: new;
+}
+
+.strumi280 {
+    opacity: 0.58;
+    fill: #FFF9C7;
+    enable-background: new;
+}
+
+.strumi281 {
+    opacity: 0.59;
+    fill: #FFF9C5;
+    enable-background: new;
+}
+
+.strumi282 {
+    opacity: 0.61;
+    fill: #FFF9C4;
+    enable-background: new;
+}
+
+.strumi283 {
+    opacity: 0.62;
+    fill: #FFF9C2;
+    enable-background: new;
+}
+
+.strumi284 {
+    opacity: 0.64;
+    fill: #FFF9C1;
+    enable-background: new;
+}
+
+.strumi285 {
+    opacity: 0.65;
+    fill: #FFF8BF;
+    enable-background: new;
+}
+
+.strumi286 {
+    opacity: 0.67;
+    fill: #FFF8BE;
+    enable-background: new;
+}
+
+.strumi287 {
+    opacity: 0.68;
+    fill: #FFF8BC;
+    enable-background: new;
+}
+
+.strumi288 {
+    opacity: 0.7;
+    fill: #FFF8BB;
+    enable-background: new;
+}
+
+.strumi289 {
+    opacity: 0.71;
+    fill: #FFF8B9;
+    enable-background: new;
+}
+
+.strumi290 {
+    opacity: 0.73;
+    fill: #FFF8B8;
+    enable-background: new;
+}
+
+.strumi291 {
+    opacity: 0.74;
+    fill: #FFF8B6;
+    enable-background: new;
+}
+
+.strumi292 {
+    opacity: 0.76;
+    fill: #FFF7B5;
+    enable-background: new;
+}
+
+.strumi293 {
+    opacity: 0.77;
+    fill: #FFF7B3;
+    enable-background: new;
+}
+
+.strumi294 {
+    opacity: 0.79;
+    fill: #FFF7B2;
+    enable-background: new;
+}
+
+.strumi295 {
+    opacity: 0.8;
+    fill: #FFF7B0;
+    enable-background: new;
+}
+
+.strumi296 {
+    opacity: 0.82;
+    fill: #FFF7AF;
+    enable-background: new;
+}
+
+.strumi297 {
+    opacity: 0.83;
+    fill: #FFF7AD;
+    enable-background: new;
+}
+
+.strumi298 {
+    opacity: 0.85;
+    fill: #FFF7AC;
+    enable-background: new;
+}
+
+.strumi299 {
+    opacity: 0.86;
+    fill: #FFF6AA;
+    enable-background: new;
+}
+
+.strumi2100 {
+    opacity: 0.88;
+    fill: #FFF6A9;
+    enable-background: new;
+}
+
+.strumi2101 {
+    opacity: 0.89;
+    fill: #FFF6A7;
+    enable-background: new;
+}
+
+.strumi2102 {
+    opacity: 0.91;
+    fill: #FFF6A6;
+    enable-background: new;
+}
+
+.strumi2103 {
+    opacity: 0.92;
+    fill: #FFF6A4;
+    enable-background: new;
+}
+
+.strumi2104 {
+    opacity: 0.94;
+    fill: #FFF6A3;
+    enable-background: new;
+}
+
+.strumi2105 {
+    opacity: 0.95;
+    fill: #FFF5A1;
+    enable-background: new;
+}
+
+.strumi2106 {
+    opacity: 0.97;
+    fill: #FFF5A0;
+    enable-background: new;
+}
+
+.strumi2107 {
+    opacity: 0.98;
+    fill: #FFF59E;
+    enable-background: new;
+}
+
+.strumi2108 {
+    fill: #FFF59D;
+}
+
+.strumi2109 {
+    opacity: 0.2;
+}
+
+.strumi2110 {
+    fill: #686868;
+}
+
+.strumi2111 {
+    fill: #EF6C00;
+}
+
+.strumi2112 {
+    fill: #37474F;
+}
+
+.strumi2113 {
+    fill: #455A64;
+}
+
+.strumi2114 {
+    fill: #607D8B;
+}
+
+.strumi2115 {
+    fill: #FFE0B2;
+}
+
+.strumi2116 {
+    fill: #F4511E;
+}
+
+.strumi2117 {
+    fill: #FF7043;
+}
+
+.strumi2118 {
+    fill: #F57C00;
+}
+
+.strumi2119 {
+    fill: #FF9800;
+}
+
+.strumi2120 {
+    fill: #546E7A;
+}
+
+.strumi2121 {
+    fill: #FFE082;
+}
+
+.strumi2122 {
+    fill: #FFCA28;
+}
+
+.strumi2123 {
+    fill: #E64A19;
+}
+
+.strumi2124 {
+    fill: #EEEEEE;
+}
