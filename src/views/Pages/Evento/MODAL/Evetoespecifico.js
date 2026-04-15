@@ -495,7 +495,7 @@ console.log("descargando", id);
 
         SetEvento({
             ...evento,
-            "botNumber": eventos != "0980008000" ? "0980008000" : "",
+            "botNumber": eventos != "0980009000" ? "0980009000" : "",
         })
         await Axiosmikroserdos.post("api/botevent", param)
 
@@ -548,7 +548,7 @@ console.log("descargando", id);
                                 <h5>
                                     Evento {evento.nombreConcierto}{" "}
                                     <Badge bg={color[evento.estado ? evento.estado : "danger"]}>{evento.estado}</Badge>
-                                    {evento.botNumber !== "0980008000" ? (
+                                    {evento.botNumber !== "0980009000" ? (
                                         <button className="mx-2 btn btn-success" onClick={() => Actualizar(evento.botNumber)}>
                                             HABILITAR VENTA DE BOT
                                         </button>

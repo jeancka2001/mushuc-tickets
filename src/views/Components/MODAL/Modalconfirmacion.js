@@ -111,7 +111,7 @@ const ModalConfima = (prop) => {
                     usedispatch(
                         setToastes({
                             show: true,
-                            message: 'La imagen no se pudo leer Comuníquese con un accesor al número  +593980008000/+593969305316',
+                            message: 'La imagen no se pudo leer Comuníquese con un accesor al número  +593980009000/+593962012993',
                             color: 'bg-warning',
                             estado: 'Hubo un error'
                         }))
@@ -170,12 +170,12 @@ const ModalConfima = (prop) => {
                                 show: true, message: ocroupt.message + "\n \n"
 
                                     + "Beneficiario: " + ocroupt.data.beneficiario + "\n" + "Banco: " + ocroupt.data.banco + "\n" + "comprobante: " + ocroupt.data.numero_documento + "\n"
-                                    + "fecha: " + ocroupt.data.fecha, color: 'bg-danger', estado: 'Comuníquese con un acceso al número  +593980008000/+593969305316'
+                                    + "fecha: " + ocroupt.data.fecha, color: 'bg-danger', estado: 'Comuníquese con un acceso al número  +593980009000/+593962012993'
                             }))
                             setEstado(false)
                         }
                     }).catch(salid => {
-                        usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: "Comuníquese con un acceso al número  +593980008000/+593969305316" }))
+                        usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: "Comuníquese con un acceso al número  +593980009000/+593962012993" }))
                         logWithCallback(salid)
                         setEstado(false)
                     })

@@ -815,7 +815,7 @@ const IndexFlas = () => {
 
   const [visible, setVisible] = React.useState(false)
   function abrirNuevoTab() {
-    var win = window.open('https://api.whatsapp.com/send?phone=593980008000&text=Quiero%20informaci%C3%B3n%20', '_blank');
+    var win = window.open('https://api.whatsapp.com/send?phone=593980009000&text=Quiero%20informaci%C3%B3n%20', '_blank');
     win.focus();
   }
 

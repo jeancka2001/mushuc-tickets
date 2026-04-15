@@ -61,7 +61,7 @@ export default function WhastappWiev() {
             usedispacth(
                 setToastes({
                     show: true,
-                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593980008000',
+                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593980009000/+593962012993',
                     color: 'bg-warning',
                     estado: 'Hubo un error'
                 }))
@@ -70,7 +70,7 @@ export default function WhastappWiev() {
         setDisanbe(true)
         setTimeout(function () {
             let informa = {
-                "sessionName": "48_tickets_v20980008000",
+                "sessionName": "48_tickets_v20980009000",
                 "numero": [formatearNumero(Celular)],
                 "mensaje": {
                     "type": "text",
@@ -109,7 +109,7 @@ export default function WhastappWiev() {
             return
         }
         let informa = {
-            "sessionName": "48_tickets_v20980008000",
+            "sessionName": "48_tickets_v20980009000",
             "numero": [formatearNumero(Celular)],
             "email": datos.estado["email"],
             "mensaje": {
@@ -155,7 +155,7 @@ export default function WhastappWiev() {
             usedispacth(
                 setToastes({
                     show: true,
-                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593980008000',
+                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593980009000/+593962012993',
                     color: 'bg-warning',
                     estado: 'Hubo un error'
                 }))
@@ -164,7 +164,7 @@ export default function WhastappWiev() {
         setDisanbe(true)
         setTimeout(function () {
             let informa = {
-                "sessionName": "48_tickets_v20980008000",
+                "sessionName": "48_tickets_v20980009000",
                 "numero": [...datos.estado],
                 "mensaje": {
                     "type": !link? "text":"masivo",
@@ -197,7 +197,7 @@ export default function WhastappWiev() {
         }
 
         let informa = {
-            "sessionName": "48_tickets_v20980008000",
+            "sessionName": "48_tickets_v20980009000",
             "numero": [...datos.estado],
             "mensaje": {
                 "type": "text",

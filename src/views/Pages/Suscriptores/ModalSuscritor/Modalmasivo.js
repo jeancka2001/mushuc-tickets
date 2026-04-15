@@ -47,7 +47,7 @@ export default function MaodalMasivo(){
             usedispacth(
                 setToastes({
                     show: true,
-                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593980008000',
+                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593980009000/+593962012993',
                     color: 'bg-warning',
                     estado: 'Hubo un error'
                 }))
