@@ -51,10 +51,32 @@ const EventoStandView = () => {
             const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + datos[0].id_espacio)
             const { data: dat } = await AxioBoleteria.get("api/v1/listar_localidades/")
             let listo = dat.data.filter(e => e.id_espacio == datos[0].id_espacio)
-            let filtros = disponibles.data.filter(e => e.id_espacio == infoes[0].id && e.espacio == infoes[0].nombre).map(el => {
-                const nombre = listo.filter(e => e.id == el.id_localidades)[0].nombre || ''
-                return { ...el, nombreLocalidad: nombre }
-            })
+            const espacioBase = infoes[0] || null
+            let filtros = disponibles.data
+                .filter(e => {
+                    if (!espacioBase) {
+                        return e.id_espacio == datos[0].id_espacio
+                    }
+                    return e.id_espacio == espacioBase.id && e.espacio == espacioBase.nombre
+                })
+                .map(el => {
+                    const nombre = listo.filter(e => e.id == el.id_localidades)[0].nombre || ''
+                    return { ...el, nombreLocalidad: nombre }
+                })
+            logWithCallback({
+                modulo: "EventoStand.cargarlocalidad",
+                evento: id,
+                lugarConcierto: datos[0].lugarConcierto,
+                espacioEncontrado: espacioBase ? espacioBase.nombre : null,
+                totalRegistros: filtros.length,
+                sillasSinId: filtros.filter((item) => (item.id ?? item.idsilla ?? item.id_silla) == null).length,
+            }, "info")
+            if (filtros.length === 0) {
+                setItem([])
+                setGobal([])
+                setEspacio([])
+                return
+            }
             setItem(filtros)
             const agrupadoPorLocalidadess = filtros.reduce((acc, item) => {
                 if (!acc[item.id_localidades]) {
@@ -93,7 +115,9 @@ const EventoStandView = () => {
                 return { nombreMesa, cantidad, localidad: id.id_localidades, espacio: id.id_espacio, typo: id.typo };
             });
             setGobal(resultado)
-            setActiveTab(resultado[0].nombreMesa)
+            if (resultado.length > 0) {
+                setActiveTab(resultado[0].nombreMesa)
+            }
             const arrayMesas = Object.entries(acumuladorPorNombre).map(([nombreMesa, cantidad]) => {
                 return { nombreMesa, cantidad };
             });
@@ -117,7 +141,7 @@ const EventoStandView = () => {
                             let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
                             let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
                             nuevoObjeto[index].Mesas[sillas].asientos.push({
-                                silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula, id_registraCompra: x.id_registraCompra
+                                silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula, id_registraCompra: x.id_registraCompra
                             })
                         })
                     } else if (filtros.find(e => e.nombreLocalidad == elm.nombreMesa && e.typo == "correlativo")) {
@@ -125,12 +149,12 @@ const EventoStandView = () => {
                     } else {
                         filtros.filter(f => f.nombreLocalidad == elm.nombreMesa).forEach(x => {
                             if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                                nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula, id_registraCompra: x.id_registraCompra }] })
+                                nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula, id_registraCompra: x.id_registraCompra }] })
                             }
                             else {
                                 let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
                                 nuevoObjeto[indixe].asientos.push({
-                                    silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula, id_registraCompra: x.id_registraCompra
+                                    silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula, id_registraCompra: x.id_registraCompra
                                 })
                             }
                         })
@@ -140,7 +164,11 @@ const EventoStandView = () => {
             })
             setEspacio(localidas)
         } catch (error) {
-
+            logWithCallback({
+                modulo: "EventoStand.cargarlocalidad.error",
+                evento: id,
+                error,
+            }, "error")
         }
     }
     const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {

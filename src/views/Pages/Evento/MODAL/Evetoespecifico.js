@@ -23,6 +23,7 @@ import PiecharViews from "views/Components/Piechar";
 import ExportToExcel from "utils/Exportelemin";
 import { AxioBoleteria, Axiosmikroserdos, boleteriaAxios, mikroAxios } from "utils/index";
 import MesasViews from "views/Pages/Mesas/Plantillas/indice";
+import { SillasView } from "../SillasView";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 require('moment/locale/es.js')
 import ExtendedForms from "views/Forms/ExcelTable";
@@ -44,6 +45,12 @@ const EventoEspecifico = () => {
     const [activeTab, setActiveTab] = useState("PRECIOS");
     let valores = useSelector(state => state.SuscritorSlice.modal)
     let [tickes, setTikes] = useState([])
+    const paidRegistroIds = new Set(
+        (tickes || [])
+            .map((item) => item?.id_registraCompra)
+            .filter((value) => value !== null && value !== undefined && String(value).trim() !== "")
+            .map((value) => String(value))
+    )
     let [report, setReport] = useState({
         canje: [],
         boleto: [],
@@ -184,7 +191,7 @@ const EventoEspecifico = () => {
                             let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
                             let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
                             nuevoObjeto[index].Mesas[sillas].asientos.push({
-                                silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
+                                silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula, id_registraCompra: x.id_registraCompra ?? x.id_registra_compra
                             })
                         })
                     } else if (filtros.find(e => e.nombreLocalidad == elm.nombreMesa && e.typo == "correlativo")) {
@@ -192,12 +199,12 @@ const EventoEspecifico = () => {
                     } else {
                         filtros.filter(f => f.nombreLocalidad == elm.nombreMesa).forEach(x => {
                             if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                                nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula }] })
+                                nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula, id_registraCompra: x.id_registraCompra ?? x.id_registra_compra }] })
                             }
                             else {
                                 let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
                                 nuevoObjeto[indixe].asientos.push({
-                                    silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
+                                    silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula, id_registraCompra: x.id_registraCompra ?? x.id_registra_compra
                                 })
                             }
                         })
@@ -209,6 +216,87 @@ const EventoEspecifico = () => {
         } catch (error) {
 
         }
+    }
+    const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {
+        if (useradmin.perfil === 'suscriptores') return;
+        let estadoSeleccionado = estado;
+        let detalle = id_registraCompra ?? '';
+        let detal = datos.split("-")[0] + " Stand " + datos.split("-")[2]
+        setAlert(
+            <SweetAlert
+                custom
+                showCancel
+                style={{ display: "block", marginTop: "-100px" }}
+                title={"Cambiar estado de " + detal}
+                onCancel={() => setAlert(null)}
+                onConfirm={() => {
+                    ActualizarLocalidad({ params: [me], estado: estadoSeleccionado, detalle });
+                    setAlert(null)
+                }}
+                confirmBtnText="Guardar"
+                cancelBtnText="Cancelar"
+                confirmBtnBsStyle="success"
+                cancelBtnBsStyle="danger"
+            >
+                <div className="form-group text-left">
+                    <label htmlFor="estado">Estado:</label>
+                    <select
+                        id="estado"
+                        className="form-control"
+                        defaultValue={estadoSeleccionado}
+                        onChange={(e) => (estadoSeleccionado = e.target.value)}
+                    >
+                        <option value="Disponible">Disponible</option>
+                        <option value="Ocupado">Ocupado</option>
+                        <option value="RESERVADO">Reservado</option>
+                    </select>
+                </div>
+                <div className="form-group text-left mt-3">
+                    <label htmlFor="detalle">Detalle:</label>
+                    <textarea
+                        id="detalle"
+                        className="form-control"
+                        defaultValue={detalle}
+                        placeholder="Agrega una nota o detalle..."
+                        onChange={(e) => (detalle = e.target.value)}
+                    />
+                </div>
+                <p className="mt-3">
+                    <b>{datos.split(" ")[0]}</b>
+                </p>
+            </SweetAlert>
+        );
+    };
+    function ActualizarLocalidad({ params, estado, detalle }) {
+        $.ajax({
+            "url": "https://api.t-ickets.com/mikroti/Boleteria/item_localidad",
+            "method": "PUT",
+            "timeout": 0,
+            "headers": {
+                "Content-Type": "application/json"
+            },
+            "data": JSON.stringify({
+                "id_localidades": params,
+                "estado": estado,
+                "cedula": useradmin.username,
+                "comentario": detalle
+            }),
+            success: function () {
+                Evento();
+            },
+            error: function () {
+                $.alert('Error al enviar el comentario.');
+            }
+        });
+    }
+    function withPaidAsOccupied(asientos = []) {
+        return asientos.map((silla) => {
+            const registro = silla?.id_registraCompra ?? silla?.id_registra_compra
+            const isPaid = registro !== null && registro !== undefined && paidRegistroIds.has(String(registro))
+            if (!isPaid) return silla
+            if (String(silla?.estado || "").toLowerCase() === "ocupado") return silla
+            return { ...silla, estado: "Ocupado" }
+        })
     }
     async function Obtener_valores() {
         let { data: boletos_camjeados } = await boleteriaAxios.get("Boleteria/canje/" + id)
@@ -857,19 +945,10 @@ console.log("descargando", id);
                                                                     </div>
                                                                 </span>
                                                                 <div className="d-flex ml-3 flex-row px-1 j align-items-stretch" style={{ width: '100%' }}>
-                                                                    {e.asientos.map((silla, index) => {
-                                                                        let numero = String(silla.silla).split("-")[2];
-                                                                        return (
-                                                                            <div key={"silla" + index} className={`d-flex  ${silla.estado == "none" ? "bg-none" : "bg-success"}   rounded-5 text-center  justify-content-center align-items-center `}
-                                                                                style={{ height: '30px', width: '30px', marginLeft: '1px' }} >
-                                                                                {silla.estado !== "none" && (<div className={'px-3 ' + silla.silla + 'd-flex   text-white justify-content-center  '} >
-                                                                                    <div className="d-flex justify-content-center">
-                                                                                        <span style={{ fontSize: '0.7em' }}>    {numero} </span>
-                                                                                    </div>
-                                                                                </div>)}
-                                                                            </div>
-                                                                        );
-                                                                    })}
+                                                                    <SillasView
+                                                                        mapa={{ ...e, asientos: withPaidAsOccupied(e.asientos) }}
+                                                                        succesLimit={succesLimit}
+                                                                    />
                                                                 </div>
                                                             </div>
                                                         ))}

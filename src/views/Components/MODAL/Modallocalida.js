@@ -245,22 +245,77 @@ const LocalidadmapViews = (props) => {
         if (String(e.estado.toLowerCase()) == "ocupado") return
         let info = JSON.parse(sessionStorage.getItem("DatoCliente")) || sessionStorage.getItem("random")
         let user = getDatosUsuariosLocalStorag()
-        let variant = document.getElementById(e.idsilla)
+        const cedulaPayload = user?.cedula || info?.cedula || null
+        if (!cedulaPayload) {
+            usedispatch(setToastes({
+                show: true,
+                message: "Seleccione un cliente con cédula antes de elegir sillas.",
+                color: 'bg-danger',
+                estado: "Cliente incompleto"
+            }))
+            return
+        }
+        const seatId = e.idsilla ?? e.id ?? e.id_silla ?? null
+        if (!seatId) {
+            logWithCallback({
+                modulo: "Modallocalida.Agregarsilla.sinId",
+                localidad: nombre?.localidad,
+                silla: e.silla,
+                estado: e.estado,
+                payload: e,
+            }, "warning")
+            usedispatch(setToastes({
+                show: true,
+                message: "No se pudo seleccionar la silla porque no tiene identificador.",
+                color: 'bg-danger',
+                estado: "ID de silla faltante"
+            }))
+            return
+        }
+        let variant = document.getElementById(String(seatId))
+        if (!variant) {
+            usedispatch(setToastes({
+                show: true,
+                message: "No se pudo ubicar la silla seleccionada en el mapa.",
+                color: 'bg-warning',
+                estado: "Silla no encontrada"
+            }))
+            return
+        }
         variant.classList.remove('disponible')
         variant.classList.add('seleccionado')
         if (e.estado.toLowerCase().toLowerCase() != "disponible" && e.cedula != user.cedula) {
 
             return
         }
+        const localidadId = mapath.precio.idcolor ?? mapath.precio.id_localidad ?? nombre?.idcolor ?? nombre?.id_localidad ?? mapath.pathmap[0]?.id
+        if (!localidadId) {
+            logWithCallback({
+                modulo: "Modallocalida.Agregarsilla.sinLocalidadId",
+                precio: mapath.precio,
+                seleccionmapa: nombre,
+                pathmap: mapath.pathmap,
+            }, "warning")
+            usedispatch(setToastes({
+                show: true,
+                message: "No se pudo seleccionar la silla porque falta el id de localidad.",
+                color: 'bg-danger',
+                estado: "ID de localidad faltante"
+            }))
+            return
+        }
         let datos = {
-            "cedula": info.cedula,
+            "cedula": cedulaPayload,
             "estado": "disponible",
+            "id": localidadId,
+            "cantidad": 1,
+            "mas": "mas",
             random: sessionStorage.getItem("random"),
             "mesa": [
                 {
-                    id_silla: e.idsilla,
-                    id: mapath.pathmap[0].id,
-                    "cedula": user.cedula,
+                    id_silla: seatId,
+                    id: localidadId,
+                    "cedula": cedulaPayload,
                     random: sessionStorage.getItem("random"),
                     estado: "",
                     ...e
@@ -272,15 +327,24 @@ const LocalidadmapViews = (props) => {
             if (ou.success) {
                 ou.insert.map((g => {
                     let asiento = e
+                    const localidadInfo = {
+                        ...nombre,
+                        localidad: nombre?.localidad || mapath?.precio?.localidad,
+                        idcolor: nombre?.idcolor || mapath?.precio?.idcolor || mapath?.precio?.id_localidad,
+                        id_localidad: nombre?.id_localidad || mapath?.precio?.id_localidad || mapath?.precio?.idcolor,
+                        precio_normal: nombre?.precio_normal || mapath?.precio?.precio_normal,
+                        precio_discapacidad: nombre?.precio_discapacidad || mapath?.precio?.precio_discapacidad,
+                        typo: "fila",
+                    }
                     AgregarAsiento({
-                        "localidad": nombre.localidad, "localidaEspacio": nombre, "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
-                        seleccionmapa: nombre.localidad + "-" + asiento.silla,
-                        "fila": asiento.silla.split("-")[0], "silla": asiento.silla, "estado": "seleccionado", "ids": e.idsilla, "cedula": user.cedula
+                        "localidad": localidadInfo.localidad, "localidaEspacio": localidadInfo, "nombreConcierto": sessionStorage.getItem("consierto"), "valor": localidadInfo.precio_normal,
+                        seleccionmapa: localidadInfo.localidad + "-" + asiento.silla,
+                        "fila": asiento.silla.split("-")[0], "silla": asiento.silla, "estado": "seleccionado", "ids": seatId, "cedula": cedulaPayload
                     })
                     usedispatch(addSillas({
-                        "localidad": nombre.localidad, "localidaEspacio": nombre,
-                        "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
-                        seleccionmapa: nombre.localidad + "-" + asiento.silla, "fila": asiento.silla.split("-")[0],
+                        "localidad": localidadInfo.localidad, "localidaEspacio": localidadInfo,
+                        "nombreConcierto": sessionStorage.getItem("consierto"), "valor": localidadInfo.precio_normal,
+                        seleccionmapa: localidadInfo.localidad + "-" + asiento.silla, "fila": asiento.silla.split("-")[0],
                         "silla": asiento.silla, "estado": "seleccionado"
                     }))
                     let nombres = JSON.parse(sessionStorage.getItem(seleccionmapa))
@@ -391,12 +455,12 @@ const LocalidadmapViews = (props) => {
                     let nuevoObjeto = []
                     ouput.data.forEach(x => {
                         if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                            nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula }] })
+                            nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula }] })
                         }
                         else {
                             let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
                             nuevoObjeto[indixe].asientos.push({
-                                silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
+                                silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula
                             })
                         }
                     })
@@ -419,7 +483,7 @@ const LocalidadmapViews = (props) => {
                         let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
                         let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
                         nuevoObjeto[index].Mesas[sillas].asientos.push({
-                            silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
+                            silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula
                         })
                     })
                         : ''
@@ -597,7 +661,7 @@ const LocalidadmapViews = (props) => {
                                                                     {e.asientos.map((silla, index) => {
                                                                         let numero = String(silla.silla).split("-")[2]
                                                                         return (
-                                                                            <div key={"silla" + index} id={silla.idsilla}
+                                                                            <div key={"silla" + index} id={String(silla.idsilla ?? silla.id ?? silla.id_silla ?? ("seat-" + silla.silla))}
                                                                                 className={silla.silla + '  d-flex  ' + sillasetado(silla) + '  rounded-5 sillasfila text-center  justify-content-center align-items-center '}
                                                                                 style={{ height: '20px', width: '20px', marginLeft: '1px', }}
                                                                                 onClick={() => Agregarsilla(silla)}

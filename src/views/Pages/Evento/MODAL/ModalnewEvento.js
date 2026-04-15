@@ -48,9 +48,23 @@ const ModalNewEvento = (props) => {
         
         var index = ArrayCopia.findIndex(obj => obj.identificador == value.identificador);
         var i = arr.findIndex(obj => obj.id == value.identificador);
+        if (i === -1) return;
+        let tipoLocalidad = "correlativo";
+        try {
+            const jsonTipo = JSON.parse(arr[i].mesas_array);
+            tipoLocalidad = (jsonTipo?.Typo || "correlativo").toLowerCase();
+        } catch (error) {
+            tipoLocalidad = String(arr[i].mesas_array || "correlativo").toLowerCase();
+        }
+        logWithCallback({
+            modulo: "ModalnewEvento.toggleValueInArray",
+            localidad: arr[i].nombre,
+            identificador: arr[i].id,
+            tipoLocalidad,
+        }, "info")
         
         if (index == -1) {
-            ArrayCopia.push({ ...value, identificador: arr[i].id, tipo: arr[i].mesas_array });
+            ArrayCopia.push({ ...value, identificador: arr[i].id, tipo: tipoLocalidad });
         } else {
             ArrayCopia[index] = { ...value }
         }
@@ -99,6 +113,16 @@ const ModalNewEvento = (props) => {
                         ...localidadPreci
                     ]
                 }
+                logWithCallback({
+                    modulo: "ModalnewEvento.gaurdaPrueba",
+                    evento: defauldata.nombreConcierto,
+                    lugarConcierto: defauldata.lugarConcierto,
+                    localidades: defauldata.LocalodadPrecios.map((item) => ({
+                        identificador: item.identificador,
+                        localidad: item.localidad,
+                        tipo: item.tipo,
+                    })),
+                }, "info")
                 const evento = await GuardarEvento(defauldata)
                 
                 if (evento.success) {
@@ -436,14 +460,19 @@ const ModalNewEvento = (props) => {
                                             <option disabled value={""}>Seleccione el porsentaje del iva </option>
                                             <option value={"0.00"} >0%</option>
                                             <option value={"1.08"} >8%</option>
+                                            <option value={"1.09"} >9%</option>
+                                            <option value={"1.10"} >10%</option>
+                                            <option value={"1.11"} >11%</option>
                                             <option value={"1.12"} >12%</option>
                                             <option value={"1.13"} >13%</option>
                                             <option value={"1.14"} >14%</option>
                                             <option value={"1.15"} >15%</option>
                                             <option value={"1.16"} >16%</option>
+                                            <option value={"1.17"} >17%</option>
+                                            <option value={"1.18"} >18%</option>
+                                            <option value={"1.19"} >19%</option>
+                                            <option value={"1.20"} >20%</option>
                                         </select>
-
-
                                     </div>
                                 </div>
                                 <div className="col-12 col-md-6">
@@ -458,9 +487,18 @@ const ModalNewEvento = (props) => {
                                             <option disabled value={""}>Seleccione el porsentaje del tarjeta </option>
                                             <option value={"0.00"} >0%</option>
                                             <option value={"1.08"} >8%</option>
+                                            <option value={"1.09"} >9%</option>
+                                            <option value={"1.10"} >10%</option>
+                                            <option value={"1.11"} >11%</option>
                                             <option value={"1.12"} >12%</option>
+                                            <option value={"1.13"} >13%</option>
                                             <option value={"1.14"} >14%</option>
                                             <option value={"1.15"} >15%</option>
+                                            <option value={"1.16"} >16%</option>
+                                            <option value={"1.17"} >17%</option>
+                                            <option value={"1.18"} >18%</option>
+                                            <option value={"1.19"} >19%</option>
+                                            <option value={"1.20"} >20%</option>
 
                                         </select>
 

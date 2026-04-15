@@ -500,31 +500,52 @@ console.log("fin")
         }
         else {
             let user = getDatosUsuariosLocalStorag()
+            const localidadSeleccionada = {
+                ...e,
+                localidad: e.localidad || e.nombre,
+                idcolor: e.id_localidad || e.idcolor,
+                typo: e.typo || e.mesas_array,
+            }
 
             localidaandespacio(e.id_espacio, e.id_localidad).then(ouput => {
+                logWithCallback({
+                    modulo: "Ventas.Abririlocalfirt",
+                    localidad: localidadSeleccionada.localidad,
+                    idEspacio: e.id_espacio,
+                    idLocalidad: e.id_localidad,
+                    totalRegistros: ouput?.data?.length || 0,
+                    sillasSinId: (ouput?.data || []).filter((item) => (item.id ?? item.idsilla ?? item.id_silla) == null).length,
+                    tipos: [...new Set((ouput?.data || []).map((item) => item.typo))],
+                }, "info")
 
                 let nuevoObjeto = []
                 if (ouput.data.find(e => e.typo == "fila")) {
                     ouput.data.forEach(x => {
                         if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                            nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id }] })
+                            nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null }] })
                         }
                         else {
                             let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
                             nuevoObjeto[indixe].asientos.push({
-                                silla: x.silla, estado: x.estado, idsilla: x.id
+                                silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null
                             })
                         }
                     })
+                    usedispatch(cargarmapa([{
+                        "path": "0",
+                        "id": e.id_localidad,
+                        "fill": "#a12121",
+                        "espacio": e.id_espacio
+                    }]))
                     usedispatch(settypo({
-                        nombre: e.localidad, typo: e.mesas_array, precio: {
-                            ...e,
-
+                        nombre: localidadSeleccionada.localidad, typo: "fila", precio: {
+                            ...localidadSeleccionada,
+                            typo: "fila",
                             espacio: e.id_espacio, idcolor: e.id_localidad
                         }
                     }))
                     usedispatch(filtrarlocali(nuevoObjeto))
-                    sessionStorage.seleccionmapa = JSON.stringify(e)
+                    sessionStorage.seleccionmapa = JSON.stringify({ ...localidadSeleccionada, typo: "fila" })
                     usedispatch(setModal({ nombre: "Modallocalida", estado: '' }))
 
                 }
@@ -544,7 +565,7 @@ console.log("fin")
                         let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
                         let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
                         nuevoObjeto[index].Mesas[sillas].asientos.push({
-                            silla: x.silla, estado: x.estado, idsilla: x.id
+                            silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null
                         })
                     }) : ''
                     usedispatch(cargarmapa([{
@@ -553,9 +574,9 @@ console.log("fin")
                         "fill": "#a12121",
                         "espacio": e.id_espacio
                     }]))
-                    usedispatch(settypo({ nombre: e.localidad, typo: "mesa", precio: { ...e, typo: "mesa", espacio: e.id_espacio, idcolor: e.id_localidad } }))
+                    usedispatch(settypo({ nombre: localidadSeleccionada.localidad, typo: "mesa", precio: { ...localidadSeleccionada, typo: "mesa", espacio: e.id_espacio, idcolor: e.id_localidad } }))
                     usedispatch(filtrarlocali(nuevoObjeto))
-                    sessionStorage.seleccionmapa = JSON.stringify(e)
+                    sessionStorage.seleccionmapa = JSON.stringify({ ...localidadSeleccionada, typo: "mesa" })
                     usedispatch(setModal({ nombre: "Modallocalida", estado: '' }))
                 }
 

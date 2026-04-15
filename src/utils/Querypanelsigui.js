@@ -143,6 +143,11 @@ export const correlativosadd = async (parms) => {
         console.log(data)
         return data
     } catch (error) {
+        console.error("correlativosadd.error", {
+            status: error?.response?.status,
+            data: error?.response?.data,
+            payload: { ...parms, ...parmspro },
+        })
         return error
     }
 }

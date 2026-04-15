@@ -4,7 +4,8 @@ import { useState } from "react";
 export const SillasView = ({ mapa, succesLimit }) => {
     const [alet, setAlert] = useState(null)
     function MoveTooltip(e, silla) {
-        if (silla.estado == "Disponible" || silla.estado == 'none') return
+        const estado = String(silla.estado || "").toLowerCase()
+        if (estado == "disponible" || estado == 'none') return
         const rect = e.target.getBoundingClientRect();
 
         // ajusta la posición relativa al elemento
@@ -48,13 +49,14 @@ export const SillasView = ({ mapa, succesLimit }) => {
     return (<>
         {mapa.asientos.map((silla, index) => {
             let numero = String(silla.silla).split("-")[2];
+            const estado = String(silla.estado || "").toLowerCase()
                 
             return (
                 <div key={"silla" + index}
                     onMouseEnter={(e) => MoveTooltip(e, silla)}
                     onMouseLeave={() => setAlert(null)}
                     onClick={() => silla.estado !== "none" && succesLimit(silla.idsilla, String(silla.silla), silla.cedula, silla.estado, silla.id_registraCompra)}
-                    className={`d-flex  ${silla.estado == "RESERVADO" ?"bg-warning":silla.estado == "none" ? "bg-none" : silla.estado == "Ocupado" ? "bg-danger" : "bg-success"}   rounded-5 text-center  justify-content-center align-items-center `}
+                    className={`d-flex  ${estado == "reservado" ?"bg-warning":estado == "none" ? "bg-none" : estado == "ocupado" ? "bg-danger" : "bg-success"}   rounded-5 text-center  justify-content-center align-items-center `}
                     style={{ height: '30px', width: '30px', marginLeft: '1px' }} >
                     {silla.estado !== "none" && (<div className={'px-3 ' + silla.silla + 'd-flex   text-white justify-content-center  '} >
                         <div className="d-flex justify-content-center">
