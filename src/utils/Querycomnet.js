@@ -20,6 +20,7 @@ export const PagoRapido = async (transaccion) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
     let metodo = GetMetodo() == "Transferencia" ? "Deposito" : GetMetodo()
+    const requiereAprobacionManual = metodo == "Deposito"
     //let tienda= getVerTienda();
     let canal = "Web";
     if (esMovil()) {
@@ -54,7 +55,8 @@ export const PagoRapido = async (transaccion) => {
         "id_usuario": parseInt(idop),
         "id_operador": parseInt(id),
         "nombreCompleto": getDatosUsuariosLocalStorag().nombreCompleto ?? '',
-        "email": getDatosUsuariosLocalStorag().email ?? '',
+        // En depositos/transferencias se evita el correo inicial para que el envio ocurra solo tras aprobacion manual.
+        "email": requiereAprobacionManual ? "" : (getDatosUsuariosLocalStorag().email ?? ''),
         "forma_pago": metodo,
         "canal": canal,
         "pointOfSale":'',
@@ -71,6 +73,18 @@ export const PagoRapido = async (transaccion) => {
         "codigo_boletos": [...tiktefisic],
         "idfactura": "",
         "transaccion": transaccion
+    }
+
+    if (requiereAprobacionManual) {
+        datos.estado = "Comprobar"
+        datos.estado_pago = "Comprobar"
+        datos.enviar_correo = false
+        datos.generar_ticket = false
+        datos.send_email = false
+        datos.notify = false
+        datos.notificar = false
+        datos.enviar_ticket = false
+        datos.email = "pending.aprobacion@no-mail.local"
     }
 
     try {

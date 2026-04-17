@@ -7,28 +7,42 @@ import { boleteriaAxios } from "utils/index";
 
 export const registraPagos = async (parms) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
-    let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
+    let idop = clienteInfo() != null ? 0 : (getDatosUsuariosLocalStorag()?.id || 0)
     let parmspro = {
         ...parms,
-        "id_usuario": parseInt(id),
-        "id_operador": parseInt(idop)
+        "id_usuario": parseInt(id || 0),
+        "id_operador": parseInt(idop || 0)
     }
     try {
-        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraPagos ", parmspro, {
-            Headers: {
+        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraPagos", parmspro, {
+            headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
+            
         })
-        if (parms.forma_pago = "Deposito") {
-            boleteriaAxios.post("Boleteria/bancos", {
-                "bancos": parms.bancos,
-                "id": parms.id
-            }).then(function (response) {
-            });
+        if (parms.forma_pago === "Deposito") {
+            const bancoSeleccionado = parms.bancos || parms.banco || "";
+            if (bancoSeleccionado) {
+                boleteriaAxios.post("Boleteria/bancos", {
+                    "bancos": bancoSeleccionado,
+                    "id": parms.id
+                }).catch(function (error) {
+                    console.warn("registraPagos.bancos.warn", {
+                        id: parms.id,
+                        banco: bancoSeleccionado,
+                        status: error?.response?.status
+                    });
+                });
+            }
         }
         return data
     } catch (error) {
+        console.error("registraPagos.error", {
+            status: error?.response?.status,
+            data: error?.response?.data,
+            payload: parmspro,
+        })
         return error
     }
 }

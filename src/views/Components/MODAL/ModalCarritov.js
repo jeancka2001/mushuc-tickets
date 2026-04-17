@@ -51,6 +51,10 @@ const ModalCarritoView = (prop) => {
         comision: 0,
         comision_bancaria: 0
     })
+    const logLocalidadDebug = (paso, payload) => {
+        console.log(`[ModalCarritov][${paso}]`, payload)
+        logWithCallback({ modulo: "ModalCarritov", paso, ...payload }, "info")
+    }
     const handleContinuar = () => {
         let user = getDatosUsuariosLocalStorag()
         if (clienteInfo() != null) {
@@ -217,7 +221,17 @@ const ModalCarritoView = (prop) => {
                     else {
                         hasExecuted = true
                         setSpiner("")
+                        logLocalidadDebug("seleccion_mapa_click", {
+                            consulta,
+                            servicio: "localidaandespacio",
+                            params: { espacio: consulta.espacio, idcolor: consulta.idcolor }
+                        })
                         localidaandespacio(consulta.espacio, consulta.idcolor).then(ouput => {
+                            logLocalidadDebug("respuesta_servicio_mapa", {
+                                success: !!ouput,
+                                totalRegistros: ouput?.data?.length || 0,
+                                tipos: [...new Set((ouput?.data || []).map((x) => x.typo))]
+                            })
                             let color = precios.pathmapa.filter((E) => E.id == consulta.idcolor)
                             let nuevoObjeto = []
                             if (ouput.data.find(e => e.typo == "fila")) {
@@ -270,7 +284,7 @@ const ModalCarritoView = (prop) => {
                             else if (ouput.data.find(e => e.typo == "correlativo")) {
                                 usedispatch(cargarmapa(color))
                                 usedispatch(settypo({ nombre: precios.mapa, typo: consulta.tipo, precio: { ...consulta } }))
-                                filtrarlocali(ouput.data.filter(e => e.cedula != "" && e.cedula != null))
+                                usedispatch(filtrarlocali(ouput.data.filter(e => e.cedula != "" && e.cedula != null)))
                                 ouput.data.filter(e => e.estado == null || e.estado.toLowerCase() == "disponible").length == 0 ? usedispatch(setToastes({
                                     show: true,
                                     message: "Estan en proceso o vendidos",
@@ -293,7 +307,14 @@ const ModalCarritoView = (prop) => {
                         }
                         ).catch(err =>
 
-                           logWithCallback(err)
+                            {
+                                console.error("[ModalCarritov][error_servicio_mapa]", {
+                                    servicio: "localidaandespacio",
+                                    params: { espacio: consulta?.espacio, idcolor: consulta?.idcolor },
+                                    error: err
+                                })
+                                logWithCallback(err)
+                            }
 
                         )
 
@@ -372,7 +393,17 @@ const ModalCarritoView = (prop) => {
                     }
                 ]
             });
+            logLocalidadDebug("seleccion_lista_localidades", {
+                localidad: localidadSeleccionada,
+                servicio: "localidaandespacio",
+                params: { espacio: espacioId, idcolor: localidadId }
+            })
             localidaandespacio(espacioId, localidadId).then(ouput => {
+                logLocalidadDebug("respuesta_servicio_lista", {
+                    success: !!ouput,
+                    totalRegistros: ouput?.data?.length || 0,
+                    tipos: [...new Set((ouput?.data || []).map((x) => x.typo))]
+                })
                 let nuevoObjeto = []
                 if (ouput.data.find(e => e.typo == "fila")) {
                     ouput.data.forEach(x => {
@@ -445,6 +476,11 @@ const ModalCarritoView = (prop) => {
             ).catch(err =>
             {
                 setSpiner("d-none")
+                console.error("[ModalCarritov][error_servicio_lista]", {
+                    servicio: "localidaandespacio",
+                    params: { espacio: espacioId, idcolor: localidadId },
+                    error: err
+                })
                 logWithCallback(err)
             }
             )

@@ -54,13 +54,13 @@ const MesaochoView = ({ text, list, obtenerid, alert, succesSilla, Estado, MesaE
         <div className=" " style={Stylesilla.asientos}>
         </div>
         <a id={obtenerid(text + "-s-7")}
-          onClick={() => sillasid(text + "-s-7")}
+          onClick={() => succesSilla(text + "-s-7")}
           className={text + "-s-7 sillas  " + Estado(text + "-s-7")} style={Stylesilla.asientos}>
         </a>
         <div style={Stylesilla.asientos}>
         </div>
         <a id={obtenerid(text + "-s-8")}
-          onClick={() => sillasid(text + "-s-8")}
+          onClick={() => succesSilla(text + "-s-8")}
           className={text + "-s-8 sillas  " + Estado(text + "-s-8")} style={Stylesilla.asientos}>
         </a>
       </div>

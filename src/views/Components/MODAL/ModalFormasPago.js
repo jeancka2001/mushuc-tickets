@@ -37,6 +37,7 @@ export default function FormasPagoMopadal() {
                 [names]: target.value,
             })
             sessionStorage.setItem(Metodos, target.value)
+            ListaPrecioset(GetValores())
         } else {
             setChecked({
                 [target.name]: value,
@@ -44,6 +45,7 @@ export default function FormasPagoMopadal() {
             setSelecte(value)
             sessionStorage.setItem(Metodos, value)
             setCheck(false)
+            ListaPrecioset(GetValores())
         }
 
     }
@@ -286,6 +288,7 @@ export default function FormasPagoMopadal() {
             Transferencia: metodoPago == "Transferencia" ? "Transferencia" : "",
             Duna: metodoPago == "Duna" ? "Duna" : ""
         }) : handelMetodopago({ name: 'Tarjeta' }, "Tarjeta"), setCheck(false)
+        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(metodoPago) ? "" : "d-none")
         ListaPrecioset(GetValores())
         setListarCarritoDetalle(getVerTienda())
     }, [(modal.nombre == "formasPago"), select])
@@ -413,12 +416,16 @@ export default function FormasPagoMopadal() {
                                     {
                                         listarCarritoDetalle.length > 0 ?
                                             listarCarritoDetalle.map((item, index) => {
+                                                const precioUnitario = (clienteInfo() != null && getDatosUsuariosLocalStorag()?.discapacidad == "Si")
+                                                    ? parseFloat(item?.localidaEspacio?.precio_discapacidad || item.valor || 0)
+                                                    : parseFloat(item?.valor || 0)
+                                                const totalItem = precioUnitario * parseInt(item?.cantidad || 0)
                                                 return (
                                                     <tr key={index}>
                                                         <td className="align-self-center">{item.nombreConcierto}</td>
                                                         <td className="align-self-center">{item.localidad}</td>
                                                         <td className="align-self-center">{item.cantidad}</td>
-                                                        <td className="align-self-center">${item.discapacidad * item.cantidad}</td>
+                                                        <td className="align-self-center">${totalItem.toFixed(2)}</td>
                                                     </tr>
                                                 )
                                             })
@@ -448,7 +455,7 @@ export default function FormasPagoMopadal() {
                                         <td className='text-end' >Iva %:</td>
                                         <td className='text-center'>${parseFloat(listaPrecio.iva).toFixed(2)}</td>
                                     </tr>
-                                    <tr className={select == "Tarjeta" ? '' : 'd-none'}>
+                                    <tr className={["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(String(select || GetMetodo())) ? '' : 'd-none'}>
                                         <th scope="row"></th>
                                         {<td className={" text-end"} >Comisión Bancaria:</td>}
                                         {<td className={" text-center"}>${parseFloat(listaPrecio.comision_bancaria).toFixed(2)}</td>}
@@ -497,7 +504,7 @@ export default function FormasPagoMopadal() {
                                     <h4 className="comision-boleto text-end">${parseFloat(listaPrecio.comision_bancaria).toFixed(2)} </h4>
                                 </div>
                                 <div className="container  ">
-                                    <h4 className="total-text"> ${GetMetodo() === "Tarjeta" ? parseFloat(listaPrecio.total).toFixed(2) : (parseFloat(listaPrecio.subtotal) + parseFloat(listaPrecio.comision)).toFixed(2)} </h4>
+                                    <h4 className="total-text"> ${parseFloat(listaPrecio.total).toFixed(2)} </h4>
                                 </div>
                                 <div className="container -none ">
                                     <h4 className="total-text"> ${GetMetodo() === "Tarjeta" ? parseFloat(listaPrecio.desctc).toFixed(2) : parseFloat(listaPrecio.desc).toFixed(2)} </h4>

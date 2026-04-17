@@ -286,8 +286,11 @@ export function GetValores() {
     let tag = JSON.parse(sessionStorage.getItem(CarritoTicket));
     let forma = sessionStorage.getItem(Metodos)
     let metodo = forma
-    let portcentaje = metodo=="Duna"?3.5:8
-    let portcentajedos = metodo == "Duna" ? 1.035 : 1.08
+    let porcentajeBancario = 0
+    if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.10
+    if (metodo == "Transferencia") porcentajeBancario = 0.04
+    if (metodo == "Duna") porcentajeBancario = 0.06
+    if (metodo == "Efectivo") porcentajeBancario = 0.02
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
 
@@ -340,24 +343,27 @@ export function GetValores() {
                 sumcomision += parseInt(tienda.cantidad) * parseFloat(comisioreal)
             }
         })
+        comision = parseFloat(sumcomision)
         let ivados = (evento.iva).replace("1.", "0.")
         valor = parseInt((ivados).replace("0.", " ")) == 0 ? (subtotal) : (subtotal);
         // let ivados = (eventoiva).replace("1.","0.")
         iva = parseInt(ivados) == 0 ? ((subtotal) * parseFloat(ivados)) : (subtotal) * parseFloat(evento.iva)
-        total = (valor + iva + (["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0))
-        let totav = (sessionStorage.getItem("Metodo-pago") == "Tarjeta" || sessionStorage.getItem("Metodo-pago") == "Tarjeta-Local" || sessionStorage.getItem("Metodo-pago") == "Duna") ? ((parseFloat(valor) + comision) + iva) *  portcentajedos : (parseFloat(valor) + comision) + iva
+        const recargoEspecial = (["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
+        const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
+        const comisionBancaria = baseComisionBancaria * porcentajeBancario
+        total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial
         let precios = {
             sumcomision: parseFloat(sumcomision.toFixed(2)),
-            comision_bancaria: ((total.toFixed(2) ) * 0.08).toFixed(2),//evento.codigoEvento != "VI1U84" ? (total.toFixed(2) * 0.08).toFixed(2) : 0,
-            subtotal: parseFloat(subtotal).toFixed(2) - parseFloat(sumcomision.toFixed(2)),
+            comision_bancaria: comisionBancaria.toFixed(2),
+            subtotal: parseFloat(subtotal).toFixed(2),
             description: descrption,
             comision: parseFloat(sumcomision).toFixed(2),
             envio: getDatosUsuariosLocalStorag() ? getDatosUsuariosLocalStorag().envio : '',
             iva: (iva).toFixed(2),
-            total: parseFloat((totav).toFixed(2)), //evento.codigoEvento != "VI1U84" ? parseFloat((totav).toFixed(2))  : (parseFloat(valor) + comision) + iva,
-            desctc: (parseFloat(valor) * portcentaje / 100 + parseFloat(valor)) / parseFloat(iva).toFixed(2),
+            total: parseFloat(total.toFixed(2)),
+            desctc: parseFloat((baseComisionBancaria + comisionBancaria).toFixed(2)),
             desc: (parseFloat(subtotal) + parseFloat(comision)) / parseFloat(evento.iva),
-            tallv: parseFloat((totav).toFixed(2)),
+            tallv: parseFloat(total.toFixed(2)),
             tallva: parseFloat(sumcomision.toFixed(2))
         }
         sessionStorage.setItem(Valorcarrito, JSON.stringify(precios))

@@ -422,6 +422,24 @@ function MesasView({ text, status, list }) {
         return;
       }
     }
+    if (envotid == 'EMHNKL' && clienteInfo() == null) {
+      const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).toUpperCase() : '';
+      if (localidadNombre.includes('PALCOS DESPECHADOS')) {
+        const mesaNum = parseInt(String(text).replace(/\D/g, ''), 10);
+        if (!isNaN(mesaNum) && mesaNum % 2 === 0) {
+          $.confirm({
+            title: 'Venta por Mesa Completa',
+            content: `La mesa <strong>${text}</strong> solo está disponible para venta por mesa completa.<br>
+                Para venta individual, seleccione sillas en las mesas impares (1, 3, 5, 7, 9, 11).`,
+            type: 'blue',
+            buttons: {
+              aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+            }
+          });
+          return;
+        }
+      }
+    }
     if ((envotid == '7EZFQ6') && (![...sillabloquea, ...sillasAmor, ...sillesSAmor].includes(text) && clienteInfo() == null)) return
     /*
    if (((envotid == "X5U5VR") && (clienteInfo() == null) && (mesas.includes(text.split("")[0])) || (sillabloquea.includes(text))) && clienteInfo() == null) return

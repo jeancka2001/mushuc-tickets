@@ -68,7 +68,8 @@ export default function Pagarlink() {
                                 "id": modal.estado.id,
                                 "numeroTransaccion": comproba.numeroTransaccion,
                                 "cedula": modal.estado.cedula,
-                                "estado": "Pagado",
+                                // Se mantiene pendiente hasta aprobación manual del comprobante.
+                                "estado": "Comprobar",
                                 "link_comprobante": comproba.link_comprobante,
                             }
 
@@ -76,7 +77,7 @@ export default function Pagarlink() {
                                 if (ouput.success) {
                                     setEstado(false)
                                     usedispatch(setModal({ nombre: '', estado: '' }))
-                                    usedispatch(setToastes({ show: true, message: 'Metodo de pago realizado con éxito ', color: 'bg-success', estado: 'Comprobante registrado' }))
+                                    usedispatch(setToastes({ show: true, message: 'Comprobante registrado. El pago quedará pendiente hasta aprobación manual.', color: 'bg-success', estado: 'Comprobante en revisión' }))
                                     usedispatch(setModal({ nombre: '', estado: '' }))
                                     history(-1)
                                 }

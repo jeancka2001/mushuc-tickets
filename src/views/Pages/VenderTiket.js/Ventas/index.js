@@ -971,13 +971,13 @@ console.log("fin")
                             <tr className=''>
                                 <th scope="row"></th>
                                 <td className='text-end' >Comision Bancaria:</td>
-                                <td className='text-end'>${String(GetMetodo()).includes("Tarjeta") ? parseFloat(listaPrecio.comision_bancaria).toFixed(2) : "0.00"}</td>
+                                <td className='text-end'>${["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(String(GetMetodo())) ? parseFloat(listaPrecio.comision_bancaria).toFixed(2) : "0.00"}</td>
                             </tr>
                             <tr>
 
                                 <th scope="row"></th>
                                 <td className='text-end' >Total</td>
-                                <td className='text-end'>${String(GetMetodo()).includes("Tarjeta") ? parseFloat(listaPrecio.total).toFixed(2) : (parseFloat(listaPrecio.subtotal) + parseFloat(listaPrecio.comision)).toFixed(2)}</td>
+                                <td className='text-end'>${parseFloat(listaPrecio.total).toFixed(2)}</td>
                             </tr >
 
                         </tbody>

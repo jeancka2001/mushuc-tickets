@@ -284,8 +284,9 @@ const LocalidadmapViews = (props) => {
         }
         variant.classList.remove('disponible')
         variant.classList.add('seleccionado')
-        if (e.estado.toLowerCase().toLowerCase() != "disponible" && e.cedula != user.cedula) {
-
+        const isOwnSeat = e.cedula == cedulaPayload ||
+            seleccion.some(s => s.seleccionmapa === nombre?.localidad + "-" + e.silla)
+        if (e.estado.toLowerCase() != "disponible" && !isOwnSeat) {
             return
         }
         const localidadId = mapath.precio.idcolor ?? mapath.precio.id_localidad ?? nombre?.idcolor ?? nombre?.id_localidad ?? mapath.pathmap[0]?.id
@@ -374,6 +375,8 @@ const LocalidadmapViews = (props) => {
                 }))
                 ou.update.map((g => {
                     let asiento = e
+                    variant.classList.remove('seleccionado')
+                    variant.classList.add('disponible')
                     usedispatch(deleteSillas({
                         "localidad": nombre.localidad,
                         "fila": asiento.silla.split("-")[0],
@@ -565,12 +568,13 @@ const LocalidadmapViews = (props) => {
                 centered
             >
 
-                <Modal.Header className=" bg-dark  text-light py-4">
+                <Modal.Header className=" bg-dark  text-light py-4" style={{ position: "relative", zIndex: 10 }}>
 
                     <h5 className="modal-title text-center justify-content-center" style={{ fontWeight: "bold" }}>Tiempo restante de compra <span className="text-danger" >{intervalo} </span></h5>
                     <div className="pl-0" >
-                        <button className=" d-none btn btn-outline-light" onClick={() => cerrar()} >
+                        <button className="btn btn-outline-light" onClick={() => cerrar()} >
                             <i className="fa fa-arrow-left">  </i>
+                            <span className="mx-1">Retroceder</span>
                         </button>
                         <button className=" btn  btn-danger mx-1" onClick={() => cerrar()} >
                             Continuar <i className="fa fa-shopping-cart">  </i>
@@ -594,7 +598,7 @@ const LocalidadmapViews = (props) => {
                                     }}
                                 >$ {mapath.precio.precio_tarjeta} </h6>
                             </div>
-                            <div className="col-12 d-flex justify-content-center align-items-center" style={{ maxHeight: "200px" }}>
+                            <div className="col-12 d-flex justify-content-center align-items-center" style={{ maxHeight: "200px", overflow: "hidden", pointerEvents: "none", position: "relative", zIndex: 0 }}>
                                 {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <SVGView text={mapath.nombre} /> : "" : ''}
                             </div>
 

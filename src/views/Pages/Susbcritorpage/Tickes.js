@@ -322,7 +322,7 @@ function Example() {
                     <tr key={index}>
                         <td className="text-center ">
                             <div className=" btn-group  " >
-                                {(item.estado == "Pagado" || item.estado == "Comprobar") ?
+                                {(item.estado_pago == "Pagado") ?
                                     <Tooltip className="" title="Ver Ticket" placement="top">
                                         <a id={item.id} className="generara btn btn-default-su btn-sm text-danger " onClick={() => generaPDF(item)}>
                                             <i className="fa fa-download  "></i>
@@ -335,7 +335,7 @@ function Example() {
                                         <i className="fa fa-download "></i>
                                     </a>
                                 }
-                                {item.estado == "Pagado" && item.codigoEvento == "5UY4DT" && item.cedula != "0993379741" ?
+                                {item.estado_pago == "Pagado" && item.codigoEvento == "5UY4DT" && item.cedula != "0993379741" ?
                                     <Tooltip className="" title="Ver Tabla" placement="top">
                                         <a className="btn btn-default-su btn-sm text-danger"
                                             onClick={() => generaBingo(item)}>
@@ -344,7 +344,7 @@ function Example() {
                                     </Tooltip> :
                                     ""
                                 }
-                                {item.estado == "Pagado" && item.pdf != null && item.cedido == "NO" ? <Tooltip title="Ceder ticket" placement="top-start">
+                                {item.estado_pago == "Pagado" && item.pdf != null && item.cedido == "NO" ? <Tooltip title="Ceder ticket" placement="top-start">
                                     <a className=" btn btn-default btn-sm d-none"
                                         onClick={() => successAlert(item)}>
                                         <img src={cedericon}
@@ -453,8 +453,8 @@ function Example() {
                         return
                     }
                     let tikets = ouput.data.map(e => {
-                        e.estado = salida.data.filter(f => f.id == e.id_registraCompra).length > 0 ? salida.data.filter(f => f.id == e.id_registraCompra)[0].estado_pago : "NO Registro"
-                        return { ...e }
+                        const estadoPago = salida.data.filter(f => f.id == e.id_registraCompra).length > 0 ? salida.data.filter(f => f.id == e.id_registraCompra)[0].estado_pago : "NO Registro"
+                        return { ...e, estado_pago: estadoPago }
                     })
                     setTikes(tikets)
                 }).catch(err => logWithCallback(err))
@@ -516,7 +516,7 @@ function Example() {
                             positionActionsColumn="last"
                             renderRowActions={({ row }) => (
                                 <Box sx={{ display: 'flex' }}>
-                                    {row.original.estado != "reservado" && row.original.pdf != null && row.original.forma_pago != "Efectivo-Local" ? <Tooltip className="" title="Ver Ticket" placement="top">
+                                    {row.original.estado_pago == "Pagado" && row.original.estado != "reservado" && row.original.pdf != null && row.original.forma_pago != "Efectivo-Local" ? <Tooltip className="" title="Ver Ticket" placement="top">
                                         <IconButton
                                             color="primary"
                                             arial-label="Enviar"
@@ -537,7 +537,7 @@ function Example() {
                                             <Delete />
                                         </IconButton>
                                     </Tooltip>
-                                    {(row.original.estado == "Pagado" || row.estado_pago == "Anulado") && row.original.pdf != null && row.original.cedido == "NO" ? <Tooltip title="Ceder ticket" placement="top-start">
+                                    {(row.original.estado_pago == "Pagado" || row.original.estado_pago == "Anulado") && row.original.pdf != null && row.original.cedido == "NO" ? <Tooltip title="Ceder ticket" placement="top-start">
                                         <IconButton
                                             color='success'
 

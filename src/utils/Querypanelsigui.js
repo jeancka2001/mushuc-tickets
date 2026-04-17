@@ -1,6 +1,17 @@
 import axios from "axios"
 import { Host, seleccionmapa } from "./constantes"
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag"
+
+const correlativosInFlight = new Set()
+
+function getCorrelativoKey(parms = {}, parmspro = {}) {
+    const id = parms?.id ?? ""
+    const cedula = parms?.cedula ?? ""
+    const mas = parms?.mas ?? ""
+    const cantidad = parms?.cantidad ?? ""
+    const idUsuario = parmspro?.id_usuario ?? ""
+    return [id, cedula, mas, cantidad, idUsuario].join("|")
+}
 export const ActualizaEstadoLocalidad = async (id, parms) => {
     let ids = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
@@ -123,7 +134,23 @@ export const correlativosadd = async (parms) => {
         "id_usuario": parseInt(idop),
         "id_operador": parseInt(id),
     }
+    const correlativoKey = getCorrelativoKey(parms, parmspro)
+    if (parms?.mas === "mas" && correlativosInFlight.has(correlativoKey)) {
+        console.warn("correlativosadd.duplicate_inflight_ignored", {
+            key: correlativoKey,
+            path: window?.location?.pathname,
+            search: window?.location?.search,
+            timestamp: new Date().toISOString(),
+        })
+        return {
+            success: false,
+            duplicate: true,
+            message: "Solicitud duplicada ignorada"
+        }
+    }
+
     try {
+        correlativosInFlight.add(correlativoKey)
         console.log("correlativosadd", "https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
             { ...parms, ...parmspro }, {
             headers: {
@@ -131,6 +158,16 @@ export const correlativosadd = async (parms) => {
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
         })
+        if (parms?.mas === "mas") {
+            console.info("correlativosadd.trace", {
+                key: correlativoKey,
+                payload: { ...parms, ...parmspro },
+                path: window?.location?.pathname,
+                search: window?.location?.search,
+                timestamp: new Date().toISOString(),
+                stack: new Error().stack,
+            })
+        }
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
             { ...parms, ...parmspro }, {
             headers: {
@@ -149,6 +186,8 @@ export const correlativosadd = async (parms) => {
             payload: { ...parms, ...parmspro },
         })
         return error
+    } finally {
+        correlativosInFlight.delete(correlativoKey)
     }
 }
 export const correlativodelete = async (parms) => {
@@ -171,7 +210,12 @@ export const correlativodelete = async (parms) => {
         return data
 
     } catch (error) {
-
+        console.error("correlativodelete.error", {
+            status: error?.response?.status,
+            data: error?.response?.data,
+            payload: { ...parms, ...parmspro },
+        })
+        return error
     }
 }
 /*

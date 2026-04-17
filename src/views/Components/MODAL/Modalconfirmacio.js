@@ -6,7 +6,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { GetMetodo } from "utils/CarritoLocalStorang";
 import { GetValores } from "utils/CarritoLocalStorang";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Obtenerlinkimagen } from "utils/Querypanel";
 import { PagoRapido } from "utils/Querycomnet";
 import SweetAlert from "react-bootstrap-sweetalert";
@@ -14,7 +14,6 @@ import { registraPagos } from "utils/pagos/Queripagos";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { cambiarMetodo } from "utils/pagos/Queripagos";
 import { OCRApi } from "utils/Querycomnet";
-import { Emailcontec } from "utils/Emails/index";
 import { logWithCallback } from "utilsstile.js/style";
 const ModalReportar_pago = (prop) => {
     const { pararcontador } = prop
@@ -27,8 +26,19 @@ const ModalReportar_pago = (prop) => {
         link_comprobante: "",
         banco: ""
     })
+    const submitLockRef = useRef(false)
     let modal = useSelector((state) => state.SuscritorSlice.modal)
     let intervalo = useSelector((state) => state.SuscritorSlice.intervalo)
+    function iniciarEnvio() {
+        if (submitLockRef.current) return false
+        submitLockRef.current = true
+        setEstado(true)
+        return true
+    }
+    function finalizarEnvio() {
+        submitLockRef.current = false
+        setEstado(false)
+    }
     function cerrar() {
         usedispatch(setModal({ nombre: '', estado: '' }))
         !clienteInfo() ? usedispatch(setToastes({
@@ -95,6 +105,9 @@ const ModalReportar_pago = (prop) => {
     }
     async function onSubmit(e) {
         e.preventDefault();
+        if (submitLockRef.current) {
+            return
+        }
         /*if (comproba.numeroTransaccion.trim().length <= 3) {
             usedispatch(setToastes({ show: true, message: 'complete toda la información del número del recibo', color: 'bg-danger', estado: 'Datos vacios' }))
             return
@@ -114,7 +127,9 @@ const ModalReportar_pago = (prop) => {
          }*/
         else if ([comproba.banco].some(e => e)) {
             try {
-                setEstado(true)
+                if (!iniciarEnvio()) {
+                    return
+                }
                 const link = await Obtenerlinkimagen(comproba.link_comprobante[0])
 
                 if (link == null) {
@@ -125,7 +140,7 @@ const ModalReportar_pago = (prop) => {
                             color: 'bg-warning',
                             estado: 'Hubo un error'
                         }))
-                    setEstado(false)
+                    finalizarEnvio()
                     return;
                 }
                 setTimeout(async function () {
@@ -133,6 +148,8 @@ const ModalReportar_pago = (prop) => {
                     const reporte = {
                         "id_usuario": clienteInfo() ? modal.estado.id_usuario : getDatosUsuariosLocalStorag().id,
                         "forma_pago": spiner,
+                        "banco": comproba.banco,
+                        "bancos": comproba.banco,
                         "link_comprobante": link,
                         "id": clienteInfo() ? modal.estado.id : modal.estado.id,
                         "numeroTransaccion": comproba.numeroTransaccion,
@@ -141,30 +158,21 @@ const ModalReportar_pago = (prop) => {
                     }
                     registraPagos(reporte).then(ouput => {
                         if (ouput.success) {
-                            setEstado(false)
+                            finalizarEnvio()
                             usedispatch(setModal({ nombre: '', estado: '' }))
                             usedispatch(setToastes({ show: true, message: 'Su comprobante a sido registrado con exitó ', color: 'bg-success', estado: 'Comprobante registrado' }))
                             usedispatch(setModal({ nombre: '', estado: '' }))
                             setTimeout(function () {
-                                if (!clienteInfo()) {
-                                    let texto = "Nuevo registro de pago de " + getDatosUsuariosLocalStorag().cedula;
-                                    Emailcontec({ movil: ["593980441911", "593991916096"], text: texto }).then(sal => {
-                                        logWithCallback(sal)
-                                    }).catch(err => {
-                                        logWithCallback(err)
-
-                                    })
-                                }
                                 window.location.reload()
                             }, 1000)
                         }
                         else {
-                            setEstado(false)
+                            finalizarEnvio()
                             usedispatch(setToastes({ show: true, message: ouput.message, color: 'bg-danger', estado: 'Hubo un error' }))
                         }
                     }).catch(erro => {
                         logWithCallback(erro)
-                        setEstado(true)
+                        finalizarEnvio()
                         usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: 'Hubo un error, intente mas tarde' }))
                     })
 
@@ -172,7 +180,7 @@ const ModalReportar_pago = (prop) => {
                 }, 1000)
 
             } catch (error) {
-                setEstado(false)
+                finalizarEnvio()
                 logWithCallback(error)
 
             }

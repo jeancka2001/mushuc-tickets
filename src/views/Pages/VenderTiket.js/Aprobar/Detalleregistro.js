@@ -1081,6 +1081,16 @@ export default function DetalleCompraView() {
             "estado": "Pagado",
             "bancos": nombres.banco
         }
+        const esPagoManual = nombres.forma_pago == "Deposito" || nombres.forma_pago == "Transferencia"
+        const reporteAprobado = esPagoManual ? {
+            ...reporte,
+            enviar_correo: true,
+            generar_ticket: true,
+            send_email: true,
+            notify: true,
+            notificar: true,
+            enviar_ticket: true
+        } : reporte
         if (nombres.forma_pago == "Deposito") {
 
             $.confirm({
@@ -1102,7 +1112,7 @@ export default function DetalleCompraView() {
                             spinernuevo.classList.toggle("d-none")
                             var name = this.$content.find('.name').val();
 
-                            registraPagos({ ...reporte, "bancos": name }).then(ouput => {
+                            registraPagos({ ...reporteAprobado, "bancos": name }).then(ouput => {
                                 if (ouput.success) {
                                     logWithCallback({ ...usuario })
                                     spinernuevo.classList.toggle("d-none")
@@ -1130,7 +1140,7 @@ export default function DetalleCompraView() {
                         text: 'Aceptar',
                         btnClass: 'btn-blue',
                         action: function () {
-                            registraPagos(reporte).then(ouput => {
+                            registraPagos(reporteAprobado).then(ouput => {
                                 if (ouput.success) {
                                     history(-1)
                                     return

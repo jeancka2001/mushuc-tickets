@@ -234,6 +234,15 @@ const IndexFlas = () => {
 
       getVerTienda().filter(e => e.tipo == "correlativo").map((elem, index) => {
         setTimeout(function () {
+          if (!elem.protocol) {
+            logWithCallback({
+              modulo: "Flasdeticket.sololimpiarlocal",
+              motivo: "correlativodelete omitido por protocol faltante",
+              id: elem.id,
+              cantidad: elem.cantidad,
+            }, "warning")
+            return
+          }
           correlativodelete({ "id": elem.id, "protocol": elem.protocol, "cantidad": elem.cantidad }).then(ouput => {
 
           }).catch(err => {

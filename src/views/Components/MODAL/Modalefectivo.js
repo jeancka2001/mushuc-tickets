@@ -236,7 +236,10 @@ const ModalEfectivofACILITO = (props) => {
         <Modal.Header className='py-3  bg-dark ' >
           <div className='d-flex justify-content-between w-100' >
             <h5 className="modal-title text-center justify-content-center align-items-center" style={{ fontWeight: "bold", fontSize: '1.2em' }}>Tiempo restante de compra <span className="text-danger" >{intervalo} </span></h5>
-
+            <button className="btn btn-outline-light" onClick={() => succesExit()}>
+              <i className="fa fa-arrow-left"></i>
+              <span className="mx-1">Salir</span>
+            </button>
           </div>
           <button type="button" className=" close"
             onClick={() => succesExit()} >

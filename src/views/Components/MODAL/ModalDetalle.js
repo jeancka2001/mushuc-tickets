@@ -264,7 +264,7 @@ function ModalDetalle(props) {
             })
         }
         let mostrarcomision = GetMetodo()
-        const mostrar = ((mostrarcomision != "Tarjeta") && mostrarcomision != "Tarjeta-Local") ? "d-none" : ""
+        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(mostrarcomision)) ? "d-none" : ""
         sethideComision(mostrar)
     }, [modalshow.nombre == "ModalDetalle" ? true : false, actualState])
     function CodigoValido() {
@@ -721,7 +721,7 @@ function ModalDetalle(props) {
                                 <h4 className="comision-boleto text-end">${parseFloat(listaPrecio.comision_bancaria).toFixed(2)} </h4>
                             </div>
                             <div className="container  ">
-                                <h4 className="total-text"> ${GetMetodo() === "Tarjeta" ? parseFloat(listaPrecio.total).toFixed(2) : (parseFloat(listaPrecio.subtotal) + parseFloat(listaPrecio.comision)).toFixed(2)} </h4>
+                                <h4 className="total-text"> ${parseFloat(listaPrecio.total).toFixed(2)} </h4>
                             </div>
                             <div className="container -none ">
                                 <h4 className="total-text"> ${GetMetodo() === "Tarjeta" ? parseFloat(listaPrecio.desctc).toFixed(2) : parseFloat(listaPrecio.desc).toFixed(2)} </h4>
