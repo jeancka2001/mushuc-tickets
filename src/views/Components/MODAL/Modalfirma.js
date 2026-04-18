@@ -32,8 +32,7 @@ export default function ModalFirma() {
                     logWithCallback(file)
                     setImagenurl(reader.result)
                     if (file.type == "image/png") setType("png")
-                    if (file.type == "image/jpeg") setType("jpeg")
-                    if (file.type == "image/jpg") setType("jpg")
+                    if (file.type == "image/jpeg" || file.type == "image/jpg") setType("jpeg")
                 };
                 reader.readAsDataURL(file);
             } else {
@@ -124,11 +123,13 @@ export default function ModalFirma() {
 
             limpiar();
             btnlimpiar.onclick = () => limpiar()
-            descargar.onclick = () => {
+            descargar.onclick = async () => {
                 //  if (files.length == 0) return
                 descargar.textContent = "Procesando...";
                 descargar.setAttribute('disabled', 'true');
-                functionModificaPDF()
+                await functionModificaPDF()
+                descargar.textContent = "Firmar";
+                descargar.removeAttribute('disabled');
                 const enlace = document.createElement('a');
                 // El título
                 /*  enlace.download = "Firma.png";
@@ -145,59 +146,71 @@ export default function ModalFirma() {
 
 
     const functionModificaPDF = async () => {
-        //setLoading(true)
-        const url = modal.estado.link_pago.replace("k/", "k/voucher/");
-        let { data, status } = await boleteriaAxios.post("Boleteria/bancos", {
-            "bancos": "",
-            "id": "",
-            "url": url
-        })
-     
-        const existingPdfBytes = await fetch(String(data).replace("api.ticketsecuador.ec", "api.t-ickets.com")).then((res) => res.arrayBuffer());
-        const pdfDoc = await PDFDocument.load(existingPdfBytes);
-        const helveticaFont = await pdfDoc.embedFont(StandardFonts.Helvetica);
-
-        const pages = pdfDoc.getPages();
-        const firstPage = pages[0];
-        const { width, height } = firstPage.getSize();
-        const imageDataUrl = canvas.toDataURL("image/png");
-        const imageBytes = await fetch(imageDataUrl).then((res) => res.arrayBuffer());
-        const image = await pdfDoc.embedPng(imageBytes);
-        const jpgDims = image.scale(0.5)
-        firstPage.drawImage(image, {
-            x: 114,
-            y: 5,
-            width: width / 3,
-            height: height / 10,
-        });
-        const newPage = pdfDoc.addPage([width, height]);
-        const base64Image = imageDataUrlcedula;
-        const base64Data = base64Image.split(";base64,")[1];
-        const imageBytesimgen = Buffer.from(base64Data, "base64");
-        if (type == "png") imagecedula = await pdfDoc.embedPng(imageBytesimgen)
-        if (type == "jpeg") imagecedula = await pdfDoc.embedJpg(imageBytesimgen)
-        newPage.drawImage(imagecedula, {
-            x: 50,
-            y: width / 2,
-            width: width / 2,
-            height: height / 2
-
-        });
-
-        const pdfBytes = await pdfDoc.save();
-        const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
-        const fordata = new FormData();
-        let nombre = url.split("voucher/")[1]
-        fordata.append('image', pdfBlob, nombre + '.pdf');
+        setLoading(true)
         try {
-            const { data } = await axios.post("https://api.t-ickets.com/store/api/img/", fordata,
+            if (!modal?.estado?.link_pago) {
+                $.alert("No existe un link de pago para firmar este registro.")
+                return null
+            }
+            if (!imageDataUrlcedula || !String(imageDataUrlcedula).includes(";base64,")) {
+                $.alert("La imagen de la cédula no es válida. Cárgala nuevamente.")
+                return null
+            }
+
+            const url = modal.estado.link_pago.replace("k/", "k/voucher/");
+            let { data } = await boleteriaAxios.post("Boleteria/bancos", {
+                "bancos": "",
+                "id": "",
+                "url": url
+            })
+
+            const existingPdfBytes = await fetch(String(data).replace("api.ticketsecuador.ec", "api.t-ickets.com")).then((res) => res.arrayBuffer());
+            const pdfDoc = await PDFDocument.load(existingPdfBytes);
+            await pdfDoc.embedFont(StandardFonts.Helvetica);
+
+            const pages = pdfDoc.getPages();
+            const firstPage = pages[0];
+            const { width, height } = firstPage.getSize();
+            const imageDataUrl = canvas.toDataURL("image/png");
+            const imageBytes = await fetch(imageDataUrl).then((res) => res.arrayBuffer());
+            const image = await pdfDoc.embedPng(imageBytes);
+            image.scale(0.5)
+            firstPage.drawImage(image, {
+                x: 114,
+                y: 5,
+                width: width / 3,
+                height: height / 10,
+            });
+            const newPage = pdfDoc.addPage([width, height]);
+            const base64Image = imageDataUrlcedula;
+            const base64Data = base64Image.split(";base64,")[1];
+            const imageBytesimgen = Buffer.from(base64Data, "base64");
+            if (type == "png") imagecedula = await pdfDoc.embedPng(imageBytesimgen)
+            if (type == "jpeg") imagecedula = await pdfDoc.embedJpg(imageBytesimgen)
+            if (!imagecedula) {
+                $.alert("No se pudo procesar la imagen de cédula. Usa PNG o JPG.")
+                return null
+            }
+            newPage.drawImage(imagecedula, {
+                x: 50,
+                y: width / 2,
+                width: width / 2,
+                height: height / 2
+
+            });
+
+            const pdfBytes = await pdfDoc.save();
+            const pdfBlob = new Blob([pdfBytes], { type: 'application/pdf' });
+            const fordata = new FormData();
+            let nombre = url.split("voucher/")[1]
+            fordata.append('image', pdfBlob, nombre + '.pdf');
+            const { data: uploadData } = await axios.post("https://api.t-ickets.com/store/api/img/", fordata,
                 {
-                    header: {
-                        'Content-Type': 'application/json',
+                    headers: {
                         'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
                     }
                 })
-            if (!data.success) {
+            if (!uploadData.success) {
                 
                 return null
             }
@@ -206,7 +219,7 @@ export default function ModalFirma() {
             let boleto = await Boleteria_voucher({
                 "estado": clienteInfo() == null ? 0 : 1,
                 "id": "" + modal.estado.id,
-                "link": data.link.replace("api.ticketsecuador.ec", "api.t-ickets.com")
+                "link": uploadData.link.replace("api.ticketsecuador.ec", "api.t-ickets.com")
             })
             if (boleto.estado) {
                 let boletos = JSON.stringify({ ...detallid, ...boleto.datos })
@@ -238,15 +251,15 @@ export default function ModalFirma() {
                 cerrar()
             }
 
-            return data.link
+            return uploadData.link
 
         } catch (error) {
-            // setLoading(false)
+            logWithCallback(error)
             $.alert("Hubo un error. Verifique el formato de la imagen proporcionada.")
             return null
-
+        } finally {
+            setLoading(false)
         }
-        download(pdfBytes, "pdf-lib_modification_example.pdf", "application/pdf");
     };
     function cerrar() {
         usedispatch(setModal({ nombre: '', estado: '' }))
