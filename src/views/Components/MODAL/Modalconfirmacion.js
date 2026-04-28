@@ -16,8 +16,8 @@ import { cambiarMetodo } from "utils/pagos/Queripagos";
 import { OCRApi } from "utils/Querycomnet";
 import { Emailcontec } from "utils/Emails/index";
 import { logWithCallback } from "utilsstile.js/style";
-// OCR temporalmente deshabilitado para reporte manual de comprobantes.
-const OCR_HABILITADO = false;
+// OCR habilitado para validar comprobantes previo al registro de pago.
+const OCR_HABILITADO = true;
 const ModalConfima = (prop) => {
     const { pararcontador } = prop
     let usedispatch = useDispatch()
@@ -110,16 +110,18 @@ const ModalConfima = (prop) => {
         if (submitLockRef.current) {
             return
         }
+        const esUsuarioNormal = clienteInfo() == null
+        const requiereNumeroManual = !(OCR_HABILITADO && esUsuarioNormal)
 
         if (comproba.banco == "") {
             usedispatch(setToastes({ show: true, message: 'complete toda la información', color: 'bg-danger', estado: 'Datos vacios' }))
             return
         }
-        if (comproba.numeroTransaccion == "") {
+        if (requiereNumeroManual && comproba.numeroTransaccion == "") {
             usedispatch(setToastes({ show: true, message: 'Ingrese el número de comprobante', color: 'bg-danger', estado: 'Datos vacios' }))
             return
         }
-        if (isNaN(String(comproba.numeroTransaccion).trim()) && clienteInfo() == null) {
+        if (requiereNumeroManual && isNaN(String(comproba.numeroTransaccion).trim()) && esUsuarioNormal) {
             usedispatch(setToastes({ show: true, message: 'solo debe Ingresar Números en el comprobante ', color: 'bg-danger', estado: 'Datos vacios' }))
             return
         }
@@ -153,58 +155,78 @@ const ModalConfima = (prop) => {
                             "valor_pagar": (parseFloat(modal.estado.total_pago)).toFixed(2)
 
                         }).then(ocroupt => {
-                            if (ocroupt.success) {
-                                let comprobante = ocroupt.data["numero_documento"]
-                                let valor = ocroupt.data[valor]
-                                const reporte = {
-                                    "id_usuario": clienteInfo() ? modal.estado.id_usuario : getDatosUsuariosLocalStorag().id,
-                                    "forma_pago": spiner,
-                                    "banco": comproba.banco,
-                                    "bancos": comproba.banco,
-                                    "link_comprobante": link,
-                                    "id": clienteInfo() ? modal.estado.id : modal.estado.id,
-                                    "numeroTransaccion": comprobante,
-                                    "cedula": clienteInfo() != null ? modal.estado.cedula : getDatosUsuariosLocalStorag().cedula,
-                                    "estado": "Comprobar",
-                                    "total_pago": modal.estado.total_pago
-                                }
+                            const dataOCR = ocroupt?.data || {}
+                            const comprobanteDuplicado = Boolean(ocroupt?.duplicado || dataOCR?.duplicado)
+                            const comprobante = dataOCR?.numero_documento || String(comproba.numeroTransaccion || "").trim()
+                            const montoOCR = Number(dataOCR?.monto)
+                            const totalEsperado = Number(parseFloat(modal.estado.total_pago).toFixed(2))
+                            const montoCoincide = Number.isFinite(montoOCR) && Math.abs(montoOCR - totalEsperado) <= 0.05
+                            const estadoOCR = String(dataOCR?.estado || "").toLowerCase()
+                            const nivelSospecha = String(dataOCR?.validacion?.nivel_sospecha || "").toLowerCase()
+                            const posibleAdulteracion = Boolean(dataOCR?.validacion?.posible_adulteracion)
+                            const tieneNumero = String(comprobante || "").trim().length >= 4
 
-                                registraPagos(reporte).then(ouput => {
-                                    if (ouput.success) {
-                                        finalizarEnvio()
-                                        usedispatch(setModal({ nombre: '', estado: '' }))
-                                        usedispatch(setToastes({ show: true, message: 'Su comprobante a sido registrado con exitó ', color: 'bg-success', estado: 'Comprobante registrado' }))
-                                        usedispatch(setModal({ nombre: '', estado: '' }))
-                                        setTimeout(function () {
-                                            window.location.reload()
-                                        }, 1000)
-                                    }
-                                    else {
-                                        finalizarEnvio()
-                                        usedispatch(setToastes({ show: true, message: ouput.message, color: 'bg-danger', estado: 'Hubo un error' }))
-                                    }
-                                }).catch(erro => {
-                                    if (!clienteInfo()) {
-                                        let texto = "Nuevo registro de pago de " + getDatosUsuariosLocalStorag().cedula;
-                                        // Emailcontec({ movil: ["593980441911", "593991916096"], text: texto }).then(sal => {
-                                        //     logWithCallback(sal)
-                                        // }).catch(err => {
-                                        //     logWithCallback(err)
+                            // Fuerte: aprobado + sospecha baja + sin adulteracion + monto correcto + numero de comprobante.
+                            const esOCRFuerte = Boolean(ocroupt?.success)
+                                && estadoOCR === "aprobado"
+                                && nivelSospecha === "bajo"
+                                && !posibleAdulteracion
+                                && montoCoincide
+                                && tieneNumero
 
-                                        // })
-                                    }
-                                    finalizarEnvio()
-                                    usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: 'Hubo un error, intente mas tarde' }))
-                                })
-                            } else {
-                                usedispatch(setToastes({
-                                    show: true, message: ocroupt.message + "\n \n"
-
-                                        + "Beneficiario: " + ocroupt.data.beneficiario + "\n" + "Banco: " + ocroupt.data.banco + "\n" + "comprobante: " + ocroupt.data.numero_documento + "\n"
-                                        + "fecha: " + ocroupt.data.fecha, color: 'bg-danger', estado: 'Comuníquese con un acceso al número  +593980009000/+593962012993'
-                                }))
-                                finalizarEnvio()
+                            // Debil o inconsistente: se registra en Comprobar para revisión manual.
+                            const estadoReporte = esOCRFuerte ? "Pagado" : "Comprobar"
+                            const reporte = {
+                                "id_usuario": clienteInfo() ? modal.estado.id_usuario : getDatosUsuariosLocalStorag().id,
+                                "forma_pago": spiner,
+                                "banco": comproba.banco,
+                                "bancos": comproba.banco,
+                                "link_comprobante": link,
+                                "id": clienteInfo() ? modal.estado.id : modal.estado.id,
+                                "numeroTransaccion": comprobante,
+                                "cedula": clienteInfo() != null ? modal.estado.cedula : getDatosUsuariosLocalStorag().cedula,
+                                "estado": estadoReporte,
+                                "total_pago": modal.estado.total_pago
                             }
+
+                            registraPagos(reporte).then(ouput => {
+                                if (ouput.success) {
+                                    finalizarEnvio()
+                                    usedispatch(setModal({ nombre: '', estado: '' }))
+                                    usedispatch(setToastes({
+                                        show: true,
+                                        message: comprobanteDuplicado
+                                            ? 'Comprobante repetido detectado. Se registró para revisión manual (Comprobar).'
+                                            : esOCRFuerte
+                                            ? 'Comprobante validado exitosamente. Pago aprobado.'
+                                            : 'Comprobante registrado en revisión manual. Espere hasta que sea revisado.',
+                                        color: 'bg-success',
+                                        estado: comprobanteDuplicado
+                                            ? 'Comprobante repetido'
+                                            : (esOCRFuerte ? 'Pago aprobado' : 'Comprobante en revisión')
+                                    }))
+                                    usedispatch(setModal({ nombre: '', estado: '' }))
+                                    setTimeout(function () {
+                                        window.location.reload()
+                                    }, 1000)
+                                }
+                                else {
+                                    finalizarEnvio()
+                                    usedispatch(setToastes({ show: true, message: ouput.message, color: 'bg-danger', estado: 'Hubo un error' }))
+                                }
+                            }).catch(erro => {
+                                if (!clienteInfo()) {
+                                    let texto = "Nuevo registro de pago de " + getDatosUsuariosLocalStorag().cedula;
+                                    // Emailcontec({ movil: ["593980441911", "593991916096"], text: texto }).then(sal => {
+                                    //     logWithCallback(sal)
+                                    // }).catch(err => {
+                                    //     logWithCallback(err)
+
+                                    // })
+                                }
+                                finalizarEnvio()
+                                usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: 'Hubo un error, intente mas tarde' }))
+                            })
                         }).catch(salid => {
                             usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: "Comuníquese con un acceso al número  +593980009000/+593962012993" }))
                             logWithCallback(salid)
@@ -418,7 +440,7 @@ const ModalConfima = (prop) => {
                                             <option value={"Alia"}>Alia</option>
                                         </select>}
                                 </div>
-                                {spiner != "Tarjeta" ? <div className="p-1">
+                                {spiner != "Tarjeta" && (clienteInfo() != null || !OCR_HABILITADO) ? <div className="p-1">
                                     <h5 style={{ fontSize: '1.0em' }}>
                                         Número de comprobante
                                     </h5>
@@ -427,6 +449,7 @@ const ModalConfima = (prop) => {
                                         value={comproba.numeroTransaccion}
                                         minLength={4}
                                         required
+                                        placeholder="Ingrese número de comprobante"
                                         onChange={(e) => onhandelChange(e.target)}
                                         type={"text"}
                                     />
@@ -541,7 +564,7 @@ const ModalConfima = (prop) => {
                                             <option value={"Alia"}>Alia</option>
                                         </select>}
                                 </div>
-                                {comproba.banco != "Efectivo" ? <div className=" p-1">
+                                {comproba.banco != "Efectivo" && (clienteInfo() != null || !OCR_HABILITADO) ? <div className=" p-1">
                                     <h5 style={{ fontSize: '1.0em' }}>
                                         Ingrese el número de comprobante de la transferencia
                                     </h5>

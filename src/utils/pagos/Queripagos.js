@@ -144,6 +144,28 @@ export const eliminarRegistro = async (parms) => {
         return error
     }
 }
+
+export const anularCompraPendiente = async (parms) => {
+    let id = clienteInfo() != null ? clienteInfo().id : 0
+    let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
+    let parmspro = {
+        "id_usuario": parseInt(idop),
+        "id_operador": parseInt(id),
+    }
+    try {
+        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/anularCompraPendiente",
+            { ...parms, ...parmspro }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return error
+    }
+}
+
 export const eliminartiket = async (parms) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id

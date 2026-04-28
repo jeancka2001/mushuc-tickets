@@ -9,7 +9,7 @@ import { listarRegistropanel } from "utils/pagos/Queripagos";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { useNavigate } from "react-router-dom";
-import { eliminarRegistro } from "utils/pagos/Queripagos";
+import { eliminarRegistro, anularCompraPendiente } from "utils/pagos/Queripagos";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import SweetAlert from "react-bootstrap-sweetalert";
 import { listaRegistrosuscri } from "utils/columnasub";
@@ -49,6 +49,42 @@ export default function ListaderegistroView(props) {
     function abrirModal(row) {
         usedispatch(setModal({ nombre: "confirmar", estado: { ...row } }))
     }
+
+    const refrescarRegistros = () => {
+        let user = getDatosUsuariosLocalStorag()
+        listarRegistropanel({ "cedula": user.cedula }).then(
+            e => {
+                if (!e.success) return
+                setDatos(e.data)
+            }
+        ).catch(err => logWithCallback(err))
+    }
+
+    const anularCompra = (row) => {
+        $.confirm({
+            title: 'Desea anular la compra pendiente',
+            content: '',
+            type: 'orange',
+            typeAnimated: true,
+            buttons: {
+                confirmar: {
+                    text: 'Anular compra',
+                    btnClass: 'btn-warning',
+                    action: function () {
+                        anularCompraPendiente({ "id": row.id }).then(ouput => {
+                            if (!ouput.success) return $.alert("" + ouput.message)
+                            $.alert("Compra anulada correctamente")
+                            refrescarRegistros()
+                        }).catch(() => {
+                            $.alert("Hubo un error al anular la compra")
+                        })
+                    }
+                },
+                close: function () {}
+            }
+        })
+    }
+
     const eliminarregistro = (row) => {
 
         if (row.forma_pago == "Tarjeta") return
@@ -157,6 +193,16 @@ export default function ListaderegistroView(props) {
                                         </IconButton>
                                     </Tooltip> :
                                     ""
+                                }
+                                {row.original.estado_pago == "Pendiente" ?
+                                    <Tooltip title="Anular compra" placement="top">
+                                        <Button
+                                            color="warning"
+                                            onClick={() => anularCompra(row.original)}
+                                        >
+                                            <Delete /> <span>Anular compra</span>
+                                        </Button>
+                                    </Tooltip> : ""
                                 }
                                 {row.original.estado_pago != "Expirado" && row.original.estado_pago != "Pagado" && row.original.forma_pago == "Tarjeta" || row.original.forma_pago == "Payphone" ?
                                     row.original.link_pago != null ?

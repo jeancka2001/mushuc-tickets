@@ -149,17 +149,46 @@ const EnviarDetalleCompra = async (email, parms) => {
 /** OCRAPI */
 export const OCRApi = async (parms) => {
     try {
-        //https://api.t-ickets.com/ocr/api/v1/ocr_space
-        // let { data } = await axios.post("https://api.flashchat.chat/backflash/comprobantes_scaner/48", parms)
-        let { data } = await axios.post("https://back.send.ec/backflash/comprobantes_scaner/48", parms)
-        let datos = await BuscarTransacion({
-            "numeroTransaccion": data.data["numero_documento"]
+        const urlImagen = parms?.url_imagen || parms?.url
+        const requestId = String(parms?.request_id || Date.now())
+        let { data } = await axios.post("https://api.t-ickets.com/mikroti/Boleteria/imagenocr/analizar", {
+            "url_imagen": urlImagen,
+            "request_id": requestId,
+            "guardar_bd": Boolean(parms?.guardar_bd)
         })
-        logWithCallback(data)
-        if (datos.success) {
-            return { ...data, success: false, data: { "beneficiario": data.data["destinatario"], ...data.data.data, "numero_documento": "Comprobante ya registrado" } }
+
+        const dataOCR = data?.data || {}
+        const numeroDocumento = dataOCR?.numero_comprobante || dataOCR?.referencia || null
+        const dataNormalizada = {
+            ...dataOCR,
+            numero_documento: numeroDocumento,
+            banco: dataOCR?.banco_receptor || dataOCR?.banco_emisor || null,
+            beneficiario: dataOCR?.nombre_receptor || null,
+            fecha: dataOCR?.fecha || null
         }
-        return data
+
+        // Detección de duplicado: marca para revisión manual pero permite el registro
+        let esDuplicado = false;
+        if (numeroDocumento) {
+            let datos = await BuscarTransacion({
+                "numeroTransaccion": numeroDocumento
+            })
+            if (datos?.success) {
+                esDuplicado = true;
+                // En lugar de rechazar, marca para revisión manual pero permite registrar
+            }
+        }
+
+        logWithCallback(data)
+        return {
+            ...data,
+            success: Boolean(data?.estado),
+            duplicado: esDuplicado,
+            message: esDuplicado 
+                ? "Comprobante duplicado detectado - se enviará a revisión manual"
+                : (data?.estado ? "OCR procesado correctamente" : (dataOCR?.observaciones || "No se pudo validar el comprobante")),
+            data: { ...dataNormalizada, duplicado: esDuplicado }
+        }
     } catch (error) {
         return error
     }
