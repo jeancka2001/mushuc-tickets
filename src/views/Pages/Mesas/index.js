@@ -370,8 +370,24 @@ function MesasView({ text, status, list }) {
     let envotid = sessionStorage.getItem("eventoid")
     const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).trim().toUpperCase() : ''
 
-    if ((envotid == 'IZNI26' || envotid == '9OSOMP') && clienteInfo() == null) {
+    if ((envotid == 'IZNI26') && clienteInfo() == null) {
       const ventaSoloMesaCompleta = ["MESAS VIP .", "MESAS GOLDEN ."]
+      if (ventaSoloMesaCompleta.includes(localidadNombre)) {
+        $.confirm({
+          title: 'Venta por Mesa Completa',
+          content: `En la localidad <strong>${nombre.localidad}</strong> solo está habilitada la venta por mesa completa.<br>
+                Seleccione la mesa completa para continuar.`,
+          type: 'blue',
+          buttons: {
+            aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+          }
+        });
+        return;
+      }
+    } 
+
+    if ((envotid == '9OSOMP') && clienteInfo() == null) {
+      const ventaSoloMesaCompleta = ["MESAS VIP*.", "MESAS GOLDEN*."]
       if (ventaSoloMesaCompleta.includes(localidadNombre)) {
         $.confirm({
           title: 'Venta por Mesa Completa',
