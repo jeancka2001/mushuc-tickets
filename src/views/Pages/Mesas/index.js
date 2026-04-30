@@ -364,13 +364,13 @@ function MesasView({ text, status, list }) {
     let sillabloquea = ["A1", "5", "J3"]
     let sillesSAmor = ["C1", "C2", "C3", "C4", "C5", "C6", "C7", "C8", "B4", "B3"]
     let sillasAmor = []
-    const randon = sessionStorage.getItem("random") || ""
+    const randon = sessionStorage.getItem("random") || "" 
     let info = getDatosUsuariosLocalStorag()
 
     let envotid = sessionStorage.getItem("eventoid")
     const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).trim().toUpperCase() : ''
 
-    if (envotid == 'IZNI26' && clienteInfo() == null) {
+    if ((envotid == 'IZNI26' || envotid == '9OSOMP') && clienteInfo() == null) {
       const ventaSoloMesaCompleta = ["MESAS VIP .", "MESAS GOLDEN ."]
       if (ventaSoloMesaCompleta.includes(localidadNombre)) {
         $.confirm({

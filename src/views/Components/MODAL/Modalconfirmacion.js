@@ -152,7 +152,7 @@ const ModalConfima = (prop) => {
                             "cedulaBeneficiario": "0923980742",
                             "url": link,
                             "cedula": clienteInfo() ? modal.estado.cedula : getDatosUsuariosLocalStorag().id,
-                            "valor_pagar": (parseFloat(modal.estado.total_pago)).toFixed(2)
+                            "valor_pagar": (parseFloat(modal.estado.total_pago)).toFixed(2) 
 
                         }).then(ocroupt => {
                             const dataOCR = ocroupt?.data || {}
