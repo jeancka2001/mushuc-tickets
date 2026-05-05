@@ -58,7 +58,7 @@ export default function DetalleCompraView() {
     // let user = clienteInfo()
     let history = useNavigate()
     let usedispatch = useDispatch()
-    let nombres = JSON.parse(sessionStorage.getItem("Detalleuid"))
+    let nombres = JSON.parse(sessionStorage.getItem("Detalleuid")) || { info_concierto: [], ticket_usuarios: [], conciliacion: [] }
     let useradmin = clienteInfo()
     const [usuario, setUser] = useState({
         "id": "",
@@ -73,6 +73,7 @@ export default function DetalleCompraView() {
         "direccion": ""
     })
     function generaComprobante() {
+        if (!nombres || !nombres.info_concierto || nombres.info_concierto.length === 0) return
         if (useradmin.perfil == 'suscriptores') return
         const result2 = new Date().toLocaleString('en-GB', {
             hour12: false,
@@ -897,7 +898,7 @@ export default function DetalleCompraView() {
                 }).catch(err => {
                 }) : ""
             : ""
-    }, [])
+    }, [id])
     function verRegistro() {
         let selecion = document.getElementById("registro").value
         if (selecion.trim() === "") return
@@ -1264,11 +1265,10 @@ export default function DetalleCompraView() {
         }
     }
     function boletoscanje() {
-
-        if (nombres.ticket_usuarios.length > 0) {
-            return nombres.ticket_usuarios.every(e => e.canje == "CANJEADO")
+        if (!nombres || !nombres.ticket_usuarios || nombres.ticket_usuarios.length === 0) {
+            return false
         }
-        return false
+        return nombres.ticket_usuarios.every(e => e.canje == "CANJEADO")
     }
     function CanjeBole() {
         //if (useradmin.perfil == 'suscriptores') return
@@ -1399,7 +1399,7 @@ export default function DetalleCompraView() {
         if (useradmin.perfil == 'suscriptores') return
         if (nombres.conciliacion == undefined) return
         if (Object.keys(nombres.conciliacion).length > 0) return
-        usedispatch(setModal({ nombre: "consiliacion", estado: { concierto: nombres.info_concierto[0].nombreConcierto, ...nombres, id_registro: nombres.id, ...tarjetadata } }))
+        usedispatch(setModal({ nombre: "consiliacion", estado: { concierto: nombres.info_concierto?.[0]?.nombreConcierto || "", ...nombres, id_registro: nombres.id, ...tarjetadata } }))
     }
 
     return (
@@ -1489,16 +1489,16 @@ export default function DetalleCompraView() {
                                                         </a> : ""
                                                 }
 
-                                                {nombres.estado_pago == "Pagado" && nombres.conciliacion.length == 0 ?
+                                                {nombres.estado_pago == "Pagado" && (nombres.conciliacion?.length || 0) == 0 ?
                                                     <a className=" btn btn-default btn-sm  "
                                                         onClick={() => conciliacion()}
                                                     >
                                                         <i className="bi bi-check"></i> Consolidar </a>
                                                     : ""}
 
-                                                {nombres.conciliacion.length > 0 ?
+                                                {(nombres.conciliacion?.length || 0) > 0 ?
                                                     <a className=" btn btn-default btn-sm  "
-                                                        onClick={() => usedispatch(setModal({ nombre: "actconsiliacion", estado: { concierto: nombres.info_concierto[0].nombreConcierto, ...nombres.conciliacion[0], id_registro: nombres.id, ...tarjetadata } }))}
+                                                        onClick={() => usedispatch(setModal({ nombre: "actconsiliacion", estado: { concierto: nombres.info_concierto?.[0]?.nombreConcierto || "", ...nombres.conciliacion?.[0] || {}, id_registro: nombres.id, ...tarjetadata } }))}
                                                     >
                                                         <i className="bi bi-check"></i> Actualizar conciliación </a>
                                                     : ""}
@@ -1548,12 +1548,12 @@ export default function DetalleCompraView() {
                                         {nombres.forma_pago == "Deposito" || nombres.forma_pago == "Tarjeta" ?
                                             <a className="  rounded-circle btn-danger mx-2 p-2 text-white"
                                                 data-toggle="tooltip" data-placement="top" title="Consolidar Deposito"
-                                                onClick={() => !nombres.conciliacion.length > 0 ? usedispatch(setModal({ nombre: "actconsiliacion", estado: { concierto: nombres.info_concierto[0].nombreConcierto, ...nombres.conciliacion[0], id_registro: nombres.id, ...tarjetadata } })) : usedispatch(setModal({ nombre: "consiliacion", estado: { concierto: nombres.info_concierto[0].nombreConcierto, id_registro: nombres.id, ...nombres, ...tarjetadata } }))}
+                                                onClick={() => !(nombres.conciliacion?.length || 0) > 0 ? usedispatch(setModal({ nombre: "actconsiliacion", estado: { concierto: nombres.info_concierto?.[0]?.nombreConcierto || "", ...nombres.conciliacion?.[0] || {}, id_registro: nombres.id, ...tarjetadata } })) : usedispatch(setModal({ nombre: "consiliacion", estado: { concierto: nombres.info_concierto?.[0]?.nombreConcierto || "", id_registro: nombres.id, ...nombres, ...tarjetadata } }))}
                                             >
                                                 <i className="fa fa-info-circle">  </i>
                                             </a> : ""}
 
-                                        {nombres.ticket_usuarios.length == 0 ? <a className=" rounded-circle btn-primary mx-2 p-2 text-white "
+                                        {(nombres.ticket_usuarios?.length || 0) == 0 ? <a className=" rounded-circle btn-primary mx-2 p-2 text-white "
                                             data-toggle="tooltip" data-placement="top" title="Generar Boleto"
                                             onClick={() => Generarnew()}
                                         >
@@ -1666,8 +1666,8 @@ export default function DetalleCompraView() {
                                                         {nombres.forma_pago}<br></br>
                                                         {nombres.forma_pago == "Tarjeta" && nombres.token_pago == null ? "Cambio de Deposito a Tarjeta" : ""}
                                                         {true ?
-                                                            <span className={nombres.conciliacion.length > 0 ? "p-1 label label-success" : "label label-danger"}>
-                                                                {nombres.conciliacion.length > 0 ? "Consolidado" : "Sin Consolidar"}
+                                                            <span className={(nombres.conciliacion?.length || 0) > 0 ? "p-1 label label-success" : "label label-danger"}>
+                                                                {(nombres.conciliacion?.length || 0) > 0 ? "Consolidado" : "Sin Consolidar"}
                                                             </span> :
                                                             ""}
                                                         <br></br>
@@ -1914,7 +1914,7 @@ export default function DetalleCompraView() {
                                                 </tr>
                                                 <tr>
                                                     <th scope="row"></th>
-                                                    <td className='text-end' >Iva: {nombres.info_concierto[0]["iva"] || ""}</td>
+                                                    <td className='text-end' >Iva: {nombres.info_concierto?.[0]?.["iva"] || ""}</td>
                                                     <td width="15%" className='text-center'>$ {nombres.iva}</td>
                                                 </tr>
                                                 <tr>
@@ -1931,7 +1931,7 @@ export default function DetalleCompraView() {
                                         </table>
                                     </div>
 
-                                    {nombres.conciliacion.length == 0 ? "" : nombres.forma_pago == "Tarjeta" ?
+                                    {(nombres.conciliacion?.length || 0) == 0 ? "" : nombres.forma_pago == "Tarjeta" ?
                                         <div className=" table-responsive">
                                             <table className="table  table-borderless ">
                                                 <thead className="text-center">
@@ -2117,7 +2117,7 @@ export default function DetalleCompraView() {
                                 </div>}
                         </div>
                         <div className=" tab-pane container" id="boletos">
-                            {usuario.movil != "" ? "" : nombres.info_concierto[0].nombreConcierto == "AUTO BINGO " ? <Bingo_tablas
+                            {usuario.movil != "" ? "" : (nombres.info_concierto?.[0]?.nombreConcierto || "") == "AUTO BINGO " ? <Bingo_tablas
                                 Bingo={nombres.ticket_usuarios}
                                 cedula={nombres.cedula}
                                 ID={id}
