@@ -36,6 +36,7 @@ import Iframe from "views/Components/IFrame/Iframe";
 import { infoabimedia } from "utils/pagos/Queripagos";
 import { ComentarioRegistro } from "utils/pagos/Queripagos";
 import { updateRegistro } from "utils/pagos/Queripagos";
+import { listarRegistropanel } from "utils/pagos/Queripagos";
 import { Triangle } from "react-loader-spinner";
 import WhastappWiev from "views/Components/MODAL/ModalWhast";
 import 'react-super-responsive-table/dist/SuperResponsiveTableStyle.css';
@@ -58,7 +59,13 @@ export default function DetalleCompraView() {
     // let user = clienteInfo()
     let history = useNavigate()
     let usedispatch = useDispatch()
-    let nombres = JSON.parse(sessionStorage.getItem("Detalleuid")) || { info_concierto: [], ticket_usuarios: [], conciliacion: [] }
+    const detalleRaw = JSON.parse(sessionStorage.getItem("Detalleuid")) || {}
+    let nombres = {
+        ...detalleRaw,
+        info_concierto: Array.isArray(detalleRaw.info_concierto) ? detalleRaw.info_concierto : (detalleRaw.info_concierto ? [detalleRaw.info_concierto] : []),
+        ticket_usuarios: Array.isArray(detalleRaw.ticket_usuarios) ? detalleRaw.ticket_usuarios : (detalleRaw.ticket_usuarios ? [detalleRaw.ticket_usuarios] : []),
+        conciliacion: Array.isArray(detalleRaw.conciliacion) ? detalleRaw.conciliacion : (detalleRaw.conciliacion ? [detalleRaw.conciliacion] : []),
+    }
     let useradmin = clienteInfo()
     const [usuario, setUser] = useState({
         "id": "",
@@ -681,6 +688,13 @@ export default function DetalleCompraView() {
         ListaPrecios()
         let concer = nombres.info_concierto
         let datos = JSON.parse(sessionStorage.getItem("Detalleuid"))
+        console.log("[DetalleCompraView] route id:", id)
+        console.log("[DetalleCompraView] Detalleuid raw:", datos)
+        console.log("[DetalleCompraView] info_concierto tipo:", typeof (datos && datos.info_concierto), "isArray:", Array.isArray(datos && datos.info_concierto))
+        if (!datos || !datos.id) {
+            console.error("[DetalleCompraView] Detalleuid inválido al cargar la vista", datos)
+            return
+        }
         listarConciliacion(datos.id).then(res => {
             if (res.success) {
                 setDatosConciloa(res.data[0])
@@ -893,18 +907,46 @@ export default function DetalleCompraView() {
                             comprobanteSpan.classList.add('label-success');
                             comprobanteSpan.textContent = 'Comprobante único';
                         }
-                        return
+                        return 
                     }
                 }).catch(err => {
                 }) : ""
             : ""
     }, [id])
-    function verRegistro() {
+    async function verRegistro() {
         let selecion = document.getElementById("registro").value
         if (selecion.trim() === "") return
         let datos = repetidos.filter(e => e.id == selecion)[0]
-        sessionStorage.setItem("Detalleuid", JSON.stringify({ ...datos }))
-        history("/admin/Reporte/" + datos.id)
+        console.log("[verRegistro] seleccion:", selecion)
+        console.log("[verRegistro] repetidos:", repetidos)
+        console.log("[verRegistro] datos encontrado:", datos)
+        if (!datos || !datos.id) {
+            console.error("[verRegistro] No se pudo resolver el registro seleccionado", { selecion, repetidos })
+            $.alert("No se pudo abrir el registro seleccionado")
+            return
+        }
+
+        const cedulaRegistro = (datos.cedula || nombres.cedula || "").toString().trim()
+        let datosCompletos = { ...datos }
+
+        if (cedulaRegistro !== "") {
+            try {
+                const respuestaRegistros = await listarRegistropanel({ "cedula": cedulaRegistro })
+                const lista = Array.isArray(respuestaRegistros?.data) ? respuestaRegistros.data : []
+                const porId = lista.find((e) => String(e.id) === String(datos.id))
+                if (porId) {
+                    datosCompletos = { ...porId }
+                }
+                console.log("[verRegistro] registros por cédula:", lista)
+                console.log("[verRegistro] registro completo por id:", porId)
+            } catch (error) {
+                console.error("[verRegistro] Error al consultar registros por cédula", error)
+            }
+        }
+
+        sessionStorage.setItem("Detalleuid", JSON.stringify({ ...datosCompletos }))
+        console.log("[verRegistro] Detalleuid guardado:", JSON.parse(sessionStorage.getItem("Detalleuid")))
+        history("/admin/Reporte/" + datosCompletos.id)
         window.location.reload()
 
     }
