@@ -909,7 +909,7 @@ export default function DetalleCompraView() {
                         }
                         return 
                     }
-                }).catch(err => {
+                }).catch(err => { 
                 }) : ""
             : ""
     }, [id])
