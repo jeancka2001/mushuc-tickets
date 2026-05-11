@@ -442,6 +442,11 @@ function Example() {
         }
     }
     useEffect(() => {
+        const destinoTab = sessionStorage.getItem("tickets_tab_destino")
+        if (destinoTab === "reportar_compras") {
+            setValue(2)
+            sessionStorage.removeItem("tickets_tab_destino")
+        }
         let user = getDatosUsuariosLocalStorag()
         listarRegistropanel({ "cedula": user.cedula }).then(
             salida => {

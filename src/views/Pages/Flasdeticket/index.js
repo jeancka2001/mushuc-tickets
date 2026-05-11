@@ -301,6 +301,7 @@ const IndexFlas = () => {
   }
   function continuar() {
     setspinervi("d-none")
+    sessionStorage.setItem("tickets_tab_destino", "reportar_compras")
     SetSeleccion("Tickets")
     setAlert(null)
     usedispatch(setToastes({
@@ -315,6 +316,16 @@ const IndexFlas = () => {
     setAlert(null)
     abrir(e)
     eliminarRegistro({ "id": pams })
+  }
+  function tienePendienteEnEvento(compra, codigoEvento) {
+    try {
+      const info = typeof compra?.info_concierto === "string"
+        ? JSON.parse(compra.info_concierto)
+        : (compra?.info_concierto || [])
+      return Array.isArray(info) && info.some((item) => String(item?.CODIGEVENTO || "") === String(codigoEvento || ""))
+    } catch {
+      return false
+    }
   }
   const abrir = async (e) => {
     sessionStorage.setItem("random", Math.random().toString(36).slice(-10))
@@ -343,7 +354,9 @@ const IndexFlas = () => {
       let seleccionuser = await Seleccionaruserlista({ "cedula": getDatosUsuariosLocalStorag().cedula })
 
       if (registro.success && registro.data.some(f => f.estado_pago == "Pendiente")) {
-        let comprapendiente = registro.data.find(f => f.estado_pago == "Pendiente")
+        const pendientes = registro.data.filter(f => f.estado_pago == "Pendiente")
+        const pendienteMismoEvento = pendientes.find((p) => tienePendienteEnEvento(p, e.codigoEvento))
+        let comprapendiente = pendienteMismoEvento || pendientes[0]
         // Modal verifica 
         if (comprapendiente.forma_pago == "Efectivo") {
           setspinervi("d-none")
@@ -352,6 +365,7 @@ const IndexFlas = () => {
         }
         if (String(comprapendiente.forma_pago) == "Tarjeta") {
           setspinervi("d-none")
+          sessionStorage.setItem("tickets_tab_destino", "reportar_compras")
           SetSeleccion("Tickets")
           $.alert("Tienes una compre pendiente por paga ")
           return
@@ -443,19 +457,21 @@ const IndexFlas = () => {
           usedispatch(cargarsilla(outp))
           usedispatch(setModal({ nombre: 'ModalCarritov', estado: '' }))
 
-          //usedispatch(setSpinersli({ spiner: true }))
-          if (true) {
-            Seleccionaruserlista({ "cedula": getDatosUsuariosLocalStorag().cedula, "accion": "liverar" }).then(outp => {
-              ReactGA.event({
-                action: "Liverar",
-                category: "" + getDatosUsuariosLocalStorag().cedula || '',
-                label: "" + String(e.nombreConcierto),
-              })
-
-            }).catch(error => {
-              logWithCallback(error)
-            })
-          }
+          // Se mantiene la reserva activa al reingresar al evento/localidad.
+          // La liberación ocurre por temporizador o por acciones explícitas del usuario.
+          //
+          // Bloque anterior (se deja comentado por trazabilidad):
+          // if (true) {
+          //   Seleccionaruserlista({ "cedula": getDatosUsuariosLocalStorag().cedula, "accion": "liverar" }).then(outp => {
+          //     ReactGA.event({
+          //       action: "Liverar",
+          //       category: "" + getDatosUsuariosLocalStorag().cedula || '',
+          //       label: "" + String(e.nombreConcierto),
+          //     })
+          //   }).catch(error => {
+          //     logWithCallback(error)
+          //   })
+          // }
 
         }).catch(err => {
           logWithCallback(err)

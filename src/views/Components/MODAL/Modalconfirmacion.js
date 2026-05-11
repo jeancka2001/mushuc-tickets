@@ -29,6 +29,7 @@ const ModalConfima = (prop) => {
         link_comprobante: "",
         banco: ""
     })
+    const [usarNumeroManualAdmin, setUsarNumeroManualAdmin] = useState(true)
     const submitLockRef = useRef(false)
     let modal = useSelector((state) => state.SuscritorSlice.modal)
     let intervalo = useSelector((state) => state.SuscritorSlice.intervalo)
@@ -111,7 +112,10 @@ const ModalConfima = (prop) => {
             return
         }
         const esUsuarioNormal = clienteInfo() == null
-        const requiereNumeroManual = !(OCR_HABILITADO && esUsuarioNormal)
+        const esAdmin = !esUsuarioNormal
+        const requiereNumeroManual = esUsuarioNormal
+            ? !OCR_HABILITADO
+            : (usarNumeroManualAdmin || !OCR_HABILITADO)
 
         if (comproba.banco == "") {
             usedispatch(setToastes({ show: true, message: 'complete toda la información', color: 'bg-danger', estado: 'Datos vacios' }))
@@ -121,7 +125,7 @@ const ModalConfima = (prop) => {
             usedispatch(setToastes({ show: true, message: 'Ingrese el número de comprobante', color: 'bg-danger', estado: 'Datos vacios' }))
             return
         }
-        if (requiereNumeroManual && isNaN(String(comproba.numeroTransaccion).trim()) && esUsuarioNormal) {
+        if (requiereNumeroManual && isNaN(String(comproba.numeroTransaccion).trim())) {
             usedispatch(setToastes({ show: true, message: 'solo debe Ingresar Números en el comprobante ', color: 'bg-danger', estado: 'Datos vacios' }))
             return
         }
@@ -362,6 +366,7 @@ const ModalConfima = (prop) => {
 
     useEffect(() => {
         setspiner(modal.estado.forma_pago)
+        setUsarNumeroManualAdmin(true)
         /*$(document).ready(function () {
             $(".modal-content").draggable({
                 handle: ".modal-header",
@@ -440,7 +445,28 @@ const ModalConfima = (prop) => {
                                             <option value={"Alia"}>Alia</option>
                                         </select>}
                                 </div>
-                                {spiner != "Tarjeta" && (clienteInfo() != null || !OCR_HABILITADO) ? <div className="p-1">
+                                {spiner != "Tarjeta" && clienteInfo() != null && OCR_HABILITADO ?
+                                    <div className="p-1">
+                                        <div className="d-flex align-items-center justify-content-between border rounded p-2">
+                                            <div>
+                                                <h6 className="m-0" style={{ fontSize: '0.95em' }}>Número manual de comprobante</h6>
+                                                <small className="text-muted">
+                                                    {usarNumeroManualAdmin
+                                                        ? 'Activado: el operador ingresa el número manualmente.'
+                                                        : 'Desactivado: el número se extrae automáticamente por OCR.'}
+                                                </small>
+                                            </div>
+                                            <Form.Check
+                                                type="switch"
+                                                id="admin-switch-numero-comprobante"
+                                                checked={usarNumeroManualAdmin}
+                                                onChange={() => setUsarNumeroManualAdmin((prev) => !prev)}
+                                                label={usarNumeroManualAdmin ? 'Activado' : 'Desactivado'}
+                                            />
+                                        </div>
+                                    </div>
+                                    : ""}
+                                {spiner != "Tarjeta" && (clienteInfo() == null ? !OCR_HABILITADO : usarNumeroManualAdmin || !OCR_HABILITADO) ? <div className="p-1">
                                     <h5 style={{ fontSize: '1.0em' }}>
                                         Número de comprobante
                                     </h5>
@@ -564,7 +590,28 @@ const ModalConfima = (prop) => {
                                             <option value={"Alia"}>Alia</option>
                                         </select>}
                                 </div>
-                                {comproba.banco != "Efectivo" && (clienteInfo() != null || !OCR_HABILITADO) ? <div className=" p-1">
+                                {comproba.banco != "Efectivo" && clienteInfo() != null && OCR_HABILITADO ?
+                                    <div className="p-1">
+                                        <div className="d-flex align-items-center justify-content-between border rounded p-2">
+                                            <div>
+                                                <h6 className="m-0" style={{ fontSize: '0.95em' }}>Número manual de comprobante</h6>
+                                                <small className="text-muted">
+                                                    {usarNumeroManualAdmin
+                                                        ? 'Activado: el operador ingresa el número manualmente.'
+                                                        : 'Desactivado: el número se extrae automáticamente por OCR.'}
+                                                </small>
+                                            </div>
+                                            <Form.Check
+                                                type="switch"
+                                                id="admin-switch-numero-comprobante-tarjeta"
+                                                checked={usarNumeroManualAdmin}
+                                                onChange={() => setUsarNumeroManualAdmin((prev) => !prev)}
+                                                label={usarNumeroManualAdmin ? 'Activado' : 'Desactivado'}
+                                            />
+                                        </div>
+                                    </div>
+                                    : ""}
+                                {comproba.banco != "Efectivo" && (clienteInfo() == null ? !OCR_HABILITADO : usarNumeroManualAdmin || !OCR_HABILITADO) ? <div className=" p-1">
                                     <h5 style={{ fontSize: '1.0em' }}>
                                         Ingrese el número de comprobante de la transferencia
                                     </h5>

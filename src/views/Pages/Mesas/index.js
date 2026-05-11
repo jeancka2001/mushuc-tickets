@@ -594,13 +594,14 @@ function MesasView({ text, status, list }) {
       if (ou.success) {
         ou.insert.map((e => {
           let asiento = list.filter(ef => ef.idsilla == e)
+          if (!asiento[0]) return
           AgregarAsiento({
             id: nombre.id_localidad,
             "localidad": nombre.localidad, "localidaEspacio": { "idcolor": nombre.id_localidad || nombre.idcolor,
                "ideprecio": nombre.ideprecio, "espacio": nombre.id_espacio, ...nombre },
                 "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
             seleccionmapa: nombre.localidad + "-" + asiento[0].silla,
-            "fila": asiento[0].silla.split("-")[0], "silla": asiento[0].silla, "estado": "seleccionado", "ids": asiento.idsilla, "cedula": info.cedula
+            "fila": asiento[0].silla.split("-")[0], "silla": asiento[0].silla, "estado": "seleccionado", "ids": asiento[0].idsilla, "cedula": info.cedula
           })
           usedispatch(addSillas({
             "localidad": nombre.localidad, "localidaEspacio": nombre,

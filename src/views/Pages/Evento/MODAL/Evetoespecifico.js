@@ -59,6 +59,8 @@ const EventoEspecifico = () => {
         localidades: [],
         FormaPago: [],
         pagos: [],
+        facturaV2: [],
+        factura: [],
     })
     
     const [espacio, setEspacio] = useState([])
@@ -305,6 +307,32 @@ const EventoEspecifico = () => {
         let { data: boletos_user } = await boleteriaAxios.post("Boleteria/evento_user", { "nombre": id })
         let { data: datos } = await Axiosmikroserdos.get("api/registros_porEvento/" + id)
         let { data: boletos } = await boleteriaAxios.post("Boleteria/evento_forma", { "nombre": id })
+        let boletos_localidad_v2 = []
+        try {
+            const { data } = await boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id })
+            boletos_localidad_v2 = data
+        } catch (error) {
+            boletos_localidad_v2 = []
+        }
+
+        let { data: boletos_localidad } = await boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id })
+
+        // factura_localidades may arrive as array or nested object depending on proxy/service wrapper.
+        const facturaRowsV2 = Array.isArray(boletos_localidad_v2)
+            ? boletos_localidad_v2
+            : Array.isArray(boletos_localidad_v2?.data)
+                ? boletos_localidad_v2.data
+                : Array.isArray(boletos_localidad_v2?.data?.data)
+                    ? boletos_localidad_v2.data.data
+                    : []
+
+        const facturaRows = Array.isArray(boletos_localidad)
+            ? boletos_localidad
+            : Array.isArray(boletos_localidad?.data)
+                ? boletos_localidad.data
+                : Array.isArray(boletos_localidad?.data?.data)
+                    ? boletos_localidad.data.data
+                    : []
 
         setReport({
             canje: boletos_camjeados.data,
@@ -338,6 +366,8 @@ const EventoEspecifico = () => {
             }),
             FormaPago: datos.data,
             pagos: datos.pagos,
+            facturaV2: facturaRowsV2,
+            factura: facturaRows,
             localidades: boletos.data.map(elem => {
                 return {
                     localidad: elem.localidad,
@@ -551,6 +581,161 @@ console.log("descargando", id);
         "PROCESO": "secondary",
         "CANCELADO": "danger"
     }
+
+    const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
+    // Regla de negocio: admin ve todas las paginas; super_admin y otros ven Evento + Factura Final.
+    const canViewReportes = perfilUsuario === 'admin'
+    const canViewFacturaFinal = true
+
+    // Diagnóstico: mostrar en consola qué está pasando con los permisos
+    useEffect(() => {
+        console.log('[EventoEspecifico] useradmin:', useradmin)
+        console.log('[EventoEspecifico] useradmin.perfil:', useradmin?.perfil)
+        console.log('[EventoEspecifico] perfil normalizado:', perfilUsuario)
+        console.log('[EventoEspecifico] canViewReportes:', canViewReportes)
+        console.log('[EventoEspecifico] canViewFacturaFinal:', canViewFacturaFinal)
+        console.log('[EventoEspecifico] filas factura v2:', Array.isArray(report.facturaV2) ? report.facturaV2.length : 0)
+        console.log('[EventoEspecifico] filas factura v1:', Array.isArray(report.factura) ? report.factura.length : 0)
+    }, [useradmin, perfilUsuario, canViewReportes, canViewFacturaFinal, report.facturaV2, report.factura])
+
+    const parseNumber = (value) => {
+        if (value === null || value === undefined) return 0
+
+        const raw = String(value).trim().replace(/\s+/g, '').replace(/[^0-9,.-]/g, '')
+        if (!raw) return 0
+
+        const hasComma = raw.includes(',') 
+        const hasDot = raw.includes('.')
+        let normalized = raw
+
+        if (hasComma && hasDot) {
+            // Choose decimal separator by whichever symbol appears last.
+            if (raw.lastIndexOf(',') > raw.lastIndexOf('.')) {
+                normalized = raw.replace(/\./g, '').replace(',', '.')
+            } else {
+                normalized = raw.replace(/,/g, '')
+            }
+        } else if (hasComma) {
+            normalized = raw.replace(',', '.')
+        }
+
+        const parsed = parseFloat(normalized)
+        return Number.isFinite(parsed) ? parsed : 0
+    }
+
+    const readField = (row, candidates = []) => {
+        if (!row) return ""
+        if (Array.isArray(row)) {
+            const mapByPosition = {
+                localidad: 1,
+                valorUnitario: 2,
+                cantidad: 3,
+                comision: 4,
+                total: 5,
+            }
+            if (candidates.includes('localidad')) return row[mapByPosition.localidad] || row[0] || ""
+            if (candidates.includes('valorUnitario')) return row[mapByPosition.valorUnitario] || 0
+            if (candidates.includes('cantidad')) return row[mapByPosition.cantidad] || 0
+            if (candidates.includes('comision')) return row[mapByPosition.comision] || 0
+            if (candidates.includes('total')) return row[mapByPosition.total] || 0
+            return ""
+        }
+
+        const keys = Object.keys(row)
+        const findKey = (aliases) => keys.find((k) => aliases.includes(k.toLowerCase().trim()))
+
+        if (candidates.includes('localidad')) {
+            // factura_localidades uses 'localidad'; fallbacks for other sources
+            const key = findKey(['localidad', 'localidad_nombre', 'localidades'])
+            return key ? row[key] : ""
+        }
+        if (candidates.includes('valorUnitario')) {
+            // factura_localidades uses 'precio_unitario' (valor limpio de ticket_usuarios)
+            // fallbacks for older sources
+            const key = findKey(['precio_unitario_base', 'precio_unitario', 'localidad_precio', 'valor u.', 'valor u', 'valor_unitario', 'valorunitario', 'precio'])
+            return key ? row[key] : 0
+        }
+        if (candidates.includes('cantidad')) {
+            const key = findKey(['cantidad'])
+            return key ? row[key] : 0
+        }
+        if (candidates.includes('subtotalFinal')) {
+            // factura_localidades already provides subtotal without commission
+            const key = findKey(['subtotal_sin_iva', 'subtotal_sin_comision', 'subtotal'])
+            return key ? row[key] : 0
+        }
+        if (candidates.includes('comision')) {
+            const key = findKey(['total_comision_boleto', 'comision total', 'comision', 'comisión total', 'comisión', 'comision_total', 'comisiontotal'])
+            return key ? row[key] : 0
+        }
+        if (candidates.includes('total')) {
+            const key = findKey(['total'])
+            return key ? row[key] : 0
+        }
+        return ""
+    }
+
+    const facturaSourceRows = (Array.isArray(report.facturaV2) && report.facturaV2.length > 0)
+        ? report.facturaV2
+        : (Array.isArray(report.factura) && report.factura.length > 0)
+            ? report.factura
+        : (Array.isArray(report.pagos) && report.pagos.length > 0)
+            ? report.pagos
+            : (Array.isArray(report.localidades) ? report.localidades : [])
+
+    const facturaLocalidades = facturaSourceRows.reduce((acc, row) => {
+        const localidad = String(readField(row, ['localidad']) || '').trim()
+        const valorUnitario = parseNumber(readField(row, ['valorUnitario']))
+        const cantidad = parseNumber(readField(row, ['cantidad']))
+
+        const isHeaderRow = localidad.toLowerCase() === 'localidad' || localidad.toLowerCase() === 'localidades'
+        if (isHeaderRow) return acc
+
+        // Prefer backend-computed subtotal_sin_comision from factura_localidades.
+        // Fall back to valor * cantidad, or total - comision for older data sources.
+        let subtotalSinComision = parseNumber(readField(row, ['subtotalFinal']))
+        if (subtotalSinComision <= 0) {
+            const comision = parseNumber(readField(row, ['comision']))
+            const totalConComision = parseNumber(readField(row, ['total']))
+            subtotalSinComision = (valorUnitario > 0 && cantidad > 0)
+                ? (valorUnitario * cantidad)
+                : Math.max(totalConComision - comision, 0)
+        }
+
+        if (!localidad || cantidad <= 0 || subtotalSinComision <= 0) return acc
+
+        // Group by localidad + price tier (preserves promotions, 3rd-age discounts, etc.)
+        const precioKey = valorUnitario > 0
+            ? valorUnitario.toFixed(2)
+            : (cantidad > 0 ? (subtotalSinComision / cantidad).toFixed(2) : '0.00')
+        const groupKey = `${localidad}||${precioKey}`
+
+        if (!acc[groupKey]) {
+            acc[groupKey] = {
+                localidad,
+                valorUnitario: valorUnitario > 0 ? valorUnitario : (cantidad > 0 ? subtotalSinComision / cantidad : 0),
+                cantidad: 0,
+                totalSinIva: 0,
+            }
+        }
+
+        acc[groupKey].cantidad += cantidad
+        acc[groupKey].totalSinIva += subtotalSinComision
+        return acc
+    }, {})
+
+    // Sort: localidad A→Z, then price descending within same localidad
+    const facturaDetalle = Object.values(facturaLocalidades).sort((a, b) => {
+        const locCmp = a.localidad.localeCompare(b.localidad)
+        return locCmp !== 0 ? locCmp : b.valorUnitario - a.valorUnitario
+    })
+
+    const totalBoletosFactura = facturaDetalle.reduce((acc, item) => acc + item.cantidad, 0)
+    const subtotalFactura = facturaDetalle.reduce((acc, item) => acc + item.totalSinIva, 0)
+    const ivaRate = parseNumber(evento.iva)
+    const ivaFactura = ivaRate > 0 ? (subtotalFactura * ivaRate / 100) : 0
+    const totalFactura = subtotalFactura + ivaFactura
+
     const hideAlert = () => {
         setAlert(null);
     };
@@ -608,11 +793,16 @@ console.log("descargando", id);
                                 Evento
                             </a>
                         </li>
-                        <li className="nav-item ">
+                        {canViewReportes && <li className="nav-item ">
                             <a className="nav-link " data-toggle="tab" href="#reportes">
                                 Reportes
                             </a>
-                        </li>
+                        </li>}
+                        {canViewFacturaFinal && <li className="nav-item ">
+                            <a className="nav-link " data-toggle="tab" href="#factura-final">
+                                Factura Final
+                            </a>
+                        </li>}
                     </ul>
                 </div>
                 <div className="tab-content col-sm-12">
@@ -655,6 +845,20 @@ console.log("descargando", id);
                                 )}
                             </div>
                         </div>
+                        {/* Diagnostic Info for Admin */}
+                        {perfilUsuario === 'admin' && (
+                            <div className="row mb-3 p-2 bg-light border border-info rounded">
+                                <div className="col-12">
+                                    <small className="text-muted">
+                                        <strong>[DEBUG]</strong> Perfil: <code>{useradmin?.perfil || 'undefined'}</code> | 
+                                        Reportes: {canViewReportes ? '✓' : '✗'} | 
+                                        Factura: {canViewFacturaFinal ? '✓' : '✗'} | 
+                                        Filas factura v2: {Array.isArray(report.facturaV2) ? report.facturaV2.length : 0} | 
+                                        Filas factura v1: {Array.isArray(report.factura) ? report.factura.length : 0}
+                                    </small>
+                                </div>
+                            </div>
+                        )}
                         {/* Pie Chart */}
                         <div className="row mb-3">
                             <div className="col-12">
@@ -1040,7 +1244,7 @@ console.log("descargando", id);
                     </div>
 
                     {/* Reportes Tab */}
-                    <div className="tab-pane " id="reportes">
+                    {canViewReportes && <div className="tab-pane " id="reportes">
                         <div className="ht-theme-main-dark-auto"></div>
                         <div className="row">
                             <div className="col-12 p-2">
@@ -1099,7 +1303,65 @@ console.log("descargando", id);
                                 <ExtendedForms data={report.localidades} />
                             </div>
                         </div>
-                    </div>
+                    </div>}
+
+                    {canViewFacturaFinal && <div className="tab-pane " id="factura-final">
+                        <div className="row py-3">
+                            <div className="col-12">
+                                <div className="card">
+                                    <div className="card-body">
+                                        <h4 className="mb-1">Factura de Venta Final</h4>
+                                        <small>Evento: {evento.nombreConcierto || id}</small><br />
+                                        <small>IVA aplicado: {ivaRate.toFixed(2)}%</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="row">
+                            <div className="col-12">
+                                <div className="table-responsive">
+                                    <table className="table table-bordered table-striped">
+                                        <thead>
+                                            <tr>
+                                                <th>Localidad</th>
+                                                <th className="text-center">Precio unitario<br/><small className="text-muted">(sin comisión)</small></th>
+                                                <th className="text-center">Cantidad</th>
+                                                <th className="text-center">Subtotal<br/><small className="text-muted">(sin IVA)</small></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {facturaDetalle.length > 0 ? facturaDetalle.map((item, idx) => (
+                                                <tr key={`${item.localidad}||${item.valorUnitario.toFixed(2)}||${idx}`}>
+                                                    <td>{item.localidad}</td>
+                                                    <td className="text-center">$ {item.valorUnitario.toFixed(2)}</td>
+                                                    <td className="text-center">{item.cantidad}</td>
+                                                    <td className="text-center">$ {item.totalSinIva.toFixed(2)}</td>
+                                                </tr>
+                                            )) : <tr>
+                                                <td colSpan={4} className="text-center text-muted">Sin datos para construir la factura final</td>
+                                            </tr>}
+                                        </tbody>
+                                        <tfoot>
+                                            <tr className="table-secondary">
+                                                <th colSpan={2} className="text-end">TOTAL BOLETOS</th>
+                                                <th className="text-center">{totalBoletosFactura}</th>
+                                                <th className="text-center">$ {subtotalFactura.toFixed(2)}</th>
+                                            </tr>
+                                            {ivaRate > 0 && <tr className="table-warning">
+                                                <th colSpan={3} className="text-end">IVA ({ivaRate.toFixed(2)}%)</th>
+                                                <th className="text-center">$ {ivaFactura.toFixed(2)}</th>
+                                            </tr>}
+                                            <tr className="table-success">
+                                                <th colSpan={3} className="text-end">TOTAL FINAL</th>
+                                                <th className="text-center">$ {totalFactura.toFixed(2)}</th>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>}
                 </div>
             </div>
         </>

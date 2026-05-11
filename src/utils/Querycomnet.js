@@ -12,7 +12,11 @@ export const PagoRapido = async (transaccion) => {
     let randon = sessionStorage.getItem("random");
     let Eventoinfo = JSON.parse(sessionStorage.getItem('infoevento'))
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
-    let asientos = sessionStorage.getItem("asientosList") != null ? JSON.parse(sessionStorage.getItem("asientosList")).map(e => { return e.ids }) : []
+    let asientos = sessionStorage.getItem("asientosList") != null
+        ? JSON.parse(sessionStorage.getItem("asientosList"))
+            .map(e => e.ids ?? e.idsilla ?? e.id_silla ?? null)
+            .filter(e => e != null)
+        : []
     let array = sessionStorage.getItem("sillascorre") != null ? JSON.parse(sessionStorage.getItem("sillascorre")) : []
     let tiktefisic = sessionStorage.getItem("ticktesfisio") != null ? JSON.parse(sessionStorage.getItem("ticktesfisio")) : []
     let datosPersonal = getDatosUsuariosLocalStorag().cedula
