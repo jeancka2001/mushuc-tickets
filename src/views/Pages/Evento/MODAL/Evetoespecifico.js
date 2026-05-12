@@ -30,6 +30,7 @@ import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
 import { set } from "date-fns";
+import jsPDF from "jspdf";
 const EventoEspecifico = () => {
     let { id } = useParams()
     let usehistory = useNavigate()
@@ -59,6 +60,7 @@ const EventoEspecifico = () => {
         localidades: [],
         FormaPago: [],
         pagos: [],
+        facturaV3: [],
         facturaV2: [],
         factura: [],
     })
@@ -307,6 +309,13 @@ const EventoEspecifico = () => {
         let { data: boletos_user } = await boleteriaAxios.post("Boleteria/evento_user", { "nombre": id })
         let { data: datos } = await Axiosmikroserdos.get("api/registros_porEvento/" + id)
         let { data: boletos } = await boleteriaAxios.post("Boleteria/evento_forma", { "nombre": id })
+        let boletos_localidad_v3 = []
+        try {
+            const { data } = await boleteriaAxios.post("Boleteria/factura_localidades_v3", { "nombre": id })
+            boletos_localidad_v3 = data
+        } catch (error) {
+            boletos_localidad_v3 = []
+        }
         let boletos_localidad_v2 = []
         try {
             const { data } = await boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id })
@@ -324,6 +333,14 @@ const EventoEspecifico = () => {
                 ? boletos_localidad_v2.data
                 : Array.isArray(boletos_localidad_v2?.data?.data)
                     ? boletos_localidad_v2.data.data
+                    : []
+
+        const facturaRowsV3 = Array.isArray(boletos_localidad_v3)
+            ? boletos_localidad_v3
+            : Array.isArray(boletos_localidad_v3?.data)
+                ? boletos_localidad_v3.data
+                : Array.isArray(boletos_localidad_v3?.data?.data)
+                    ? boletos_localidad_v3.data.data
                     : []
 
         const facturaRows = Array.isArray(boletos_localidad)
@@ -366,6 +383,7 @@ const EventoEspecifico = () => {
             }),
             FormaPago: datos.data,
             pagos: datos.pagos,
+            facturaV3: facturaRowsV3,
             facturaV2: facturaRowsV2,
             factura: facturaRows,
             localidades: boletos.data.map(elem => {
@@ -594,9 +612,10 @@ console.log("descargando", id);
         console.log('[EventoEspecifico] perfil normalizado:', perfilUsuario)
         console.log('[EventoEspecifico] canViewReportes:', canViewReportes)
         console.log('[EventoEspecifico] canViewFacturaFinal:', canViewFacturaFinal)
+        console.log('[EventoEspecifico] filas factura v3:', Array.isArray(report.facturaV3) ? report.facturaV3.length : 0)
         console.log('[EventoEspecifico] filas factura v2:', Array.isArray(report.facturaV2) ? report.facturaV2.length : 0)
-        console.log('[EventoEspecifico] filas factura v1:', Array.isArray(report.factura) ? report.factura.length : 0)
-    }, [useradmin, perfilUsuario, canViewReportes, canViewFacturaFinal, report.facturaV2, report.factura])
+        console.log('[EventoEspecifico] filas factura v1:', Array.isArray(report.factura) ? report.factura.length : 0) 
+    }, [useradmin, perfilUsuario, canViewReportes, canViewFacturaFinal, report.facturaV3, report.facturaV2, report.factura])
 
     const parseNumber = (value) => {
         if (value === null || value === undefined) return 0
@@ -649,6 +668,10 @@ console.log("descargando", id);
             const key = findKey(['localidad', 'localidad_nombre', 'localidades'])
             return key ? row[key] : ""
         }
+        if (candidates.includes('tarifa')) {
+            const key = findKey(['tarifa'])
+            return key ? row[key] : ""
+        }
         if (candidates.includes('valorUnitario')) {
             // factura_localidades uses 'precio_unitario' (valor limpio de ticket_usuarios)
             // fallbacks for older sources
@@ -675,16 +698,10 @@ console.log("descargando", id);
         return ""
     }
 
-    const facturaSourceRows = (Array.isArray(report.facturaV2) && report.facturaV2.length > 0)
-        ? report.facturaV2
-        : (Array.isArray(report.factura) && report.factura.length > 0)
-            ? report.factura
-        : (Array.isArray(report.pagos) && report.pagos.length > 0)
-            ? report.pagos
-            : (Array.isArray(report.localidades) ? report.localidades : [])
-
-    const facturaLocalidades = facturaSourceRows.reduce((acc, row) => {
+    const buildFacturaDetalle = (rows = [], compactByTarifa = false) => {
+        const facturaLocalidades = (Array.isArray(rows) ? rows : []).reduce((acc, row) => {
         const localidad = String(readField(row, ['localidad']) || '').trim()
+        const tarifa = String(readField(row, ['tarifa']) || 'NORMAL').trim().toUpperCase() || 'NORMAL'
         const valorUnitario = parseNumber(readField(row, ['valorUnitario']))
         const cantidad = parseNumber(readField(row, ['cantidad']))
 
@@ -704,37 +721,291 @@ console.log("descargando", id);
 
         if (!localidad || cantidad <= 0 || subtotalSinComision <= 0) return acc
 
-        // Group by localidad + price tier (preserves promotions, 3rd-age discounts, etc.)
+        const normalizedLocalidadKey = localidad.replace(/\*/g, '').trim().toUpperCase()
+        const hasTarifa = !!String(readField(row, ['tarifa']) || '').trim()
         const precioKey = valorUnitario > 0
             ? valorUnitario.toFixed(2)
             : (cantidad > 0 ? (subtotalSinComision / cantidad).toFixed(2) : '0.00')
-        const groupKey = `${localidad}||${precioKey}`
+
+        const groupKey = compactByTarifa && hasTarifa
+            ? `${normalizedLocalidadKey}||${tarifa}`
+            : hasTarifa
+                ? `${normalizedLocalidadKey}||${tarifa}||${precioKey}`
+                : `${normalizedLocalidadKey}||${precioKey}`
 
         if (!acc[groupKey]) {
             acc[groupKey] = {
                 localidad,
+                tarifa,
                 valorUnitario: valorUnitario > 0 ? valorUnitario : (cantidad > 0 ? subtotalSinComision / cantidad : 0),
                 cantidad: 0,
                 totalSinIva: 0,
+                registrosOrigen: [],
             }
         }
 
         acc[groupKey].cantidad += cantidad
         acc[groupKey].totalSinIva += subtotalSinComision
+        const registrosOrigenFila = Array.isArray(row?.registros_origen) ? row.registros_origen : []
+        if (registrosOrigenFila.length > 0) {
+            acc[groupKey].registrosOrigen = [...acc[groupKey].registrosOrigen, ...registrosOrigenFila]
+        }
+        if (compactByTarifa && acc[groupKey].cantidad > 0) {
+            acc[groupKey].valorUnitario = acc[groupKey].totalSinIva / acc[groupKey].cantidad
+        }
+
         return acc
     }, {})
 
-    // Sort: localidad A→Z, then price descending within same localidad
-    const facturaDetalle = Object.values(facturaLocalidades).sort((a, b) => {
-        const locCmp = a.localidad.localeCompare(b.localidad)
-        return locCmp !== 0 ? locCmp : b.valorUnitario - a.valorUnitario
-    })
+        const tarifaOrder = { 'NORMAL': 0, 'DISCAPACIDAD': 1, 'PROMOCION': 2, 'DESCUENTO': 3 }
 
-    const totalBoletosFactura = facturaDetalle.reduce((acc, item) => acc + item.cantidad, 0)
-    const subtotalFactura = facturaDetalle.reduce((acc, item) => acc + item.totalSinIva, 0)
-    const ivaRate = parseNumber(evento.iva)
-    const ivaFactura = ivaRate > 0 ? (subtotalFactura * ivaRate / 100) : 0
-    const totalFactura = subtotalFactura + ivaFactura
+        return Object.values(facturaLocalidades).sort((a, b) => {
+            const locCmp = a.localidad.localeCompare(b.localidad)
+            if (locCmp !== 0) return locCmp
+            const tarifaCmp = (tarifaOrder[a.tarifa] ?? 999) - (tarifaOrder[b.tarifa] ?? 999)
+            if (tarifaCmp !== 0) return tarifaCmp
+            return b.valorUnitario - a.valorUnitario
+        })
+    }
+
+    // const facturaDetalleV3Consolidado = buildFacturaDetalle(report.facturaV3, true)
+    const facturaDetalleV3Historico = buildFacturaDetalle(report.facturaV3, false)
+    // const facturaDetalleV2Comparativo = buildFacturaDetalle(report.facturaV2, false)
+
+    // const totalBoletosV3Consolidado = facturaDetalleV3Consolidado.reduce((acc, item) => acc + item.cantidad, 0)
+    // const subtotalV3Consolidado = facturaDetalleV3Consolidado.reduce((acc, item) => acc + item.totalSinIva, 0)
+
+    const totalBoletosV3Historico = facturaDetalleV3Historico.reduce((acc, item) => acc + item.cantidad, 0)
+    const subtotalV3Historico = facturaDetalleV3Historico.reduce((acc, item) => acc + item.totalSinIva, 0)
+
+    const resumenPorLocalidadV3 = Object.values(
+        facturaDetalleV3Historico.reduce((acc, item) => {
+            const localidadDisplay = String(item.localidad || '').replace(/^\*/, '').trim()
+            const key = localidadDisplay.toUpperCase()
+            if (!acc[key]) {
+                acc[key] = {
+                    localidad: localidadDisplay || String(item.localidad || '').trim(),
+                    cantidad: 0,
+                    totalSinIva: 0,
+                }
+            }
+            acc[key].cantidad += Number(item.cantidad || 0)
+            acc[key].totalSinIva += Number(item.totalSinIva || 0)
+            return acc
+        }, {})
+    ).sort((a, b) => a.localidad.localeCompare(b.localidad))
+
+    // const totalBoletosV2Comparativo = facturaDetalleV2Comparativo.reduce((acc, item) => acc + item.cantidad, 0)
+    // const subtotalV2Comparativo = facturaDetalleV2Comparativo.reduce((acc, item) => acc + item.totalSinIva, 0)
+
+    const IVA_MULTIPLIER = 0.15
+    const IVA_PERCENT = 15
+
+    // const ivaV3Consolidado = ivaRate > 0 ? (subtotalV3Consolidado * ivaRate / 100) : 0
+    // const totalV3Consolidado = subtotalV3Consolidado + ivaV3Consolidado
+
+    const ivaV3Historico = subtotalV3Historico * IVA_MULTIPLIER
+    const totalV3Historico = subtotalV3Historico + ivaV3Historico
+
+    // const ivaV2Comparativo = ivaRate > 0 ? (subtotalV2Comparativo * ivaRate / 100) : 0
+    // const totalV2Comparativo = subtotalV2Comparativo + ivaV2Comparativo
+
+    const mostrarRegistrosOrigen = (item) => {
+        const registros = Array.isArray(item?.registrosOrigen) ? item.registrosOrigen : []
+        if (registros.length === 0) {
+            setAlert(
+                <SweetAlert
+                    warning
+                    title="Sin detalle"
+                    onConfirm={() => hideAlert()}
+                    onCancel={() => hideAlert()}
+                >
+                    No hay registros de origen para esta fila.
+                </SweetAlert>
+            )
+            return
+        }
+
+        const agrupado = registros.reduce((acc, row) => {
+            const key = `${row.id_registraCompra}||${row.cedula}`
+            if (!acc[key]) {
+                acc[key] = {
+                    id_registraCompra: row.id_registraCompra,
+                    cedula: row.cedula,
+                    cantidad: 0,
+                    subtotal_item: 0,
+                }
+            }
+            acc[key].cantidad += parseNumber(row.cantidad)
+            acc[key].subtotal_item += parseNumber(row.subtotal_item)
+            return acc
+        }, {})
+
+        const rows = Object.values(agrupado)
+
+        setAlert(
+            <SweetAlert
+                custom
+                title={`Registros origen: ${item.localidad} (${item.tarifa})`}
+                onConfirm={() => hideAlert()}
+                onCancel={() => hideAlert()}
+                confirmBtnText="Cerrar"
+            >
+                <div style={{ maxHeight: '320px', overflowY: 'auto', textAlign: 'left' }}>
+                    <table className="table table-sm table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID Compra</th>
+                                <th>Cédula</th>
+                                <th className="text-center">Cantidad</th>
+                                <th className="text-center">Subtotal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row, idx) => (
+                                <tr key={`${row.id_registraCompra}||${row.cedula}||${idx}`}>
+                                    <td>{row.id_registraCompra}</td>
+                                    <td>{row.cedula}</td>
+                                    <td className="text-center">{row.cantidad}</td>
+                                    <td className="text-center">$ {row.subtotal_item.toFixed(2)}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </SweetAlert>
+        )
+    }
+
+    const getImageDataUrl = async (imageUrl) => {
+        if (!imageUrl) return null
+        try {
+            const response = await fetch(imageUrl)
+            const blob = await response.blob()
+            return await new Promise((resolve) => {
+                const reader = new FileReader()
+                reader.onloadend = () => resolve(reader.result)
+                reader.readAsDataURL(blob)
+            })
+        } catch (_error) {
+            return null
+        }
+    }
+
+    const descargarFacturaFinalPDF = async () => {
+        if (!Array.isArray(facturaDetalleV3Historico) || facturaDetalleV3Historico.length === 0) {
+            setAlert(
+                <SweetAlert
+                    warning
+                    title="Sin datos"
+                    onConfirm={() => hideAlert()}
+                    onCancel={() => hideAlert()}
+                >
+                    No hay datos en V3 historico para generar el PDF.
+                </SweetAlert>
+            )
+            return
+        }
+
+        const doc = new jsPDF('p', 'mm', 'a4')
+        const pageWidth = doc.internal.pageSize.getWidth()
+        const pageHeight = doc.internal.pageSize.getHeight()
+        const left = 12
+        const right = pageWidth - 12
+        let y = 12
+
+        const imageData = await getImageDataUrl(evento?.imagenConcierto)
+        if (imageData) {
+            try {
+                doc.addImage(imageData, 'JPEG', left, y, 35, 22)
+            } catch (_error) {
+                try {
+                    doc.addImage(imageData, 'PNG', left, y, 35, 22)
+                } catch (__error) {
+                    // Ignore image errors and continue generating the PDF.
+                }
+            }
+        }
+
+        doc.setFontSize(15)
+        doc.setFont('helvetica', 'bold')
+        doc.text('Factura Final de Venta', imageData ? 52 : left, y + 7)
+
+        doc.setFont('helvetica', 'normal')
+        doc.setFontSize(10)
+        doc.text(`Evento: ${evento?.nombreConcierto || id}`, imageData ? 52 : left, y + 13)
+        doc.text(`Codigo: ${id}`, imageData ? 52 : left, y + 18)
+        doc.text(`Fecha: ${moment().format('YYYY-MM-DD HH:mm')}`, imageData ? 52 : left, y + 23)
+        doc.text(`IVA: ${IVA_PERCENT}%`, imageData ? 52 : left, y + 28)
+
+        y += imageData ? 30 : 20
+
+        const drawHeader = () => {
+            doc.setFillColor(230, 230, 230)
+            doc.rect(left, y, right - left, 8, 'F')
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(9)
+            doc.text('Localidad', left + 1, y + 5.5)
+            doc.text('Tarifa', 78, y + 5.5)
+            doc.text('P. Unit.', 103, y + 5.5)
+            doc.text('Cant.', 125, y + 5.5)
+            doc.text('Subtotal', 150, y + 5.5)
+            y += 8
+        }
+
+        drawHeader()
+        doc.setFont('helvetica', 'normal')
+
+        facturaDetalleV3Historico.forEach((item) => {
+            if (y > pageHeight - 20) {
+                doc.addPage()
+                y = 12
+                drawHeader()
+                doc.setFont('helvetica', 'normal')
+            }
+
+            doc.setFontSize(8.5)
+            const localidad = String(item.localidad || '').slice(0, 34)
+            doc.text(localidad, left + 1, y + 5)
+            doc.text(String(item.tarifa || 'NORMAL').slice(0, 12), 78, y + 5)
+            doc.text(`$ ${Number(item.valorUnitario || 0).toFixed(2)}`, 103, y + 5)
+            doc.text(String(item.cantidad || 0), 125, y + 5)
+            doc.text(`$ ${Number(item.totalSinIva || 0).toFixed(2)}`, 150, y + 5)
+            y += 6
+        })
+
+        y += 2
+        doc.setDrawColor(180, 180, 180)
+        doc.line(left, y, right, y)
+        y += 5
+
+        const resumenX = 110
+        const resumenW = right - resumenX
+        const labelX = resumenX + 2
+        const valueX = right - 2
+
+        const drawTotalRow = (label, value, isFinal = false) => {
+            if (isFinal) {
+                doc.setFillColor(231, 255, 235)
+                doc.rect(resumenX, y - 4.5, resumenW, 7, 'F')
+            }
+            doc.setFont('helvetica', isFinal ? 'bold' : 'normal')
+            doc.setFontSize(isFinal ? 10.5 : 9.5)
+            doc.text(`${label}:`, labelX, y)
+            doc.text(String(value), valueX, y, { align: 'right' })
+            y += 6
+        }
+
+        doc.setDrawColor(200, 200, 200)
+        doc.rect(resumenX, y - 4.5, resumenW, 24)
+        drawTotalRow('TOTAL BOLETOS', totalBoletosV3Historico)
+        drawTotalRow('SUBTOTAL', `$ ${subtotalV3Historico.toFixed(2)}`)
+        drawTotalRow(`IVA (${IVA_PERCENT}%)`, `$ ${ivaV3Historico.toFixed(2)}`)
+        drawTotalRow('TOTAL FINAL', `$ ${totalV3Historico.toFixed(2)}`, true)
+
+        const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
+        doc.save(`Factura_Final_V3_${nombre}.pdf`)
+    }
 
     const hideAlert = () => {
         setAlert(null);
@@ -853,6 +1124,7 @@ console.log("descargando", id);
                                         <strong>[DEBUG]</strong> Perfil: <code>{useradmin?.perfil || 'undefined'}</code> | 
                                         Reportes: {canViewReportes ? '✓' : '✗'} | 
                                         Factura: {canViewFacturaFinal ? '✓' : '✗'} | 
+                                        Filas factura v3: {Array.isArray(report.facturaV3) ? report.facturaV3.length : 0} | 
                                         Filas factura v2: {Array.isArray(report.facturaV2) ? report.facturaV2.length : 0} | 
                                         Filas factura v1: {Array.isArray(report.factura) ? report.factura.length : 0}
                                     </small>
@@ -1310,57 +1582,179 @@ console.log("descargando", id);
                             <div className="col-12">
                                 <div className="card">
                                     <div className="card-body">
-                                        <h4 className="mb-1">Factura de Venta Final</h4>
+                                        <div className="d-flex justify-content-between align-items-center flex-wrap">
+                                            <h4 className="mb-1">Factura de Venta Final</h4>
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-primary"
+                                                onClick={descargarFacturaFinalPDF}
+                                            >
+                                                Descargar PDF
+                                            </button>
+                                        </div>
                                         <small>Evento: {evento.nombreConcierto || id}</small><br />
-                                        <small>IVA aplicado: {ivaRate.toFixed(2)}%</small>
+                                        <small>IVA aplicado: {IVA_PERCENT}%</small>
                                     </div>
                                 </div>
                             </div>
                         </div>
 
                         <div className="row">
-                            <div className="col-12">
-                                <div className="table-responsive">
-                                    <table className="table table-bordered table-striped">
-                                        <thead>
-                                            <tr>
-                                                <th>Localidad</th>
-                                                <th className="text-center">Precio unitario<br/><small className="text-muted">(sin comisión)</small></th>
-                                                <th className="text-center">Cantidad</th>
-                                                <th className="text-center">Subtotal<br/><small className="text-muted">(sin IVA)</small></th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {facturaDetalle.length > 0 ? facturaDetalle.map((item, idx) => (
-                                                <tr key={`${item.localidad}||${item.valorUnitario.toFixed(2)}||${idx}`}>
-                                                    <td>{item.localidad}</td>
-                                                    <td className="text-center">$ {item.valorUnitario.toFixed(2)}</td>
-                                                    <td className="text-center">{item.cantidad}</td>
-                                                    <td className="text-center">$ {item.totalSinIva.toFixed(2)}</td>
-                                                </tr>
-                                            )) : <tr>
-                                                <td colSpan={4} className="text-center text-muted">Sin datos para construir la factura final</td>
-                                            </tr>}
-                                        </tbody>
-                                        <tfoot>
-                                            <tr className="table-secondary">
-                                                <th colSpan={2} className="text-end">TOTAL BOLETOS</th>
-                                                <th className="text-center">{totalBoletosFactura}</th>
-                                                <th className="text-center">$ {subtotalFactura.toFixed(2)}</th>
-                                            </tr>
-                                            {ivaRate > 0 && <tr className="table-warning">
-                                                <th colSpan={3} className="text-end">IVA ({ivaRate.toFixed(2)}%)</th>
-                                                <th className="text-center">$ {ivaFactura.toFixed(2)}</th>
-                                            </tr>}
-                                            <tr className="table-success">
-                                                <th colSpan={3} className="text-end">TOTAL FINAL</th>
-                                                <th className="text-center">$ {totalFactura.toFixed(2)}</th>
-                                            </tr>
-                                        </tfoot>
-                                    </table>
+                            {/*
+                            <div className="col-12 col-lg-6 mb-3">
+                                ... V3 consolidado temporalmente oculto por solicitud ...
+                            </div>
+                            */}
+                            <div className="col-12 mb-3">
+                                <div className="card h-100">
+                                    <div className="card-body">
+                                        <h5 className="mb-2">DETALLE DEL EVENTO</h5>
+                                        <div className="table-responsive">
+                                            <table className="table table-bordered table-striped mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Localidad</th>
+                                                        <th className="text-center">Tarifa</th>
+                                                        <th className="text-center">Precio unitario</th>
+                                                        <th className="text-center">Cantidad</th>
+                                                        <th className="text-center">Subtotal</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {facturaDetalleV3Historico.length > 0 ? facturaDetalleV3Historico.map((item, idx) => (
+                                                        <tr key={`v3h||${item.localidad}||${item.tarifa}||${item.valorUnitario.toFixed(2)}||${idx}`}>
+                                                            <td>{item.localidad}</td>
+                                                            <td className="text-center">{item.tarifa || 'NORMAL'}</td>
+                                                            <td className="text-center">$ {item.valorUnitario.toFixed(2)}</td>
+                                                            <td className="text-center">{item.cantidad}</td>
+                                                            <td className="text-center">
+                                                                $ {item.totalSinIva.toFixed(2)}
+                                                                <button
+                                                                    type="button"
+                                                                    className="btn btn-sm btn-outline-primary ml-2"
+                                                                    onClick={() => mostrarRegistrosOrigen(item)}
+                                                                >
+                                                                    Ver registros
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    )) : <tr>
+                                                        <td colSpan={5} className="text-center text-muted">Sin datos v3 histórico</td>
+                                                    </tr>}
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr className="table-secondary">
+                                                        <th colSpan={3} className="text-end">TOTAL BOLETOS</th>
+                                                        <th className="text-center">{totalBoletosV3Historico}</th>
+                                                        <th className="text-center">$ {subtotalV3Historico.toFixed(2)}</th>
+                                                    </tr>
+                                                    {IVA_PERCENT > 0 && <tr className="table-warning">
+                                                        <th colSpan={4} className="text-end">IVA ({IVA_PERCENT}%)</th>
+                                                        <th className="text-center">$ {ivaV3Historico.toFixed(2)}</th>
+                                                    </tr>}
+                                                    <tr className="table-success">
+                                                        <th colSpan={4} className="text-end">TOTAL FINAL</th>
+                                                        <th className="text-center">$ {totalV3Historico.toFixed(2)}</th>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
+
+                        <div className="row mt-2">
+                            <div className="col-12">
+                                <div className="card">
+                                    <div className="card-body">
+                                        <h5 className="mb-2">Totales vendidos por localidad</h5>
+                                        <div className="table-responsive">
+                                            <table className="table table-bordered table-striped mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Localidad</th>
+                                                        <th className="text-center">Total boletos</th>
+                                                        <th className="text-center">Total vendido (sin IVA)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {resumenPorLocalidadV3.length > 0 ? resumenPorLocalidadV3.map((item, idx) => (
+                                                        <tr key={`resumen-localidad||${item.localidad}||${idx}`}>
+                                                            <td>{item.localidad}</td>
+                                                            <td className="text-center">{item.cantidad}</td>
+                                                            <td className="text-center">$ {item.totalSinIva.toFixed(2)}</td>
+                                                        </tr>
+                                                    )) : <tr>
+                                                        <td colSpan={3} className="text-center text-muted">Sin datos para resumen por localidad</td>
+                                                    </tr>}
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr className="table-secondary">
+                                                        <th className="text-end">TOTAL GENERAL</th>
+                                                        <th className="text-center">{totalBoletosV3Historico}</th>
+                                                        <th className="text-center">$ {subtotalV3Historico.toFixed(2)}</th>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/*
+                        <div className="row mt-2">
+                            <div className="col-12">
+                                <div className="card">
+                                    <div className="card-body">
+                                        <h5 className="mb-2">Comparativo V2 (abajo)</h5>
+                                        <div className="table-responsive">
+                                            <table className="table table-bordered table-striped mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Localidad</th>
+                                                        <th className="text-center">Tarifa</th>
+                                                        <th className="text-center">Precio unitario</th>
+                                                        <th className="text-center">Cantidad</th>
+                                                        <th className="text-center">Subtotal</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {facturaDetalleV2Comparativo.length > 0 ? facturaDetalleV2Comparativo.map((item, idx) => (
+                                                        <tr key={`v2||${item.localidad}||${item.tarifa}||${item.valorUnitario.toFixed(2)}||${idx}`}>
+                                                            <td>{item.localidad}</td>
+                                                            <td className="text-center">{item.tarifa || 'NORMAL'}</td>
+                                                            <td className="text-center">$ {item.valorUnitario.toFixed(2)}</td>
+                                                            <td className="text-center">{item.cantidad}</td>
+                                                            <td className="text-center">$ {item.totalSinIva.toFixed(2)}</td>
+                                                        </tr>
+                                                    )) : <tr>
+                                                        <td colSpan={5} className="text-center text-muted">Sin datos v2 para comparar</td>
+                                                    </tr>}
+                                                </tbody>
+                                                <tfoot>
+                                                    <tr className="table-secondary">
+                                                        <th colSpan={3} className="text-end">TOTAL BOLETOS</th>
+                                                        <th className="text-center">{totalBoletosV2Comparativo}</th>
+                                                        <th className="text-center">$ {subtotalV2Comparativo.toFixed(2)}</th>
+                                                    </tr>
+                                                    {ivaRate > 0 && <tr className="table-warning">
+                                                        <th colSpan={4} className="text-end">IVA ({ivaRate.toFixed(2)}%)</th>
+                                                        <th className="text-center">$ {ivaV2Comparativo.toFixed(2)}</th>
+                                                    </tr>}
+                                                    <tr className="table-success">
+                                                        <th colSpan={4} className="text-end">TOTAL FINAL</th>
+                                                        <th className="text-center">$ {totalV2Comparativo.toFixed(2)}</th>
+                                                    </tr>
+                                                </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        */}
                     </div>}
                 </div>
             </div>
