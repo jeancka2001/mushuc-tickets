@@ -4,6 +4,17 @@ import { Host } from "./constantes"
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style"
 
+const getHeadersWithUserContext = () => {
+    const user = clienteInfo();
+
+    return {
+        'Content-Type': 'application/json',
+        'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+        'x-user-id': String(user?.id || 0),
+        'x-user-perfil': String(user?.perfil || '').toLowerCase(),
+    };
+}
+
 /**Listar Suscritorea */
 
 // QUITAR TODO ESTO 
@@ -138,39 +149,60 @@ export const GuardarEvento = async (parms) => {
         "id_operador": parseInt(id),
     }
     const { data } = await axios.post("https://api.t-ickets.com/ms_login/crearevento",{...parms,...parmspro}, {
-        headers: {
-            'Content-Type': 'application/json',
-            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-        }
+        headers: getHeadersWithUserContext()
     })
     return data;
 }
 export const ListarEventos = async (parms) => {
-    const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/ACTIVO/", {
-        headers: {
-            'Content-Type': 'application/json',
-            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-        }
+    const estado = parms || "ACTIVO";
+    const user = clienteInfo();
+    const headers = getHeadersWithUserContext();
+
+    console.log("[Querypanel][ListarEventos] request", {
+        estado,
+        userId: user?.id,
+        perfil: user?.perfil,
+        headers,
+    });
+
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/" + estado + "/", {
+        headers
     })
+
+    console.log("[Querypanel][ListarEventos] response", {
+        success: data?.success,
+        total: Array.isArray(data?.data) ? data.data.length : 0,
+        codigos: Array.isArray(data?.data) ? data.data.map((e) => e.codigoEvento) : [],
+    });
     
     return data;
 }
 export const EventosActivos = async (parms) => {
+    const user = clienteInfo();
+    const headers = getHeadersWithUserContext();
+
+    console.log("[Querypanel][EventosActivos] request", {
+        estado: parms,
+        userId: user?.id,
+        perfil: user?.perfil,
+        headers,
+    });
+
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/" + parms +"/", {
-        headers: {
-            'Content-Type': 'application/json',
-            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-        }
+        headers
     })
+
+    console.log("[Querypanel][EventosActivos] response", {
+        success: data?.success,
+        total: Array.isArray(data?.data) ? data.data.length : 0,
+        codigos: Array.isArray(data?.data) ? data.data.map((e) => e.codigoEvento) : [],
+    });
+
     return data;
 }
 export const listarpreciolocalidad = async (parms) => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/ListaPreciosLocalidades/" + parms, {
-        header: {
-            'Content-Type': 'application/json',
-            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-        }
+        headers: getHeadersWithUserContext()
     })
     return data;
 }

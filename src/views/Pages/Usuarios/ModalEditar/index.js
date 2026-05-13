@@ -6,23 +6,33 @@ import { GetRoles } from "utils/Querypanel";
 import InputGroup from 'react-bootstrap/InputGroup';
 
 import Select from "react-select";
-import { EditUser, CrearUser } from "utils/QueryUser/index";
+import { EditUser, CrearUser, GetEventosDisponiblesUsuario } from "utils/QueryUser/index";
 const EditaruserView = (props) => {
   const options = ['Option 1', 'Option 2'];
   let history = useNavigate()
   let id = useParams()
   const { editShow, SetModalEdit, datosuser, estado, roles, reloadpage } = props
+  const safeReload = () => {
+    if (typeof reloadpage === "function") {
+      reloadpage()
+    }
+  }
   const [validate, setValidate] = useState("")
   const [message, setmessage] = useState("");
   const [showtoas, setShowToas] = useState(false);
+  const [eventosDisponibles, setEventosDisponibles] = useState([])
   const [datos, setDatos] = useState({
     name: '',
     perfil: '',
     username: '',
     email: '',
     password: '',
-    id: ''
+    id: '',
+    eventos_asignados: []
   })
+
+  const isPerfilGlobal = ["admin", "super_admin"].includes(String(datos.perfil || '').toLowerCase())
+
   function handelchnge(e) {
     setDatos({
       ...datos,
@@ -31,27 +41,70 @@ const EditaruserView = (props) => {
 
   }
 
+  function handleEventosChange(values) {
+    if (!Array.isArray(values)) {
+      setDatos({ ...datos, eventos_asignados: [] })
+      return
+    }
+
+    // Si seleccionan "todos", agregar todos los eventos disponibles
+    const tieneTodos = values.some((v) => v.value === "TODOS_EVENTOS")
+    
+    if (tieneTodos) {
+      const eventosSeleccionados = eventosDisponibles.map((item) => ({
+        codigoEvento: item.codigoEvento,
+        acceso_nivel: "edicion"
+      }))
+      setDatos({ ...datos, eventos_asignados: eventosSeleccionados })
+    } else {
+      const eventosSeleccionados = values.map((item) => ({
+        codigoEvento: item.value,
+        acceso_nivel: "edicion"
+      }))
+      setDatos({ ...datos, eventos_asignados: eventosSeleccionados })
+    }
+  }
+
   async function Editar() {
+    // En edición, si la contraseña está vacía, no se envía (no cambia)
     let params = {
       "name": datos.name,
       "email": datos.email,
       "username": datos.username,
       "perfil": datos.perfil,
-      "new_password": datos.password
+      "new_password": datos.password,
+      "eventos_asignados": datos.eventos_asignados
     }
 
-    if (datos.password.length < 7 || !Object.values(params).every((d) => d)) { setValidate("was-validated") }
+    // Validación: nombre, email, username, perfil son obligatorios
+    // Contraseña es opcional si está vacía (no cambiar password)
+    // Si tiene valor, debe ser > 7 caracteres
+    const passwordValida = datos.password === "" || datos.password.length >= 7
+    const nombresRequeridos = datos.name && datos.email && datos.username && datos.perfil
+
+    if (!passwordValida || !nombresRequeridos) { 
+      setValidate("was-validated") 
+    }
     else {
       try {
-        const editados = await EditUser(id.id, params)
+        const targetUserId = datos.id || id.id
+        console.log("[ModalEditar][Editar] targetUserId:", targetUserId)
+        console.log("[ModalEditar][Editar] payload:", params)
+        const editados = await EditUser(targetUserId, params)
+        console.log("[ModalEditar][Editar] response:", editados)
         const { success, message } = editados
         if (success) {
+          safeReload()
           SetModalEdit(false)
+        } else {
+          setShowToas(true)
+          setmessage(message || "Error al actualizar el usuario")
         }
       } catch (error) {
         setValidate("was-validated")
         setShowToas(true)
-        setmessage("Hubo un error Verifique  que el correo no este duplicado")
+        setmessage(error.response?.data?.message || "Error al actualizar el usuario")
+        console.error("Error editando usuario:", error)
       }
     }
   }
@@ -61,7 +114,8 @@ const EditaruserView = (props) => {
       "email": datos.email,
       "username": datos.username,
       "perfil": datos.perfil,
-      "password": datos.password
+      "password": datos.password,
+      "eventos_asignados": datos.eventos_asignados
     }
 
     if (!Object.values(params).every((d) => d)) {
@@ -74,7 +128,7 @@ const EditaruserView = (props) => {
         const useradd = await CrearUser(params)
         const { success, message } = useradd
         if (success) {
-          reloadpage()
+          safeReload()
           SetModalEdit(false)
           history("/admin/usuario")
         }
@@ -87,6 +141,21 @@ const EditaruserView = (props) => {
 
   }
   useEffect(() => {
+    const cargarEventosDisponibles = async () => {
+      try {
+        const response = await GetEventosDisponiblesUsuario()
+        if (response?.success && Array.isArray(response.data)) {
+          setEventosDisponibles(response.data)
+        } else {
+          setEventosDisponibles([])
+        }
+      } catch (_error) {
+        setEventosDisponibles([])
+      }
+    }
+
+    cargarEventosDisponibles()
+
     setDatos({
       name: '',
       perfil: '',
@@ -94,17 +163,27 @@ const EditaruserView = (props) => {
       email: '',
       password: '',
       id: '',
-
+      eventos_asignados: []
     })
     setValidate("")
+    
     if (estado == "update") {
+      const perfilActual = datosuser.perfil
+      const esPerfilGlobal = ["admin", "super_admin"].includes(String(perfilActual || '').toLowerCase())
+      
       setDatos({
         ...datos,
         name: datosuser.name,
         perfil: datosuser.perfil,
         email: datosuser.email,
         username: datosuser.username,
-        id: datosuser.id
+        id: datosuser.id,
+        eventos_asignados: Array.isArray(datosuser.eventos_asignados)
+          ? datosuser.eventos_asignados.map((item) => ({
+              codigoEvento: item.codigoEvento,
+              acceso_nivel: item.acceso_nivel || "edicion"
+            }))
+          : []
       })
     }
     else {
@@ -114,11 +193,29 @@ const EditaruserView = (props) => {
         username: '',
         email: '',
         password: '',
-        id: ''
+        id: '',
+        eventos_asignados: []
       })
-
     }
   }, [editShow])
+
+  // Efecto secundario para preseleccionar eventos cuando el perfil es admin/super_admin
+  useEffect(() => {
+    if (datos.perfil && editShow) {
+      const esPerfilGlobal = ["admin", "super_admin"].includes(String(datos.perfil || '').toLowerCase())
+      
+      if (esPerfilGlobal && eventosDisponibles.length > 0) {
+        const eventosSeleccionados = eventosDisponibles.map((item) => ({
+          codigoEvento: item.codigoEvento,
+          acceso_nivel: "edicion"
+        }))
+        setDatos((prevDatos) => ({
+          ...prevDatos,
+          eventos_asignados: eventosSeleccionados
+        }))
+      }
+    }
+  }, [datos.perfil, eventosDisponibles, editShow])
   const inputSelect = () => {
     <div>
 
@@ -238,6 +335,73 @@ const EditaruserView = (props) => {
 
                   </div>
 
+                </div>
+                <div className="row">
+                  <div className="col-md-12 mb-2">
+                    <label className="form-label"><b>Eventos permitidos</b></label>
+                    
+                    {!isPerfilGlobal && (
+                      <div className="mb-2">
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-primary me-2"
+                          onClick={() => {
+                            const eventosSeleccionados = eventosDisponibles.map((item) => ({
+                              codigoEvento: item.codigoEvento,
+                              acceso_nivel: "edicion"
+                            }))
+                            setDatos({ ...datos, eventos_asignados: eventosSeleccionados })
+                          }}
+                        >
+                          ✓ Seleccionar Todos
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-outline-secondary"
+                          onClick={() => {
+                            setDatos({ ...datos, eventos_asignados: [] })
+                          }}
+                        >
+                          ✕ Limpiar
+                        </button>
+                      </div>
+                    )}
+                    
+                    <Select
+                      isMulti
+                      isDisabled={isPerfilGlobal}
+                      placeholder={isPerfilGlobal ? "Admin/Super Admin tiene acceso a todos" : "Seleccione eventos"}
+                      options={[
+                        !isPerfilGlobal && {
+                          value: "TODOS_EVENTOS",
+                          label: "📌 TODOS LOS EVENTOS",
+                          isFixed: true,
+                        },
+                        ...eventosDisponibles.map((item) => ({
+                          value: item.codigoEvento,
+                          label: `${item.nombreConcierto || item.codigoEvento} (${item.codigoEvento})`,
+                        }))
+                      ].filter(Boolean)}
+                      value={datos.eventos_asignados
+                        .map((item) => {
+                          const encontrado = eventosDisponibles.find((ev) => ev.codigoEvento === item.codigoEvento)
+                          return {
+                            value: item.codigoEvento,
+                            label: encontrado
+                              ? `${encontrado.nombreConcierto || encontrado.codigoEvento} (${encontrado.codigoEvento})`
+                              : item.codigoEvento,
+                          }
+                        })}
+                      onChange={handleEventosChange}
+                      isClearable={!isPerfilGlobal}
+                    />
+                    <small className="text-muted d-block mt-2">
+                      {isPerfilGlobal 
+                        ? "✓ Admin y super_admin obtienen todos los eventos automaticamente."
+                        : `${datos.eventos_asignados.length} evento(s) seleccionado(s)`
+                      }
+                    </small>
+                  </div>
                 </div>
                 <div className="row">
                   <div className="col-md-12">

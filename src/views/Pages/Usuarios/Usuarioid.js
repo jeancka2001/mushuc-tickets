@@ -45,11 +45,13 @@ const UseridView = () => {
         setRoles(rol)
         const dato = data.users.filter((e) => e.id == id)
         setDatauser({
+          id: dato[0].id,
           username: dato[0].username,
           name: dato[0].name,
           email: dato[0].email,
           perfil: dato[0].perfil,
-          password: ''
+          password: '',
+          eventos_asignados: Array.isArray(dato[0].eventos_asignados) ? dato[0].eventos_asignados : []
         })
       }
     } catch (error) {

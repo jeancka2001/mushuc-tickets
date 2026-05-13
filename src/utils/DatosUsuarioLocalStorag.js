@@ -6,6 +6,12 @@ export const DatosUsuariosLocalStorag = (data) => {
     return true
 }
 
+function clearSessionEventCaches() {
+    sessionStorage.removeItem("PreciosLocalidad")
+    sessionStorage.removeItem("Suscritorid")
+    sessionStorage.removeItem("localidadesnombres")
+}
+
 export const getDatosUsuariosLocalStorag = () => {
     let data = JSON.parse(sessionStorage.getItem(DatosUsuarioLocalStorang))
     const randon = sessionStorage.getItem("random") || ""
@@ -83,6 +89,7 @@ export async function getCedula(params) {
 //estas funciones las Agrege en caso de uso dee usuario loggeado
 export function setDatosUser(data) {
     try {
+        clearSessionEventCaches()
         const datas = {
             timestamp: Date.now() // Guarda el tiempo actual en milisegundos
         };
@@ -131,6 +138,7 @@ export function getUsuario() {
 }
 export function removeDatosUsuario() {
     try {
+        clearSessionEventCaches()
         sessionStorage.removeItem(DatoTokenusuario)
         sessionStorage.removeItem("Time");
     } catch (error) {

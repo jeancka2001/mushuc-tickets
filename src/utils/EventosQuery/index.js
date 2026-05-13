@@ -3,6 +3,16 @@ import { clienteInfo, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLoca
 import { ListarLocalidad } from "utils/LocalidadesQuery";
 import { boleteriaAxios } from "utils/index";
 
+const getHeadersWithUserContext = () => {
+    const user = clienteInfo();
+    return {
+        'Content-Type': 'application/json',
+        'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+        'x-user-id': String(user?.id || 0),
+        'x-user-perfil': String(user?.perfil || '').toLowerCase(),
+    };
+}
+
 export const Actualisardescripcionevento = async () => {
     try {
         let { data } = axios.get("https://api.t-ickets.com/ms_login/api/v1/actualisar_descripcion_evento", {
@@ -20,11 +30,7 @@ export const Actualisardescripcionevento = async () => {
 export const ListarEventosFinalizados = async () => {
     try {
         const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/CANCELADO/", {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-            }
+            headers: getHeadersWithUserContext()
         })
         return data.data
     } catch (error) {
@@ -35,25 +41,13 @@ export const ListarEventosFinalizados = async () => {
 const ListarEventosLis = async () => {
     try {
         const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/ACTIVO/", {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-            }
+            headers: getHeadersWithUserContext()
         })
         const datas = await axios.get("https://api.t-ickets.com/ms_login/listareventos/PROCESO/", {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-            }
+            headers: getHeadersWithUserContext()
         })
         const event = await axios.get("https://api.t-ickets.com/ms_login/listareventos/CANCELADO/", {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-            }
+            headers: getHeadersWithUserContext()
         })
         return [...data.data, ...datas.data.data, ...event.data.data]
     } catch (error) {

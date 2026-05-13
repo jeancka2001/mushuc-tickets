@@ -602,7 +602,8 @@ console.log("descargando", id);
 
     const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
     // Regla de negocio: admin ve todas las paginas; super_admin y otros ven Evento + Factura Final.
-    const canViewReportes = perfilUsuario === 'admin'
+    const canViewReportes = perfilUsuario === 'admin' || perfilUsuario === 'super_admin'
+    const canViewFormaPago = perfilUsuario === 'admin' || perfilUsuario === 'super_admin' 
     const canViewFacturaFinal = true
 
     // Diagnóstico: mostrar en consola qué está pasando con los permisos
@@ -914,70 +915,93 @@ console.log("descargando", id);
         const right = pageWidth - 12
         let y = 12
 
+        // ── Header: imagen más grande + datos del evento ──────────────────────
+        const imgW = 55
+        const imgH = 35
         const imageData = await getImageDataUrl(evento?.imagenConcierto)
         if (imageData) {
             try {
-                doc.addImage(imageData, 'JPEG', left, y, 35, 22)
+                doc.addImage(imageData, 'JPEG', left, y, imgW, imgH)
             } catch (_error) {
                 try {
-                    doc.addImage(imageData, 'PNG', left, y, 35, 22)
+                    doc.addImage(imageData, 'PNG', left, y, imgW, imgH)
                 } catch (__error) {
                     // Ignore image errors and continue generating the PDF.
                 }
             }
         }
 
-        doc.setFontSize(15)
+        const textX = imageData ? left + imgW + 6 : left
+        doc.setFontSize(16)
         doc.setFont('helvetica', 'bold')
-        doc.text('Factura Final de Venta', imageData ? 52 : left, y + 7)
+        doc.text('Factura Final de Venta', textX, y + 8)
 
         doc.setFont('helvetica', 'normal')
         doc.setFontSize(10)
-        doc.text(`Evento: ${evento?.nombreConcierto || id}`, imageData ? 52 : left, y + 13)
-        doc.text(`Codigo: ${id}`, imageData ? 52 : left, y + 18)
-        doc.text(`Fecha: ${moment().format('YYYY-MM-DD HH:mm')}`, imageData ? 52 : left, y + 23)
-        doc.text(`IVA: ${IVA_PERCENT}%`, imageData ? 52 : left, y + 28)
+        doc.text(`Evento: ${evento?.nombreConcierto || id}`, textX, y + 15)
+        doc.text(`Codigo: ${id}`, textX, y + 21)
+        doc.text(`Fecha: ${moment().format('YYYY-MM-DD HH:mm')}`, textX, y + 27)
+        doc.text(`IVA: ${IVA_PERCENT}%`, textX, y + 33)
 
-        y += imageData ? 30 : 20
+        y += imageData ? imgH + 8 : 28
 
-        const drawHeader = () => {
-            doc.setFillColor(230, 230, 230)
-            doc.rect(left, y, right - left, 8, 'F')
+        // ── Línea separadora ─────────────────────────────────────────────────
+        doc.setDrawColor(180, 180, 180)
+        doc.line(left, y, right, y)
+        y += 6
+
+        // ── Sección 1: DETALLE DEL EVENTO ────────────────────────────────────
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(11)
+        doc.setFillColor(44, 62, 80)
+        doc.setTextColor(255, 255, 255)
+        doc.rect(left, y, right - left, 8, 'F')
+        doc.text('DETALLE DEL EVENTO', left + 2, y + 5.5)
+        doc.setTextColor(0, 0, 0)
+        y += 10
+
+        const drawDetalleHeader = () => {
+            doc.setFillColor(220, 220, 220)
+            doc.rect(left, y, right - left, 7, 'F')
             doc.setFont('helvetica', 'bold')
-            doc.setFontSize(9)
-            doc.text('Localidad', left + 1, y + 5.5)
-            doc.text('Tarifa', 78, y + 5.5)
-            doc.text('P. Unit.', 103, y + 5.5)
-            doc.text('Cant.', 125, y + 5.5)
-            doc.text('Subtotal', 150, y + 5.5)
-            y += 8
+            doc.setFontSize(8.5)
+            doc.text('Localidad', left + 1, y + 5)
+            doc.text('Tarifa', 78, y + 5)
+            doc.text('P. Unit.', 103, y + 5)
+            doc.text('Cant.', 127, y + 5)
+            doc.text('Subtotal', 152, y + 5)
+            y += 7
         }
 
-        drawHeader()
+        drawDetalleHeader()
         doc.setFont('helvetica', 'normal')
 
-        facturaDetalleV3Historico.forEach((item) => {
-            if (y > pageHeight - 20) {
+        facturaDetalleV3Historico.forEach((item, idx) => {
+            if (y > pageHeight - 30) {
                 doc.addPage()
                 y = 12
-                drawHeader()
+                drawDetalleHeader()
                 doc.setFont('helvetica', 'normal')
             }
-
+            // Filas alternadas
+            if (idx % 2 === 0) {
+                doc.setFillColor(248, 248, 248)
+                doc.rect(left, y, right - left, 6, 'F')
+            }
             doc.setFontSize(8.5)
-            const localidad = String(item.localidad || '').slice(0, 34)
-            doc.text(localidad, left + 1, y + 5)
-            doc.text(String(item.tarifa || 'NORMAL').slice(0, 12), 78, y + 5)
-            doc.text(`$ ${Number(item.valorUnitario || 0).toFixed(2)}`, 103, y + 5)
-            doc.text(String(item.cantidad || 0), 125, y + 5)
-            doc.text(`$ ${Number(item.totalSinIva || 0).toFixed(2)}`, 150, y + 5)
+            doc.text(String(item.localidad || '').slice(0, 34), left + 1, y + 4.5)
+            doc.text(String(item.tarifa || 'NORMAL').slice(0, 12), 78, y + 4.5)
+            doc.text(`$ ${Number(item.valorUnitario || 0).toFixed(2)}`, 103, y + 4.5)
+            doc.text(String(item.cantidad || 0), 127, y + 4.5)
+            doc.text(`$ ${Number(item.totalSinIva || 0).toFixed(2)}`, 152, y + 4.5)
             y += 6
         })
 
+        // Totales del detalle (pie)
         y += 2
         doc.setDrawColor(180, 180, 180)
         doc.line(left, y, right, y)
-        y += 5
+        y += 4
 
         const resumenX = 110
         const resumenW = right - resumenX
@@ -986,22 +1010,95 @@ console.log("descargando", id);
 
         const drawTotalRow = (label, value, isFinal = false) => {
             if (isFinal) {
-                doc.setFillColor(231, 255, 235)
+                doc.setFillColor(39, 174, 96)
+                doc.setTextColor(255, 255, 255)
                 doc.rect(resumenX, y - 4.5, resumenW, 7, 'F')
             }
             doc.setFont('helvetica', isFinal ? 'bold' : 'normal')
             doc.setFontSize(isFinal ? 10.5 : 9.5)
             doc.text(`${label}:`, labelX, y)
             doc.text(String(value), valueX, y, { align: 'right' })
-            y += 6
+            if (isFinal) doc.setTextColor(0, 0, 0)
+            y += 7
         }
 
         doc.setDrawColor(200, 200, 200)
-        doc.rect(resumenX, y - 4.5, resumenW, 24)
+        doc.rect(resumenX, y - 4.5, resumenW, 28)
         drawTotalRow('TOTAL BOLETOS', totalBoletosV3Historico)
         drawTotalRow('SUBTOTAL', `$ ${subtotalV3Historico.toFixed(2)}`)
         drawTotalRow(`IVA (${IVA_PERCENT}%)`, `$ ${ivaV3Historico.toFixed(2)}`)
         drawTotalRow('TOTAL FINAL', `$ ${totalV3Historico.toFixed(2)}`, true)
+
+        // ── Sección 2: TOTALES VENDIDOS POR LOCALIDAD ────────────────────────
+        y += 10
+        if (y > pageHeight - 60) {
+            doc.addPage()
+            y = 12
+        }
+
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(11)
+        doc.setFillColor(44, 62, 80)
+        doc.setTextColor(255, 255, 255)
+        doc.rect(left, y, right - left, 8, 'F')
+        doc.text('TOTALES VENDIDOS POR LOCALIDAD', left + 2, y + 5.5)
+        doc.setTextColor(0, 0, 0)
+        y += 10
+
+        // Cabecera tabla resumen
+        doc.setFillColor(220, 220, 220)
+        doc.rect(left, y, right - left, 7, 'F')
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(8.5)
+        const col1X = left + 1
+        const col2X = 130
+        const col3X = 165
+        doc.text('Localidad', col1X, y + 5)
+        doc.text('Total boletos', col2X, y + 5)
+        doc.text('Total (sin IVA)', col3X, y + 5)
+        y += 7
+
+        doc.setFont('helvetica', 'normal')
+        resumenPorLocalidadV3.forEach((item, idx) => {
+            if (y > pageHeight - 20) {
+                doc.addPage()
+                y = 12
+                // re-dibujar cabecera
+                doc.setFillColor(220, 220, 220)
+                doc.rect(left, y, right - left, 7, 'F')
+                doc.setFont('helvetica', 'bold')
+                doc.setFontSize(8.5)
+                doc.text('Localidad', col1X, y + 5)
+                doc.text('Total boletos', col2X, y + 5)
+                doc.text('Total (sin IVA)', col3X, y + 5)
+                y += 7
+                doc.setFont('helvetica', 'normal')
+            }
+            if (idx % 2 === 0) {
+                doc.setFillColor(248, 248, 248)
+                doc.rect(left, y, right - left, 6, 'F')
+            }
+            doc.setFontSize(8.5)
+            doc.text(String(item.localidad || '').slice(0, 50), col1X, y + 4.5)
+            doc.text(String(item.cantidad || 0), col2X, y + 4.5)
+            doc.text(`$ ${Number(item.totalSinIva || 0).toFixed(2)}`, col3X, y + 4.5)
+            y += 6
+        })
+
+        // Pie de resumen
+        y += 2
+        doc.setDrawColor(180, 180, 180)
+        doc.line(left, y, right, y)
+        y += 4
+        doc.setFillColor(39, 174, 96)
+        doc.setTextColor(255, 255, 255)
+        doc.rect(left, y, right - left, 7, 'F')
+        doc.setFont('helvetica', 'bold')
+        doc.setFontSize(9.5)
+        doc.text('TOTAL GENERAL', col1X, y + 5)
+        doc.text(String(totalBoletosV3Historico), col2X, y + 5)
+        doc.text(`$ ${subtotalV3Historico.toFixed(2)}`, col3X, y + 5)
+        doc.setTextColor(0, 0, 0)
 
         const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
         doc.save(`Factura_Final_V3_${nombre}.pdf`)
@@ -1086,9 +1183,9 @@ console.log("descargando", id);
                                 <button className="btn btn-primary" onClick={() => usehistory("/admin/Evento")}>
                                     <i className="fa fa-arrow-left"></i> Regresar
                                 </button>
-                                <button className="btn btn-success" onClick={DecargarRegistors}>
+                                {canViewReportes && <button className="btn btn-success" onClick={DecargarRegistors}>
                                     <i className="fa fa-download"></i> Reporte
-                                </button>
+                                </button>}
                             </div>
                         </div>
                         {/* Evento Info */}
@@ -1155,9 +1252,11 @@ console.log("descargando", id);
                                     <li className="nav-item d-none">
                                         <a className="nav-link" data-toggle="tab" href="#correlativos">Valores variables</a>
                                     </li>
-                                    <li className="nav-item">
-                                        <a className="nav-link" data-toggle="tab" href="#listas">Forma de pago</a>
-                                    </li>
+                                    {canViewFormaPago && (
+                                        <li className="nav-item">
+                                            <a className="nav-link" data-toggle="tab" href="#listas">Forma de pago</a>
+                                        </li>
+                                    )}
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#localidades">Localidades</a>
                                     </li>
@@ -1321,9 +1420,11 @@ console.log("descargando", id);
                                         </table>
                                     </div>
                                     {/* Forma de pago */}
-                                    <div className="tab-pane fade" id="listas">
-                                        <ExtendedForms data={report.valores} />
-                                    </div>
+                                    {canViewFormaPago && (
+                                        <div className="tab-pane fade" id="listas">
+                                            <ExtendedForms data={report.valores} />
+                                        </div>
+                                    )}
                                     {/* Localidades */}
                                     <div className="tab-pane fade" id="localidades">
                                         <div className="mb-2">

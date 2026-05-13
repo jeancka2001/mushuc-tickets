@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { Row, Card, Col, } from "react-bootstrap";
 import { Swiper, SwiperSlide } from 'swiper/react';
-import { listarpreciolocalidad } from "utils/Querypanel";
+import { listarpreciolocalidad, ListarEventos } from "utils/Querypanel";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
 import { LimpiarLocalStore, Limpiarseleccion, getVerTienda } from "utils/CarritoLocalStorang";
 import { cargarEventoActivo } from "utils/Querypanelsigui";
@@ -138,24 +138,22 @@ export default function StoreTickesViews() {
     }
     const evento = async () => {
         try {
-            const data = await cargarEventoActivo("ACTIVO/")
-            const dataS = await cargarEventoActivo("PROCESO/")
-
-            const filtro = data != null ? data.filter((e) => {
-                const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
-
-                const fechaActual = new Date();
-                return isAfter(fechaConcierto, fechaActual);
-            }) : []
-            const filtroS = dataS != null ? dataS.filter((e) => {
-                const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
-                const fechaActual = new Date();
-                return isAfter(fechaConcierto, fechaActual);
-            }) : []
-            setEvento([...filtro, ...filtroS].sort(sorter))
-            const susct = await GetSuscritores()
             const sorter = (a, b) => new Date(a.fechaConcierto) > new Date(b.fechaConcierto) ? 1 : -1;
-            if (data == null && dataS == null) { setEvento([]) }
+            const listaActivo = await ListarEventos("ACTIVO")
+            const listaProceso = await ListarEventos("PROCESO")
+
+            const dataActivo = Array.isArray(listaActivo?.data) ? listaActivo.data : []
+            const dataProceso = Array.isArray(listaProceso?.data) ? listaProceso.data : []
+            const combined = [...dataActivo, ...dataProceso]
+
+            const filtro = combined.filter((e) => {
+                const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
+                const fechaActual = new Date();
+                return isAfter(fechaConcierto, fechaActual);
+            })
+            setEvento(filtro.sort(sorter))
+            const susct = await GetSuscritores()
+            if (dataActivo.length === 0 && dataProceso.length === 0) { setEvento([]) }
         } catch (error) {
             logWithCallback(error)
         }

@@ -31,6 +31,8 @@ const EventosViews = () => {
   const [show, setShow] = useState(false)
   //const [eventoslist, setEventos] = useState([])
   const [alert, setAlert] = React.useState(null)
+  const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
+  const canCreateEvento = perfilUsuario === 'admin' || perfilUsuario === 'super_admin'
   const sorter = (a, b) => {
     // Prioriza eventos con estado 'ACTIVO' (sin importar mayúsculas/minúsculas)
     const estadoA = (a.estado || '').toUpperCase();
@@ -44,18 +46,45 @@ const EventosViews = () => {
   };
 
   function nuevoevento() {
-    if (useradmin.perfil == 'suscriptores') return
+    if (!canCreateEvento) return
     setShow(true)
   }
   async function GetEventos() {
     try {
-      const lista = await ListarEventos("PROCESO")
+      console.log("[EventosViews][GetEventos] usuario logueado", {
+        id: useradmin?.id,
+        perfil: useradmin?.perfil,
+        username: useradmin?.username,
+      })
+
+      const lista = await ListarEventos("ACTIVO")
       const lsyt = await EventosActivos("PROCESO")
       const cancelados = await EventosActivos("CANCELADO")
+
+      console.log("[EventosViews][GetEventos] respuestas", {
+        activos: {
+          success: lista?.success,
+          total: Array.isArray(lista?.data) ? lista.data.length : 0,
+          codigos: Array.isArray(lista?.data) ? lista.data.map((e) => e.codigoEvento) : []
+        },
+        procesoB: {
+          success: lsyt?.success,
+          total: Array.isArray(lsyt?.data) ? lsyt.data.length : 0,
+          codigos: Array.isArray(lsyt?.data) ? lsyt.data.map((e) => e.codigoEvento) : []
+        },
+        cancelados: {
+          success: cancelados?.success,
+          total: Array.isArray(cancelados?.data) ? cancelados.data.length : 0,
+          codigos: Array.isArray(cancelados?.data) ? cancelados.data.map((e) => e.codigoEvento) : []
+        }
+      })
+
       if (lista.success) {
+        const eventosActivos = Array.isArray(lista?.data) ? lista.data : []
+        const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
+        const eventosCancelados = Array.isArray(cancelados?.data) ? cancelados.data : []
 
-
-        dispatch(ObtenerEveNtis({ eventos: [...lista.data.filter((e) => e.codigoEvento != "001"), ...lsyt.data, ...cancelados.data].sort(sorter) }))
+        dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosCancelados].sort(sorter) }))
       }
     } catch (error) {
       logWithCallback(error)
@@ -72,9 +101,14 @@ const EventosViews = () => {
     else
       try {
         const elimina = await EliminarEvento(codigo)
-        const lista = await ListarEventos("PROCESO")
+        const lista = await ListarEventos("ACTIVO")
+        const lsyt = await EventosActivos("PROCESO")
+        const cancelados = await EventosActivos("CANCELADO")
         if (elimina.success) {
-          dispatch(ObtenerEveNtis({ eventos: [...lista.data.filter((e) => e.codigoEvento != "001"), ...lsyt.data, ...cancelados.data].sort(sorter) }))
+          const eventosActivos = Array.isArray(lista?.data) ? lista.data : []
+          const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
+          const eventosCancelados = Array.isArray(cancelados?.data) ? cancelados.data : []
+          dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosCancelados].sort(sorter) }))
           //setEventos([...lista.data])
           successDelete()
           dispatch(setToastes({ show: true, message: 'Evento Eliminado con éxito', color: 'bg-success', estado: 'Correcto' }))
@@ -255,7 +289,7 @@ const EventosViews = () => {
       </Row>
       <div className="row">
         <div className="col-md-12">
-          <button className="btn btn-success" onClick={nuevoevento}><i className="mr-2 fa fa-plus"></i> Nuevo evento</button>
+          {canCreateEvento && <button className="btn btn-success" onClick={nuevoevento}><i className="mr-2 fa fa-plus"></i> Nuevo evento</button>}
           <br /><br />
           <div className="card card-primary card-outline text-left">
             <div className="">
