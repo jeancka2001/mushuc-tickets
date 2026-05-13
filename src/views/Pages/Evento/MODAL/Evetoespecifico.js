@@ -619,7 +619,7 @@ console.log("descargando", id);
     }, [useradmin, perfilUsuario, canViewReportes, canViewFacturaFinal, report.facturaV3, report.facturaV2, report.factura])
 
     const parseNumber = (value) => {
-        if (value === null || value === undefined) return 0
+        if (value === null || value === undefined) return 0 
 
         const raw = String(value).trim().replace(/\s+/g, '').replace(/[^0-9,.-]/g, '')
         if (!raw) return 0
