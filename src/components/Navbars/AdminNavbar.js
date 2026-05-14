@@ -20,6 +20,7 @@ import {
 
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { buscarcliente } from "utils/Querypanelsigui";
+import { listarRegistroPorId } from "utils/pagos/Queripagos";
 import { useDispatch } from "react-redux";
 import {useLocation,useNavigate} from "react-router-dom"
 import { logWithCallback } from "utilsstile.js/style";
@@ -132,6 +133,68 @@ function AdminNavbar() {
       }))
     }
   }
+  const buscarPorRegistroId = async (e) => {
+    e.preventDefault();
+
+    let idRegistro = $("#idRegistroCompra").val();
+    if (!idRegistro || idRegistro.trim() === "") {
+      usedispatch(setToastes({
+        show: true,
+        message: 'Ingrese un ID de registro',
+        color: 'bg-warning', estado: 'Atentos'
+      }))
+      return
+    }
+
+    if (isNaN(idRegistro.trim())) {
+      usedispatch(setToastes({
+        show: true,
+        message: 'El ID de registro debe ser numérico',
+        color: 'bg-warning', estado: 'Atentos'
+      }))
+      return
+    }
+
+    try {
+      const respuesta = await listarRegistroPorId(parseInt(idRegistro.trim(), 10))
+      const registro = Array.isArray(respuesta?.data) ? respuesta.data[0] : null
+
+      if (!respuesta?.success || !registro?.id) {
+        usedispatch(setToastes({
+          show: true,
+          message: 'No se encontró el registro de compra',
+          color: 'bg-danger', estado: 'Registro no encontrado'
+        }))
+        return
+      }
+
+      if (registro?.cedula) {
+        try {
+          const cliente = await buscarcliente({
+            "cedula": String(registro.cedula).trim(),
+            "email": ""
+          })
+          if (cliente?.data?.id) {
+            sessionStorage.setItem("Suscritorid", JSON.stringify(cliente.data))
+          }
+        } catch (error) {
+          logWithCallback(error)
+        }
+      }
+
+      sessionStorage.setItem("Detalleuid", JSON.stringify({ ...registro }))
+      $("#idRegistroCompra").val("")
+      history("/admin/Reporte/" + registro.id)
+      window.location.reload()
+    } catch (error) {
+      usedispatch(setToastes({
+        show: true,
+        message: 'Error al buscar el registro de compra',
+        color: 'bg-danger', estado: 'Hubo un error'
+      }))
+      logWithCallback(error)
+    }
+  }
   return (
     <>
       <Navbar expand="lg">
@@ -174,7 +237,6 @@ function AdminNavbar() {
             <Nav className="nav mrl-auto" navbar>
               
                 <InputGroup>
-                  
                   <input
                     className=""
                     style={{
@@ -183,23 +245,43 @@ function AdminNavbar() {
                       borderTopLeftRadius:"8px",
                       borderBottomLeftRadius:"8px",
                       padding:"3px"
-                      
                     }}
                     placeholder="cédula o correo..."
-                  id="cedulac"
+                    id="cedulac"
                     type="text"
-                  onKeyPress={event => {
-                if (event.key === 'Enter') {
-                  filterNamess(event)
-                }
-              }}
+                    onKeyPress={event => {
+                      if (event.key === 'Enter') {
+                        filterNamess(event)
+                      }
+                    }}
                   ></input>
-                  <button 
-                  className="btn  btn-default"
-                  
+                  <button
+                    className="btn btn-default"
                     onClick={(e)=>filterNames(e)}
                   ><i className="nc-icon nc-zoom-split mx-1"></i></button>
-                  
+
+                  <input
+                    className="ms-2"
+                    style={{
+                      borderColor:"#e2e2e2",
+                      borderWidth:"0.5px",
+                      borderTopLeftRadius:"8px",
+                      borderBottomLeftRadius:"8px",
+                      padding:"3px"
+                    }}
+                    placeholder="id registro..."
+                    id="idRegistroCompra"
+                    type="text"
+                    onKeyPress={event => {
+                      if (event.key === 'Enter') {
+                        buscarPorRegistroId(event)
+                      }
+                    }}
+                  ></input>
+                  <button
+                    className="btn btn-default"
+                    onClick={(e)=>buscarPorRegistroId(e)}
+                  ><i className="nc-icon nc-zoom-split mx-1"></i></button>
                 </InputGroup>
               
               </Nav>

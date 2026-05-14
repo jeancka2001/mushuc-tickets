@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useMemo, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Accordion, Badge } from "react-bootstrap"
 import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
@@ -223,55 +223,71 @@ const EventoEspecifico = () => {
     }
     const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {
         if (useradmin.perfil === 'suscriptores') return;
-        let estadoSeleccionado = estado;
-        let detalle = id_registraCompra ?? '';
+        
+        // Bloquear edición si la silla tiene cédula (está comprada por un cliente)
+        if (cedulas && String(cedulas).trim() !== "") {
+            setToastes({
+                type: 'warning',
+                message: 'No puedes editar esta silla. Está ocupada por un cliente.'
+            });
+            usedispatch(setToastes({
+                type: 'warning',
+                message: 'No puedes editar esta silla. Está ocupada por un cliente.'
+            }));
+            return;
+        }
+        
         let detal = datos.split("-")[0] + " Stand " + datos.split("-")[2]
+        // Modal simple con dos opciones: Disponible u Ocupado (igual que mesas)
         setAlert(
             <SweetAlert
-                custom
-                showCancel
+                warning
                 style={{ display: "block", marginTop: "-100px" }}
                 title={"Cambiar estado de " + detal}
-                onCancel={() => setAlert(null)}
                 onConfirm={() => {
-                    ActualizarLocalidad({ params: [me], estado: estadoSeleccionado, detalle });
+                    ActualizarLocalidad({ params: [me], estado: 'Disponible' });
                     setAlert(null)
                 }}
-                confirmBtnText="Guardar"
-                cancelBtnText="Cancelar"
+                onCancel={() => setAlert(null)}
                 confirmBtnBsStyle="success"
                 cancelBtnBsStyle="danger"
+                confirmBtnText="Disponible"
+                cancelBtnText="Ocupado"
+                showCancel
+                customButtons={
+                    <div className="d-flex gap-2 justify-content-center mt-3">
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => setAlert(null)}
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            className="btn btn-success"
+                            onClick={() => {
+                                ActualizarLocalidad({ params: [me], estado: 'Disponible' });
+                                setAlert(null)
+                            }}
+                        >
+                            Disponible
+                        </button>
+                        <button
+                            className="btn btn-danger"
+                            onClick={() => {
+                                ActualizarLocalidad({ params: [me], estado: 'Ocupado' });
+                                setAlert(null)
+                            }}
+                        >
+                            Ocupado
+                        </button>
+                    </div>
+                }
             >
-                <div className="form-group text-left">
-                    <label htmlFor="estado">Estado:</label>
-                    <select
-                        id="estado"
-                        className="form-control"
-                        defaultValue={estadoSeleccionado}
-                        onChange={(e) => (estadoSeleccionado = e.target.value)}
-                    >
-                        <option value="Disponible">Disponible</option>
-                        <option value="Ocupado">Ocupado</option>
-                        <option value="RESERVADO">Reservado</option>
-                    </select>
-                </div>
-                <div className="form-group text-left mt-3">
-                    <label htmlFor="detalle">Detalle:</label>
-                    <textarea
-                        id="detalle"
-                        className="form-control"
-                        defaultValue={detalle}
-                        placeholder="Agrega una nota o detalle..."
-                        onChange={(e) => (detalle = e.target.value)}
-                    />
-                </div>
-                <p className="mt-3">
-                    <b>{datos.split(" ")[0]}</b>
-                </p>
+                {"de la Silla " + datos.split(" ")[0]}
             </SweetAlert>
         );
     };
-    function ActualizarLocalidad({ params, estado, detalle }) {
+    function ActualizarLocalidad({ params, estado }) {
         $.ajax({
             "url": "https://api.t-ickets.com/mikroti/Boleteria/item_localidad",
             "method": "PUT",
@@ -281,9 +297,7 @@ const EventoEspecifico = () => {
             },
             "data": JSON.stringify({
                 "id_localidades": params,
-                "estado": estado,
-                "cedula": useradmin.username,
-                "comentario": detalle
+                "estado": estado
             }),
             success: function () {
                 Evento();
@@ -493,6 +507,19 @@ console.log("descargando", id);
     }
 
     let { data: nuevos, isLoading: boletosloading } = useGetBoletosQuery()
+    const cedulaPorRegistro = useMemo(() => {
+        const source = Array.isArray(nuevos?.data) ? nuevos.data : []
+        return source
+            .filter((row) => String(row?.codigoEvento || "") === String(id))
+            .reduce((acc, row) => {
+                const registro = String(row?.id_registraCompra || "").trim()
+                const cedula = String(row?.cedula || "").trim()
+                if (registro && cedula && !acc[registro]) {
+                    acc[registro] = cedula
+                }
+                return acc
+            }, {})
+    }, [nuevos, id])
     const options = {
         title: "Ventas Boletos",
         pieHole: 0.4,
@@ -579,7 +606,7 @@ console.log("descargando", id);
                 XLSX.writeFile(myWorkBook, myFile);
             }
         }).catch(err => {
-            logWithCallback(err)
+            logWithCallback(err) 
         })
 
     }
@@ -608,14 +635,14 @@ console.log("descargando", id);
 
     // Diagnóstico: mostrar en consola qué está pasando con los permisos
     useEffect(() => {
-        console.log('[EventoEspecifico] useradmin:', useradmin)
-        console.log('[EventoEspecifico] useradmin.perfil:', useradmin?.perfil)
-        console.log('[EventoEspecifico] perfil normalizado:', perfilUsuario)
-        console.log('[EventoEspecifico] canViewReportes:', canViewReportes)
-        console.log('[EventoEspecifico] canViewFacturaFinal:', canViewFacturaFinal)
-        console.log('[EventoEspecifico] filas factura v3:', Array.isArray(report.facturaV3) ? report.facturaV3.length : 0)
-        console.log('[EventoEspecifico] filas factura v2:', Array.isArray(report.facturaV2) ? report.facturaV2.length : 0)
-        console.log('[EventoEspecifico] filas factura v1:', Array.isArray(report.factura) ? report.factura.length : 0) 
+        // console.log('[EventoEspecifico] useradmin:', useradmin)
+        // console.log('[EventoEspecifico] useradmin.perfil:', useradmin?.perfil)
+        // console.log('[EventoEspecifico] perfil normalizado:', perfilUsuario)
+        // console.log('[EventoEspecifico] canViewReportes:', canViewReportes)
+        // console.log('[EventoEspecifico] canViewFacturaFinal:', canViewFacturaFinal)
+        // console.log('[EventoEspecifico] filas factura v3:', Array.isArray(report.facturaV3) ? report.facturaV3.length : 0)
+        // console.log('[EventoEspecifico] filas factura v2:', Array.isArray(report.facturaV2) ? report.facturaV2.length : 0)
+        // console.log('[EventoEspecifico] filas factura v1:', Array.isArray(report.factura) ? report.factura.length : 0) 
     }, [useradmin, perfilUsuario, canViewReportes, canViewFacturaFinal, report.facturaV3, report.facturaV2, report.factura])
 
     const parseNumber = (value) => {
@@ -799,13 +826,31 @@ console.log("descargando", id);
     // const totalBoletosV2Comparativo = facturaDetalleV2Comparativo.reduce((acc, item) => acc + item.cantidad, 0)
     // const subtotalV2Comparativo = facturaDetalleV2Comparativo.reduce((acc, item) => acc + item.totalSinIva, 0)
 
-    const IVA_MULTIPLIER = 0.15
-    const IVA_PERCENT = 15
+    const normalizeIvaMultiplier = (rawIva) => {
+        const parsed = parseNumber(rawIva)
+        if (!Number.isFinite(parsed) || parsed <= 0) return 0
+
+        // Legacy format from eventos table stores IVA as 1.15 for 15%.
+        if (parsed >= 1 && parsed < 2) {
+            return Math.max(parsed - 1, 0)
+        }
+
+        // If an integer percentage arrives (e.g. 15), convert to decimal.
+        if (parsed >= 2) {
+            return parsed / 100
+        }
+
+        // Decimal percentage already normalized (e.g. 0.15).
+        return parsed
+    }
+
+    const IVA_MULTIPLIER = normalizeIvaMultiplier(evento?.iva)
+    const IVA_PERCENT = Math.round(IVA_MULTIPLIER * 100)
 
     // const ivaV3Consolidado = ivaRate > 0 ? (subtotalV3Consolidado * ivaRate / 100) : 0
     // const totalV3Consolidado = subtotalV3Consolidado + ivaV3Consolidado
 
-    const ivaV3Historico = subtotalV3Historico * IVA_MULTIPLIER
+    const ivaV3Historico = IVA_MULTIPLIER > 0 ? (subtotalV3Historico * IVA_MULTIPLIER) : 0
     const totalV3Historico = subtotalV3Historico + ivaV3Historico
 
     // const ivaV2Comparativo = ivaRate > 0 ? (subtotalV2Comparativo * ivaRate / 100) : 0
@@ -1022,11 +1067,15 @@ console.log("descargando", id);
             y += 7
         }
 
+        const totalRowsCount = IVA_PERCENT > 0 ? 4 : 3
+        const totalBoxHeight = totalRowsCount * 7
         doc.setDrawColor(200, 200, 200)
-        doc.rect(resumenX, y - 4.5, resumenW, 28)
+        doc.rect(resumenX, y - 4.5, resumenW, totalBoxHeight)
         drawTotalRow('TOTAL BOLETOS', totalBoletosV3Historico)
         drawTotalRow('SUBTOTAL', `$ ${subtotalV3Historico.toFixed(2)}`)
-        drawTotalRow(`IVA (${IVA_PERCENT}%)`, `$ ${ivaV3Historico.toFixed(2)}`)
+        if (IVA_PERCENT > 0) {
+            drawTotalRow(`IVA (${IVA_PERCENT}%)`, `$ ${ivaV3Historico.toFixed(2)}`)
+        }
         drawTotalRow('TOTAL FINAL', `$ ${totalV3Historico.toFixed(2)}`, true)
 
         // ── Sección 2: TOTALES VENDIDOS POR LOCALIDAD ────────────────────────
@@ -1214,7 +1263,7 @@ console.log("descargando", id);
                             </div>
                         </div>
                         {/* Diagnostic Info for Admin */}
-                        {perfilUsuario === 'admin' && (
+                        {/* {perfilUsuario === 'admin' && (
                             <div className="row mb-3 p-2 bg-light border border-info rounded">
                                 <div className="col-12">
                                     <small className="text-muted">
@@ -1227,7 +1276,7 @@ console.log("descargando", id);
                                     </small>
                                 </div>
                             </div>
-                        )}
+                        )} */}
                         {/* Pie Chart */}
                         <div className="row mb-3">
                             <div className="col-12">
@@ -1507,6 +1556,7 @@ console.log("descargando", id);
                                                                                     status={mesa.asientos.length}
                                                                                     text={mesa.mesa}
                                                                                     list={mesa.asientos}
+                                                                                    cedulaPorRegistro={cedulaPorRegistro}
                                                                                 />
                                                                             </div>
                                                                         ))}
@@ -1525,6 +1575,7 @@ console.log("descargando", id);
                                                                     <SillasView
                                                                         mapa={{ ...e, asientos: withPaidAsOccupied(e.asientos) }}
                                                                         succesLimit={succesLimit}
+                                                                        cedulaPorRegistro={cedulaPorRegistro}
                                                                     />
                                                                 </div>
                                                             </div>
@@ -1694,7 +1745,7 @@ console.log("descargando", id);
                                             </button>
                                         </div>
                                         <small>Evento: {evento.nombreConcierto || id}</small><br />
-                                        <small>IVA aplicado: {IVA_PERCENT}%</small>
+                                        <small>IVA aplicado a boletos: {IVA_PERCENT > 0 ? `${IVA_PERCENT}%` : 'No aplica'}</small>
                                     </div>
                                 </div>
                             </div>

@@ -60,6 +60,21 @@ export const listarRegistropanel = async (parms) => {
         return error
     }
 }
+export const listarRegistroPorId = async (idRegistro) => {
+    try {
+        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/listarRegistros?id_registro=" + idRegistro + "&init=0&size=1", {
+            "cedula": ""
+        }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return error
+    }
+}
 export const ListarRegistropaneFecha = async (ini, fin) => {
     try {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/listarRegistros?fecha_init=" + ini + "&fecha_fin=" + fin + "&init=0&size=100",

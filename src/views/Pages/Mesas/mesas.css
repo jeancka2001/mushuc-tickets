@@ -19,6 +19,18 @@ div.disponible{
     background-color: #198754;
     cursor: pointer;
 }
+div.apartado{
+    background-color: #f36c28;
+    cursor: not-allowed;
+}
+div.ocupado{
+    background-color: #dc3545;
+    cursor: not-allowed;
+}
+div.reservado{
+    background-color: #ffc107;
+    cursor: pointer;
+}
 div.seleccionado{
     background-color: #6c757d;
     cursor: pointer;

@@ -173,58 +173,75 @@ const EventoStandView = () => {
     }
     const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {
         if (useradmin.perfil === 'suscriptores') return;
-        let estadoSeleccionado = estado;
-        let detalle = id_registraCompra ?? '';
-     
+        
+        // Bloquear edición si la silla tiene cédula (está comprada por un cliente)
+        if (cedulas && String(cedulas).trim() !== "") {
+            setAlert(
+                <SweetAlert
+                    warning
+                    style={{ display: "block", marginTop: "-100px" }}
+                    title="No permitido"
+                    onConfirm={() => setAlert(null)}
+                    confirmBtnText="Aceptar"
+                    confirmBtnBsStyle="warning"
+                >
+                    No puedes editar esta silla. Está ocupada por un cliente.
+                </SweetAlert>
+            );
+            return;
+        }
+        
         let detal = datos.split("-")[0] + " Stand " + datos.split("-")[2]
+
+        // Modal simple con dos opciones: Disponible u Ocupado (igual que mesas)
         setAlert(
             <SweetAlert
-                custom
-                showCancel
+                warning
                 style={{ display: "block", marginTop: "-100px" }}
                 title={"Cambiar estado de " + detal}
-                onCancel={() => setAlert(null)}
                 onConfirm={() => {
-                    Actualizar({ params: [me], estado: estadoSeleccionado, cedula:"cedula", detalle });
+                    Actualizar({ params: [me], estado: 'Disponible' });
                     setAlert(null)
                 }}
-                confirmBtnText="Guardar"
-                cancelBtnText="Cancelar"
+                onCancel={() => setAlert(null)}
                 confirmBtnBsStyle="success"
                 cancelBtnBsStyle="danger"
+                confirmBtnText="Disponible"
+                cancelBtnText="Ocupado"
+                showCancel
+                customButtons={
+                    <div className="d-flex gap-2 justify-content-center mt-3">
+                        <button
+                            className="btn btn-primary"
+                            onClick={() => setAlert(null)}
+                        >
+                            Cancelar
+                        </button>
+                        <button
+                            className="btn btn-success"
+                            onClick={() => {
+                                Actualizar({ params: [me], estado: 'Disponible' });
+                                setAlert(null)
+                            }}
+                        >
+                            Disponible
+                        </button>
+                        <button
+                            className="btn btn-danger"
+                            onClick={() => {
+                                Actualizar({ params: [me], estado: 'Ocupado' });
+                                setAlert(null)
+                            }}
+                        >
+                            Ocupado
+                        </button>
+                    </div>
+                }
             >
-                <div className="form-group text-left">
-                    <label htmlFor="estado">Estado:</label>
-                    <select
-                        id="estado"
-                        className="form-control"
-                        defaultValue={estadoSeleccionado}
-                        onChange={(e) => (estadoSeleccionado = e.target.value)}
-                    >
-                        <option value="Disponible">Disponible</option>
-                        <option value="Ocupado">Ocupado</option>
-                        <option value="RESERVADO">Reservado</option>
-
-                    </select>
-                </div>
-               
-                <div className="form-group text-left mt-3">
-                    <label htmlFor="detalle">Detalle:</label>
-                    <textarea
-                        id="detalle"
-                        className="form-control"
-                        defaultValue={detalle}
-                        placeholder="Agrega una nota o detalle..."
-                        onChange={(e) => (detalle = e.target.value)}
-                    />
-                </div>
-
-                <p className="mt-3">
-                    <b>{datos.split(" ")[0]}</b>
-                </p>
+                {"de la Silla " + datos.split(" ")[0]}
             </SweetAlert>
         );
-    };
+    }
     function Actualizar({ params, estado, cedula, detalle }) {
         $.ajax({
             //   url: 'https://api.t-ickets.com/mikroti/Boleteria/item_localidad',
@@ -236,9 +253,7 @@ const EventoStandView = () => {
             },
             "data": JSON.stringify({
                 "id_localidades": params,
-                "estado": estado,
-                "cedula": useradmin.username,
-                "comentario": detalle 
+                "estado": estado
             }),
             success: function (res) {
                 $.alert('Comentario enviado correctamente.');

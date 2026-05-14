@@ -1,47 +1,80 @@
 import { useState } from "react";
+import "../Mesas/mesas.css"
 
 
-export const SillasView = ({ mapa, succesLimit }) => {
-    const [alet, setAlert] = useState(null)
-    function MoveTooltip(e, silla) {
-        const estado = String(silla.estado || "").toLowerCase()
-        if (estado == "disponible" || estado == 'none') return
-        const rect = e.target.getBoundingClientRect();
+export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {} }) => {
+    const [tooltip, setTooltip] = useState(null)
 
-        // ajusta la posición relativa al elemento
-        const top = rect.top + window.scrollY; // 10px arriba
-        const left = rect.left + window.scrollX + rect.width; // a la derecha
+    const normalizeSillaInfo = (silla) => {
+        const idRegistro =
+            silla?.id_registraCompra ??
+            silla?.id_registra_compra ??
+            silla?.id_registroCompra ??
+            silla?.idRegistro ??
+            ""
 
-        setAlert(
-            <div
-                id="tooltip"
-                style={{
-                    position: "absolute",
-                    top: `${top}px`,
-                    left: `${left}px`,
-                    width: "135px",
-                    background: "white",
-                    border: "1px solid #ddd",
-                    borderRadius: "8px",
-                    boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
-                    zIndex: 1000,
-                    padding: "8px",
-                }}
-            >
-                <div className="text-center border-bottom pb-1 mb-1">
-                    <strong id="nomLocalidad">Stand {silla.silla} </strong>
-                </div>
-                <div className="d-flex flex-column justify-content-center align-items-center">
-                    <p className="mt-1" id="prelocalidad">
-                        {silla.id_registraCompra}
+        const cedulaDirecta =
+            silla?.cedula ??
+            silla?.usuario_cedula ??
+            silla?.user ??
+            ""
 
-                    </p>
-                    <p className="m-1">
-                        user:  {silla.cedula}
-                    </p>
-                </div>
-            </div>
-        );
+        const cedula = cedulaDirecta || (idRegistro ? (cedulaPorRegistro[String(idRegistro)] || "") : "")
+
+        return {
+            idRegistro: String(idRegistro || "").trim(),
+            cedula: String(cedula || "").trim(),
+        }
+    }
+
+    // Calcula el estado real diferenciando entre "ocupado" (con cedula/comprado) y "apartado" (sin cedula/bloqueado por admin)
+    const calcularEstado = (silla) => {
+        const info = normalizeSillaInfo(silla)
+        const estado = String(silla?.estado || "").toLowerCase()
+        
+        // Si tiene cedula (es una compra) y el estado es ocupado → estado "ocupado" (rojo, no editable)
+        if (info.cedula.trim() !== "" && estado === "ocupado") {
+            return "ocupado"
+        }
+        
+        // Si NO tiene cedula pero el estado es ocupado → estado "apartado" (naranja, editable por admin)
+        if (info.cedula.trim() === "" && estado === "ocupado") {
+            return "apartado"
+        }
+        
+        // En otros casos devuelve el estado sin modificar
+        return estado
+    }
+
+    const moveTooltip = (e, silla) => {
+        const estado = String(silla?.estado || "").toLowerCase()
+        if (estado === "disponible" || estado === "none") {
+            setTooltip(null)
+            return
+        }
+
+        const info = normalizeSillaInfo(silla)
+        const offsetX = 16
+        const offsetY = 16
+
+        setTooltip({
+            top: e.clientY + offsetY,
+            left: e.clientX + offsetX,
+            silla: String(silla?.silla || ""),
+            estado: String(silla?.estado || ""),
+            idRegistro: info.idRegistro,
+            cedula: info.cedula,
+        })
+
+        // Diagnostico temporal para validar datos de hover en producción.
+        console.debug("[SillasView.hover]", {
+            silla: silla?.silla,
+            estado: silla?.estado,
+            id_registraCompra: silla?.id_registraCompra,
+            id_registra_compra: silla?.id_registra_compra,
+            cedula: silla?.cedula,
+            cedula_resuelta: info.cedula,
+        })
     }
 
 
@@ -49,15 +82,18 @@ export const SillasView = ({ mapa, succesLimit }) => {
     return (<>
         {mapa.asientos.map((silla, index) => {
             let numero = String(silla.silla).split("-")[2];
-            const estado = String(silla.estado || "").toLowerCase()
+            const estadoReal = calcularEstado(silla)
+            const infoSilla = normalizeSillaInfo(silla)
+            const puedeEditar = estadoReal !== "ocupado" && silla.estado !== "none" // No editable si es "ocupado" (comprado) o "none"
                 
             return (
                 <div key={"silla" + index}
-                    onMouseEnter={(e) => MoveTooltip(e, silla)}
-                    onMouseLeave={() => setAlert(null)}
-                    onClick={() => silla.estado !== "none" && succesLimit(silla.idsilla, String(silla.silla), silla.cedula, silla.estado, silla.id_registraCompra)}
-                    className={`d-flex  ${estado == "reservado" ?"bg-warning":estado == "none" ? "bg-none" : estado == "ocupado" ? "bg-danger" : "bg-success"}   rounded-5 text-center  justify-content-center align-items-center `}
-                    style={{ height: '30px', width: '30px', marginLeft: '1px' }} >
+                    onMouseEnter={(e) => moveTooltip(e, silla)}
+                    onMouseMove={(e) => moveTooltip(e, silla)}
+                    onMouseLeave={() => setTooltip(null)}
+                    onClick={() => puedeEditar && succesLimit(silla.idsilla, String(silla.silla), infoSilla.cedula, silla.estado, infoSilla.idRegistro)}
+                    className={`sillas ${estadoReal}`}
+                    style={{ height: '30px', width: '30px', marginLeft: '1px', cursor: puedeEditar ? 'pointer' : 'not-allowed', display: 'flex', textAlign: 'center', justifyContent: 'center', alignItems: 'center', borderRadius: '0.5rem' }} >
                     {silla.estado !== "none" && (<div className={'px-3 ' + silla.silla + 'd-flex   text-white justify-content-center  '} >
                         <div className="d-flex justify-content-center">
                             <span style={{ fontSize: '0.7em' }}>    {numero} </span>
@@ -66,6 +102,32 @@ export const SillasView = ({ mapa, succesLimit }) => {
                 </div>
             );
         })}
-        {alet}
+        {tooltip && (
+            <div
+                id="tooltip"
+                style={{
+                    position: "fixed",
+                    top: `${tooltip.top}px`,
+                    left: `${tooltip.left}px`,
+                    width: "190px",
+                    background: "white",
+                    border: "1px solid #ddd",
+                    borderRadius: "8px",
+                    boxShadow: "0 2px 6px rgba(0,0,0,0.15)",
+                    zIndex: 4000,
+                    padding: "8px",
+                    pointerEvents: "none",
+                }}
+            >
+                <div className="text-center border-bottom pb-1 mb-1">
+                    <strong id="nomLocalidad">Stand {tooltip.silla}</strong>
+                </div>
+                <div className="d-flex flex-column justify-content-center align-items-start">
+                    <p className="m-0"><b>Estado:</b> {tooltip.estado || "-"}</p>
+                    <p className="m-0"><b>Registro:</b> {tooltip.idRegistro || "Sin registro"}</p>
+                    <p className="m-0"><b>User:</b> {tooltip.cedula || "Sin cedula"}</p>
+                </div>
+            </div>
+        )}
     </>)
 }
