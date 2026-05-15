@@ -40,9 +40,11 @@ export default function NoticiasView() {
     const [datos, setDatos] = useState({
         encabezado: '',
         descipcion: '',
+        texto_banner: '',
         fechamax: '',
         link_img: '',
         mas: '',
+        redirect_url: '',
         id: ''
     })
     const handelchange = (e) => {
@@ -52,9 +54,11 @@ export default function NoticiasView() {
         setDatos({
             encabezado: '',
             descipcion: '',
+            texto_banner: '',
             fechamax: '',
             link_img: '',
             mas: '',
+            redirect_url: '',
             id: ''
         })
     }
@@ -63,7 +67,9 @@ export default function NoticiasView() {
             ...datos,
             encabezado: eventos.find(el => el.id == e.value).nombreConcierto,
             descipcion: eventos.find(el => el.id == e.value).descripcionConcierto,
+            texto_banner: eventos.find(el => el.id == e.value).nombreConcierto,
             link_img: "",
+            redirect_url: '',
             mas: JSON.stringify({ ...eventos.filter(el => el.id == e.value)[0] })
         })
     }
@@ -71,33 +77,44 @@ export default function NoticiasView() {
         e.preventDefault()
         const form = new FormData(e.target)
         if (Object.values(Object.fromEntries(form.entries())).some(e => e)) {
-            let { encabezado, descipcion, fechamax, mas } = Object.fromEntries(form.entries())
+            let { encabezado, descipcion, texto_banner, fechamax, mas, redirect_url } = Object.fromEntries(form.entries())
             if (Tipo != "Evento") {
-                if (imgen == "" || ![encabezado, descipcion, fechamax, mas].some(e => e)) {
+                if (imgen == "" || !encabezado || !descipcion || !texto_banner || !fechamax || !redirect_url) {
                     usedispatch(setToastes({ show: true, message: 'Complete todos los campos ', color: 'bg-warning', estado: 'información faltante' }))
                 }
                 else {
                     try {
                         setCargando(true)
                         let link = await Obtenerlinkimagen(imgen)
-                        let { encabezado, descipcion, fechamax, mas } = Object.fromEntries(form.entries())
                         setTimeout(async function () {
                             if (link == null) {
                                 usedispatch(setToastes({ show: true, message: "La imagen tiene un peso de " + Math.floor(imgen.size / 1000000) + "MB", color: 'bg-warning', estado: 'Imagen demasiada pesada' }))
                                 setCargando(false)
                                 return
                             }
-                            let mobil = await Obtenerlinkimagen(imgmovil)
                             setTimeout(async function () {
                                 let parametr = {
                                     "encabezado": encabezado,
                                     "descripcion": descipcion,
+                                    "texto_banner": texto_banner,
                                     "link_img": link,
                                     "fecha_presentacion": fechamax,
-                                    "redirect": mobil
+                                    "redirect": redirect_url,
+                                    "tipo": "informativo"
                                 }
                                 let carruse = await agregarNoticia(parametr)
                                 Evento()
+                                setDatos({
+                                    encabezado: '',
+                                    descipcion: '',
+                                    texto_banner: '',
+                                    fechamax: '',
+                                    link_img: '',
+                                    mas: '',
+                                    redirect_url: '',
+                                    id: ''
+                                })
+                                setimagen("")
                                 setCargando(false)
                             }, 3000)
 
@@ -146,7 +163,7 @@ export default function NoticiasView() {
     const onaPutbmit = async (e) => {
         e.preventDefault()
         const form = new FormData(e.target)
-        let { encabezado, descipcion, fechamax, mas } = Object.fromEntries(form.entries())
+        let { encabezado, descipcion, texto_banner, fechamax, mas, redirect_url } = Object.fromEntries(form.entries())
         if (!Object.values(Object.fromEntries(form.entries())).some(e => e)) {
             usedispatch(setToastes({ show: true, message: 'Complete todos los campos ', color: 'bg-warning', estado: 'información faltante' }))
             return
@@ -195,19 +212,20 @@ export default function NoticiasView() {
             }
         } else {
             try {
-                if (imgen == "" || ![encabezado, descipcion, fechamax, mas].some(e => e)) {
+                if (imgen == "" || !encabezado || !descipcion || !texto_banner || !fechamax || !redirect_url) {
                     usedispatch(setToastes({ show: true, message: 'Complete todos los campos ', color: 'bg-warning', estado: 'información faltante' }))
                     return
                 }
                 let link = await Obtenerlinkimagen(imgen)
                 setTimeout(async () => {
-                    let mobil = await Obtenerlinkimagen(imgmovil)
                     let parametr = {
                         "encabezado": encabezado,
                         "descripcion": descipcion,
+                        "texto_banner": texto_banner,
                         "link_img": link,
                         "fecha_presentacion": fechamax,
-                        "redirect": mobil
+                        "redirect": redirect_url,
+                        "tipo": "informativo"
                     }
                     let actualizapublicida = await Actualizarpublicdad(datos.id, parametr)
 
@@ -215,9 +233,11 @@ export default function NoticiasView() {
                     setDatos({
                         encabezado: '',
                         descipcion: '',
+                        texto_banner: '',
                         fechamax: '',
                         link_img: '',
                         mas: '',
+                        redirect_url: '',
                         id: ''
                     })
                     setimagen("")
@@ -433,6 +453,22 @@ export default function NoticiasView() {
                         ></input>
                     </div>
                 </div>
+                <div className="col-12">
+                    <label className="form-label">Texto del botón</label>
+                    <div className="input-group mb-3">
+                        <div className="input-group-prepend">
+                            <span className="input-group-text"><i className="fa fa-font"></i></span>
+                        </div>
+                        <textarea
+                            className="form-control"
+                            name="texto_banner"
+                            rows="2"
+                            value={datos.texto_banner}
+                            onChange={(e) => handelchangedatos(e.target)}
+                            placeholder="Escribe el texto que irá dentro del botón"
+                        />
+                    </div>
+                </div>
                 <div>
                     <div className="row" >
                         <div className="col-6">
@@ -463,13 +499,15 @@ export default function NoticiasView() {
                     </div>
                     <div className="row" >
                         <div className="col-12">
-                            <label className="form-label"> Boton Ver información  </label>
-                            <div className="col-6 ">
-                                <label className=" form-label " > Imagen version movil  </label>
+                            <label className="form-label">URL de redirección</label>
+                            <div className="col-12 px-0 ">
+                                <label className=" form-label " > Enlace del botón ver información  </label>
                                 <div className="custom-file" >
-                                    <input className="  form-control" type="file"
-                                        name="redirect"
-                                        onChange={(e) => handelchangeCompos(e.target)}
+                                    <input className="form-control" type="url"
+                                        name="redirect_url"
+                                        value={datos.redirect_url}
+                                        onChange={(e) => handelchangedatos(e.target)}
+                                        placeholder="https://..."
                                     />
                                 </div>
                             </div>
@@ -481,8 +519,12 @@ export default function NoticiasView() {
             </div>
     }
     const tipobutton = {
-        informativo: <button className="btn border rounded-1  btn-lg btn-outline-light "
-            style={styleswiper.button}>VER Infomación</button>,
+        informativo: <a className="btn border rounded-1  btn-lg btn-outline-light "
+            style={styleswiper.button}
+            href={datos.redirect_url || datos.mas || "#"}
+            target="_blank"
+            rel="noreferrer"
+        >{datos.texto_banner || "VER Información"}</a>,
         Evento: <button className="btn border rounded-1  btn-lg btn-outline-light "
             style={styleswiper.button}>VER MÁS</button>,
         publicidad: <a className="btn border rounded-1  btn-lg btn-outline-light "
@@ -504,9 +546,11 @@ export default function NoticiasView() {
             setDatos({
                 encabezado: e.encabezado,
                 descipcion: e.descripcion,
+                texto_banner: e.texto_banner || e.encabezado,
                 fechamax: e.fecha_presentacion,
                 link_img: e.link_img,
                 mas: e.redirect,
+                redirect_url: e.redirect,
                 id: e.id
             })
         } else {
@@ -514,9 +558,11 @@ export default function NoticiasView() {
             setDatos({
                 encabezado: e.encabezado,
                 descipcion: e.descripcion,
+                texto_banner: e.texto_banner || e.encabezado,
                 fechamax: e.fecha_presentacion,
                 link_img: e.link_img,
                 mas: e.redirect,
+                redirect_url: e.redirect,
                 id: e.id
             })
         }
@@ -570,10 +616,12 @@ export default function NoticiasView() {
                                                 >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
                                             </div>
                                         </div>
-                                        <h4 className=" " style={styleswiper.titulo}>{datos.encabezado} </h4>
-                                        <span style={styleswiper.subtitulo}>
-                                            {datos.descipcion}
-                                        </span>
+                                        {Tipo !== "informativo" && <>
+                                            <h4 className=" " style={styleswiper.titulo}>{datos.encabezado} </h4>
+                                            <span style={styleswiper.subtitulo}>
+                                                {datos.descipcion}
+                                            </span>
+                                        </>}
                                         <div className="pt-2 ">
 
 

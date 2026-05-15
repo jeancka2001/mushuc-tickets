@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import { ListarPreregistros } from "utils/userQuery";
 import { logWithCallback } from "utilsstile.js/style";
 import { Triangle } from "react-loader-spinner";
+import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 
 const emptyValue = (v) => (v === null || v === undefined || v === "" ? "-" : String(v).trim());
 
@@ -87,14 +89,25 @@ function RankingTable({ title, data, labelKey = "nombre", countKey = "total", co
 }
 
 export default function PreregistrosView() {
+    const navigate = useNavigate();
+    const useradmin = clienteInfo();
+    const canAccessPreregistros = useradmin && ["admin", "super_admin"].includes(useradmin.perfil);
+
     const [loading, setLoading] = useState(false);
     const [rows, setRows] = useState([]);
     const [total, setTotal] = useState(0);
     const [artistaFilter, setArtistaFilter] = useState("TODOS");
     const [localidadFilter, setLocalidadFilter] = useState("TODOS");
+    const [direccionFilter, setDireccionFilter] = useState("TODOS");
     const [sexoFilter, setSexoFilter] = useState("TODOS");
     const [edadMin, setEdadMin] = useState("");
     const [edadMax, setEdadMax] = useState("");
+
+    useEffect(() => {
+        if (!canAccessPreregistros) {
+            navigate("/admin/Evento", { replace: true });
+        }
+    }, [canAccessPreregistros, navigate]);
 
     const columns = useMemo(() => [
         { accessorKey: "id", header: "ID", size: 30 },
@@ -105,6 +118,7 @@ export default function PreregistrosView() {
         { accessorKey: "sexo", header: "Sexo", size: 50 },
         { accessorKey: "edad", header: "Edad", size: 30 },
         { accessorKey: "estado_civil", header: "Est. Civil" },
+        { accessorKey: "direccion", header: "Dirección" },
         { accessorKey: "artista", header: "Artista" },
         { accessorKey: "localidad", header: "Localidad" },
         { accessorKey: "countentradas", header: "Entradas", size: 50 }
@@ -128,6 +142,7 @@ export default function PreregistrosView() {
                         sexo: emptyValue(item.sexo),
                         telefono: emptyValue(item.telefono),
                         estado_civil: emptyValue(item.estado_civil),
+                        direccion: emptyValue(item.direccion ?? item.ciudad),
                         fecha_nacimiento: emptyValue(item.fecha_nacimiento),
                         artista: emptyValue(item.artista),
                         localidad: emptyValue(item.localidad),
@@ -170,6 +185,13 @@ export default function PreregistrosView() {
         return [...set].sort();
     }, [rows]);
 
+    const direccionesUnicas = useMemo(() => {
+        const set = new Set(
+            rows.map((r) => r.direccion).filter((v) => v && v !== "-")
+        );
+        return [...set].sort((a, b) => a.localeCompare(b));
+    }, [rows]);
+
     // Filtrado — artista se busca dentro de la lista dividida por coma
     const filteredRows = useMemo(() => {
         const min = edadMin === "" ? null : Number(edadMin);
@@ -181,6 +203,9 @@ export default function PreregistrosView() {
             const matchLocalidad = localidadFilter === "TODOS"
                 ? true
                 : r.localidad === localidadFilter;
+            const matchDireccion = direccionFilter === "TODOS"
+                ? true
+                : r.direccion === direccionFilter;
             const matchSexo = sexoFilter === "TODOS"
                 ? true
                 : r.sexo === sexoFilter;
@@ -194,9 +219,9 @@ export default function PreregistrosView() {
                     if (max !== null && edad > max) matchEdad = false;
                 }
             }
-            return matchArtista && matchLocalidad && matchSexo && matchEdad;
+            return matchArtista && matchLocalidad && matchDireccion && matchSexo && matchEdad;
         });
-    }, [rows, artistaFilter, localidadFilter, sexoFilter, edadMin, edadMax]);
+    }, [rows, artistaFilter, localidadFilter, direccionFilter, sexoFilter, edadMin, edadMax]);
 
     // ── Analítica sobre filteredRows ──────────────────────────────────────
 
@@ -275,10 +300,15 @@ export default function PreregistrosView() {
     const limpiarFiltros = () => {
         setArtistaFilter("TODOS");
         setLocalidadFilter("TODOS");
+        setDireccionFilter("TODOS");
         setSexoFilter("TODOS");
         setEdadMin("");
         setEdadMax("");
     };
+
+    if (!canAccessPreregistros) {
+        return null;
+    }
 
     return (
         <div className="container-fluid py-2">
@@ -317,6 +347,13 @@ export default function PreregistrosView() {
                             <select className="form-control" value={localidadFilter} onChange={(e) => setLocalidadFilter(e.target.value)}>
                                 <option value="TODOS">Todas</option>
                                 {localidadesUnicas.map((l) => <option key={l} value={l}>{l}</option>)}
+                            </select>
+                        </div>
+                        <div className="col-12 col-md-2 mb-2">
+                            <label className="form-label mb-1">Dirección</label>
+                            <select className="form-control" value={direccionFilter} onChange={(e) => setDireccionFilter(e.target.value)}>
+                                <option value="TODOS">Todas</option>
+                                {direccionesUnicas.map((d) => <option key={d} value={d}>{d}</option>)}
                             </select>
                         </div>
                         <div className="col-12 col-md-2 mb-2">

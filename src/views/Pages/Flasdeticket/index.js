@@ -843,6 +843,15 @@ const IndexFlas = () => {
     var win = window.open('https://api.whatsapp.com/send?phone=593980009000&text=Quiero%20informaci%C3%B3n%20', '_blank');
     win.focus();
   }
+  function abrirNoticiaInformativa(element) {
+    const redirect = (element?.redirect || "").trim()
+    if (redirect && /^https?:\/\//i.test(redirect)) {
+      const win = window.open(redirect, '_blank')
+      if (win) win.focus()
+      return
+    }
+    abrirNuevoTab()
+  }
 
   return (
 
@@ -861,7 +870,7 @@ const IndexFlas = () => {
         icon={icon}
         setVisible={setVisible}
         visible={visible}
-        SetSeleccion={SetSeleccion}
+        SetSeleccion={SetSeleccion} 
         salir={salir}
       />
       {modal.nombre == "formasPago" ? <FormasPagoMopadal /> : ""}
@@ -936,10 +945,8 @@ const IndexFlas = () => {
                                   element.evento == null ?
                                     <button className="btn border rounded-1  btn-lg btn-light "
                                       style={styleswiper.button}
-
-
-                                      onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
-                                    >{userauthi.login ? element.evento == null ? "Muy Pronto" : "Comprar" : "Registrate"}</button> :
+                                      onClick={() => abrirNoticiaInformativa(element)}
+                                    >{(element.texto_banner && String(element.texto_banner).trim() !== "") ? element.texto_banner : "VER INFORMACIÓN"}</button> :
                                     <button className="btn border rounded-1  btn-lg btn-light "
                                       onClick={() => eventocarrusel(element.evento)}
                                       style={styleswiper.button}
@@ -1011,10 +1018,8 @@ const IndexFlas = () => {
                                   element.evento == null ?
                                     <button className="btn border rounded-1  btn-lg btn-light "
                                       style={styleswiper.button}
-
-
-                                      onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
-                                    >{userauthi.login ? element.evento == null ? "Muy Pronto" : "Comprar" : "Registrate"}</button> :
+                                      onClick={() => abrirNoticiaInformativa(element)}
+                                    >{(element.texto_banner && String(element.texto_banner).trim() !== "") ? element.texto_banner : "VER INFORMACIÓN"}</button> :
                                     <button className="btn border rounded-1  btn-lg btn-light "
                                       onClick={() => eventocarrusel(element.evento)}
                                       style={styleswiper.button}
