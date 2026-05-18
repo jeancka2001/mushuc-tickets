@@ -15,6 +15,8 @@ const TabtresView = (props) => {
         cantidad: '',
         info: [],
         inicio: '',
+        doble_boleto: false,
+        factor_boletos: 1,
         id: '',
     })
     function handelchangelocalidad(e) {
@@ -27,7 +29,7 @@ const TabtresView = (props) => {
         if (localidaname.id != "" && localidaname.nombre != "" && localidaname.cantidad != "" && localidaname.inicio != "") {
             try {
                 setdisable(true)
-                const actualiza = await AptualizarLocalida({ "id": localidaname.id, "espacio":  espacioname.nombre.trim(), "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: localidaname.info } }) })
+                const actualiza = await AptualizarLocalida({ "id": localidaname.id, "espacio":  espacioname.nombre.trim(), "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: localidaname.info, doble_boleto: !!localidaname.doble_boleto, factor_boletos: localidaname.doble_boleto ? 2 : 1 } }) })
                 if (actualiza.success) {
                     SetDataloca({
                         typo: '',
@@ -41,10 +43,12 @@ const TabtresView = (props) => {
                         description: '',
                         cantidad: 0,
                         inicio: 0,
+                        doble_boleto: false,
+                        factor_boletos: 1,
                         id: '',
                     })
                     setdisable(false)
-                    usedispatch(setToastes({ show: true, message: 'Localidad actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
+                    usedispatch(setToastes({ show: true, message: `Localidad actualizada correctamente. Modo doble boleto: ${localidaname.doble_boleto ? 'ACTIVO' : 'INACTIVO'}`, color: 'bg-success', estado: 'Datos Actualizados' }))
                 }
             } catch (error) {
                 usedispatch(setToastes({ show: true, message: 'Hubo un error intente de nuevo', color: 'bg-danger', estado: 'Error' }))
@@ -67,7 +71,7 @@ const TabtresView = (props) => {
             }
             try {
                 setdisable(true)
-                const guardar = await GuardarLocalidad({ "espacio":  espacioname.nombre.trim(), "id_espacio": espacioname.id, "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: [] } }) })
+                const guardar = await GuardarLocalidad({ "espacio":  espacioname.nombre.trim(), "id_espacio": espacioname.id, "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: [], doble_boleto: !!localidaname.doble_boleto, factor_boletos: localidaname.doble_boleto ? 2 : 1 } }) })
                 if (guardar.success) {
                     SetDataloca({
                         typo: '',
@@ -81,10 +85,12 @@ const TabtresView = (props) => {
                         description: '',
                         id: '',
                         cantidad: '',
-                        inicio: ''
+                        inicio: '',
+                        doble_boleto: false,
+                        factor_boletos: 1,
                     })
                     setdisable(false)
-                    usedispatch(setToastes({ show: true, message: 'Localidad creada correctamente', color: 'bg-success', estado: 'Datos guadados' }))
+                    usedispatch(setToastes({ show: true, message: `Localidad creada correctamente. Modo doble boleto: ${localidaname.doble_boleto ? 'ACTIVO' : 'INACTIVO'}`, color: 'bg-success', estado: 'Datos guadados' }))
                 }
 
             } catch (error) {
@@ -104,7 +110,9 @@ const TabtresView = (props) => {
                 description: datalocalidad.description,
                 id: datalocalidad.id,
                 cantidad: datalocalidad.array.cantidad ? datalocalidad.array.cantidad : '',
-                inicio: datalocalidad.array.inicio ? datalocalidad.array.inicio : ''
+                inicio: datalocalidad.array.inicio ? datalocalidad.array.inicio : '',
+                doble_boleto: !!datalocalidad.array.doble_boleto,
+                factor_boletos: Number(datalocalidad.array.factor_boletos || (datalocalidad.array.doble_boleto ? 2 : 1)),
             })
         }
     }, [datalocalidad])
@@ -186,6 +194,38 @@ const TabtresView = (props) => {
                                 onChange={(e) => handelchangelocalidad(e.target)}
                                 id="inicio" placeholder="100" />
                         </div>
+                    </div>
+                    <div className="col-sm-12 mt-2">
+                        <div className="d-flex align-items-center justify-content-between mb-2 p-2 rounded" style={{ background: localidaname.doble_boleto ? '#e8fff1' : '#fff8e6', border: `1px solid ${localidaname.doble_boleto ? '#9ee0b4' : '#f3d48d'}` }}>
+                            <div>
+                                <strong>Estado de modalidad:</strong>
+                            </div>
+                            <span className={`badge ${localidaname.doble_boleto ? 'bg-success' : 'bg-secondary'}`}>
+                                {localidaname.doble_boleto ? 'DOBLE ACTIVO (x2)' : 'SIMPLE (x1)'}
+                            </span>
+                        </div>
+                        <div className="form-check form-switch">
+                            <input
+                                className="form-check-input"
+                                type="checkbox"
+                                id="dobleBoletoSwitch"
+                                checked={!!localidaname.doble_boleto}
+                                onChange={(e) => {
+                                    const checked = e.target.checked
+                                    setLocalidad({
+                                        ...localidaname,
+                                        doble_boleto: checked,
+                                        factor_boletos: checked ? 2 : 1,
+                                    })
+                                }}
+                            />
+                            <label className="form-check-label" htmlFor="dobleBoletoSwitch">
+                                Activar doble boleto (cada venta reserva/genera 2 asientos)
+                            </label>
+                        </div>
+                        <small className="text-muted d-block mt-1">
+                            Factor aplicado actualmente: {localidaname.doble_boleto ? '2 asientos por venta' : '1 asiento por venta'}.
+                        </small>
                     </div>
                 </div>
             </div>

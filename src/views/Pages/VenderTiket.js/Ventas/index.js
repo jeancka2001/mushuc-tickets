@@ -72,6 +72,17 @@ function ventasView() {
         desctc: 0
     })
 
+    const obtenerFactorCorrelativo = (precio) => {
+        const parsed = Number(precio?.correlativo_factor_boletos)
+        return parsed > 1 ? parsed : 1
+    }
+
+    const obtenerModalidadCorrelativa = (precio) => {
+        const raw = precio?.correlativo_doble_boleto
+        const esDoble = raw === true || raw === 1 || raw === "1" || String(raw).toLowerCase() === "true"
+        return esDoble ? "DOUBLE" : "SIMPLE"
+    }
+
 
     function handelChange(e) {
         setDausuario({
@@ -220,15 +231,25 @@ function ventasView() {
 
         let mapath = { precio: valores.find(el => el.id == e.ideprecio) }
         let user = getDatosUsuariosLocalStorag()
+        const factor = obtenerFactorCorrelativo(mapath.precio)
+        const modalidadCodigo = obtenerModalidadCorrelativa(mapath.precio)
         let producto = {
-            cantidad: -1,
+            cantidad: -factor,
 
             localidad: mapath.precio.localidad,
-            localidaEspacio: mapath.precio,
+            localidaEspacio: {
+                ...mapath.precio,
+                factor_boletos: factor,
+                cantidad_paquetes: 1,
+                modalidad_codigo: modalidadCodigo,
+            },
             id: mapath.precio.idcolor,
             fila: 0,
             valor: mapath.precio.precio_normal,
             nombreConcierto: sessionStorage.getItem("consierto"),
+            factor_boletos: factor,
+            cantidad_paquetes: 1,
+            modalidad_codigo: modalidadCodigo,
         }
         if (check.checked) {
             getVerTienda().find(e => e.localidaEspacio["idcolor"] == mapath.precio.idcolor) == undefined ? TiendaIten({ ...producto, "protocol": "protoco", tipo: "correlativo" }) : TiendaIten({ ...producto, protocol: getVerTienda().find(e => e.localidaEspacio["idcolor"] == mapath.precio.idcolor).protocol, tipo: "correlativo" })
@@ -245,7 +266,7 @@ function ventasView() {
             "cedula": user.cedula,
             "mas": "menos",
             random: sessionStorage.getItem("random"),
-            "cantidad": 1
+            "cantidad": factor
         }).then(oupt => {
             if (oupt.success) {
 
@@ -268,6 +289,8 @@ function ventasView() {
         let user = getDatosUsuariosLocalStorag()
         logWithCallback(e)
         let mapath = { precio: valores.find(el => el.id == e.ideprecio) }
+        const factor = obtenerFactorCorrelativo(mapath.precio)
+        const modalidadCodigo = obtenerModalidadCorrelativa(mapath.precio)
         
         console.log("1" , e.ideprecio)
         
@@ -281,15 +304,23 @@ console.log({ user })
 console.log({ protoco })
 console.log("fin")
         let producto = {
-            cantidad: 1,
+            cantidad: factor,
             localidad: mapath.precio.localidad,
-            localidaEspacio: check ? e : mapath.precio,
+            localidaEspacio: {
+                ...(check ? e : mapath.precio),
+                factor_boletos: factor,
+                cantidad_paquetes: 1,
+                modalidad_codigo: modalidadCodigo,
+            },
             id: mapath.precio.idcolor,
             tipo: "correlativo",
             fila: 0,
             discapacidad: mapath.precio.precio_discapacidad,
             valor: check ? e.precio_normal : mapath.precio.precio_normal,
             nombreConcierto: sessionStorage.getItem("consierto") ? sessionStorage.getItem("consierto") : '',
+            factor_boletos: factor,
+            cantidad_paquetes: 1,
+            modalidad_codigo: modalidadCodigo,
         }
         console.log(producto)
         logWithCallback(producto)
@@ -309,7 +340,7 @@ console.log("fin")
                 "cedula": user.cedula,
                 "mas": "mas",
                 random: sessionStorage.getItem("random"),
-                "cantidad": 1
+                "cantidad": factor
             }).then(oupt => {
 
             }
@@ -864,10 +895,12 @@ console.log("fin")
                                     let tipo = String(item.mesas_array).replace('""', "");
                                     const tiendaItem = getVerTienda().find(ele => ele.id === item.id_localidad) || {};
                                     const cantidad = tiendaItem.cantidad || 0;
+                                    const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
+                                    const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
 
                                     const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
                                     const valor = "" + (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)) + "+$" + parseInt(item.comision_boleto)
-                                    const totales = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? parseFloat(parseInt(getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad) * (parseFloat(item.precio_normal) - parseInt(item.comision_boleto))) : 0
+                                    const totales = parseFloat(cantidadCobro * (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)))
                                     return (
                                         <tr key={index}>
                                             <td className="align-self-center">{item.nombreConcierto}</td>
@@ -909,12 +942,14 @@ console.log("fin")
 
                                 const tiendaItem = getVerTienda().find(ele => ele.id === item.id_localidad) || {};
                                 const cantidad = tiendaItem.cantidad || 0;
+                                const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
+                                const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
                                 const precioBase = parseFloat(item.precio_normal) - parseInt(item.comision_boleto);
-                                const totalPrecio = parseFloat(cantidad * precioBase);
+                                const totalPrecio = parseFloat(cantidadCobro * precioBase);
                                 let tipo = String(item.mesas_array).replace('""', "")
                                 const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
                                 const valor = "" + (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)) + "+$" + parseInt(item.comision_boleto)
-                                const totales = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? parseFloat(parseInt(getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad) * (parseFloat(item.precio_normal) - parseInt(item.comision_boleto))) : 0
+                                const totales = totalPrecio
 
                                 return (
                                     <li key={index} className="list-group-item d-flex flex-column">

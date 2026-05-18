@@ -13,18 +13,14 @@ export function TiendaIten(producto) {
     VerTienda()
     const existe = PViten.some(iten => iten.localidad === producto.localidad)
     if (existe) {
+        const deltaCantidad = Number(producto.cantidad) || 0
         const Product = PViten.map(iten => {
             if (iten.localidad === producto.localidad) {
                 if (iten.cantidad == 0) {
                     return item
                 }
-                if (producto.cantidad == 1) {
-                    iten.cantidad++
-                    return iten;
-                }
-                if (producto.cantidad == -1) {
-
-                    iten.cantidad--
+                if (deltaCantidad !== 0) {
+                    iten.cantidad = iten.cantidad + deltaCantidad
                     return iten;
                 }
             } else {
@@ -309,6 +305,10 @@ export function GetValores() {
             return total + concierto.cantidad;
         }, 0);
         tag.map(tienda2 => {
+            const factorBoletos = Number(tienda2?.localidaEspacio?.factor_boletos || tienda2?.factor_boletos || 1)
+            const cantidadAsientos = parseInt(tienda2.cantidad) || 0
+            const cantidadCobro = factorBoletos > 1 ? Math.ceil(cantidadAsientos / factorBoletos) : cantidadAsientos
+            tienda2.cantidad_cobro = cantidadCobro
             //tienda2.localidaEspacio.descuento>0
             if (false) {
                 let descuento = "1." + tienda2.localidaEspacio.descuento
@@ -317,11 +317,11 @@ export function GetValores() {
                 let valor = parseInt(tienda2.cantidad) % 2
                 if (codicontry && cantidadTotal > 3) {
                     //if ((evento.codigoEvento=="X5U5VR")&& (valor==1)) {
-                    tienda2.valor = (parseFloat(tienda2.localidaEspacio["precio_descuento"]) * parseInt(tienda2.cantidad))
+                    tienda2.valor = (parseFloat(tienda2.localidaEspacio["precio_descuento"]) * cantidadCobro)
 
                 } else {
                     let valores = (user.discapacidad == 'Si' && clienteInfo() != null) ? tienda2.localidaEspacio["precio_discapacidad"] : tienda2.valor
-                    tienda2.valor = (parseFloat(valores) * parseInt(tienda2.cantidad))
+                    tienda2.valor = (parseFloat(valores) * cantidadCobro)
                 }
             }
             return tienda2
@@ -335,12 +335,12 @@ export function GetValores() {
                 let valores = parseFloat(tienda.localidaEspacio["precio_descuento"])
                 subtotal += valores
                 descrption = tienda.nombreConcierto
-                sumcomision += parseInt(tienda.cantidad) * parseFloat(comisioreal)
+                sumcomision += parseInt(tienda.cantidad_cobro || tienda.cantidad || 0) * parseFloat(comisioreal)
             } else {
                 let valores = tienda.valor
                 subtotal += valores
                 descrption = tienda.nombreConcierto
-                sumcomision += parseInt(tienda.cantidad) * parseFloat(comisioreal)
+                sumcomision += parseInt(tienda.cantidad_cobro || tienda.cantidad || 0) * parseFloat(comisioreal)
             }
         })
         comision = parseFloat(sumcomision)

@@ -35,13 +35,35 @@ export const PagoRapido = async (transaccion) => {
     }, 0);
     let sillas = [...asientos, ...array]
     //  si discrimino lo tengo que guardar  let total = GetMetodo() == "Tarjeta" ? parseFloat(GetValores().total) : parseFloat(GetValores().comision) + parseFloat(GetValores().subtotal)
+    void cantidadTotal; void sillas; // Mantenido por compatibilidad con otros usos futuros
     let concierto = getVerTienda().map((e) => {
+        const factorBoletos = Number(e?.localidaEspacio?.factor_boletos || e?.factor_boletos || 1)
+        const factorSeguro = Number.isFinite(factorBoletos) && factorBoletos > 1 ? factorBoletos : 1
+        const cantidadAsientos = Number(e?.cantidad || 0)
+        const cantidadPaquetes = factorSeguro > 1 ? Math.ceil(cantidadAsientos / factorSeguro) : cantidadAsientos
+        const modalidadCodigo = e?.modalidad_codigo || (factorSeguro > 1 ? "DOUBLE" : "SIMPLE")
+        // Para correlativo: las sillas de este item están en sillascorre, filtramos solo las necesarias
+        // Para sillas normales: tomar del array asientos filtrado por localidad
+        const idLocalidadItem = String(e.localidaEspacio["idcolor"] || e.localidaEspacio["id_localidad"] || "")
+        const esTipoCorrelativo = String(e.localidaEspacio["typo"] || "").toLowerCase() === "correlativo"
+        let idSillasItem = []
+        if (esTipoCorrelativo) {
+            // sillascorre contiene los IDs de las sillas correlativas reservadas para este usuario
+            idSillasItem = array.slice(0, cantidadAsientos)
+        } else {
+            idSillasItem = asientos
+                .filter(s => s != null)
+                .slice(0, cantidadAsientos)
+        }
         return {
             "nombreConcierto": Eventoinfo.nombreConcierto,
             "id_localidad": e.localidaEspacio["idcolor"] || e.localidaEspacio["id_localidad"],
             "idespaciolocalida": e.localidaEspacio["ideprecio"] || e.localidaEspacio["ideprecio"],
             "CODIGEVENTO": codigoEvento,
             "cantidad": e.cantidad,
+            "cantidad_paquetes": cantidadPaquetes,
+            "factor_boletos": factorSeguro,
+            "modalidad_codigo": modalidadCodigo,
             "localidad_nombre": e.localidad || e.localidaEspacio["nombre"],
             "localidad_precio": (discapacidad == 'Si' && (clienteInfo() != null)) ? parseFloat(e.localidaEspacio["precio_discapacidad"]) : parseFloat(e.valor),
             "discapacida": (discapacidad == 'Si' && (clienteInfo() != null)),
@@ -49,7 +71,7 @@ export const PagoRapido = async (transaccion) => {
             menor: (parseInt(e.localidaEspacio["idcolor"]) == 308),
             naipes: getDatosUsuariosLocalStorag().naipes ? (getDatosUsuariosLocalStorag().naipes == 'Si') : null,
             "comision_por_boleto": parseInt(e.cantidad) * parseFloat(e.localidaEspacio["comision_boleto"]),
-            "id_sillas": cantidadTotal == sillas.length ? [...sillas] : [],
+            "id_sillas": idSillasItem.length === cantidadAsientos ? idSillasItem : [],
             "iva": Eventoinfo.iva,
             "post": Eventoinfo.post ? Eventoinfo.post : ""
         }

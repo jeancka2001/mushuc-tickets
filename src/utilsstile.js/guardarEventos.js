@@ -4,7 +4,9 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { correlativosadd } from "utils/Querypanelsigui"
 
-export const ReservaEvento = async (codigo,nombre) => {
+export const ReservaEvento = async (codigo,nombre, opciones = {}) => {
+    const factor = Number(opciones?.factor_boletos || 1) > 1 ? Number(opciones.factor_boletos) : 1
+    const modalidad = opciones?.modalidad_codigo || (factor > 1 ? "DOUBLE" : "SIMPLE")
     let datosPersonal = getDatosUsuariosLocalStorag().cedula
     let id = clienteInfo() != null ? clienteInfo().id : getDatosUsuariosLocalStorag().id
     let metodo = "Efectivo-Local"
@@ -16,7 +18,10 @@ export const ReservaEvento = async (codigo,nombre) => {
             "nombreConcierto": codigo == "6E1FO4" ? "participante-quito" : "participantes-jessi",
             "id_localidad": id_localidad,
             "idespaciolocalida": idespaciolocalida,
-            "cantidad": 1,
+            "cantidad": factor,
+            "factor_boletos": factor,
+            "cantidad_paquetes": 1,
+            "modalidad_codigo": modalidad,
         }
     })
     let datos = {
@@ -50,7 +55,9 @@ export const ReservaEvento = async (codigo,nombre) => {
     }
 }
 
-export const agregaReserva = async (codigo, nombre) => {
+export const agregaReserva = async (codigo, nombre, opciones = {}) => {
+    const factor = Number(opciones?.factor_boletos || 1) > 1 ? Number(opciones.factor_boletos) : 1
+    const modalidad = opciones?.modalidad_codigo || (factor > 1 ? "DOUBLE" : "SIMPLE")
     let datosPersonal = getDatosUsuariosLocalStorag().cedula
     let id_localidad = codigo == "6E1FO4" ? 22 : 23
     try {
@@ -58,9 +65,9 @@ export const agregaReserva = async (codigo, nombre) => {
         "estado": "reservado",
             "cedula": datosPersonal, 
          "mas": "mas",
-          "cantidad": 1 })
+          "cantidad": factor })
         if (datos.success) {
-            let reserva = await ReservaEvento(codigo, nombre)
+            let reserva = await ReservaEvento(codigo, nombre, { factor_boletos: factor, modalidad_codigo: modalidad })
             return reserva   
          
         }

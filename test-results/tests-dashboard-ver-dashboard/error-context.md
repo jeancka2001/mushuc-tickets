@@ -1,0 +1,57 @@
+# Page snapshot
+
+```yaml
+- link:
+  - /url: /admin/inicio
+- link:
+  - /url: /admin/inicio
+- link "geovanny":
+  - /url: "#pablo"
+- list:
+  - listitem:
+    - link " Inicio":
+      - /url: /admin/Inicio
+      - text: 
+      - paragraph: Inicio
+  - listitem:
+    - link " Noticias":
+      - /url: /admin/Noticias
+      - text: 
+      - paragraph: Noticias
+  - listitem:
+    - link "QR Viewer":
+      - /url: /admin/qr-viewer
+      - paragraph: QR Viewer
+  - listitem:
+    - link " Preregistros":
+      - /url: /admin/preregistros
+      - text: 
+      - paragraph: Preregistros
+  - listitem:
+    - button " Gestion de Eventos":
+      - text: 
+      - paragraph: Gestion de Eventos
+  - listitem:
+    - button " Clientes":
+      - text: 
+      - paragraph: Clientes
+  - listitem:
+    - button " Ventas":
+      - text: 
+      - paragraph: Ventas
+  - listitem:
+    - button " Ajustes":
+      - text: 
+      - paragraph: Ajustes
+- navigation:
+  - button ""
+  - link "inicio":
+    - /url: "#pablo"
+  - textbox "cédula o correo..."
+  - button ""
+  - textbox "id registro..."
+  - button ""
+  - button ""
+- iframe
+- log
+```

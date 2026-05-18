@@ -1,0 +1,140 @@
+# Page snapshot
+
+```yaml
+- link:
+  - /url: /admin/inicio
+- link:
+  - /url: /admin/inicio
+- link "geovanny":
+  - /url: "#pablo"
+- list:
+  - listitem:
+    - link " Inicio":
+      - /url: /admin/Inicio
+      - text: 
+      - paragraph: Inicio
+  - listitem:
+    - link " Noticias":
+      - /url: /admin/Noticias
+      - text: 
+      - paragraph: Noticias
+  - listitem:
+    - link "QR Viewer":
+      - /url: /admin/qr-viewer
+      - paragraph: QR Viewer
+  - listitem:
+    - link " Preregistros":
+      - /url: /admin/preregistros
+      - text: 
+      - paragraph: Preregistros
+  - listitem:
+    - button " Gestion de Eventos":
+      - text: 
+      - paragraph: Gestion de Eventos
+  - listitem:
+    - button " Clientes":
+      - text: 
+      - paragraph: Clientes
+  - listitem:
+    - button " Ventas" [expanded]:
+      - text: 
+      - paragraph: Ventas
+    - list:
+      - listitem:
+        - link "* Vender Tickets":
+          - /url: /admin/Vender-Tickets
+      - listitem:
+        - link "* Ventas Por Aprobar":
+          - /url: /admin/Aprobar-Ventas
+      - listitem:
+        - link "* Informe de ventas":
+          - /url: /admin/Informe
+  - listitem:
+    - button " Ajustes":
+      - text: 
+      - paragraph: Ajustes
+- navigation:
+  - button ""
+  - link "Vender-Tickets":
+    - /url: "#pablo"
+  - textbox "cédula o correo..."
+  - button ""
+  - textbox "id registro..."
+  - button ""
+  - button ""
+- button " Buscar cliente"
+- text: 
+- textbox "Ingrese su número de identificación"
+- text: 
+- textbox "Ingrese su nombres completos"
+- text: 
+- textbox "999 999 999"
+- text: 
+- textbox "Ingrese ciudad"
+- text: 
+- textbox "Email"
+- checkbox "DESCUENTO DIS./TER. EDAD.- 50%"
+- text: DESCUENTO DIS./TER. EDAD.- 50%
+- checkbox "Valor 0"
+- text: Valor 0
+- checkbox "Naipes"
+- text: Naipes
+- checkbox "Registro masivo"
+- text: Registro masivo
+- strong: Método de pago
+- combobox:
+  - option [selected]
+  - option "Tarjeta credito"
+  - option "Transferencia"
+  - option "Efectivo-Local"
+  - option "Tarjeta-Local"
+  - option "Efectivo-QR"
+  - option "Duna"
+  - option "Efectivo Speed"
+- table:
+  - rowgroup:
+    - row "CONCIERTO LOCALIDAD Disponible Cantidad Valor TOTAL Acción":
+      - columnheader "CONCIERTO"
+      - cell "LOCALIDAD"
+      - columnheader "Disponible"
+      - columnheader "Cantidad"
+      - columnheader "Valor"
+      - columnheader "TOTAL"
+      - columnheader "Acción"
+  - rowgroup:
+    - row "DESPECHADOS *GENERAL 1399 0 $39+$1 0":
+      - cell "DESPECHADOS"
+      - cell "*GENERAL"
+      - cell "1399"
+      - cell "0"
+      - cell "$39+$1"
+      - cell "0"
+      - cell:
+        - group:
+          - button "" [disabled]
+          - button ""
+- table:
+  - rowgroup:
+    - 'row "Subtotal: $0.00"':
+      - rowheader
+      - cell "Subtotal:"
+      - cell "$0.00"
+    - 'row "Servicio Em. por Boleto: $0.00"':
+      - rowheader
+      - cell "Servicio Em. por Boleto:"
+      - cell "$0.00"
+    - 'row "Iva %: $NaN"':
+      - rowheader
+      - cell "Iva %:"
+      - cell "$NaN"
+    - 'row "Comision Bancaria: $NaN"':
+      - rowheader
+      - cell "Comision Bancaria:"
+      - cell "$NaN"
+    - row "Total $0.00":
+      - rowheader
+      - cell "Total"
+      - cell "$0.00"
+- button "Pagar" [disabled]
+- log
+```

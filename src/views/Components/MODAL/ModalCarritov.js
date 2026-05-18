@@ -688,13 +688,19 @@ const ModalCarritoView = (prop) => {
                                         {detalle.length > 0 ?
 
                                             detalle.map((e, i) => {
+                                                const factorBoletos = Number(e?.localidaEspacio?.factor_boletos || e?.factor_boletos || 1)
+                                                const cantidadAsientos = Number(e?.cantidad || 0)
+                                                const cantidadCobro = factorBoletos > 1
+                                                    ? Math.ceil(cantidadAsientos / factorBoletos)
+                                                    : cantidadAsientos
+                                                const totalLinea = parseFloat(e.valor || 0) * cantidadCobro
                                                 return (
                                                     <div className="d-flex flex-table text-center row list-group-item" role="rowgroup" key={"items" + i}>
                                                         <div className="flex-row first  d-none d-sm-block col-sm p-0"
                                                             style={{
                                                                 fontSize: "0.9em",
                                                             }} >{e.localidad}</div>
-                                                        <div className="d-none d-sm-block  flex-row text-center col-2">${/*GetEstadousu().discapacidad === "No" ?*/ (parseFloat(e.valor) * e.cantidad).toFixed(2) /*: (e.discapacidad * e.cantidad).toFixed(2)*/}</div>
+                                                        <div className="d-none d-sm-block  flex-row text-center col-2">${totalLinea.toFixed(2)}</div>
                                                         <div className="d-none d-sm-block flex-row  text-center  col-2 mx-auto justify-content-center">{e.cantidad}</div>
                                                         <div className="d-none d-sm-block d-flex d-sm-flex flex-row   mx-auto  justify-content-center col-sm">
                                                             <button className=" d-none d-sm-block  btn btn-danger  btn-sm" onClick={() => EliminaLocalidad(e)} >
@@ -717,6 +723,7 @@ const ModalCarritoView = (prop) => {
 
                                                                 <p className="card-subtitle">Valor ${e.valor}</p>
                                                                 <p className="card-subtitle">Cantidad {e.cantidad}</p>
+                                                                <p className="card-subtitle">Total ${totalLinea.toFixed(2)}</p>
                                                             </div>
                                                         </div>
                                                         <div className="d-block d-sm-none col-6 d-flex flex-row justify-content-center align-items-center text-center">

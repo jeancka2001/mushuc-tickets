@@ -629,12 +629,22 @@ function ModalDetalle(props) {
                                 {
                                     listarCarritoDetalle.length > 0 ?
                                         listarCarritoDetalle.map((item, index) => {
+                                            const factorBoletos = Number(item?.localidaEspacio?.factor_boletos || item?.factor_boletos || 1)
+                                            const cantidadAsientos = Number(item?.cantidad || 0)
+                                            const cantidadCobro = factorBoletos > 1
+                                                ? Math.ceil(cantidadAsientos / factorBoletos)
+                                                : cantidadAsientos
+                                            const precioUnitario = (GetEstadousu().discapacidad == "Si" && cantidadAsientos == 1)
+                                                ? parseFloat(item.discapacidad || 0)
+                                                : parseFloat(item.valor || 0)
+                                            const comisionUnidad = parseFloat(item?.localidaEspacio?.comision_boleto || 0)
+                                            const totalItem = (precioUnitario * cantidadCobro) - (comisionUnidad * cantidadCobro)
                                             return (
                                                 <tr key={index}>
                                                     <td className="align-self-center">{item.nombreConcierto}</td>
                                                     <td className="align-self-center">{item.localidad}</td>
                                                     <td className="align-self-center">{item.cantidad}</td>
-                                                    <td className="align-self-center">${(GetEstadousu().discapacidad == "Si" && item.cantidad == 1) ? item.discapacidad * item.cantidad : (item.valor * item.cantidad) - (parseFloat(item.localidaEspacio.comision_boleto * item.cantidad))}</td>
+                                                    <td className="align-self-center">${totalItem.toFixed(2)}</td>
                                                 </tr>
                                             )
                                         })

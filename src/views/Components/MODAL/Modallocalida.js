@@ -40,6 +40,17 @@ const LocalidadmapViews = (props) => {
     const [alert, setAlert] = useState(null);
     let sleccionlocalidad = useSelector((state) => state.SuscritorSlice.boletos)
 
+    const obtenerFactorCorrelativo = () => {
+        const parsed = Number(mapath?.precio?.correlativo_factor_boletos)
+        return parsed > 1 ? parsed : 1
+    }
+
+    const obtenerModalidadCorrelativa = () => {
+        const raw = mapath?.precio?.correlativo_doble_boleto
+        const esDoble = raw === true || raw === 1 || raw === "1" || String(raw).toLowerCase() === "true"
+        return esDoble ? "DOUBLE" : "SIMPLE"
+    }
+
     const eliminarmesas = (M, C) => {
         let nombres = JSON.parse(sessionStorage.getItem(seleccionmapa))
         let user = getDatosUsuariosLocalStorag()
@@ -65,14 +76,24 @@ const LocalidadmapViews = (props) => {
     }
     function restaprecio() {
         let user = getDatosUsuariosLocalStorag()
+        const factor = obtenerFactorCorrelativo()
+        const modalidadCodigo = obtenerModalidadCorrelativa()
         let producto = {
-            cantidad: -1,
+            cantidad: -factor,
             localidad: mapath.precio.localidad,
-            localidaEspacio: mapath.precio,
+            localidaEspacio: {
+                ...mapath.precio,
+                factor_boletos: factor,
+                cantidad_paquetes: 1,
+                modalidad_codigo: modalidadCodigo,
+            },
             id: mapath.precio.idcolor,
             fila: 0,
             valor: mapath.precio.precio_normal,
             nombreConcierto: sessionStorage.getItem("consierto"),
+            factor_boletos: factor,
+            cantidad_paquetes: 1,
+            modalidad_codigo: modalidadCodigo,
         }
         setDisable(true)
 
@@ -84,7 +105,7 @@ const LocalidadmapViews = (props) => {
                 "cedula": user.cedula,
                 "mas": "menos",
                 random: sessionStorage.getItem("random"),
-                "cantidad": 1
+                "cantidad": factor
             }).then(oupt => {
                 if (oupt.success) {
                     let array = oupt.idLocalidadesSillas
@@ -108,6 +129,8 @@ const LocalidadmapViews = (props) => {
     const [disable, setDisable] = useState(false)
     function agregar() {
         let user = getDatosUsuariosLocalStorag()
+        const factor = obtenerFactorCorrelativo()
+        const modalidadCodigo = obtenerModalidadCorrelativa()
 
         if (sleccionlocalidad.disponibles == 0) {
             usedispatch(setToastes({
@@ -124,15 +147,23 @@ const LocalidadmapViews = (props) => {
         }
         let protoco = moment().format("YYYYMMDDHHMMSS")
         let producto = {
-            cantidad: 1,
+            cantidad: factor,
             localidad: mapath.precio.localidad,
-            localidaEspacio: mapath.precio,
+            localidaEspacio: {
+                ...mapath.precio,
+                factor_boletos: factor,
+                cantidad_paquetes: 1,
+                modalidad_codigo: modalidadCodigo,
+            },
             id: mapath.precio.idcolor,
             tipo: "correlativo",
             fila: 0,
             discapacidad: mapath.precio.precio_discapacidad,
             valor: mapath.precio.precio_normal,
             nombreConcierto: sessionStorage.getItem("consierto") ? sessionStorage.getItem("consierto") : '',
+            factor_boletos: factor,
+            cantidad_paquetes: 1,
+            modalidad_codigo: modalidadCodigo,
         }
 
         if (TotalSelecion() < 100) {
@@ -150,7 +181,7 @@ const LocalidadmapViews = (props) => {
                         index: 0,
                         item_brand: "Google",
                         price: mapath.precio.precio_normal,
-                        "cantidad": 1
+                        "cantidad": factor
                     }
                 ]
             });
@@ -160,7 +191,7 @@ const LocalidadmapViews = (props) => {
                 "cedula": user.cedula,
                 "mas": "mas",
                 random: sessionStorage.getItem("random"),
-                "cantidad": 1
+                "cantidad": factor
             }).then(oupt => {
                 if (oupt.success) {
 
@@ -870,6 +901,12 @@ const LocalidadmapViews = (props) => {
                                 mapath.precio.typo === "correlativo" && detalle.length > 0 ?
 
                                     detalle.map((e, i) => {
+                                        const factorBoletos = Number(e?.localidaEspacio?.factor_boletos || e?.factor_boletos || 1)
+                                        const cantidadAsientos = Number(e?.cantidad || 0)
+                                        const cantidadCobro = factorBoletos > 1
+                                            ? Math.ceil(cantidadAsientos / factorBoletos)
+                                            : cantidadAsientos
+                                        const totalLinea = parseFloat(e.valor || 0) * cantidadCobro
                                         return (
                                             <div className="d-flex  justify-content-center " role="rowgroup" key={"items" + i}>
 
@@ -877,7 +914,7 @@ const LocalidadmapViews = (props) => {
                                                 {/* <div className="flex-row d-none d-sm-block  text-center col-2 col-md-2">{e.fila}</div>*/}
 
                                                 <div className="flex-row  text-center  col-5"> {e.cantidad}</div>
-                                                <div className="flex-row   text-center col-sm"> ${(e.valor * e.cantidad).toFixed(2)}</div>
+                                                <div className="flex-row   text-center col-sm"> ${totalLinea.toFixed(2)}</div>
 
 
                                             </div>

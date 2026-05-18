@@ -419,7 +419,12 @@ export default function FormasPagoMopadal() {
                                                 const precioUnitario = (clienteInfo() != null && getDatosUsuariosLocalStorag()?.discapacidad == "Si")
                                                     ? parseFloat(item?.localidaEspacio?.precio_discapacidad || item.valor || 0)
                                                     : parseFloat(item?.valor || 0)
-                                                const totalItem = precioUnitario * parseInt(item?.cantidad || 0)
+                                                const factorBoletos = Number(item?.localidaEspacio?.factor_boletos || item?.factor_boletos || 1)
+                                                const cantidadAsientos = Number(item?.cantidad || 0)
+                                                const cantidadCobro = factorBoletos > 1
+                                                    ? Math.ceil(cantidadAsientos / factorBoletos)
+                                                    : cantidadAsientos
+                                                const totalItem = precioUnitario * cantidadCobro
                                                 return (
                                                     <tr key={index}>
                                                         <td className="align-self-center">{item.nombreConcierto}</td>
