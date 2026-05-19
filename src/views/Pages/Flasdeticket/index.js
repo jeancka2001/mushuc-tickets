@@ -405,16 +405,22 @@ const IndexFlas = () => {
 
         let newprecios = obten.data.filter(e => e != undefined).map((g, i) => {
           let color = localidad.filter((f, i) => f.nombre == g.localidad).filter(e => e != undefined)
+          let localidadBase = mapalocal.find((item) => item.nombre == g.localidad)
+          let origen = color.length > 0 ? color[0] : null
 
-          if (color.length > 0) {
-            g.color = color[0].color
-            g.idcolor = color[0].id
-            g.typo = color[0].tipo
-            g.ideprecio = g.id
-            g.espacio = color[0].espacio
-            sessionStorage.setItem(espacio, color[0].espacio)
-            return g
+          if (!origen && !localidadBase) {
+            return undefined
           }
+
+          g.color = origen?.color || g.color || '#A12121'
+          g.idcolor = origen?.id || localidadBase?.id || g.id_localidad || g.idcolor
+          g.typo = origen?.tipo || g.typo || 'correlativo'
+          g.ideprecio = g.id
+          g.espacio = origen?.espacio || localidadBase?.id_espacio || g.espacio
+          if (g.espacio) {
+            sessionStorage.setItem(espacio, g.espacio)
+          }
+          return g
         }).filter(e => e != undefined)
 
         let colornuevo = mapalocal.map((L) => {
@@ -506,11 +512,17 @@ const IndexFlas = () => {
         let path = JSON.parse(mapa[0].pathmap)
         let newprecios = obten.data.map((e, i) => {
           let color = localidad.filter((f, i) => f.nombre == e.localidad)
-          e.color = color[0].color
-          e.idcolor = color[0].id
-          e.typo = color[0].tipo
+          let localidadBase = mapalocal.find((item) => item.nombre == e.localidad)
+          let origen = color.length > 0 ? color[0] : null
+          if (!origen && !localidadBase) {
+            return undefined
+          }
+          e.color = origen?.color || e.color || '#A12121'
+          e.idcolor = origen?.id || localidadBase?.id || e.id_localidad || e.idcolor
+          e.typo = origen?.tipo || e.typo || 'correlativo'
+          e.espacio = origen?.espacio || localidadBase?.id_espacio || e.espacio
           return e
-        })
+        }).filter((item) => item != undefined)
 
         let colornuevo = mapalocal.map((L) => {
           if (newprecios.findIndex(e => e.idcolor == L.id) != -1) {
@@ -879,7 +891,7 @@ const IndexFlas = () => {
         <div className="container-fluid   px-0" style={{
           minHeight: '300px'
         }}>
-          <Swiper
+          <Swiper 
             className="AnimatedSlides"
             parallax={true}
             loop={publicidad.length > 1 ? true : false}

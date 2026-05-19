@@ -31,7 +31,7 @@ const EditaruserView = (props) => {
     eventos_asignados: []
   })
 
-  const isPerfilGlobal = ["admin", "super_admin"].includes(String(datos.perfil || '').toLowerCase())
+  const isPerfilGlobal = String(datos.perfil || '').toLowerCase() === 'admin'
 
   function handelchnge(e) {
     setDatos({
@@ -140,6 +140,7 @@ const EditaruserView = (props) => {
     }
 
   }
+  // Efecto 1: Cargar eventos disponibles una sola vez
   useEffect(() => {
     const cargarEventosDisponibles = async () => {
       try {
@@ -155,7 +156,10 @@ const EditaruserView = (props) => {
     }
 
     cargarEventosDisponibles()
+  }, []) // Solo una vez, cuando monta el componente
 
+  // Efecto 2: Cargar datos del usuario cuando cambia editShow
+  useEffect(() => {
     setDatos({
       name: '',
       perfil: '',
@@ -167,26 +171,24 @@ const EditaruserView = (props) => {
     })
     setValidate("")
     
-    if (estado == "update") {
-      const perfilActual = datosuser.perfil
-      const esPerfilGlobal = ["admin", "super_admin"].includes(String(perfilActual || '').toLowerCase())
+    if (estado == "update" && datosuser && datosuser.id) {
+      const eventosAsignadosDelUsuario = Array.isArray(datosuser.eventos_asignados)
+        ? datosuser.eventos_asignados.map((item) => ({
+            codigoEvento: item.codigoEvento,
+            acceso_nivel: item.acceso_nivel || "edicion"
+          }))
+        : []
       
       setDatos({
-        ...datos,
         name: datosuser.name,
         perfil: datosuser.perfil,
         email: datosuser.email,
         username: datosuser.username,
         id: datosuser.id,
-        eventos_asignados: Array.isArray(datosuser.eventos_asignados)
-          ? datosuser.eventos_asignados.map((item) => ({
-              codigoEvento: item.codigoEvento,
-              acceso_nivel: item.acceso_nivel || "edicion"
-            }))
-          : []
+        eventos_asignados: eventosAsignadosDelUsuario
       })
     }
-    else {
+    else if (estado !== "update") {
       setDatos({
         name: '',
         perfil: roles.length > 0 ? roles[0].roles : '',
@@ -197,14 +199,15 @@ const EditaruserView = (props) => {
         eventos_asignados: []
       })
     }
-  }, [editShow])
+  }, [editShow, datosuser, estado])
 
-  // Efecto secundario para preseleccionar eventos cuando el perfil es admin/super_admin
+  // Efecto 3: Auto-seleccionar todos los eventos SOLO para admin
   useEffect(() => {
-    if (datos.perfil && editShow) {
-      const esPerfilGlobal = ["admin", "super_admin"].includes(String(datos.perfil || '').toLowerCase())
+    if (datos.perfil && editShow && eventosDisponibles.length > 0) {
+      const esPerfilAdmin = String(datos.perfil || '').toLowerCase() === 'admin'
       
-      if (esPerfilGlobal && eventosDisponibles.length > 0) {
+      if (esPerfilAdmin && estado === "update") {
+        // Para admin en modo update, auto-seleccionar todos
         const eventosSeleccionados = eventosDisponibles.map((item) => ({
           codigoEvento: item.codigoEvento,
           acceso_nivel: "edicion"
@@ -215,7 +218,7 @@ const EditaruserView = (props) => {
         }))
       }
     }
-  }, [datos.perfil, eventosDisponibles, editShow])
+  }, [datos.perfil, editShow, estado])
   const inputSelect = () => {
     <div>
 
@@ -397,7 +400,7 @@ const EditaruserView = (props) => {
                     />
                     <small className="text-muted d-block mt-2">
                       {isPerfilGlobal 
-                        ? "✓ Admin y super_admin obtienen todos los eventos automaticamente."
+                        ? "✓ Admin obtiene todos los eventos automaticamente."
                         : `${datos.eventos_asignados.length} evento(s) seleccionado(s)`
                       }
                     </small>

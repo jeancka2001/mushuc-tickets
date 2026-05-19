@@ -2,7 +2,7 @@ import { Pagination, Box } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import { setPagination } from "StoreRedux/Slice/SuscritorSlice";
 export default function EventosView({ ...props }) {
-    const PAGE_SIZE = 6
+    const PAGE_SIZE = 8
     let page = useSelector(state => state.SuscritorSlice.page)
     let usedispatch = useDispatch()
     const handleChange = (event, value) => {

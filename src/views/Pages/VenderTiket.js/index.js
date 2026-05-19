@@ -201,15 +201,24 @@ export default function StoreTickesViews() {
                     let path = JSON.parse(mapa[0].pathmap)
                     let newprecios = obten.data.filter(e => e != undefined).map((g, i) => {
                         let color = mapalocal.filter((f, i) => f.nombre.trim() == g.localidad.trim()).filter(e => e != undefined)
-                        if (color.length > 0) {
-                            g.color = ""
-                            g.idcolor = color[0].id
-                            g.typo = JSON.parse(color[0].mesas_array).Typo || 'correlativo'
-                            g.ideprecio = g.id
-                            g.espacio = color[0].id_espacio
-                            sessionStorage.setItem(espacio, color[0].espacio)
-                            return g
+                        let colorMapa = Array.isArray(localidad)
+                            ? localidad.filter((item) => String(item.nombre).trim() == g.localidad.trim()).filter((item) => item != undefined)
+                            : []
+                        let origen = colorMapa.length > 0 ? colorMapa[0] : null
+
+                        if (color.length === 0 && !origen) {
+                            return undefined
                         }
+
+                        g.color = origen?.color || g.color || "#A12121"
+                        g.idcolor = origen?.id || color[0]?.id || g.id_localidad || g.idcolor
+                        g.typo = origen?.tipo || (color[0] ? (JSON.parse(color[0].mesas_array).Typo || 'correlativo') : 'correlativo')
+                        g.ideprecio = g.id
+                        g.espacio = origen?.espacio || color[0]?.id_espacio || g.espacio
+                        if (g.espacio) {
+                            sessionStorage.setItem(espacio, g.espacio)
+                        }
+                        return g
                     }).filter(e => e != undefined)
                     let colornuevo = mapalocal.map((L) => {
                         if (newprecios.filter(e => e != undefined).filter(e => e.espacio != undefined).findIndex(e => e.idcolor == L.id) != -1) {

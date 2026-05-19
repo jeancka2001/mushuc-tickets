@@ -330,17 +330,18 @@ export function GetValores() {
 
         tag.map(tienda => {
             let comisioreal = tienda.localidaEspacio["comision_boleto"]
+            const cantidadBoletosEmitidos = parseInt(tienda.cantidad || 0)
             if (false) {
 
                 let valores = parseFloat(tienda.localidaEspacio["precio_descuento"])
                 subtotal += valores
                 descrption = tienda.nombreConcierto
-                sumcomision += parseInt(tienda.cantidad_cobro || tienda.cantidad || 0) * parseFloat(comisioreal)
+                sumcomision += cantidadBoletosEmitidos * parseFloat(comisioreal)
             } else {
                 let valores = tienda.valor
                 subtotal += valores
                 descrption = tienda.nombreConcierto
-                sumcomision += parseInt(tienda.cantidad_cobro || tienda.cantidad || 0) * parseFloat(comisioreal)
+                sumcomision += cantidadBoletosEmitidos * parseFloat(comisioreal)
             }
         })
         comision = parseFloat(sumcomision)

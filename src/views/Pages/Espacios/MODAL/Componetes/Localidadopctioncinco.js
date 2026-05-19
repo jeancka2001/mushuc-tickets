@@ -53,13 +53,16 @@ const MapadelocalidadViews = (props) => {
                         let listar = await ListarLocalidad("")
                         let map = await cargarMapa()
                         let datos = map.data.filter((e) => e.nombre_espacio == localidaname.nombre)
-                        if (datos) {
+                        const filtrado = listar.data.filter(e => e.id_espacio == localidaname.id)
+                        if (datos.length > 0) {
                                 let localidadcolor = JSON.parse(datos[0].localidad)
-                                const filtrado = listar.data.filter(e => e.id_espacio == localidaname.id)
                                 const obten = filtrado.map((e, i) => {
-                                        if (localidadcolor > 0 && localidadcolor.findIndex(e => e.id == e.id) != -1) {
+                                        const indexColor = Array.isArray(localidadcolor)
+                                                ? localidadcolor.findIndex((item) => parseInt(item.id) === parseInt(e.id))
+                                                : -1
+                                        if (indexColor !== -1) {
                                                 let dato = JSON.parse(e.mesas_array)
-                                                return { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: localidadcolor[localidadcolor.findIndex(e => e.id == e.id)].color }
+                                                return { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: localidadcolor[indexColor].color }
                                         }
                                         else {
                                                 let dato = JSON.parse(e.mesas_array)
@@ -98,6 +101,34 @@ const MapadelocalidadViews = (props) => {
 
                 }
 
+        }
+
+        function agregarLocalidadFueraMapa() {
+                const idLocalidad = parseInt(localidadmap.name)
+                if (!idLocalidad) {
+                        usedispatch(setToastes({ show: true, message: 'Seleccione una localidad para agregarla fuera del mapa', color: 'bg-warning', estado: 'Advertencia' }))
+                        return
+                }
+                const listado = getLocalidadmapa()
+                const index = listado.findIndex((item) => parseInt(item.id) === idLocalidad)
+                if (index === -1) {
+                        usedispatch(setToastes({ show: true, message: 'No se encontró la localidad seleccionada', color: 'bg-danger', estado: 'Error' }))
+                        return
+                }
+
+                const nuevo = listado.map((item) => {
+                        if (parseInt(item.id) !== idLocalidad) return item
+                        return {
+                                ...item,
+                                color: localidadmap.color,
+                                espacio: localidaname.id,
+                                fuera_mapa: true
+                        }
+                })
+
+                sessionStorage.localidad = JSON.stringify(nuevo)
+                setmapa(nuevo)
+                usedispatch(setToastes({ show: true, message: 'Localidad agregada fuera del mapa correctamente', color: 'bg-success', estado: 'Guardado' }))
         }
 
 
@@ -314,6 +345,10 @@ const MapadelocalidadViews = (props) => {
                                                                 <label className="form-label text-white" >.</label>
                                                                 {localidadmap.id ?
                                                                         <button className="btn btn-success" onClick={Recargarvalores}  >Recargar mapa</button> : ''}
+                                                        </div>
+                                                        <div>
+                                                                <label className="form-label text-white" >.</label>
+                                                                <button className="btn btn-outline-secondary" onClick={agregarLocalidadFueraMapa}>Agregar fuera del mapa</button>
                                                         </div>
                                                         <div>
                                                                 <label className="form-label text-white " >.</label>
