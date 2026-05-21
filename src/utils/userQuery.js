@@ -87,6 +87,7 @@ export const GEnerarBoletos = async (parms) => {
         "id_operador": parseInt(id),
     }
     try {
+        console.log("[GEnerarBoletos] INICIO - Generando boletos MESAS", parmspro)
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/validar_existencia_asientos",
             parmspro, {
             headers: {
@@ -95,8 +96,10 @@ export const GEnerarBoletos = async (parms) => {
             }
         }
         )
+        console.log("[GEnerarBoletos] SUCCESS - Response:", data)
         return data
     } catch (error) {
+        console.error("[GEnerarBoletos] ERROR - Error generando boletos:", error.response?.data || error.message || error)
         return error
     }
 }
@@ -109,11 +112,14 @@ export const Generar_Boleto_nuevos = async(parms,id)=>{
         "id_operador": parseInt(ids),
     }
     try {
+        console.log("[Generar_Boleto_nuevos] INICIO - Generando boletos CORRELATIVO", { datos, id })
         let { data } = await axios.put("https://api.t-ickets.com/mikroti/Boleteria/ticktes/"+id,{
             "parsm":{ ...datos}
         })
+        console.log("[Generar_Boleto_nuevos] SUCCESS - Response:", data)
         return data
     } catch (error) {
+        console.error("[Generar_Boleto_nuevos] ERROR - Error generando boletos:", error.response?.data || error.message || error)
         return error
     }
 }

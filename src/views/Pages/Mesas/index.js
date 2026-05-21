@@ -386,21 +386,21 @@ function MesasView({ text, status, list }) {
       }
     } 
 
-    if ((envotid == '9OSOMP') && clienteInfo() == null) {
-      const ventaSoloMesaCompleta = ["MESAS VIP*.", "MESAS GOLDEN*."]
-      if (ventaSoloMesaCompleta.includes(localidadNombre)) {
-        $.confirm({
-          title: 'Venta por Mesa Completa',
-          content: `En la localidad <strong>${nombre.localidad}</strong> solo está habilitada la venta por mesa completa.<br>
-                Seleccione la mesa completa para continuar.`,
-          type: 'blue',
-          buttons: {
-            aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
-          }
-        });
-        return;
-      }
-    } 
+    // if ((envotid == '9OSOMP') && clienteInfo() == null) {
+    //   const ventaSoloMesaCompleta = ["MESAS VIP*.", "MESAS GOLDEN*."]
+    //   if (ventaSoloMesaCompleta.includes(localidadNombre)) {
+    //     $.confirm({
+    //       title: 'Venta por Mesa Completa',
+    //       content: `En la localidad <strong>${nombre.localidad}</strong> solo está habilitada la venta por mesa completa.<br>
+    //             Seleccione la mesa completa para continuar.`,
+    //       type: 'blue',
+    //       buttons: {
+    //         aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+    //       }
+    //     });
+    //     return;
+    //   }
+    // } 
 
     // if ((envotid == 'PEWIHG') && (![...mesas,].includes(text) && clienteInfo() == null)) {
     //   $.confirm({
