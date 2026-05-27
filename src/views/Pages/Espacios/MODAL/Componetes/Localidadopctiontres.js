@@ -18,7 +18,13 @@ const TabtresView = (props) => {
         doble_boleto: false,
         factor_boletos: 1,
         id: '',
+        cantidad_bloqueada: false,
+        mensaje_promocion: '',
     })
+    const obtenerFactorSeguro = () => {
+        const parsed = Number(localidaname.factor_boletos)
+        return Number.isFinite(parsed) && parsed > 1 ? Math.floor(parsed) : 1
+    }
     function handelchangelocalidad(e) {
         setLocalidad({
             ...localidaname,
@@ -29,7 +35,19 @@ const TabtresView = (props) => {
         if (localidaname.id != "" && localidaname.nombre != "" && localidaname.cantidad != "" && localidaname.inicio != "") {
             try {
                 setdisable(true)
-                const actualiza = await AptualizarLocalida({ "id": localidaname.id, "espacio":  espacioname.nombre.trim(), "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: localidaname.info, doble_boleto: !!localidaname.doble_boleto, factor_boletos: localidaname.doble_boleto ? 2 : 1 } }) })
+                const factorSeguro = obtenerFactorSeguro()
+                const nombreLocalidad = String(localidaname.nombre || '').trim()
+                const descripcionLocalidad = String(localidaname.description || '').trim()
+                const mensajePromocion = String(localidaname.mensaje_promocion || '').trim()
+                const actualiza = await AptualizarLocalida({ 
+                    "id": localidaname.id, 
+                    "espacio":  espacioname.nombre.trim(), 
+                    "descripcion": descripcionLocalidad, 
+                    "nombre": nombreLocalidad, 
+                    "cantidad_bloqueada": localidaname.cantidad_bloqueada ? 1 : 0,
+                    "mensaje_promocion": mensajePromocion,
+                    "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: localidaname.info, doble_boleto: factorSeguro > 1, factor_boletos: factorSeguro, cantidad_bloqueada: localidaname.cantidad_bloqueada ? 1 : 0, mensaje_promocion: mensajePromocion } }) 
+                })
                 if (actualiza.success) {
                     SetDataloca({
                         typo: '',
@@ -46,9 +64,11 @@ const TabtresView = (props) => {
                         doble_boleto: false,
                         factor_boletos: 1,
                         id: '',
+                        cantidad_bloqueada: false,
+                        mensaje_promocion: '',
                     })
                     setdisable(false)
-                    usedispatch(setToastes({ show: true, message: `Localidad actualizada correctamente. Modo doble boleto: ${localidaname.doble_boleto ? 'ACTIVO' : 'INACTIVO'}`, color: 'bg-success', estado: 'Datos Actualizados' }))
+                    usedispatch(setToastes({ show: true, message: `Localidad actualizada correctamente. Factor aplicado: x${factorSeguro}`, color: 'bg-success', estado: 'Datos Actualizados' }))
                 }
             } catch (error) {
                 usedispatch(setToastes({ show: true, message: 'Hubo un error intente de nuevo', color: 'bg-danger', estado: 'Error' }))
@@ -64,14 +84,26 @@ const TabtresView = (props) => {
     async function Guardar() {
        
         if (localidaname.nombre != "" && localidaname.description != "" && localidaname.cantidad != "" && localidaname.inicio != "") {
-            const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: localidaname.nombre.trim(), id_espacio: localidaname.id })
+            const nombreLocalidad = String(localidaname.nombre || '').trim()
+            const descripcionLocalidad = String(localidaname.description || '').trim()
+            const mensajePromocion = String(localidaname.mensaje_promocion || '').trim()
+            const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLocalidad, id_espacio: localidaname.id })
             if (nombre.data.estado) {
                 usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
                 return
             }
             try {
                 setdisable(true)
-                const guardar = await GuardarLocalidad({ "espacio":  espacioname.nombre.trim(), "id_espacio": espacioname.id, "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: [], doble_boleto: !!localidaname.doble_boleto, factor_boletos: localidaname.doble_boleto ? 2 : 1 } }) })
+                const factorSeguro = obtenerFactorSeguro()
+                const guardar = await GuardarLocalidad({ 
+                    "espacio":  espacioname.nombre.trim(), 
+                    "id_espacio": espacioname.id, 
+                    "descripcion": descripcionLocalidad, 
+                    "nombre": nombreLocalidad,
+                    "cantidad_bloqueada": localidaname.cantidad_bloqueada ? 1 : 0,
+                    "mensaje_promocion": mensajePromocion,
+                    "mesas_array": JSON.stringify({ Typo: 'correlativo', datos: { cantidad: localidaname.cantidad, inicio: localidaname.inicio, info: [], doble_boleto: factorSeguro > 1, factor_boletos: factorSeguro, cantidad_bloqueada: localidaname.cantidad_bloqueada ? 1 : 0, mensaje_promocion: mensajePromocion } }) 
+                })
                 if (guardar.success) {
                     SetDataloca({
                         typo: '',
@@ -88,9 +120,11 @@ const TabtresView = (props) => {
                         inicio: '',
                         doble_boleto: false,
                         factor_boletos: 1,
+                        cantidad_bloqueada: false,
+                        mensaje_promocion: '',
                     })
                     setdisable(false)
-                    usedispatch(setToastes({ show: true, message: `Localidad creada correctamente. Modo doble boleto: ${localidaname.doble_boleto ? 'ACTIVO' : 'INACTIVO'}`, color: 'bg-success', estado: 'Datos guadados' }))
+                    usedispatch(setToastes({ show: true, message: `Localidad creada correctamente. Factor aplicado: x${factorSeguro}`, color: 'bg-success', estado: 'Datos guadados' }))
                 }
 
             } catch (error) {
@@ -113,6 +147,8 @@ const TabtresView = (props) => {
                 inicio: datalocalidad.array.inicio ? datalocalidad.array.inicio : '',
                 doble_boleto: !!datalocalidad.array.doble_boleto,
                 factor_boletos: Number(datalocalidad.array.factor_boletos || (datalocalidad.array.doble_boleto ? 2 : 1)),
+                cantidad_bloqueada: !!(datalocalidad.array.cantidad_bloqueada || datalocalidad.cantidad_bloqueada),
+                mensaje_promocion: datalocalidad.array.mensaje_promocion || datalocalidad.mensaje_promocion || '',
             })
         }
     }, [datalocalidad])
@@ -196,36 +232,111 @@ const TabtresView = (props) => {
                         </div>
                     </div>
                     <div className="col-sm-12 mt-2">
-                        <div className="d-flex align-items-center justify-content-between mb-2 p-2 rounded" style={{ background: localidaname.doble_boleto ? '#e8fff1' : '#fff8e6', border: `1px solid ${localidaname.doble_boleto ? '#9ee0b4' : '#f3d48d'}` }}>
+                        <div className="d-flex align-items-center justify-content-between mb-2 p-2 rounded" style={{ background: obtenerFactorSeguro() > 1 ? '#e8fff1' : '#fff8e6', border: `1px solid ${obtenerFactorSeguro() > 1 ? '#9ee0b4' : '#f3d48d'}` }}>
                             <div>
                                 <strong>Estado de modalidad:</strong>
                             </div>
-                            <span className={`badge ${localidaname.doble_boleto ? 'bg-success' : 'bg-secondary'}`}>
-                                {localidaname.doble_boleto ? 'DOBLE ACTIVO (x2)' : 'SIMPLE (x1)'}
+                            <span className={`badge ${obtenerFactorSeguro() > 1 ? 'bg-success' : 'bg-secondary'}`}>
+                                {obtenerFactorSeguro() > 1 ? `PROMO ACTIVA (x${obtenerFactorSeguro()})` : 'SIMPLE (x1)'}
                             </span>
                         </div>
-                        <div className="form-check form-switch">
+                        <div className="row g-2 align-items-center">
+                            <div className="col-sm-6">
+                                <label className="form-label mb-1" htmlFor="factor_boletos">
+                                    Cantidad de entradas por 1 precio
+                                </label>
+                                <input
+                                    className="form-control"
+                                    type="number"
+                                    id="factor_boletos"
+                                    min={1}
+                                    step={1}
+                                    name="factor_boletos"
+                                    value={localidaname.factor_boletos}
+                                    onChange={(e) => {
+                                        const next = Number(e.target.value)
+                                        const factor = Number.isFinite(next) && next > 1 ? Math.floor(next) : 1
+                                        setLocalidad({
+                                            ...localidaname,
+                                            factor_boletos: factor,
+                                            doble_boleto: factor > 1,
+                                        })
+                                    }}
+                                />
+                            </div>
+                            <div className="col-sm-6">
+                                <div className="form-check form-switch mt-4">
                             <input
                                 className="form-check-input"
                                 type="checkbox"
                                 id="dobleBoletoSwitch"
-                                checked={!!localidaname.doble_boleto}
+                                checked={obtenerFactorSeguro() > 1}
                                 onChange={(e) => {
                                     const checked = e.target.checked
+                                    const factor = checked ? Math.max(2, obtenerFactorSeguro()) : 1
                                     setLocalidad({
                                         ...localidaname,
-                                        doble_boleto: checked,
-                                        factor_boletos: checked ? 2 : 1,
+                                        doble_boleto: factor > 1,
+                                        factor_boletos: factor,
                                     })
                                 }}
                             />
                             <label className="form-check-label" htmlFor="dobleBoletoSwitch">
-                                Activar doble boleto (cada venta reserva/genera 2 asientos)
+                                Activar promoción por factor
                             </label>
                         </div>
+                            </div>
+                        </div>
                         <small className="text-muted d-block mt-1">
-                            Factor aplicado actualmente: {localidaname.doble_boleto ? '2 asientos por venta' : '1 asiento por venta'}.
+                            Factor aplicado actualmente: {obtenerFactorSeguro()} asiento(s) por cada 1 precio vendido.
                         </small>
+                        <div className="mt-3 p-3 border rounded" style={{ background: '#f0f8ff' }}>
+                            <div className="row g-2">
+                                <div className="col-sm-12">
+                                    <div className="form-check form-switch">
+                                        <input
+                                            className="form-check-input"
+                                            type="checkbox"
+                                            id="cantidadBloqueadaSwitch"
+                                            checked={!!localidaname.cantidad_bloqueada}
+                                            onChange={(e) => {
+                                                setLocalidad({
+                                                    ...localidaname,
+                                                    cantidad_bloqueada: e.target.checked,
+                                                })
+                                            }}
+                                        />
+                                        <label className="form-check-label" htmlFor="cantidadBloqueadaSwitch">
+                                            Restringir cantidad: Solo permitir exactamente {obtenerFactorSeguro()} entradas por compra
+                                        </label>
+                                    </div>
+                                    <small className="text-muted d-block mt-1">
+                                        Si activas esto, los clientes solo podrán comprar exactamente {obtenerFactorSeguro()} entradas de una vez para esta promoción.
+                                    </small>
+                                </div>
+                                <div className="col-sm-12 mt-2">
+                                    <label className="form-label"><b>Mensaje de promoción (opcional)</b></label>
+                                    <textarea
+                                        className="form-control"
+                                        id="mensaje_promocion"
+                                        name="mensaje_promocion"
+                                        rows="3"
+                                        placeholder="Ej: Aprovecha esta oferta especial: compra 2 entradas al precio de 1"
+                                        value={localidaname.mensaje_promocion}
+                                        onChange={(e) => {
+                                            setLocalidad({
+                                                ...localidaname,
+                                                mensaje_promocion: e.target.value,
+                                            })
+                                        }}
+                                        maxLength={250}
+                                    ></textarea>
+                                    <small className="text-muted d-block mt-1">
+                                        Este mensaje aparecerá cuando los clientes seleccionen esta localidad ({localidaname.mensaje_promocion.length}/250)
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

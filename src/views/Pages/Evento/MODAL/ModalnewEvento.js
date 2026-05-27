@@ -50,9 +50,13 @@ const ModalNewEvento = (props) => {
         var i = arr.findIndex(obj => obj.id == value.identificador);
         if (i === -1) return;
         let tipoLocalidad = "correlativo";
+        let cantidadBloqueada = 0;
+        let mensajePromocion = "";
         try {
             const jsonTipo = JSON.parse(arr[i].mesas_array);
             tipoLocalidad = (jsonTipo?.Typo || "correlativo").toLowerCase();
+            cantidadBloqueada = Number(jsonTipo?.datos?.cantidad_bloqueada || 0) ? 1 : 0;
+            mensajePromocion = String(jsonTipo?.datos?.mensaje_promocion || "").trim();
         } catch (error) {
             tipoLocalidad = String(arr[i].mesas_array || "correlativo").toLowerCase();
         }
@@ -64,9 +68,9 @@ const ModalNewEvento = (props) => {
         }, "info")
         
         if (index == -1) {
-            ArrayCopia.push({ ...value, identificador: arr[i].id, tipo: tipoLocalidad });
+            ArrayCopia.push({ ...value, identificador: arr[i].id, tipo: tipoLocalidad, cantidad_bloqueada: cantidadBloqueada, mensaje_promocion: mensajePromocion });
         } else {
-            ArrayCopia[index] = { ...value }
+            ArrayCopia[index] = { ...value, identificador: arr[i].id, tipo: tipoLocalidad, cantidad_bloqueada: cantidadBloqueada, mensaje_promocion: mensajePromocion }
         }
         setPreLocalidad(ArrayCopia)
         setPrecios({

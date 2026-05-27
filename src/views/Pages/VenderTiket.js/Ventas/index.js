@@ -73,14 +73,20 @@ function ventasView() {
     })
 
     const obtenerFactorCorrelativo = (precio) => {
-        const parsed = Number(precio?.correlativo_factor_boletos)
-        return parsed > 1 ? parsed : 1
+        const raw = Number(
+            precio?.correlativo_factor_boletos ||
+            precio?.factor_boletos ||
+            (String(precio?.correlativo_doble_boleto).toLowerCase() === "true" ? 2 : 1)
+        )
+        const entero = Number.isFinite(raw) ? Math.floor(raw) : 1
+        if (entero < 1) return 1
+        if (entero > 10) return 10
+        return entero
     }
 
     const obtenerModalidadCorrelativa = (precio) => {
-        const raw = precio?.correlativo_doble_boleto
-        const esDoble = raw === true || raw === 1 || raw === "1" || String(raw).toLowerCase() === "true"
-        return esDoble ? "DOUBLE" : "SIMPLE"
+        const factor = obtenerFactorCorrelativo(precio)
+        return factor > 1 ? "DOUBLE" : "SIMPLE"
     }
 
 

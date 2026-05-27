@@ -33,6 +33,7 @@ const LocalidadmapViews = (props) => {
     let nombre = JSON.parse(sessionStorage.getItem(seleccionmapa))
     const usedispatch = useDispatch()
     const [detalle, setDetalle] = useState([])
+    const [mostrarAlertaPromocion, setMostrarAlertaPromocion] = useState(false)
 
     const seleccion = useSelector((state) => state.sillasSlice.sillasSelecionadas.filter((e) => e.localidad == mapath.precio.localidad))
     const modalshow = useSelector((state) => state.SuscritorSlice.modal)
@@ -41,14 +42,20 @@ const LocalidadmapViews = (props) => {
     let sleccionlocalidad = useSelector((state) => state.SuscritorSlice.boletos)
 
     const obtenerFactorCorrelativo = () => {
-        const parsed = Number(mapath?.precio?.correlativo_factor_boletos)
-        return parsed > 1 ? parsed : 1
+        const raw = Number(
+            mapath?.precio?.correlativo_factor_boletos ||
+            mapath?.precio?.factor_boletos ||
+            (String(mapath?.precio?.correlativo_doble_boleto).toLowerCase() === "true" ? 2 : 1)
+        )
+        const entero = Number.isFinite(raw) ? Math.floor(raw) : 1
+        if (entero < 1) return 1
+        if (entero > 10) return 10
+        return entero
     }
 
     const obtenerModalidadCorrelativa = () => {
-        const raw = mapath?.precio?.correlativo_doble_boleto
-        const esDoble = raw === true || raw === 1 || raw === "1" || String(raw).toLowerCase() === "true"
-        return esDoble ? "DOUBLE" : "SIMPLE"
+        const factor = obtenerFactorCorrelativo()
+        return factor > 1 ? "DOUBLE" : "SIMPLE"
     }
 
     const eliminarmesas = (M, C) => {
@@ -578,6 +585,22 @@ const LocalidadmapViews = (props) => {
 
         });
     }, [modalshow.nombre == "Modallocalida" ? true : false])
+    
+    useEffect(() => {
+        const modalAbierto = modalshow?.nombre == "Modallocalida"
+        const tienePromocion = mapath?.precio?.mensaje_promocion && String(mapath.precio.mensaje_promocion).trim().length > 0
+        const tieneFactor = obtenerFactorCorrelativo() > 1
+
+        if (modalAbierto && tienePromocion && tieneFactor) {
+            setMostrarAlertaPromocion(true)
+            return
+        }
+
+        if (!modalAbierto) {
+            setMostrarAlertaPromocion(false)
+        }
+    }, [modalshow?.nombre, mapath?.precio?.idcolor, mapath?.precio?.mensaje_promocion, mapath?.precio?.correlativo_factor_boletos])
+    
     function cerrar() {
         clearInterval(intervalolista.current)
         usedispatch(setModal({ nombre: '', estado: '' }))
@@ -763,32 +786,69 @@ const LocalidadmapViews = (props) => {
                                             }
                                         </div> : ''}
                                 {mapath.precio.typo === "correlativo" ?
-                                    <div className="d-flex flex-wrap justify-content-center align-items-center">
-                                        <div className="text-center d-flex justify-content-end align-items-center">
-
-
-
-                                            {detalle.length > 0 ? <button className="resta  btn-danger rounded-circle "
-                                                onClick={restaprecio}
-                                                disabled={disable}
-                                            >
-                                                <i className="fa fa-minus"></i>
-                                            </button> : <button className="resta btn-disable border rounded-circle "
-
-                                                disabled={false}
-                                            >
-                                                <i className="fa fa-minus"></i>
-                                            </button>}
-                                            <hr className="mx-2" ></hr>
-                                            <button className="suma   btn-success rounded-circle"
-                                                disabled={disable}
-                                                onClick={agregar}
-
-                                            >
-                                                <i className="fa fa-plus"></i>
-                                            </button>
+                                    <div>
+                                        {mostrarAlertaPromocion && mapath?.precio?.mensaje_promocion ? (
+                                            <div className="alert alert-info alert-dismissible fade show mt-3 mx-2" role="alert" style={{ borderLeft: '4px solid #0d6efd' }}>
+                                                <strong>🎉 Promoción activa:</strong>
+                                                <div className="mt-2">{mapath.precio.mensaje_promocion}</div>
+                                                {mapath?.precio?.cantidad_bloqueada ? (
+                                                    <div className="mt-2 p-2 rounded" style={{ background: '#e7f3ff' }}>
+                                                        <small><strong>⚠️ Cantidad restringida:</strong> Solo puedes comprar exactamente {obtenerFactorCorrelativo()} entradas en esta compra.</small>
+                                                    </div>
+                                                ) : null}
+                                                <button type="button" className="btn-close" onClick={() => setMostrarAlertaPromocion(false)}></button>
+                                            </div>
+                                        ) : null}
+                                        <div className="d-flex flex-wrap justify-content-center align-items-center mt-3">
+                                            {mapath?.precio?.cantidad_bloqueada ? (
+                                                <div className="text-center d-flex flex-column align-items-center">
+                                                    {detalle.length > 0 ? (
+                                                        <button
+                                                            className="btn btn-outline-danger"
+                                                            disabled={disable}
+                                                            onClick={restaprecio}
+                                                        >
+                                                            Quitar promoción x{obtenerFactorCorrelativo()}
+                                                        </button>
+                                                    ) : (
+                                                        <button
+                                                            className="btn btn-success"
+                                                            disabled={disable}
+                                                            onClick={agregar}
+                                                        >
+                                                            Seleccionar promoción x{obtenerFactorCorrelativo()}
+                                                        </button>
+                                                    )}
+                                                    <div className="col-12 text-center mt-2">
+                                                        <small className="text-muted">
+                                                            <strong>Promoción:</strong> esta acción agrega o quita exactamente {obtenerFactorCorrelativo()} entradas.
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                            ) : (
+                                                <div className="text-center d-flex justify-content-end align-items-center">
+                                                    {detalle.length > 0 ? (
+                                                        <button className="resta  btn-danger rounded-circle "
+                                                            onClick={restaprecio}
+                                                            disabled={disable}
+                                                        >
+                                                            <i className="fa fa-minus"></i>
+                                                        </button>
+                                                    ) : (
+                                                        <button className="resta btn-disable border rounded-circle " disabled={true}>
+                                                            <i className="fa fa-minus"></i>
+                                                        </button>
+                                                    )}
+                                                    <hr className="mx-2" ></hr>
+                                                    <button className="suma   btn-success rounded-circle"
+                                                        disabled={disable}
+                                                        onClick={agregar}
+                                                    >
+                                                        <i className="fa fa-plus"></i>
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
-
                                     </div> : ''
 
                                 }

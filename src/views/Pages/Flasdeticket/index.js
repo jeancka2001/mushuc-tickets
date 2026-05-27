@@ -404,8 +404,9 @@ const IndexFlas = () => {
         let path = JSON.parse(mapa[0].pathmap)
 
         let newprecios = obten.data.filter(e => e != undefined).map((g, i) => {
-          let color = localidad.filter((f, i) => f.nombre == g.localidad).filter(e => e != undefined)
-          let localidadBase = mapalocal.find((item) => item.nombre == g.localidad)
+          const nombrePrecioNorm = normalizarNombreLocalidad(g.localidad)
+          let color = localidad.filter((f, i) => normalizarNombreLocalidad(f.nombre) == nombrePrecioNorm).filter(e => e != undefined)
+          let localidadBase = mapalocal.find((item) => String(item.id) === String(g.id_localidad)) || mapalocal.find((item) => normalizarNombreLocalidad(item.nombre) == nombrePrecioNorm)
           let origen = color.length > 0 ? color[0] : null
 
           if (!origen && !localidadBase) {
@@ -511,8 +512,9 @@ const IndexFlas = () => {
         let localidad = JSON.parse(mapa[0].localidad)
         let path = JSON.parse(mapa[0].pathmap)
         let newprecios = obten.data.map((e, i) => {
-          let color = localidad.filter((f, i) => f.nombre == e.localidad)
-          let localidadBase = mapalocal.find((item) => item.nombre == e.localidad)
+          const nombrePrecioNorm = normalizarNombreLocalidad(e.localidad)
+          let color = localidad.filter((f, i) => normalizarNombreLocalidad(f.nombre) == nombrePrecioNorm)
+          let localidadBase = mapalocal.find((item) => String(item.id) === String(e.id_localidad)) || mapalocal.find((item) => normalizarNombreLocalidad(item.nombre) == nombrePrecioNorm)
           let origen = color.length > 0 ? color[0] : null
           if (!origen && !localidadBase) {
             return undefined
@@ -851,6 +853,12 @@ const IndexFlas = () => {
   }, []);
 
   const [visible, setVisible] = React.useState(false)
+  const normalizarNombreLocalidad = (value) => String(value || '')
+    .replace(/\*/g, '')
+    .trim()
+    .replace(/\s+/g, ' ')
+    .toUpperCase()
+
   function abrirNuevoTab() {
     var win = window.open('https://api.whatsapp.com/send?phone=593980009000&text=Quiero%20informaci%C3%B3n%20', '_blank');
     win.focus();
