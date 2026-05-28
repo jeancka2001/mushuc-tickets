@@ -320,8 +320,11 @@ export function GetValores() {
                     tienda2.valor = (parseFloat(tienda2.localidaEspacio["precio_descuento"]) * cantidadCobro)
 
                 } else {
-                    let valores = (user.discapacidad == 'Si' && clienteInfo() != null) ? tienda2.localidaEspacio["precio_discapacidad"] : tienda2.valor
-                    tienda2.valor = (parseFloat(valores) * cantidadCobro)
+                    const precioDiscapacidad = parseFloat(tienda2?.localidaEspacio?.["precio_discapacidad"] || 0)
+                    const precioNormal = parseFloat(tienda2?.localidaEspacio?.["precio_normal"] || tienda2?.valor || 0)
+                    const aplicaDescuento = user.discapacidad == 'Si' && Number.isFinite(precioDiscapacidad) && precioDiscapacidad > 0
+                    const valorUnitario = aplicaDescuento ? precioDiscapacidad : precioNormal
+                    tienda2.valor = (valorUnitario * cantidadCobro)
                 }
             }
             return tienda2

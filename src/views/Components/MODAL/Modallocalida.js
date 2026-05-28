@@ -589,14 +589,13 @@ const LocalidadmapViews = (props) => {
     useEffect(() => {
         const modalAbierto = modalshow?.nombre == "Modallocalida"
         const tienePromocion = mapath?.precio?.mensaje_promocion && String(mapath.precio.mensaje_promocion).trim().length > 0
-        const tieneFactor = obtenerFactorCorrelativo() > 1
 
-        if (modalAbierto && tienePromocion && tieneFactor) {
+        if (modalAbierto && tienePromocion) {
             setMostrarAlertaPromocion(true)
             return
         }
 
-        if (!modalAbierto) {
+        if (!modalAbierto || !tienePromocion) {
             setMostrarAlertaPromocion(false)
         }
     }, [modalshow?.nombre, mapath?.precio?.idcolor, mapath?.precio?.mensaje_promocion, mapath?.precio?.correlativo_factor_boletos])
@@ -656,20 +655,32 @@ const LocalidadmapViews = (props) => {
                                 {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <SVGView text={mapath.nombre} /> : "" : ''}
                             </div>
 
+                            {mostrarAlertaPromocion && mapath?.precio?.mensaje_promocion ? (
+                                <div className="col-12">
+                                    <div className="alert alert-info alert-dismissible fade show mt-3 mx-2" role="alert" style={{ borderLeft: '4px solid #0d6efd' }}>
+                                        <strong>🎉 Promoción activa:</strong>
+                                        <div className="mt-2">{mapath.precio.mensaje_promocion}</div>
+                                        {mapath?.precio?.cantidad_bloqueada ? (
+                                            <div className="mt-2 p-2 rounded" style={{ background: '#e7f3ff' }}>
+                                                <small><strong>⚠️ Cantidad restringida:</strong> Solo puedes comprar exactamente {obtenerFactorCorrelativo()} entradas en esta compra.</small>
+                                            </div>
+                                        ) : null}
+                                        <button type="button" className="btn-close" onClick={() => setMostrarAlertaPromocion(false)}></button>
+                                    </div>
+                                </div>
+                            ) : null}
+
                             {modalshow.nombre == "Modallocalida" && mapath.precio.typo != "correlativo" ?
                                 <div className="col-12 d-flex  flex-wrap  ">
                                     <div className="d-flex  flex-row  p-2  align-items-center" >
                                         <div className="d-flex   mx-1 bg-success text-white justify-content-center align-items-center rounded-5  " style={{ height: '30px', width: '30px' }} >
-
                                             <div className="d-flex justify-content-center">
                                                 <span style={{ fontSize: '0.7em' }} id="disponible" >  0   </span>
                                             </div>
                                         </div>
                                         <div className="d-flex flex-column justify-content-center align-items-center">
                                             <span>Disponibles.<span className="text-white">...</span></span>
-
                                         </div>
-
                                     </div>
 
                                     <div className="d-flex  flex-row  p-2  align-items-center" >
@@ -680,6 +691,7 @@ const LocalidadmapViews = (props) => {
                                         </div>
                                         <span>En Proceso.</span>
                                     </div>
+
                                     <div className="d-flex  flex-row  p-2  align-items-center" >
                                         <div className="d-flex   mx-1 bg-secondary text-white justify-content-center align-items-center rounded-5  " style={{ height: '30px', width: '30px' }} >
                                             <div className="d-flex justify-content-center">
@@ -688,6 +700,7 @@ const LocalidadmapViews = (props) => {
                                         </div>
                                         <span>Seleccionado.</span>
                                     </div>
+
                                     <div className="d-flex flex-row p-2  align-items-center" >
                                         <div className="d-flex   mx-1 bg-danger text-white justify-content-center align-items-center rounded-5  " style={{ height: '30px', width: '30px' }} >
                                             <div className="d-flex justify-content-center">
@@ -696,7 +709,6 @@ const LocalidadmapViews = (props) => {
                                         </div>
                                         <span>Ocupados.</span>
                                     </div>
-
                                 </div> : ''}
                             <div className="col-12 pt-1">
                                 {modalshow.nombre == "Modallocalida" && mapath.precio.typo == "fila" ?
@@ -787,18 +799,6 @@ const LocalidadmapViews = (props) => {
                                         </div> : ''}
                                 {mapath.precio.typo === "correlativo" ?
                                     <div>
-                                        {mostrarAlertaPromocion && mapath?.precio?.mensaje_promocion ? (
-                                            <div className="alert alert-info alert-dismissible fade show mt-3 mx-2" role="alert" style={{ borderLeft: '4px solid #0d6efd' }}>
-                                                <strong>🎉 Promoción activa:</strong>
-                                                <div className="mt-2">{mapath.precio.mensaje_promocion}</div>
-                                                {mapath?.precio?.cantidad_bloqueada ? (
-                                                    <div className="mt-2 p-2 rounded" style={{ background: '#e7f3ff' }}>
-                                                        <small><strong>⚠️ Cantidad restringida:</strong> Solo puedes comprar exactamente {obtenerFactorCorrelativo()} entradas en esta compra.</small>
-                                                    </div>
-                                                ) : null}
-                                                <button type="button" className="btn-close" onClick={() => setMostrarAlertaPromocion(false)}></button>
-                                            </div>
-                                        ) : null}
                                         <div className="d-flex flex-wrap justify-content-center align-items-center mt-3">
                                             {mapath?.precio?.cantidad_bloqueada ? (
                                                 <div className="text-center d-flex flex-column align-items-center">

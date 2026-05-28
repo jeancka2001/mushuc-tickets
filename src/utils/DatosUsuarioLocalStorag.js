@@ -1,6 +1,75 @@
 import { DatosUsuarioLocalStorang, DatoTokenusuario, Host, DatosUsuariocliente, Whatsappnumero } from "./constantes"
 import jwtDecode from "jwt-decode";
 import axios from "axios";
+
+const CEDULA_REQUEST_TIMEOUT_MS = 8000
+
+function normalizarRespuestaCedula(baseCedula, payload = {}) {
+    const cedula = payload.cedula || payload.nui || payload.ruc || String(baseCedula || "")
+    const name = payload.name || payload.nombre || ""
+    const fechaNacimiento = payload.fecha_nacimiento || payload.fechaNacimiento || null
+    const edad = payload.edad ?? ""
+    const direccion = payload.direccion || payload.lugarNacimiento || null
+    const discapacidadTexto = String(payload.discapacidad || payload.condicionCedulado || "")
+    const discapacidad = discapacidadTexto.toUpperCase().includes("DISCAPA") || String(payload.discapacidad || "").toLowerCase() === "si"
+        ? "Si"
+        : "No"
+
+    return {
+        "id": 0,
+        "cedula": cedula,
+        "direccion": direccion,
+        "discapacidad": discapacidad,
+        "edad": edad,
+        "email": payload.email ?? "null",
+        "genero": payload.genero || payload.sexo || "Masculino",
+        "name": name,
+        "sexo": payload.sexo || payload.genero || "Masculino",
+        "telefono": payload.telefono ?? payload.telefono2 ?? null,
+        "estado_civil": payload.estado_civil ?? null,
+        "fecha_nacimiento": fechaNacimiento
+    }
+}
+
+async function getCedulaDesdeSRI(params) {
+    const { data } = await axios.post("https://api.t-ickets.com/sris/ConsultasCedula", {
+        "ruc": `${params}`,
+        "usuario": "CONSULTASLRSOFTSOLUTION",
+        "token": "SGFGD90890234%@DFS2354565465214234HJNFDSO4658641189"
+    }, {
+        timeout: CEDULA_REQUEST_TIMEOUT_MS
+    })
+
+    if (!data || !data.datos) {
+        throw new Error("Respuesta SRI sin datos")
+    }
+
+    return normalizarRespuestaCedula(params, {
+        ...data.datos,
+        name: data.datos.nombre,
+        direccion: data.datos.lugarNacimiento,
+        fecha_nacimiento: null,
+        edad: "",
+        email: "null",
+        genero: "Masculino",
+        sexo: "Masculino"
+    })
+}
+
+async function getCedulaDesdeManta(params) {
+    const { data } = await axios.get(`https://api.t-ickets.com/ms_login/api/v1/consultar_cedula_turnos/${params}`, {
+        timeout: CEDULA_REQUEST_TIMEOUT_MS
+    })
+
+    if (!data || data.success !== true || !data.data) {
+        throw new Error("Respuesta Manta sin datos")
+    }
+
+    return normalizarRespuestaCedula(params, {
+        ...data.data,
+        cedula: params
+    })
+}
 export const DatosUsuariosLocalStorag = (data) => {
     sessionStorage.setItem(DatosUsuarioLocalStorang, JSON.stringify(data))
     return true
@@ -60,29 +129,13 @@ export function getCliente() {
 
 export async function getCedula(params) {
     try {
-        const { data } = await axios.post("https://api.t-ickets.com/sris/ConsultasCedula", {
-            "ruc": `${params}`,
-            "usuario": "CONSULTASLRSOFTSOLUTION",
-            "token": "SGFGD90890234%@DFS2354565465214234HJNFDSO4658641189"
-        })
-        if(data){
-            return {
-                "id": 0,
-                "cedula": data.datos.nui,
-                "direccion": data.datos.lugarNacimiento,
-                "discapacidad": String(data.datos.condicionCedulado).includes("DISCAPA")?"Si":"No",
-                "edad": "",
-                "email": "null",
-                "genero": "Masculino",
-                "name": data.datos.nombre,
-                "sexo": "Masculino",
-                "telefono": null,
-                "estado_civil": null,
-                "fecha_nacimiento": null
-            }
-        }
+        return await getCedulaDesdeSRI(params)
     } catch (error) {
-
+        try {
+            return await getCedulaDesdeManta(params)
+        } catch (fallbackError) {
+            return false
+        }
     }
 }
 

@@ -65,8 +65,10 @@ export const PagoRapido = async (transaccion) => {
             "factor_boletos": factorSeguro,
             "modalidad_codigo": modalidadCodigo,
             "localidad_nombre": e.localidad || e.localidaEspacio["nombre"],
-            "localidad_precio": (discapacidad == 'Si' && (clienteInfo() != null)) ? parseFloat(e.localidaEspacio["precio_discapacidad"]) : parseFloat(e.valor),
-            "discapacida": (discapacidad == 'Si' && (clienteInfo() != null)),
+            "localidad_precio": (discapacidad == 'Si' && parseFloat(e.localidaEspacio["precio_discapacidad"] || 0) > 0)
+                ? parseFloat(e.localidaEspacio["precio_discapacidad"])
+                : parseFloat(e.valor),
+            "discapacida": (discapacidad == 'Si' && parseFloat(e.localidaEspacio["precio_discapacidad"] || 0) > 0),
             "pointOfSale":'',
             menor: (parseInt(e.localidaEspacio["idcolor"]) == 308),
             naipes: getDatosUsuariosLocalStorag().naipes ? (getDatosUsuariosLocalStorag().naipes == 'Si') : null,

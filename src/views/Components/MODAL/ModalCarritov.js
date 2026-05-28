@@ -67,6 +67,12 @@ const ModalCarritoView = (prop) => {
         }
     }
     const [check, setCheck] = useState(true)
+    const esElegibleDescuentoSRI = () => {
+        const user = getDatosUsuariosLocalStorag()
+        const edadNum = Number(user?.edad)
+        const esTerceraEdad = Number.isFinite(edadNum) && edadNum >= 65
+        return user?.discapacidad == 'Si' || esTerceraEdad
+    }
     function handelMetodopago(target, value) {
         if (target.name == "selctmet") {
             setSelecte(target.value)
@@ -87,12 +93,29 @@ const ModalCarritoView = (prop) => {
     }
     const checkds = useRef(null)
     function CambiarCheck(e) {
-        //   e.preventDefault(); // Prevenir comportamiento predeterminado
-
         let users = getDatosUsuariosLocalStorag()
-        checkds.current.check = (users.discapacidad == 'No')
-        let datos = UpdateDatosUsuariosLocalStorag({ discapacidad: users.discapacidad == 'No' ? 'Si' : 'No' })
-        usuario.discapacidad = 'Si'
+        if (!esElegibleDescuentoSRI()) {
+            if (checkds.current) {
+                checkds.current.checked = false
+            }
+            UpdateDatosUsuariosLocalStorag({ discapacidad: 'No' })
+            usedispatch(setToastes({
+                show: true,
+                message: "Este cliente no califica para descuento por SRI (discapacidad/tercera edad)",
+                color: 'bg-warning',
+                estado: "Descuento no habilitado"
+            }))
+            ListaPrecioset(GetValores())
+            return
+        }
+
+        const siguienteValor = users.discapacidad == 'No' ? 'Si' : 'No'
+        if (checkds.current) {
+            checkds.current.checked = siguienteValor == 'Si'
+        }
+        UpdateDatosUsuariosLocalStorag({ discapacidad: siguienteValor })
+        usuario.discapacidad = siguienteValor
+        ListaPrecioset(GetValores())
     }
     function Eliminar(e) {
         let user = getDatosUsuariosLocalStorag()

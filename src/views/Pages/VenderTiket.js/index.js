@@ -42,7 +42,6 @@ import { Triangle } from "react-loader-spinner";
 import { correlativosadd } from "utils/Querypanelsigui";
 
 import ReporteView from "views/Components/MODAL/ModalReporte";
-import { Seleccionaruserlista } from "utils/userQuery";
 import { agregaReserva } from "utilsstile.js/guardarEventos";
 import { Listarticketporestado } from "utils/userQuery";
 import { useGetBoletosQuery } from "StoreRedux/Slicequery/querySlice";
@@ -175,7 +174,6 @@ export default function StoreTickesViews() {
         }
         try {
             let registro = await listarRegistropanel({ "cedula": getDatosUsuariosLocalStorag().cedula })
-            let seleccionuser = await Seleccionaruserlista({ "cedula": getDatosUsuariosLocalStorag().cedula })
             if (registro.success && registro.data.some(f => f.estado_pago == "Pendiente")) {
                 setspinervi("d-none")
                 usedispatch(setToastes({
@@ -190,13 +188,30 @@ export default function StoreTickesViews() {
             }
 
             else {
-                let obten = await listarpreciolocalidad(e.codigoEvento)
-                const listalocal = await ListarLocalidad("")
-                let localidades = await cargarMapa()
+                const [obten, listalocal, localidades] = await Promise.all([
+                    listarpreciolocalidad(e.codigoEvento),
+                    ListarLocalidad(""),
+                    cargarMapa()
+                ])
                 sessionStorage.consierto = e.nombreConcierto
                 if (obten.data.length > 0) {
-                    let mapa = localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
-                    let mapalocal = listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
+                    let mapa = Array.isArray(localidades?.data)
+                        ? localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
+                        : []
+                    if (mapa.length === 0) {
+                        setspinervi("d-none")
+                        usedispatch(setToastes({
+                            show: true,
+                            message: "Este evento no tiene mapa configurado para venta",
+                            color: 'bg-warning',
+                            estado: "Mapa no configurado"
+                        }))
+                        return
+                    }
+
+                    let mapalocal = Array.isArray(listalocal?.data)
+                        ? listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
+                        : []
                     let localidad = JSON.parse(mapa[0].localidad)
                     let path = JSON.parse(mapa[0].pathmap)
                     let newprecios = obten.data.filter(e => e != undefined).map((g, i) => {
@@ -303,7 +318,7 @@ export default function StoreTickesViews() {
                         }))
                     }
 
-                    Cargarsillas([...colornuevo.filter((e) => e != undefined)]).then(outp => {
+                    Cargarsillas([...colornuevo.filter((e) => e != undefined)], listalocal?.data).then(outp => {
                         setspinervi("d-none")
                         usedispatch(cargarsilla(outp))
 
@@ -314,6 +329,14 @@ export default function StoreTickesViews() {
                         setspinervi("d-none")
                     })
 
+                } else {
+                    setspinervi("d-none")
+                    usedispatch(setToastes({
+                        show: true,
+                        message: "El evento no tiene precios de localidades configurados",
+                        color: 'bg-warning',
+                        estado: "Evento sin precios"
+                    }))
                 }
             }
         } catch (err) {

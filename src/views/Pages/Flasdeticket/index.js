@@ -317,6 +317,27 @@ const IndexFlas = () => {
     abrir(e)
     eliminarRegistro({ "id": pams })
   }
+
+  const parseJsonArray = (value) => {
+    try {
+      const parsed = typeof value === "string" ? JSON.parse(value) : value
+      return Array.isArray(parsed) ? parsed : []
+    } catch (error) {
+      return []
+    }
+  }
+
+  const obtenerMapaPorEspacio = (responseMapa, espacioNombre) => {
+    const mapas = Array.isArray(responseMapa?.data) ? responseMapa.data : []
+    const mapa = mapas.find((item) => String(item?.nombre_espacio || "").trim() === String(espacioNombre || "").trim())
+
+    return {
+      mapa,
+      localidad: parseJsonArray(mapa?.localidad),
+      path: parseJsonArray(mapa?.pathmap),
+    }
+  }
+
   function tienePendienteEnEvento(compra, codigoEvento) {
     try {
       const info = typeof compra?.info_concierto === "string"
@@ -397,11 +418,8 @@ const IndexFlas = () => {
       sessionStorage.consierto = e.nombreConcierto
 
       if (obten.data.length > 0) {
-        let mapa = localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
-        let mapalocal = listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
-
-        let localidad = JSON.parse(mapa[0].localidad)
-        let path = JSON.parse(mapa[0].pathmap)
+        let mapalocal = (Array.isArray(listalocal?.data) ? listalocal.data : []).filter((K) => K.espacio == e.lugarConcierto)
+        const { mapa, localidad, path } = obtenerMapaPorEspacio(localidades, e.lugarConcierto)
 
         let newprecios = obten.data.filter(e => e != undefined).map((g, i) => {
           const nombrePrecioNorm = normalizarNombreLocalidad(g.localidad)
@@ -453,7 +471,7 @@ const IndexFlas = () => {
         let nuevosdatos = {
           precios: newprecios,
           pathmapa: pathnuevo.filter((e) => e != undefined),
-          mapa: mapa[0].nombre_mapa
+          mapa: mapa?.nombre_mapa || ''
         }
         sessionStorage.eventoid = e.codigoEvento
         setPrecios(nuevosdatos)
@@ -507,10 +525,8 @@ const IndexFlas = () => {
       let localidades = await cargarMapa()
       sessionStorage.eventoid = e.codigoEvento
       if (obten.data.length > 0) {
-        let mapa = localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
-        let mapalocal = listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
-        let localidad = JSON.parse(mapa[0].localidad)
-        let path = JSON.parse(mapa[0].pathmap)
+        let mapalocal = (Array.isArray(listalocal?.data) ? listalocal.data : []).filter((K) => K.espacio == e.lugarConcierto)
+        const { mapa, localidad, path } = obtenerMapaPorEspacio(localidades, e.lugarConcierto)
         let newprecios = obten.data.map((e, i) => {
           const nombrePrecioNorm = normalizarNombreLocalidad(e.localidad)
           let color = localidad.filter((f, i) => normalizarNombreLocalidad(f.nombre) == nombrePrecioNorm)
@@ -540,7 +556,7 @@ const IndexFlas = () => {
         let nuevosdatos = {
           precios: newprecios,
           pathmapa: pathnuevo.filter((e) => e != undefined),
-          mapa: mapa[0].nombre_mapa
+          mapa: mapa?.nombre_mapa || ''
         }
         sessionStorage.eventoid = e.codigoEvento
         setPrecios(nuevosdatos)

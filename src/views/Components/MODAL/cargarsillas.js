@@ -3,9 +3,13 @@ import { AgregarAsiento } from "utils/CarritoLocalStorang"
 import { asientosList, concierto, } from "utils/constantes"
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 
-export const Cargarsillas = (colornuevo) => {
+export const Cargarsillas = (colornuevo, localidadesCache = null) => {
     const user = getDatosUsuariosLocalStorag()
-    return ListarLocalidad().then(ouput => {
+    const loadLocalidades = Array.isArray(localidadesCache)
+        ? Promise.resolve({ data: localidadesCache })
+        : ListarLocalidad()
+
+    return loadLocalidades.then(ouput => {
         colornuevo.map((f) => {
             
             if (ouput.data.find(ins => ins.id == f.id) != undefined) {
@@ -64,8 +68,7 @@ export const Cargarsillas = (colornuevo) => {
         let listsillas = JSON.parse(sessionStorage.getItem(asientosList))
         return listsillas != null ? JSON.parse(sessionStorage.getItem(asientosList)) : []
 
-    }
-    ).catch(exit => {
+    }).catch(exit => {
         return []
     })
 }

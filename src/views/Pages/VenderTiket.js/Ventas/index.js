@@ -45,22 +45,37 @@ function ventasView() {
     const checkdss = useRef(null)
     const checkdsss = useRef(null)
     const [check, setCheck] = useState(false)
+    function resetBeneficiosCliente() {
+        if (checkds.current) {
+            checkds.current.checked = false
+        }
+        if (checkdsss.current) {
+            checkdsss.current.checked = false
+        }
+        UpdateDatosUsuariosLocalStorag({ discapacidad: 'No', naipes: 'No' })
+    }
     function CambiarCheck() {
-        let descuento = document.getElementById("descuento")
         let users = getDatosUsuariosLocalStorag()
-        checkds.current.check = users.discapacidad ? false : (users.discapacidad == 'Si')
-        UpdateDatosUsuariosLocalStorag({ discapacidad: (users.discapacidad == 'No' || users.discapacidad == undefined) ? 'Si' : 'No' })
+        const siguienteValor = (users.discapacidad == 'No' || users.discapacidad == undefined) ? 'Si' : 'No'
+        if (checkds.current) {
+            checkds.current.checked = siguienteValor == 'Si'
+        }
+        UpdateDatosUsuariosLocalStorag({ discapacidad: siguienteValor })
         ListaPrecioset(GetValores())
     }
     function CambiarCheckss() {
         let users = getDatosUsuariosLocalStorag()
-        checkdsss.current.check = (users.naipes == 'Si')
-        let datos = UpdateDatosUsuariosLocalStorag({ naipes: users.naipes == 'No' ? 'Si' : 'No' })
+        const siguienteValor = users.naipes == 'No' ? 'Si' : 'No'
+        if (checkdsss.current) {
+            checkdsss.current.checked = siguienteValor == 'Si'
+        }
+        UpdateDatosUsuariosLocalStorag({ naipes: siguienteValor })
     }
     const intervalolista = useRef(null)
     const [select, setSelecte] = useState("")
     let [evento, setEvento] = useState([])
     let [eventocoret, setEventoCortesia] = useState([])
+    const [buscandoCliente, setBuscandoCliente] = useState(false)
     let { id } = useParams()
     const [listaPrecio, ListaPrecioset] = useState({
         total: 0,
@@ -87,6 +102,31 @@ function ventasView() {
     const obtenerModalidadCorrelativa = (precio) => {
         const factor = obtenerFactorCorrelativo(precio)
         return factor > 1 ? "DOUBLE" : "SIMPLE"
+    }
+
+    const esTerceraEdad = (edad) => {
+        const edadNumero = parseInt(edad, 10)
+        return Number.isFinite(edadNumero) && edadNumero >= 65
+    }
+
+    const calcularDiscapacidadFinal = (persona = {}) => {
+        const discapacidadActual = String(persona?.discapacidad || 'No')
+        if (discapacidadActual == 'Si') return 'Si'
+        return esTerceraEdad(persona?.edad) ? 'Si' : 'No'
+    }
+
+    const aplicarDescuentoAutomaticoUI = (estadoDescuento) => {
+        const activar = estadoDescuento == 'Si'
+        if (checkds.current) {
+            checkds.current.checked = activar
+        } else {
+            const checkDescuento = document.getElementById("descuento")
+            if (checkDescuento) {
+                checkDescuento.checked = activar
+            }
+        }
+        UpdateDatosUsuariosLocalStorag({ discapacidad: estadoDescuento })
+        ListaPrecioset(GetValores())
     }
 
 
@@ -121,36 +161,52 @@ function ventasView() {
         }
     }
     async function buscarsuscritor() {
-        // let naipe = document.getElementById("descuentos")
-        let descuento = document.getElementById("descuento")
+        if (buscandoCliente) {
+            return
+        }
 
-        document.getElementById("descuentoss").checked = false
-        //naipe.checked = false
-        checkds.current.check = false
-        descuento.checked = false
+        resetBeneficiosCliente()
         let nombre = $('#cedula').val()
         let informacion = {
             "cedula": !isNaN(nombre.trim()) ? nombre.trim() : '',
             "email": isNaN(nombre.trim()) ? nombre.trim().replace(/"/g, '@') : ''
         }
-        checkds.current.check = false
-        let { data } = await Axiosmikroserdos.get("api/Valida_Descuento/" + nombre.trim() + "/" + id)
-        if (data.estado) {
-            let datos = data.data
-            let texto = "Nombre: " + datos.name + "\n edad: " + data.data.edad + "\n fecha: " + data.data.fecha_nacimiento + "\n" + data.mensaje
-            usedispatch(setToastes({
-                show: true,
-                message: texto,
-                color: 'bg-info',
-                estado: "Verificar "
-            }))
-        }
-        buscarcliente({ ...informacion }).then(ouput => {
+        setBuscandoCliente(true)
+        console.groupCollapsed(`[Ventas][buscarCliente] inicio cedula=${nombre.trim()} evento=${id}`)
+        console.time("[Ventas][buscarCliente] total")
+        try {
+            console.time("[Ventas][buscarCliente] servicio buscarcliente")
+            console.log("[Ventas][buscarCliente] ejecutando servicio", {
+                servicio: "buscarcliente",
+                endpoint: "ms_login/api/v1/consultar_cedula",
+                estado: "iniciado"
+            })
+            const ouput = await buscarcliente({ ...informacion })
+            console.timeEnd("[Ventas][buscarCliente] servicio buscarcliente")
+            console.log("[Ventas][buscarCliente] servicio finalizado", {
+                servicio: "buscarcliente",
+                estado: "finalizado",
+                success: ouput?.success
+            })
 
             ListaPrecioset(GetValores())
             setSelecte("Transferencia")
             if (!ouput.success) {
-                getCedula(nombre).then(salida => {
+                try {
+                    console.time("[Ventas][buscarCliente] servicio getCedula")
+                    console.log("[Ventas][buscarCliente] ejecutando servicio", {
+                        servicio: "getCedula",
+                        endpoint: "sris/ConsultasCedula",
+                        estado: "iniciado"
+                    })
+                    const salida = await getCedula(nombre)
+                    console.timeEnd("[Ventas][buscarCliente] servicio getCedula")
+                    console.log("[Ventas][buscarCliente] servicio finalizado", {
+                        servicio: "getCedula",
+                        estado: "finalizado",
+                        tieneSalida: !!salida,
+                        discapacidad: salida?.discapacidad
+                    })
                     if (salida.success) {
                         usedispatch(setToastes({ show: true, message: ouput.message, color: 'bg-warning', estado: "No hubo ninguna coincidencia" }))
                         setDausuario({
@@ -167,6 +223,7 @@ function ventasView() {
                         return
                     }
                     else {
+                        const discapacidadFinal = calcularDiscapacidadFinal(salida)
                         setDausuario({
                             ...datos,
                             nombreCompleto: salida.name,
@@ -174,6 +231,7 @@ function ventasView() {
                             ciudad: salida.direccion,
                             cedula: nombre.trim(),
                             movil: salida.telefono ? salida.telefono : "0999999999",
+                            discapacidad: discapacidadFinal,
                             registro: 0
                         })
                         $.alert("Recuerda solicitar Correo y número Celular")
@@ -183,6 +241,7 @@ function ventasView() {
                             email: String(salida.name).replaceAll(" ", "") + "@gmail.com",
                             ciudad: id,
                             movil: salida.telefono ? salida.telefono : "0999999999",
+                            discapacidad: discapacidadFinal,
                             password: salida.cedula,
                             cedula: nombre.trim()
                         })
@@ -193,33 +252,64 @@ function ventasView() {
                             email: salida.email ? salida.email : String(salida.name).replaceAll(" ", "") + "@gmail.com",
                             ciudad: id,
                             movil: salida.telefono ? salida.telefono : "0999999999",
+                            discapacidad: discapacidadFinal,
                             password: salida.cedula,
                             cedula: nombre.trim()
                         }))
-                        UpdateDatosUsuariosLocalStorag({ menor: 'No', naipes: "No" })
+                        UpdateDatosUsuariosLocalStorag({ menor: 'No', naipes: "No", discapacidad: discapacidadFinal })
+                        aplicarDescuentoAutomaticoUI(discapacidadFinal)
                         $("#search").addClass("d-none")
                     }
 
-
                     ListaPrecioset(GetValores())
-                }).catch(erro => {
+                } catch (erro) {
+                    console.timeEnd("[Ventas][buscarCliente] servicio getCedula")
+                    console.warn("[Ventas][buscarCliente] servicio con error", {
+                        servicio: "getCedula",
+                        error: erro
+                    })
                     UpdateDatosUsuariosLocalStorag({ ...datos, menor: 'No', naipes: "No", cedula: nombre.trim() })
-                })
-
+                }
 
                 return
             }
-            else {
-                setDausuario({
-                    ...ouput.data,
-                    registro: 1,
-                    cedula: nombre.trim()
-                })
-                DatosUsuariosLocalStorag({ ...ouput.data, cedula: nombre.trim() })
-                UpdateDatosUsuariosLocalStorag({ menor: 'No', naipes: "No", cedula: nombre.trim() })
-            }
 
-        }).catch(erro => {
+            const discapacidadFinal = calcularDiscapacidadFinal(ouput?.data || {})
+            setDausuario({
+                ...ouput.data,
+                discapacidad: discapacidadFinal,
+                registro: 1,
+                cedula: nombre.trim()
+            })
+            DatosUsuariosLocalStorag({ ...ouput.data, discapacidad: discapacidadFinal, cedula: nombre.trim() })
+            UpdateDatosUsuariosLocalStorag({ menor: 'No', naipes: "No", discapacidad: discapacidadFinal, cedula: nombre.trim() })
+            aplicarDescuentoAutomaticoUI(discapacidadFinal)
+
+            Axiosmikroserdos.get("api/Valida_Descuento/" + nombre.trim() + "/" + id)
+                .then(({ data }) => {
+                    if (data.estado) {
+                        let datosDescuento = data.data
+                        let texto = "Nombre: " + datosDescuento.name + "\n edad: " + data.data.edad + "\n fecha: " + data.data.fecha_nacimiento + "\n" + data.mensaje
+                        
+                        // Aplicar descuento automatico cuando hay discapacidad o tercera edad (>=65)
+                        const discapacidadFinal = calcularDiscapacidadFinal(datosDescuento)
+                        if (discapacidadFinal == 'Si') {
+                            aplicarDescuentoAutomaticoUI('Si')
+                        }
+                        
+                        usedispatch(setToastes({
+                            show: true,
+                            message: texto,
+                            color: 'bg-info',
+                            estado: "Verificar "
+                        }))
+                    }
+                })
+                .catch((errorDescuento) => {
+                    logWithCallback({ modulo: "Ventas.buscarsuscritor", servicio: "Valida_Descuento", error: errorDescuento })
+                })
+        } catch (erro) {
+            console.warn("[Ventas][buscarCliente] error general del flujo", erro)
             setDausuario({
                 ...datos,
                 registro: 1,
@@ -227,7 +317,11 @@ function ventasView() {
             })
             DatosUsuariosLocalStorag({ ...datos, cedula: nombre.trim() })
             UpdateDatosUsuariosLocalStorag({ menor: 'No', naipes: "No", cedula: nombre.trim() })
-        })
+        } finally {
+            console.timeEnd("[Ventas][buscarCliente] total")
+            console.groupEnd()
+            setBuscandoCliente(false)
+        }
     }
 
 
@@ -673,7 +767,18 @@ console.log("fin")
                     <div className="col-12 mb-3">
                         <div className=" d-flex  justify-content-end">
 
-                            <button className="btn btn-danger mx-3" onClick={buscarsuscritor}> <i className=" fa fa-search"></i> Buscar cliente </button>
+                            <button className="btn btn-danger mx-3" onClick={buscarsuscritor} disabled={buscandoCliente}>
+                                {buscandoCliente ? (
+                                    <>
+                                        <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                                        Buscando...
+                                    </>
+                                ) : (
+                                    <>
+                                        <i className=" fa fa-search"></i> Buscar cliente
+                                    </>
+                                )}
+                            </button>
                             {
                                 !datos.resgistro ? <button className="d-none btn btn-success "  ><i className="fa fa-search "></i> Buscar cédula </button> : ''
                             }
@@ -903,10 +1008,15 @@ console.log("fin")
                                     const cantidad = tiendaItem.cantidad || 0;
                                     const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
                                     const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
+                                    const descuentoActivo = getDatosUsuariosLocalStorag()?.discapacidad == 'Si'
+                                    const precioUnitarioVisual = (descuentoActivo && parseFloat(item?.precio_discapacidad || 0) > 0)
+                                        ? parseFloat(item.precio_discapacidad)
+                                        : parseFloat(item.precio_normal)
+                                    const comisionBoleto = parseFloat(item.comision_boleto || 0)
 
                                     const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
-                                    const valor = "" + (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)) + "+$" + parseInt(item.comision_boleto)
-                                    const totales = parseFloat(cantidadCobro * (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)))
+                                    const valor = "" + (precioUnitarioVisual - comisionBoleto).toFixed(2) + "+$" + comisionBoleto.toFixed(2)
+                                    const totales = parseFloat(cantidadCobro * (precioUnitarioVisual - comisionBoleto))
                                     return (
                                         <tr key={index}>
                                             <td className="align-self-center">{item.nombreConcierto}</td>
@@ -950,11 +1060,16 @@ console.log("fin")
                                 const cantidad = tiendaItem.cantidad || 0;
                                 const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
                                 const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
-                                const precioBase = parseFloat(item.precio_normal) - parseInt(item.comision_boleto);
+                                const descuentoActivo = getDatosUsuariosLocalStorag()?.discapacidad == 'Si'
+                                const precioUnitarioVisual = (descuentoActivo && parseFloat(item?.precio_discapacidad || 0) > 0)
+                                    ? parseFloat(item.precio_discapacidad)
+                                    : parseFloat(item.precio_normal)
+                                const comisionBoleto = parseFloat(item.comision_boleto || 0)
+                                const precioBase = precioUnitarioVisual - comisionBoleto;
                                 const totalPrecio = parseFloat(cantidadCobro * precioBase);
                                 let tipo = String(item.mesas_array).replace('""', "")
                                 const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
-                                const valor = "" + (parseFloat(item.precio_normal) - parseInt(item.comision_boleto)) + "+$" + parseInt(item.comision_boleto)
+                                const valor = "" + precioBase.toFixed(2) + "+$" + comisionBoleto.toFixed(2)
                                 const totales = totalPrecio
 
                                 return (

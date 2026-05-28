@@ -24,6 +24,7 @@ const ModalLogin = (props) => {
   const [show, setShowToas] = useState(false);
   const [showtoass, setShowToass] = useState(false);
   const [credenciales, setnombre] = useState({ username: '', pass: '', });
+  const [ingresando, setIngresando] = useState(false)
   const [tipo, setTipo] = useState(true)
   const handleSubmit = async (event) => {
     var hoy = new Date();
@@ -31,6 +32,7 @@ const ModalLogin = (props) => {
     if (credenciales.username !== '' && credenciales.pass !== '') {
 
       try {
+        setIngresando(true)
         let randon = sessionStorage.getItem("random")
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/auth_suscriptor", { email: credenciales.username.trim(), password: credenciales.pass.trim() }, {
           headers: {
@@ -99,6 +101,8 @@ const ModalLogin = (props) => {
           color: 'bg-danger',
           estado: "Hubo un error",
         }))
+      } finally {
+        setIngresando(false)
       }
 
     }
@@ -220,7 +224,14 @@ const ModalLogin = (props) => {
                 </div>
                 <div className="row text-center">
                   <div className="col-12">
-                    <button className="btn btn-primary px-4" type="submit">INGRESAR</button>
+                    <button className="btn btn-primary px-4" type="submit" disabled={ingresando}>
+                      {ingresando ? (
+                        <>
+                          <span className="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                          INGRESANDO...
+                        </>
+                      ) : "INGRESAR"}
+                    </button>
                   </div>
                   <div className="col-12 "
                   >

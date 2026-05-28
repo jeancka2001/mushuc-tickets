@@ -1112,7 +1112,15 @@ export default function DetalleCompraView() {
         });
     }
     function ConsolidaBoleto() {
-        let spinernuevo = document.getElementById("spinerdetalle")
+        const setDetalleLoading = (show) => {
+            const loader = document.getElementById("spinerdetalle")
+            if (!loader) return
+            if (show) {
+                loader.classList.remove("d-none")
+            } else {
+                loader.classList.add("d-none")
+            }
+        }
         if (useradmin.perfil == 'suscriptores') return
         const reporte = {
             "id_usuario": clienteInfo().id,
@@ -1152,20 +1160,37 @@ export default function DetalleCompraView() {
                         text: 'Aceptar',
                         btnClass: 'btn-blue',
                         action: function () {
-                            spinernuevo.classList.toggle("d-none")
+                            setDetalleLoading(true)
                             var name = this.$content.find('.name').val();
 
                             registraPagos({ ...reporteAprobado, "bancos": name }).then(ouput => {
                                 if (ouput.success) {
                                     logWithCallback({ ...usuario })
-                                    spinernuevo.classList.toggle("d-none")
+                                    setDetalleLoading(false)
                                     sessionStorage.setItem("Suscritorid", JSON.stringify({ ...usuario }))
-
-                                    history("/admin/suscritor/" + usuario.id + "")
-
+                                    const destinoId = usuario?.id || nombres?.id_usuario || ""
+                                    if (destinoId) {
+                                        history("/admin/suscritor/" + destinoId)
+                                    } else {
+                                        history(-1)
+                                    }
+                                    return
                                 }
-
+                                setDetalleLoading(false)
+                                usedispatch(setToastes({
+                                    show: true,
+                                    message: ouput?.message || "No se pudo aprobar el pago, intenta nuevamente",
+                                    color: 'bg-warning',
+                                    estado: 'Aprobacion pendiente'
+                                }))
                             }).catch(err => {
+                                setDetalleLoading(false)
+                                usedispatch(setToastes({
+                                    show: true,
+                                    message: "Hubo un error aprobando el deposito",
+                                    color: 'bg-danger',
+                                    estado: 'Error'
+                                }))
                             })
                         }
                     },
