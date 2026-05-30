@@ -369,6 +369,7 @@ function MesasView({ text, status, list }) {
 
     let envotid = sessionStorage.getItem("eventoid")
     const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).trim().toUpperCase() : ''
+    const mesaActual = String(text || '').trim().toUpperCase()
 
     if ((envotid == 'IZNI26') && clienteInfo() == null) {
       const ventaSoloMesaCompleta = ["MESAS VIP .", "MESAS GOLDEN ."]
@@ -385,6 +386,25 @@ function MesasView({ text, status, list }) {
         return;
       }
     } 
+
+    if ((envotid == 'ODOK5W' || envotid == 'X40IS5') && clienteInfo() == null) {
+      const esVaquerosPremium = localidadNombre === 'VAQUEROS PREMIUM'
+      const esDestinoFinalPremiun = localidadNombre === 'DESTINO FINAL PREMIUN'
+      const esMesaVentaCompleta = /^[ABC](10|[1-9])$/i.test(mesaActual)
+
+      if ((esVaquerosPremium || esDestinoFinalPremiun) && esMesaVentaCompleta) {
+        $.confirm({
+          title: 'Venta por Mesa Completa',
+          content: `En la localidad <strong>${nombre.localidad}</strong> las mesas <strong>A1 a C10</strong> solo están habilitadas para venta por mesa completa.<br>
+                Seleccione la mesa completa para continuar.`,
+          type: 'blue',
+          buttons: {
+            aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+          }
+        });
+        return;
+      }
+    }
 
     // if ((envotid == '9OSOMP') && clienteInfo() == null) {
     //   const ventaSoloMesaCompleta = ["MESAS VIP*.", "MESAS GOLDEN*."]
