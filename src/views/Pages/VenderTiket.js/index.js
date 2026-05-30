@@ -5,7 +5,7 @@ import { listarpreciolocalidad, ListarEventos } from "utils/Querypanel";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
 import { LimpiarLocalStore, Limpiarseleccion, getVerTienda } from "utils/CarritoLocalStorang";
 import { cargarEventoActivo } from "utils/Querypanelsigui";
-import { cargarMapa } from "utils/MapaQuery";
+import { cargarMapaPorEspacio } from "utils/MapaQuery";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { cargalocalidad, clearMapa } from "StoreRedux/Slice/mapaLocalSlice";
 import { borrarseleccion } from "StoreRedux/Slice/sillasSlice";
@@ -35,7 +35,7 @@ import { ListaElimnaLCompleta } from "utils/CarritoLocalStorang";
 import { quitarsilla } from "utils/Querypanelsigui";
 import { GetSuscritores } from "utils/SuscritorQuery";
 import { espacio } from "utils/constantes";
-import { listarRegistropanel } from "utils/pagos/Queripagos";
+import { listarRegistroPendienteRapido } from "utils/pagos/Queripagos";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { useNavigate } from "react-router-dom";
 import { Triangle } from "react-loader-spinner";
@@ -173,8 +173,8 @@ export default function StoreTickesViews() {
             usedispatch(setModal({ nombre: '', estado: '' }))
         }
         try {
-            let registro = await listarRegistropanel({ "cedula": getDatosUsuariosLocalStorag().cedula })
-            if (registro.success && registro.data.some(f => f.estado_pago == "Pendiente")) {
+            let registro = await listarRegistroPendienteRapido(getDatosUsuariosLocalStorag().cedula)
+            if (registro.success && Array.isArray(registro.data) && registro.data.length > 0) {
                 setspinervi("d-none")
                 usedispatch(setToastes({
                     show: true,
@@ -191,7 +191,7 @@ export default function StoreTickesViews() {
                 const [obten, listalocal, localidades] = await Promise.all([
                     listarpreciolocalidad(e.codigoEvento),
                     ListarLocalidad(""),
-                    cargarMapa()
+                    cargarMapaPorEspacio(e.lugarConcierto)
                 ])
                 sessionStorage.consierto = e.nombreConcierto
                 if (obten.data.length > 0) {
@@ -307,16 +307,20 @@ export default function StoreTickesViews() {
                     setPrecios(nuevosdatos)
                     setDatoscon(e)
 
-                    let { data } = await Axiosmikroserdos.get("api/Valida_Descuento/" + getDatosUsuariosLocalStorag().cedula)
-
-                    if (data.estado) {
-                        usedispatch(setToastes({
-                            show: true,
-                            message: data.mensaje,
-                            color: 'bg-warning',
-                            estado: "Verificar de que Evento"
-                        }))
-                    }
+                    Axiosmikroserdos.get("api/Valida_Descuento/" + getDatosUsuariosLocalStorag().cedula)
+                        .then(({ data }) => {
+                            if (data?.estado) {
+                                usedispatch(setToastes({
+                                    show: true,
+                                    message: data.mensaje,
+                                    color: 'bg-warning',
+                                    estado: "Verificar de que Evento"
+                                }))
+                            }
+                        })
+                        .catch((errorDescuento) => {
+                            logWithCallback({ modulo: "VenderTickets.abrir", servicio: "Valida_Descuento", error: errorDescuento })
+                        })
 
                     Cargarsillas([...colornuevo.filter((e) => e != undefined)], listalocal?.data).then(outp => {
                         setspinervi("d-none")

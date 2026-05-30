@@ -14,6 +14,29 @@ export const cargarMapa = async () => {
         return error
     }
 }
+export const cargarMapaPorEspacio = async (nombreEspacio) => {
+    try {
+        if (!nombreEspacio) {
+            return await cargarMapa()
+        }
+
+        const { data } = await axios.get("https://api.t-ickets.com/ms_login/listarMapas_nombre/" + encodeURIComponent(nombreEspacio), {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+
+        if (Array.isArray(data?.data) && data.data.length > 0) {
+            return data
+        }
+
+        // Fallback defensivo para no romper ventas si el nombre no coincide exactamente.
+        return await cargarMapa()
+    } catch (error) {
+        return await cargarMapa()
+    }
+}
 export const guardarMapar = async (parm) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id

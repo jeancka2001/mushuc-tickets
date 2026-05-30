@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Modal, ProgressBar, OverlayTrigger, Tooltip, Button } from "react-bootstrap"
 import { AptualizarLocalida } from "utils/Querypanel"
 import { GuardarLocalidad } from "utils/LocalidadesQuery/index.js"
@@ -6,6 +6,55 @@ import { useDispatch } from "react-redux"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
 import { boleteriaAxios } from "utils/index"
 import { logWithCallback } from "utilsstile.js/style"
+
+const lettersToNumber = (letters) => {
+    const text = String(letters || "").trim().toUpperCase()
+    if (!text) return 0
+
+    return text.split("").reduce((total, character) => {
+        const value = character.charCodeAt(0) - 64
+        return total * 26 + value
+    }, 0)
+}
+
+const numberToLetters = (number, preserveUppercase = false) => {
+    let current = Math.max(1, parseInt(number, 10) || 1)
+    let result = ""
+
+    while (current > 0) {
+        const remainder = (current - 1) % 26
+        result = String.fromCharCode(65 + remainder) + result
+        current = Math.floor((current - 1) / 26)
+    }
+
+    return preserveUppercase ? result : result.toLowerCase()
+}
+
+const generarFilaLabel = (base, offset) => {
+    const text = String(base || "").trim()
+    const match = text.match(/^([a-zA-Z]+)(\d+)?$/)
+
+    if (match) {
+        const letras = match[1]
+        const numero = match[2]
+
+        if (numero) {
+            return `${letras}${parseInt(numero, 10) + offset}`
+        }
+
+        const preserveUppercase = letras === letras.toUpperCase()
+        const start = lettersToNumber(letras)
+        return numberToLetters(start + offset, preserveUppercase)
+    }
+
+    const numeroBase = parseInt(text, 10)
+    if (!Number.isNaN(numeroBase)) {
+        return String(numeroBase + offset)
+    }
+
+    return `${text}${offset}`
+}
+
 const TabunoView = (props) => {
     const { localidaname, datalocalidad, SetDataloca } = props
     let usedispatch = useDispatch()
@@ -25,21 +74,40 @@ const TabunoView = (props) => {
     })
     const [ListaFilas, setFilas] = useState([])
     const [listaFilasConsillas, setFilasSillas] = useState([])
+    const filasContainerRef = useRef(null)
+
+    const resetScrollFilas = () => {
+        requestAnimationFrame(() => {
+            if (filasContainerRef.current) {
+                filasContainerRef.current.scrollLeft = 0
+            }
+        })
+    }
+
     const GeneraFilas = () => {
-        if (filass.inicial != " " && filass.cantidad != " ") {
-            const letrafilas = filass.inicial.replace(/[0-9]+/g, "") ? filass.inicial.replace(/[0-9]+/g, "") : 'F'
-            const numeroinicofilas = filass.inicial.replace(/[^0-9]+/g, "") ? filass.inicial.replace(/[^0-9]+/g, "") : 1;
-            const repeticiones = parseInt(numeroinicofilas) + parseInt(filass.cantidad)
-            for (var i = numeroinicofilas; i < repeticiones; i++) {
-                ListadeFilas.push({ fila: letrafilas + "" + i, sillas: 0, asientos: [] });
+        if (String(filass.inicial || "").trim() !== "" && String(filass.cantidad || "").trim() !== "") {
+            const cantidadFilas = parseInt(filass.cantidad, 10)
+            for (let index = 0; index < cantidadFilas; index++) {
+                ListadeFilas.push({ fila: generarFilaLabel(filass.inicial, index), sillas: 0, asientos: [] });
             }
         }
         setFilas(ListadeFilas)
+        resetScrollFilas()
     }
     const AgregasSillasFila = () => {
         ListadeFilas = ListaFilas
         let numeroinicial = filass.inicio
         let interar = parseInt(filass.sillas);
+
+        if (!Number.isFinite(interar) || interar <= 0) {
+            usedispatch(setToastes({ show: true, message: 'Ingrese una cantidad valida de sillas por fila', color: 'bg-danger', estado: 'Dato invalido' }))
+            return
+        }
+
+        if (interar > 39) {
+            usedispatch(setToastes({ show: true, message: 'El maximo permitido es 39 sillas por fila', color: 'bg-warning', estado: 'Limite de sillas' }))
+            return
+        }
 
         if (filass.fila != "" && filass.sillas != "") {
 
@@ -79,6 +147,8 @@ const TabunoView = (props) => {
                 setFilas([...ListadeFilas])
 
             }
+
+            resetScrollFilas()
         }
     }
     function handelchange(e) {
@@ -111,16 +181,41 @@ const TabunoView = (props) => {
             return true
     }
 
+    function TieneAsientosConfigurados() {
+        if (!Array.isArray(ListaFilas) || ListaFilas.length === 0) {
+            return false
+        }
+
+        return ListaFilas.every((fila) => Array.isArray(fila.asientos) && fila.asientos.length > 0)
+    }
+
+    function ExcedeLimiteSillas() {
+        if (!Array.isArray(ListaFilas) || ListaFilas.length === 0) {
+            return false
+        }
+
+        return ListaFilas.some((fila) => Array.isArray(fila.asientos) && fila.asientos.length > 39)
+    }
+
     async function AgregaLocalidad() {
-        if (nmobretabuno.nombre == "" || nmobretabuno.description == "" || ListaFilas.length < 0 || !filass.sillas > 40) {
+        if (nmobretabuno.nombre.trim() === "" || nmobretabuno.description.trim() === "" || ListaFilas.length <= 0) {
             usedispatch(setToastes({ show: true, message: 'Complete todos los datos antes de guaradar', color: 'bg-danger', estado: 'Datos incompletos' }))
+            return
+        }
+        if (!TieneAsientosConfigurados()) {
+            usedispatch(setToastes({ show: true, message: 'Agregue sillas a todas las filas antes de guardar', color: 'bg-danger', estado: 'Faltan asientos' }))
+            return
+        }
+        if (ExcedeLimiteSillas()) {
+            usedispatch(setToastes({ show: true, message: 'Verifique la localidad. El maximo permitido es 39 sillas por fila', color: 'bg-warning', estado: 'Limite de sillas' }))
             return
         }
         else {
             try {
                 const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nmobretabuno.nombre.trim(), id_espacio: localidaname.id })
                 if (nombre.data.estado) {
-                    usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe en ' + nombre.data[0].espacio | '', color: 'bg-danger', estado: 'Nombre existente' }))
+                    const espacioExistente = nombre?.data?.[0]?.espacio ? ` en ${nombre.data[0].espacio}` : ''
+                    usedispatch(setToastes({ show: true, message: `El nombre de la localidad ya existe${espacioExistente}`, color: 'bg-danger', estado: 'Nombre existente' }))
                     return
                 }
                 logWithCallback({ Typo: 'fila', datos: ListaFilas })
@@ -136,16 +231,27 @@ const TabunoView = (props) => {
 
                     setFilas([])
                     usedispatch(setToastes({ show: true, message: 'Localidad creada correctamente', color: 'bg-success', estado: 'Datos guardados' }))
+                } else {
+                    usedispatch(setToastes({ show: true, message: guardad?.message || 'No se pudo guardar la localidad', color: 'bg-danger', estado: 'Error de guardado' }))
                 }
             } catch (error) {
+                usedispatch(setToastes({ show: true, message: error?.response?.data?.message || 'Hubo un error al guardar la localidad', color: 'bg-danger', estado: 'Error de guardado' }))
                 logWithCallback(error)
             }
         }
 
     }
     async function actualizalocalidad() {
-        if (nmobretabuno.nombre == "" || nmobretabuno.description == "" || ListaFilas.length < 0 || !filass.sillas > 40) {
+        if (nmobretabuno.nombre.trim() === "" || nmobretabuno.description.trim() === "" || ListaFilas.length <= 0) {
             usedispatch(setToastes({ show: true, message: 'Complete todos los datos y verifique no sobrepasar el limite de 39 sillas', color: 'bg-danger', estado: 'Datos incompletos' }))
+            return
+        }
+        if (!TieneAsientosConfigurados()) {
+            usedispatch(setToastes({ show: true, message: 'Agregue sillas a todas las filas antes de actualizar', color: 'bg-danger', estado: 'Faltan asientos' }))
+            return
+        }
+        if (ExcedeLimiteSillas()) {
+            usedispatch(setToastes({ show: true, message: 'Verifique la localidad. El maximo permitido es 39 sillas por fila', color: 'bg-warning', estado: 'Limite de sillas' }))
             return
         }
         if (!ValidarSillas()) {
@@ -167,7 +273,7 @@ const TabunoView = (props) => {
                 }
 
             } catch (error) {
-                usedispatch(setToastes({ show: true, message: 'Hubo un error, Complete todos los datos y verifique no sobrepasar el limite de  sillas', color: 'bg-danger', estado: 'Datos incompletos' }))
+                usedispatch(setToastes({ show: true, message: error?.response?.data?.message || 'Hubo un error al actualizar la localidad', color: 'bg-danger', estado: 'Error de actualización' }))
             }
         }
 
@@ -277,8 +383,8 @@ const TabunoView = (props) => {
                                 value={filass.inicial}
                                 onChange={(e) => handelchange(e.target)}
                                 className="form-control" id="numero_inicial"
-                                maxLength="2"
-                                placeholder="A1" />
+                                maxLength={4}
+                                placeholder="A o A1" />
                         </div>
                     </div>
                     <div className="col-sm-2 text-left">
@@ -298,6 +404,7 @@ const TabunoView = (props) => {
                                 onChange={(e) => handelchange(e.target)}
                                 placeholder="# Sillas" />
                         </div>
+                        <small className="text-muted d-block mb-2">Maximo permitido: 39 por fila.</small>
                     </div>
                     <div className="col-sm-5">
                         <label className="form-label"><b>Filas</b></label>
@@ -345,7 +452,7 @@ const TabunoView = (props) => {
 
             {ListaFilas.length > 0 ?
                 <div className='conatiner col-12'>
-                    <div className={" col-sm-12 text-center bg- "} style={{ height: '400px', overflowY: 'auto', overflowX: 'auto', }}>
+                    <div ref={filasContainerRef} className={" col-sm-12 text-center bg- "} style={{ height: '400px', overflowY: 'auto', overflowX: 'auto', }}>
 
                         {ListaFilas.length > 0 ?
 

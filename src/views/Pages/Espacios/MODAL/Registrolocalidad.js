@@ -5,6 +5,55 @@ import MesasView from 'views/Pages/Mesas';
 import MesacerView from 'views/Pages/Mesas/Plantillas/Mesacer';
 import Accordion from 'react-bootstrap/Accordion';
 import { logWithCallback } from 'utilsstile.js/style';
+
+const lettersToNumber = (letters) => {
+    const text = String(letters || "").trim().toUpperCase()
+    if (!text) return 0
+
+    return text.split("").reduce((total, character) => {
+        const value = character.charCodeAt(0) - 64
+        return total * 26 + value
+    }, 0)
+}
+
+const numberToLetters = (number, preserveUppercase = false) => {
+    let current = Math.max(1, parseInt(number, 10) || 1)
+    let result = ""
+
+    while (current > 0) {
+        const remainder = (current - 1) % 26
+        result = String.fromCharCode(65 + remainder) + result
+        current = Math.floor((current - 1) / 26)
+    }
+
+    return preserveUppercase ? result : result.toLowerCase()
+}
+
+const generarFilaLabel = (base, offset) => {
+    const text = String(base || "").trim()
+    const match = text.match(/^([a-zA-Z]+)(\d+)?$/)
+
+    if (match) {
+        const letras = match[1]
+        const numero = match[2]
+
+        if (numero) {
+            return `${letras}${parseInt(numero, 10) + offset}`
+        }
+
+        const preserveUppercase = letras === letras.toUpperCase()
+        const start = lettersToNumber(letras)
+        return numberToLetters(start + offset, preserveUppercase)
+    }
+
+    const numeroBase = parseInt(text, 10)
+    if (!Number.isNaN(numeroBase)) {
+        return String(numeroBase + offset)
+    }
+
+    return `${text}${offset}`
+}
+
 const Registroseccion = (props) => {
     const { show, setShowToast, datosEs } = props
     let ejemplo = [1, 2, 3, 4, 5]
@@ -43,12 +92,10 @@ const Registroseccion = (props) => {
     const [ListaMesa, setMesas] = useState([])
     const [listaFilasConsillas, setFilasSillas] = useState([])
     const GeneraFilas = () => {
-        if (filass.inicial != " " && filass.cantidad != " ") {
-            const letrafilas = filass.inicial.replace(/[0-9]+/g, "")
-            const numeroinicofilas = filass.inicial.replace(/[^0-9]+/g, "");
-            const repeticiones = parseInt(numeroinicofilas) + parseInt(filass.cantidad)
-            for (i = numeroinicofilas; i < repeticiones; i++) {
-                ListadeFilas.push({ fila: letrafilas + "" + i, sillas: 0, asientos: [] });
+        if (String(filass.inicial || "").trim() !== "" && String(filass.cantidad || "").trim() !== "") {
+            const cantidadFilas = parseInt(filass.cantidad, 10)
+            for (let index = 0; index < cantidadFilas; index++) {
+                ListadeFilas.push({ fila: generarFilaLabel(filass.inicial, index), sillas: 0, asientos: [] });
             }
         }
         setFilas(ListadeFilas)
@@ -307,7 +354,7 @@ const Registroseccion = (props) => {
                                                 value={filass.inicial}
                                                 onChange={(e) => handelchange(e.target)}
                                                 className="form-control" id="numero_inicial"
-                                                placeholder="10" />
+                                                placeholder="A o A1" />
                                         </div>
                                     </div>
 

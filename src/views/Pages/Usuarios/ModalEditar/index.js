@@ -12,6 +12,7 @@ const EditaruserView = (props) => {
   let history = useNavigate()
   let id = useParams()
   const { editShow, SetModalEdit, datosuser, estado, roles, reloadpage } = props
+  const rolesDisponibles = Array.isArray(roles) ? roles : []
   const safeReload = () => {
     if (typeof reloadpage === "function") {
       reloadpage()
@@ -79,7 +80,8 @@ const EditaruserView = (props) => {
     // Validación: nombre, email, username, perfil son obligatorios
     // Contraseña es opcional si está vacía (no cambiar password)
     // Si tiene valor, debe ser > 7 caracteres
-    const passwordValida = datos.password === "" || datos.password.length >= 7
+    const passwordActual = typeof datos.password === "string" ? datos.password : ""
+    const passwordValida = passwordActual === "" || passwordActual.length >= 7
     const nombresRequeridos = datos.name && datos.email && datos.username && datos.perfil
 
     if (!passwordValida || !nombresRequeridos) { 
@@ -184,6 +186,7 @@ const EditaruserView = (props) => {
         perfil: datosuser.perfil,
         email: datosuser.email,
         username: datosuser.username,
+        password: '',
         id: datosuser.id,
         eventos_asignados: eventosAsignadosDelUsuario
       })
@@ -191,7 +194,7 @@ const EditaruserView = (props) => {
     else if (estado !== "update") {
       setDatos({
         name: '',
-        perfil: roles.length > 0 ? roles[0].roles : '',
+        perfil: rolesDisponibles.length > 0 ? rolesDisponibles[0].roles : '',
         username: '',
         email: '',
         password: '',
@@ -199,7 +202,7 @@ const EditaruserView = (props) => {
         eventos_asignados: []
       })
     }
-  }, [editShow, datosuser, estado])
+  }, [editShow, datosuser, estado, rolesDisponibles])
 
   // Efecto 3: Auto-seleccionar todos los eventos SOLO para admin
   useEffect(() => {
@@ -318,9 +321,9 @@ const EditaruserView = (props) => {
 
                     <Form.Select className="form-control" value={datos.perfil} name="perfil" onChange={(e) => handelchnge(e.target)}>
                       <option value={""}></option>
-                      {roles.length > 0 ?
+                      {rolesDisponibles.length > 0 ?
 
-                        [...roles,{value:"stand"}].map((e, i) => {
+                        [...rolesDisponibles,{value:"stand"}].map((e, i) => {
                           return (
                             <option key={"index" + i} value={e.value}>{e.value}</option>
                           )

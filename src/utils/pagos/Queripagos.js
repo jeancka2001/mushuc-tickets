@@ -105,6 +105,21 @@ export const listarRegistropanelComprobar = async (parms, estado) => {
         return error
     }
 }
+export const listarRegistroPendienteRapido = async (cedula) => {
+    try {
+        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/listarRegistros?estado=Pendiente&init=0&size=1", {
+            "cedula": cedula
+        }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return error
+    }
+}
 export const listarRegistroEvento = async (ini, fin, parms) => {
     try {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login//api/v1/listarRegistros?init=" + ini + "&size=" + fin + "", parms, {
