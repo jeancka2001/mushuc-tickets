@@ -11,6 +11,7 @@ import NewEspacioView from "./MODAL/NuevoEspacio.js";
 import SweetAlert from 'react-bootstrap-sweetalert';
 import axios from "axios";
 import RegistroViwstab from "./MODAL/Registrodos.js";
+import CargarMapaSvgPrueba from "./MODAL/CargarMapaSvgPrueba.js";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
 import { EliminarLocalidad } from "utils/Querypanel.js";
 import { columns } from "utils/ColumnTabla.js";
@@ -23,6 +24,7 @@ const EventosViews = () => {
   const [alert, setAlert] = React.useState(null)
   const [show, setShowToast] = useState(false)
   const [showNuevo, SetShownuev] = useState(false)
+  const [showMapaPrueba, setShowMapaPrueba] = useState(false)
   const [listaEsp, setListaEspa] = useState([])
 
   function AgregasSillasMesa(e) {
@@ -232,7 +234,10 @@ const EventosViews = () => {
         <div>
         </div>
         <div className="col-md-12">
-          <button className="btn btn-success" onClick={() => Editar({ id: '', nombre: '', description: '' }, "")} ><i className="mr-2 fa fa-plus"></i> Nuevo espacio  </button>
+          <div className="d-flex flex-wrap gap-2">
+            <button className="btn btn-success" onClick={() => Editar({ id: '', nombre: '', description: '' }, "")} ><i className="mr-2 fa fa-plus"></i> Nuevo espacio</button>
+            <button className="btn btn-outline-primary" onClick={() => setShowMapaPrueba(true)}><i className="mr-2 fa fa-upload"></i> Cargar mapa</button>
+          </div>
 
 
           <br /><br />
@@ -296,6 +301,10 @@ const EventosViews = () => {
         localidaname={localidaname}
         estado={estado}
         SetShownuev={SetShownuev}
+      />
+      <CargarMapaSvgPrueba
+        show={showMapaPrueba}
+        onHide={() => setShowMapaPrueba(false)}
       />
     </div>
 

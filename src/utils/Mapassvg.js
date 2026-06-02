@@ -40150,9 +40150,7 @@ export const ProvinciasMap = [
                         </g>
                     </g>
                 </svg>
-
             }
-
         ]
     },
     {

@@ -153,6 +153,26 @@ export const GuardarEvento = async (parms) => {
     })
     return data;
 }
+
+export const GuardarEventoProximo = async (parms) => {
+    let id = clienteInfo() != null ? clienteInfo().id : 0
+    let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
+    let parmspro = {
+        "id_usuario": parseInt(idop),
+        "id_operador": parseInt(id),
+    }
+    const payload = {
+        ...parms,
+        ...parmspro,
+        LocalodadPrecios: Array.isArray(parms?.LocalodadPrecios) ? parms.LocalodadPrecios : [],
+        mapaConcierto: String(parms?.mapaConcierto || "").trim(),
+    }
+    const { data } = await axios.post("https://api.t-ickets.com/ms_login/crearevento", payload, {
+        headers: getHeadersWithUserContext()
+    })
+    return data;
+}
+
 export const ListarEventos = async (parms) => {
     const estado = parms || "ACTIVO";
     const user = clienteInfo();
@@ -207,17 +227,9 @@ export const listarpreciolocalidad = async (parms) => {
     return data;
 }
 export const EliminarEvento = async (parm) => {
-    let ids = clienteInfo() != null ? clienteInfo().id : 0
-    let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
-    let parmspro = {
-        "id_usuario": parseInt(idop),
-        "id_operador": parseInt(ids),
-    }
-    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/eliminarevento/" + {...parm,...parmspro}, {
-        header: {
-            'Content-Type': 'application/json',
-            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-        }
+    const codigoEvento = String(parm || '').trim()
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/eliminarevento/" + codigoEvento, {
+        headers: getHeadersWithUserContext()
     })
     return data
 }

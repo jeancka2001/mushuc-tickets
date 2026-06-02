@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Alert, Form } from "react-bootstrap"
-import {  GuardarEvento } from "utils/Querypanel.js";
+import {  GuardarEvento, GuardarEventoProximo } from "utils/Querypanel.js";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { Obtenerlinkimagen } from "utils/Querypanel";
@@ -11,7 +11,7 @@ import { ListaPreciosEvent } from "utils/EventosQuery";
 import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 const ModalNewEvento = (props) => {
-    const { show, Setshow } = props;
+    const { show, Setshow, modoProximo = false } = props;
     let user = clienteInfo()
     let usedispatch = useDispatch()
     const [alertnone, showAlernone] = useState("d-none")
@@ -89,6 +89,42 @@ const ModalNewEvento = (props) => {
     async function gaurdaPrueba() {
         setinput(true)
         try {
+            if (modoProximo) {
+                const conci = await Obtenerlinkimagen(neweventos.imagenConcierto)
+                if (conci == null) {
+                    usedispatch(setToastes({ show: true, message: 'Imagen no se creo', color: 'bg-success', estado: 'Guardado' }))
+                    setinput(false)
+                    return
+                }
+                let mapaProximo = ""
+                if (neweventos.mapaConcierto) {
+                    const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto)
+                    if (mapa == null) {
+                        usedispatch(setToastes({ show: true, message: 'Imagen mapa no se creo', color: 'bg-warning', estado: 'Advertencia' }))
+                        setinput(false)
+                        return
+                    }
+                    mapaProximo = mapa
+                }
+                const defauldataProximo = {
+                    ...neweventos,
+                    imagenConcierto: conci,
+                    mapaConcierto: mapaProximo,
+                    estado: "PROXIMO",
+                    LocalodadPrecios: []
+                }
+                const eventoProximo = await GuardarEventoProximo(defauldataProximo)
+                if (eventoProximo.success) {
+                    ListaPrecios()
+                    usedispatch(setToastes({ show: true, message: 'Evento proximo guardado correctamente', color: 'bg-success', estado: 'Guardado' }))
+                    setinput(false)
+                    Setshow(false)
+                    return
+                }
+                usedispatch(setToastes({ show: true, message: eventoProximo.message || 'No se guardaron los datos del evento proximo', color: 'bg-danger', estado: 'Hubo un error' }))
+                setinput(false)
+                return
+            }
             
            // if(true) return
             //const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto)codigo: neweventos.autorizacion == "preventa" ? 'preventa' : neweventos.codigo,
@@ -321,7 +357,7 @@ const ModalNewEvento = (props) => {
             onHide={() => Setshow(false)}
         >
             <Modal.Header >
-                <Modal.Title>Registro Nuevo Evento</Modal.Title>
+                <Modal.Title>{modoProximo ? "Registro Evento Proximo" : "Registro Nuevo Evento"}</Modal.Title>
                 <button type="button" className="close"
                     onClick={() => Setshow(false)}>
                     ×
@@ -369,14 +405,21 @@ const ModalNewEvento = (props) => {
                                         <div className="input-group-prepend">
                                             <span className="input-group-text"><i className="fa fa-map"></i></span>
                                         </div>
-                                        <select className="form-control" name="localidad" onChange={(e) => handelchange(e.target)} placeholder="Seleccione localidad">
-                                            <option value={""}>Seleccione espacio</option>
-                                            {espacios.map((e, i) => {
-                                                return (
-                                                    <option value={e.id} key={i + "n" + e.id}>{e.nombre}</option>
-                                                )
-                                            })}
-                                        </select>
+                                        {modoProximo ? (
+                                            <input type="text" name="lugarConcierto" className="form-control "
+                                                value={neweventos.lugarConcierto}
+                                                onChange={(e) => handelchangeComposeventos(e.target)}
+                                                placeholder="Lugar del evento" />
+                                        ) : (
+                                            <select className="form-control" name="localidad" onChange={(e) => handelchange(e.target)} placeholder="Seleccione localidad">
+                                                <option value={""}>Seleccione espacio</option>
+                                                {espacios.map((e, i) => {
+                                                    return (
+                                                        <option value={e.id} key={i + "n" + e.id}>{e.nombre}</option>
+                                                    )
+                                                })}
+                                            </select>
+                                        )}
                                     </div>
                                 </div>
 
@@ -388,7 +431,7 @@ const ModalNewEvento = (props) => {
                                         </div>
                                         <input type="text" name="lugarConcierto" className="form-control "
                                             value={neweventos.lugarConcierto}
-                                            disabled={true}
+                                            disabled={!modoProximo}
                                             onChange={(e) => handelchangeComposeventos(e.target)}
                                             placeholder="" />
 
@@ -646,18 +689,23 @@ const ModalNewEvento = (props) => {
                 </div>
                 <div className="d-flex modal-footer justify-content-end align-items-end">
                     <button type="button" className="btn d-none btn-secondary close-btn" >Salir</button>
-                    {selectLocalidad.length > 0 && selectLocalidad.length != localidadPreci.length ?
+                    {!modoProximo && selectLocalidad.length > 0 && selectLocalidad.length != localidadPreci.length ?
                         <button disabled={true} className="btn btn-primary close-modal float-rigth">Grabar</button> :
                         ""}
-                    {!selectLocalidad.length > 0 && Object.values(neweventos).every(e => e) ?
+                    {!modoProximo && !selectLocalidad.length > 0 && Object.values(neweventos).every(e => e) ?
                         <button disabled={true} className="btn btn-primary close-modal float-rigth">Grabar</button> :
                         ""}
-                    {selectLocalidad.length > 0 && selectLocalidad.length == localidadPreci.length && !inputdisable ?
+                    {!modoProximo && selectLocalidad.length > 0 && selectLocalidad.length == localidadPreci.length && !inputdisable ?
                         <button disabled={!Object.values(neweventos).every(e => e)}
                             onClick={gaurdaPrueba}
                             className="btn btn-primary close-modal float-rigth">Grabar</button>
                         :
                         ""}
+                    {modoProximo && !inputdisable ?
+                        <button disabled={!neweventos.nombreConcierto || !neweventos.fechaConcierto || !neweventos.horaConcierto || !neweventos.lugarConcierto || !neweventos.cuidadConcert || !neweventos.descripcionConcierto || !neweventos.imagenConcierto || !neweventos.iva}
+                            onClick={gaurdaPrueba}
+                            className="btn btn-primary close-modal float-rigth">Grabar</button>
+                        : ""}
                     {inputdisable ?
                         <button className="btn btn-primary" disabled={true} >
                             <span className="spinner-grow spinner-grow-sm" role="status" aria-hidden="true"></span>

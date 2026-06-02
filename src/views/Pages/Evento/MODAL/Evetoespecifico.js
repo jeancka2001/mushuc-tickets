@@ -624,7 +624,8 @@ console.log("descargando", id);
     let color = {
         "ACTIVO": "success",
         "PROCESO": "secondary",
-        "CANCELADO": "danger"
+        "CANCELADO": "danger",
+        "PROXIMO": "info"
     }
 
     const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
@@ -1257,6 +1258,7 @@ console.log("descargando", id);
                             <div className="col-md-6 d-flex justify-content-end align-items-center gap-2">
                                 <button className="btn btn-warning txt-white" onClick={() => successAlert("ACTIVO")}>ACTIVAR</button>
                                 <button className="btn btn-secondary txt-white" onClick={() => successAlert("PROCESO")}>PROCESO</button>
+                                <button className="btn btn-info txt-white" onClick={() => successAlert("PROXIMO")}>PRÓXIMO</button>
                                 {evento.codigoEvento !== "CANCELAR" && (
                                     <button className="btn btn-danger txt-white" onClick={() => successAlert("CANCELADO")}>CANCELAR</button>
                                 )}

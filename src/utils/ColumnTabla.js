@@ -108,6 +108,7 @@ export const Columnusuarios = [
 let color = {
   "ACTIVO": "success",
   "PROCESO": "secondary",
+  "PROXIMO": "info",
   "CANCELADO": "danger",
   "EXPIRO": "warning"
 }

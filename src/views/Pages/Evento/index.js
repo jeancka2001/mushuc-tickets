@@ -29,6 +29,7 @@ const EventosViews = () => {
   let dispatch = useDispatch()
   let eventoslista = useSelector(state => state.mapaLocalSlice.eventos)
   const [show, setShow] = useState(false)
+  const [showProximo, setShowProximo] = useState(false)
   //const [eventoslist, setEventos] = useState([])
   const [alert, setAlert] = React.useState(null)
   const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
@@ -49,6 +50,10 @@ const EventosViews = () => {
     if (!canCreateEvento) return
     setShow(true)
   }
+  function nuevoEventoProximo() {
+    if (!canCreateEvento) return
+    setShowProximo(true)
+  }
   async function GetEventos() {
     try {
       console.log("[EventosViews][GetEventos] usuario logueado", {
@@ -59,6 +64,7 @@ const EventosViews = () => {
 
       const lista = await ListarEventos("ACTIVO")
       const lsyt = await EventosActivos("PROCESO")
+      const proximos = await EventosActivos("PROXIMO")
       const cancelados = await EventosActivos("CANCELADO")
 
       console.log("[EventosViews][GetEventos] respuestas", {
@@ -72,6 +78,11 @@ const EventosViews = () => {
           total: Array.isArray(lsyt?.data) ? lsyt.data.length : 0,
           codigos: Array.isArray(lsyt?.data) ? lsyt.data.map((e) => e.codigoEvento) : []
         },
+        proximos: {
+          success: proximos?.success,
+          total: Array.isArray(proximos?.data) ? proximos.data.length : 0,
+          codigos: Array.isArray(proximos?.data) ? proximos.data.map((e) => e.codigoEvento) : []
+        },
         cancelados: {
           success: cancelados?.success,
           total: Array.isArray(cancelados?.data) ? cancelados.data.length : 0,
@@ -82,9 +93,10 @@ const EventosViews = () => {
       if (lista.success) {
         const eventosActivos = Array.isArray(lista?.data) ? lista.data : []
         const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
+        const eventosProximos = Array.isArray(proximos?.data) ? proximos.data : []
         const eventosCancelados = Array.isArray(cancelados?.data) ? cancelados.data : []
 
-        dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosCancelados].sort(sorter) }))
+        dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosProximos, ...eventosCancelados].sort(sorter) }))
       }
     } catch (error) {
       logWithCallback(error)
@@ -103,12 +115,14 @@ const EventosViews = () => {
         const elimina = await EliminarEvento(codigo)
         const lista = await ListarEventos("ACTIVO")
         const lsyt = await EventosActivos("PROCESO")
+        const proximos = await EventosActivos("PROXIMO")
         const cancelados = await EventosActivos("CANCELADO")
         if (elimina.success) {
           const eventosActivos = Array.isArray(lista?.data) ? lista.data : []
           const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
+          const eventosProximos = Array.isArray(proximos?.data) ? proximos.data : []
           const eventosCancelados = Array.isArray(cancelados?.data) ? cancelados.data : []
-          dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosCancelados].sort(sorter) }))
+          dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosProximos, ...eventosCancelados].sort(sorter) }))
           //setEventos([...lista.data])
           successDelete()
           dispatch(setToastes({ show: true, message: 'Evento Eliminado con éxito', color: 'bg-success', estado: 'Correcto' }))
@@ -290,6 +304,7 @@ const EventosViews = () => {
       <div className="row">
         <div className="col-md-12">
           {canCreateEvento && <button className="btn btn-success" onClick={nuevoevento}><i className="mr-2 fa fa-plus"></i> Nuevo evento</button>}
+          {canCreateEvento && <button className="btn btn-outline-success ml-2" onClick={nuevoEventoProximo}><i className="mr-2 fa fa-clock"></i> Evento proximo</button>}
           <br /><br />
           <div className="card card-primary card-outline text-left">
             <div className="">
@@ -359,6 +374,11 @@ const EventosViews = () => {
       <ModalNewEvento
         show={show}
         Setshow={setShow}
+      />
+      <ModalNewEvento
+        show={showProximo}
+        Setshow={setShowProximo}
+        modoProximo={true}
       />
     </div>
   )

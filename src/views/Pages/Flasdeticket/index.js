@@ -101,6 +101,7 @@ const IndexFlas = () => {
   const intervalolista = useRef(null)
   const localidadtimer = useRef(null);
   const [eventoslist, setEventos] = useState([])
+  const [eventosProximos, setEventosProximos] = useState([])
   const [publicidad, setpublicidad] = useState([])
   const [searchValue, setSearchValue] = useState("")
   const [mostrar, setMostrar] = useState(true)
@@ -644,6 +645,7 @@ const IndexFlas = () => {
 
   }
   let { data: eventos = [], error: errorevento, isLoading } = useGetEventosQuery("ACTIVO")
+  let { data: eventosProximosEstado = [], error: errorProceso, isLoading: isLoadingProceso } = useGetEventosQuery("PROXIMO")
   let { data: eventoCFINAL = [], error: erroreventoS, isLoading: isLoadingS } = useGetEventosQuery("CANCELADO")
   let { data: publici = [], error: errorPubli, isLoading: info } = useGetPubicidadQuery()
   async function Listaevento() {
@@ -684,15 +686,30 @@ const IndexFlas = () => {
     try {
       if (errorevento == undefined) {
         let datos = isLoading ? eventos : eventos.data
+        let datosProceso = isLoadingProceso ? eventosProximosEstado : eventosProximosEstado.data
 
         const filtro = datos != null ? datos.filter((e) => {
+          const estado = String(e?.estado || "").toUpperCase().trim()
+          if (estado !== "ACTIVO") return false
+
           const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
           const fechaActual = new Date();
           return isAfter(fechaConcierto, fechaActual);
         }) : []
+
+        const filtroProximos = datosProceso != null ? datosProceso.filter((e) => {
+          const estado = String(e?.estado || "").toUpperCase().trim()
+          if (estado !== "PROXIMO") return false
+
+          const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
+          const fechaActual = new Date();
+          return isAfter(fechaConcierto, fechaActual);
+        }) : []
+
         const sorter = (a, b) => new Date(a.fechaConcierto) > new Date(b.fechaConcierto) ? 1 : -1;
         setfunc(true)
         setEventos(filtro.sort(sorter))
+        setEventosProximos(filtroProximos.sort(sorter))
 
       }
       if (errorPubli == undefined) {
@@ -1300,8 +1317,12 @@ const IndexFlas = () => {
                                   <div className="col-12 pt-3" style={{ bottom: 10 }}>
                                     <div className="text-center">
                                       <p data-toggle="modal" data-target="#carritocoompra" data-backdrop="static" data-keyboard="false"
-                                        className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => abrir(e)}>
-                                        Comprar Entrada
+                                        className={"evento btn fw-bold px-3 py-2 rounded-6 " + (String(e.estado || "").toUpperCase() === "PROCESO" ? "btn-secondary" : "btn-primary")}
+                                        onClick={() => {
+                                          if (String(e.estado || "").toUpperCase() === "PROCESO") return
+                                          abrir(e)
+                                        }}>
+                                        {String(e.estado || "").toUpperCase() === "PROCESO" ? "Próximamente" : "Comprar Entrada"}
                                       </p>
                                       {e.codigoEvento === "UG34CO" && (
                                         <div className="mt-4">
@@ -1590,6 +1611,78 @@ const IndexFlas = () => {
 
                         </div>
                       </div>}
+                  {eventosProximos.length > 0 ?
+                    <>
+                      <div className="col-12 mt-4 mb-2">
+                        <div className="col-12 border border-bottom mb-3"></div>
+                        <h4 className="text-capitalize font-weight-bolds">
+                          <b>Próximos eventos</b>
+                        </h4>
+                      </div>
+                      {eventosProximos.map((e, i) => {
+                        return (
+                          <div className="col-12  mx-auto my-3" id={"eventoProximo" + e.id} key={"proximo-" + i}>
+                            <a id={"headingThreeProx" + e.id} className="collapsed eventos eventoss" data-toggle="collapse" data-target={"#collapseProx" + e.id} aria-controls={"#collapseProx" + e.id} aria-expanded="false">
+                              <div className="container rounded-7  d-flex justify-content-center px-0">
+                                <i className="text-info btn-hover" style={{
+                                  position: "absolute",
+                                  margin: "auto",
+                                  bottom: -2,
+                                  width: 40,
+                                }}>
+                                  <svg className="seudtres" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" version="1.1"
+                                    style={{ filter: "drop-shadow(1px 1px 3px #888)" }}
+                                    viewBox="0 0 21000 15700">
+                                    <g id="Capa_x0020_1">
+                                      <polygon className="line1" fill="#A9ABAE" points="15706,1584 10507,6889 5309,1584 6932,-1 10507,3648 14083,-1 " />
+                                      <polygon className="line3" fill="#E6E7E8" points="21008,4985 10507,15701 8,4985 1725,3307 10513,12281 19287,3305 " />
+                                      <g id="_2060064090544"></g>
+                                      <g id="_2060064092496"></g>
+                                      <g id="_2060064090096"></g>
+                                      <g id="_2060064090192"></g>
+                                      <g id="_2060064090032"></g>
+                                      <g id="_2060064089840"></g>
+                                      <g id="_2060064089648"></g>
+                                      <g id="_2060064088752"></g>
+                                      <g id="_2060064087472"></g>
+                                      <g id="_2060064087504"></g>
+                                      <g id="_2060064086576"></g>
+                                      <g id="_2060064086544"></g>
+                                      <g id="_2060064087216"></g>
+                                      <g id="_2060064087760"></g>
+                                      <g id="_2060064084368"></g>
+                                      <polygon className="line2" fill="#D2D3D5" points="4440,1615 10517,7827 16671,1547 18381,3233 10517,11278 2718,3313 " />
+                                    </g>
+                                  </svg>
+                                </i>
+                                <img src={e.imagenConcierto || 'https://bancoproveedores.serviciocivil.gov.co/loading.gif'} className="img-fluid rounded-7 shadow-md  btn-hover" alt="" />
+                              </div>
+                            </a>
+                            <div className="collapse float-end container mt-4 px-0" aria-labelledby={"headingThreeProx" + e.id} id={"collapseProx" + e.id} data-parent="#accordion">
+                              <div className="card row d-flex flex-row card-body rounded-7 py-5">
+                                <div className="container col-12 col-md-6">
+                                  <h1 style={{ fontSize: '1.4em' }}><span className="fw-bold">{e.nombreConcierto}</span></h1>
+                                  <h4 style={{ fontSize: '1.4em' }}><span>{e.descripcionConcierto}</span></h4>
+                                  <div className="col-12 border border-bottom my-3"></div>
+                                  <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span> {Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto}</span></b></p>
+                                  <p className="pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>
+                                  <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span>{e.lugarConcierto}</span></b></p>
+                                  <div className="text-center mt-3">
+                                    <p className="evento btn btn-secondary fw-bold px-3 py-2 rounded-6" style={{ cursor: 'not-allowed' }}>
+                                      Próximamente
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="container col-12 col-md-6 rounded-7  px-0">
+                                  <img src={e.mapaConcierto || e.imagenConcierto} className="img-fluid rounded-7 shadow-md" alt="" />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </>
+                    : ""}
                   {/* Aqui terminara el map siguente evento queda para poster Proximamente */}
                   <SubscrtitoViews />
 
@@ -1771,8 +1864,12 @@ const IndexFlas = () => {
                                   >
                                     <div className=" text-center">
                                       <p data-toggle="modal" data-target="#carritocoompra" data-backdrop="static" data-keyboard="false"
-                                        className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => userauthi.login ? abrir(e) : usedispatch(setModal({ nombre: 'loginpage', estado: e }))} >
-                                        {e.estado == "ACTIVO" ? "Comprar Entrada" : "RESERVAR"}</p>
+                                        className={"evento btn fw-bold px-3 py-2 rounded-6 " + (String(e.estado || "").toUpperCase() === "PROCESO" ? "btn-secondary" : "btn-primary")}
+                                        onClick={() => {
+                                          if (String(e.estado || "").toUpperCase() === "PROCESO") return
+                                          userauthi.login ? abrir(e) : usedispatch(setModal({ nombre: 'loginpage', estado: e }))
+                                        }} >
+                                        {String(e.estado || "").toUpperCase() === "PROCESO" ? "Próximamente" : "Comprar Entrada"}</p>
                                     </div>
                                   </div>
                                 </div>
@@ -1798,6 +1895,78 @@ const IndexFlas = () => {
                       </div>
 
                     </div>}
+                  {eventosProximos.filter(filterNames).length > 0 ?
+                    <>
+                      <div className="col-12 mt-4 mb-2">
+                        <div className="col-12 border border-bottom mb-3"></div>
+                        <h4 className="text-capitalize font-weight-bolds">
+                          <b>Próximos eventos</b>
+                        </h4>
+                      </div>
+                      {eventosProximos.filter(filterNames).map((e, i) => {
+                        return (
+                          <div className="col-12  mx-auto my-3" id={"eventoProximoFiltro" + e.id} key={"proximo-filtro-" + i}>
+                            <a id={"headingThreeProxFiltro" + e.id} className="collapsed eventos eventoss" data-toggle="collapse" data-target={"#collapseProxFiltro" + e.id} aria-controls={"#collapseProxFiltro" + e.id} aria-expanded="false">
+                              <div className="container rounded-7  d-flex justify-content-center px-0">
+                                <i className="text-info btn-hover" style={{
+                                  position: "absolute",
+                                  margin: "auto",
+                                  bottom: -2,
+                                  width: 40,
+                                }}>
+                                  <svg className="seudtres" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" version="1.1"
+                                    style={{ filter: "drop-shadow(1px 1px 3px #888)" }}
+                                    viewBox="0 0 21000 15700">
+                                    <g id="Capa_x0020_1">
+                                      <polygon className="line1" fill="#A9ABAE" points="15706,1584 10507,6889 5309,1584 6932,-1 10507,3648 14083,-1 " />
+                                      <polygon className="line3" fill="#E6E7E8" points="21008,4985 10507,15701 8,4985 1725,3307 10513,12281 19287,3305 " />
+                                      <g id="_2060064090544"></g>
+                                      <g id="_2060064092496"></g>
+                                      <g id="_2060064090096"></g>
+                                      <g id="_2060064090192"></g>
+                                      <g id="_2060064090032"></g>
+                                      <g id="_2060064089840"></g>
+                                      <g id="_2060064089648"></g>
+                                      <g id="_2060064088752"></g>
+                                      <g id="_2060064087472"></g>
+                                      <g id="_2060064087504"></g>
+                                      <g id="_2060064086576"></g>
+                                      <g id="_2060064086544"></g>
+                                      <g id="_2060064087216"></g>
+                                      <g id="_2060064087760"></g>
+                                      <g id="_2060064084368"></g>
+                                      <polygon className="line2" fill="#D2D3D5" points="4440,1615 10517,7827 16671,1547 18381,3233 10517,11278 2718,3313 " />
+                                    </g>
+                                  </svg>
+                                </i>
+                                <img src={e.imagenConcierto || 'https://bancoproveedores.serviciocivil.gov.co/loading.gif'} className="img-fluid rounded-7 shadow-md  btn-hover" alt="" />
+                              </div>
+                            </a>
+                            <div className="collapse float-end container mt-4 px-0" aria-labelledby={"headingThreeProxFiltro" + e.id} id={"collapseProxFiltro" + e.id} data-parent="#accordion">
+                              <div className="card row d-flex flex-row card-body rounded-7 py-5">
+                                <div className="container col-12 col-md-6">
+                                  <h1 style={{ fontSize: '1.4em' }}><span className="fw-bold">{e.nombreConcierto}</span></h1>
+                                  <h4 style={{ fontSize: '1.4em' }}><span>{e.descripcionConcierto}</span></h4>
+                                  <div className="col-12 border border-bottom my-3"></div>
+                                  <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span> {Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto}</span></b></p>
+                                  <p className="pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>
+                                  <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span>{e.lugarConcierto}</span></b></p>
+                                  <div className="text-center mt-3">
+                                    <p className="evento btn btn-secondary fw-bold px-3 py-2 rounded-6" style={{ cursor: 'not-allowed' }}>
+                                      Próximamente
+                                    </p>
+                                  </div>
+                                </div>
+                                <div className="container col-12 col-md-6 rounded-7  px-0">
+                                  <img src={e.mapaConcierto || e.imagenConcierto} className="img-fluid rounded-7 shadow-md" alt="" />
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </>
+                    : ""}
                   {/* Aqui terminara el map siguente evento queda para poster Proximamente */}
                   <SubscrtitoViews />
                   <div className="col-12 d-none col-lg-6 mx-auto my-5" >
