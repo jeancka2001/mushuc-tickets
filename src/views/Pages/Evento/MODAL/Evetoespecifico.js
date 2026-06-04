@@ -1177,16 +1177,17 @@ console.log("descargando", id);
 
         return acc;
     }, {});
-    const Actualizar = async (eventos) => {
+    const Actualizar = async () => {
         if (useradmin.perfil == 'suscriptores') return
+        const nuevoBot = evento.botNumber === "0980008000" ? "" : "0980008000"
         let param = {
-            "botNumber": eventos,
+            "botNumber": nuevoBot,
             "codigoEvento": id
         }
 
         SetEvento({
             ...evento,
-            "botNumber": eventos != "0980009000" ? "0980009000" : "",
+            "botNumber": nuevoBot,
         })
         await Axiosmikroserdos.post("api/botevent", param)
 
@@ -1244,12 +1245,12 @@ console.log("descargando", id);
                                 <h5>
                                     Evento {evento.nombreConcierto}{" "}
                                     <Badge bg={color[evento.estado ? evento.estado : "danger"]}>{evento.estado}</Badge>
-                                    {evento.botNumber !== "0980009000" ? (
-                                        <button className="mx-2 btn btn-success" onClick={() => Actualizar(evento.botNumber)}>
+                                    {evento.botNumber !== "0980008000" ? (
+                                        <button className="mx-2 btn btn-success" onClick={Actualizar}>
                                             HABILITAR VENTA DE BOT
                                         </button>
                                     ) : (
-                                        <button className="mx-2 btn btn-danger" onClick={() => Actualizar(evento.botNumber)}>
+                                        <button className="mx-2 btn btn-danger" onClick={Actualizar}>
                                             DESABILITAR VENTA EN BOT
                                         </button>
                                     )}
