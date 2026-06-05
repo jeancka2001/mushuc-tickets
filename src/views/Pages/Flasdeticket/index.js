@@ -776,7 +776,7 @@ const IndexFlas = () => {
     }) : usedispatch(setModal({ nombre: 'loginpage', estado: null }))
 
     ReactGA.event({
-      category: "" + info.nombreConcierto,
+      category: "" + info.nombreConcierto, 
       action: "Carrusel",
       label: Math.random().toString(36).slice(-10)
     })
