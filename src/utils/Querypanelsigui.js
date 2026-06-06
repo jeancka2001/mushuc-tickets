@@ -275,6 +275,26 @@ export const noticiasEvento = async (datos) => {
 
     }
 }
+
+export const AsignarAsientosManualAPI = async (parms) => {
+    let ids = clienteInfo() != null ? clienteInfo().id : 0
+    let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/asignar_asientos_manual", {
+            ...parms,
+            id_usuario: parseInt(idop),
+            id_operador: parseInt(ids),
+        }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return { success: false, message: "Error al conectar con el servidor" }
+    }
+}
 /*
 export const agregarNoticia = async (datos) => {
     try {

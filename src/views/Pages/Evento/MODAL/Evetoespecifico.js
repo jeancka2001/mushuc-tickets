@@ -140,7 +140,7 @@ const EventoEspecifico = () => {
                 "id_localidades": "",
                 "espacio": filtros[0].id_espacio
             })
-            
+             
             SetCometarios(mesasComentadas.data.localidades || [])
             const estadosPermitidos = new Set(["Pendiente", "Ocupado", "pendiente", "ocupado"]);
             const acumuladorPorNombre = filtros.reduce((acc, elemento) => {

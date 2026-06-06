@@ -46,6 +46,7 @@ import ModalFirma from "views/Components/MODAL/Modalfirma";
 import { Boleteria_voucher } from "utils/EventosQuery/index";
 import { Axiosmikroserdos, boleteriaAxios } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
+import ModalAsignarAsientos from "views/Components/MODAL/ModalAsignarAsientos";
 export const PreciosStore = () => {
     let datos = JSON.parse(sessionStorage.getItem("PreciosLocalidad"))
     if (datos != null) {
@@ -67,6 +68,7 @@ export default function DetalleCompraView() {
         conciliacion: Array.isArray(detalleRaw.conciliacion) ? detalleRaw.conciliacion : (detalleRaw.conciliacion ? [detalleRaw.conciliacion] : []),
     }
     let useradmin = clienteInfo()
+    const [modalAsignarAsientos, setModalAsignarAsientos] = useState(false)
     const [usuario, setUser] = useState({
         "id": "",
         "cedula": "",
@@ -1478,6 +1480,16 @@ export default function DetalleCompraView() {
                 <ModalConfima />
                 <ModalConfirma />
                 <ModalFirma />
+                {modalAsignarAsientos && (
+                    <ModalAsignarAsientos
+                        compra={nombres}
+                        onClose={() => setModalAsignarAsientos(false)}
+                        onSuccess={() => {
+                            setModalAsignarAsientos(false)
+                            window.location.reload()
+                        }}
+                    />
+                )}
                 <div className='container-fluid row p-0'>
                     <div className='col-12'>
                         <ul className="nav nav-tabs">
@@ -1602,6 +1614,8 @@ export default function DetalleCompraView() {
                                                         <i className="fa fa-check"></i> Cambiar Tarjeta </a>}
                                                 {<a className=" btn btn-default btn-sm" onClick={() => Habilitar_Envio(id)}  >
                                                     <i className="fa fa-send"></i>Habilitar nuevo envio de boletos </a>}
+                                                {<a className=" btn btn-default btn-sm" onClick={() => setModalAsignarAsientos(true)}  >
+                                                    <i className="fa fa-chair"></i>Asignar asientos </a>}
 
 
 
