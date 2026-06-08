@@ -783,7 +783,7 @@ const IndexFlas = () => {
     return {
       ...info,
     }
-  }
+  } 
 
   useEffect(() => {
     const hash = window.location.hash.replace("#", "").trim();
