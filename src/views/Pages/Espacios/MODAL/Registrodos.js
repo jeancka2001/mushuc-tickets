@@ -80,7 +80,7 @@ const RegistroViwstab = (props) => {
                                     >Localidades Agregadas</a>
                                 </li>
                                 <li className="nav-item  ">
-                                    <a className="nav-link  d-none" data-toggle="tab" href="#seleclocalidad"
+                                    <a className="nav-link" data-toggle="tab" href="#seleclocalidad"
                                     >Seleccionar locación</a>
                                 </li>
                                 <li className="nav-item">

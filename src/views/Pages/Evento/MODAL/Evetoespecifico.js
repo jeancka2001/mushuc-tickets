@@ -31,6 +31,7 @@ import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
 import { set } from "date-fns";
 import jsPDF from "jspdf";
+import { event } from "jquery";
 const EventoEspecifico = () => {
     let { id } = useParams()
     let usehistory = useNavigate()
@@ -66,6 +67,7 @@ const EventoEspecifico = () => {
     })
     
     const [espacio, setEspacio] = useState([])
+    const [discrepanciaResult, setDiscrepanciaResult] = useState({ generacion: null, compras: null, loading: false })
     const [evento, SetEvento] = useState({
         id: '',
         nombreConcierto: '',
@@ -105,6 +107,73 @@ const EventoEspecifico = () => {
             //dispatch(setToastes({ show: true, message: 'Hubo un error en el procceso', color: 'bg-danger', estado: 'Error' }))
         }
     }
+    async function verdiscrepancia(event) {
+        setDiscrepanciaResult({ generacion: null, compras: null, loading: true })
+        try {
+            const respdiscrepanciag = await boleteriaAxios.post("Boleteria/analizar/discrepancias-generacion", {
+                "codigo_evento": event
+            })
+            const resugeneracion = await boleteriaAxios.post("Boleteria/analizar/compras-evento", {
+                "codigo_evento": event
+            })
+            setDiscrepanciaResult({
+                generacion: respdiscrepanciag.data,
+                compras: resugeneracion.data,
+                loading: false
+            })
+            console.log("discrepancia generacion", respdiscrepanciag.data)
+            console.log("discrepancia compras", resugeneracion.data)
+        } catch (error) {
+            setDiscrepanciaResult({ generacion: null, compras: null, loading: false })
+            dispatch(setToastes({ show: true, message: 'Error al obtener la discrepancia', color: 'bg-danger', estado: 'Error' }))
+        }
+    }
+
+    const renderDiscrepanciaData = (data, titulo) => {
+        if (!data) return null
+        const rows = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : null
+        if (!rows) {
+            return (
+                <div className="mb-3">
+                    <h6 className="font-weight-bold">{titulo}</h6>
+                    <pre className="bg-light p-2 rounded" style={{ fontSize: '0.75em', maxHeight: '200px', overflowY: 'auto' }}>
+                        {JSON.stringify(data, null, 2)}
+                    </pre>
+                </div>
+            )
+        }
+        if (rows.length === 0) {
+            return (
+                <div className="mb-3">
+                    <h6 className="font-weight-bold">{titulo}</h6>
+                    <p className="text-muted small">Sin resultados</p>
+                </div>
+            )
+        }
+        const columns = Object.keys(rows[0])
+        return (
+            <div className="mb-3">
+                <h6 className="font-weight-bold">
+                    {titulo} <span className="badge badge-secondary ml-1">{rows.length}</span>
+                </h6>
+                <div className="table-responsive" style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    <table className="table table-sm table-bordered table-striped mb-0">
+                        <thead className="thead-dark">
+                            <tr>{columns.map(col => <th key={col} style={{ whiteSpace: 'nowrap' }}>{col}</th>)}</tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row, i) => (
+                                <tr key={i}>
+                                    {columns.map(col => <td key={col}>{String(row[col] ?? '')}</td>)}
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        )
+    }
+    
     async function cargarlocalidad(datos, precio) {
         try {
             const { data: espacios } = await AxioBoleteria.get("/api/v1/listar_espacios")
@@ -1665,6 +1734,44 @@ console.log("descargando", id);
                                             </div>
                                         </div>
                                     </div>
+
+                                    {perfilUsuario === 'admin' && (
+                                    <div className="mt-3 px-2">
+                                        <div className="d-flex align-items-center gap-2 mb-2">
+                                            <button
+                                                className="btn btn-warning"
+                                                onClick={() => verdiscrepancia(evento.codigoEvento)}
+                                                disabled={discrepanciaResult.loading}
+                                            >
+                                                {discrepanciaResult.loading ? (
+                                                    <><span className="spinner-border spinner-border-sm mr-1" role="status"></span> Analizando...</>
+                                                ) : (
+                                                    <><i className="fa fa-search mr-1"></i> Discrepancia</>
+                                                )}
+                                            </button>
+                                            {(discrepanciaResult.generacion !== null || discrepanciaResult.compras !== null) && (
+                                                <button
+                                                    className="btn btn-sm btn-outline-secondary"
+                                                    onClick={() => setDiscrepanciaResult({ generacion: null, compras: null, loading: false })}
+                                                >
+                                                    <i className="fa fa-times"></i> Cerrar
+                                                </button>
+                                            )}
+                                        </div>
+                                        {(discrepanciaResult.generacion !== null || discrepanciaResult.compras !== null) && (
+                                            <div className="card border-warning">
+                                                <div className="card-header bg-warning text-dark py-2">
+                                                    <strong><i className="fa fa-exclamation-triangle mr-1"></i> Resultados de Discrepancia</strong>
+                                                </div>
+                                                <div className="card-body">
+                                                    {renderDiscrepanciaData(discrepanciaResult.generacion, "Discrepancias en Generación")}
+                                                    {renderDiscrepanciaData(discrepanciaResult.compras, "Compras del Evento")}
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                    )}
+
                                 </div>
                             </div>
                         </div>
@@ -1857,6 +1964,9 @@ console.log("descargando", id);
                                 </div>
                             </div>
                         </div>
+
+
+
 
                         {/*
                         <div className="row mt-2">

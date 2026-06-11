@@ -165,7 +165,9 @@ const TabunoView = (props) => {
         }
         else {
             try {
+                console.log('[DEBUG] Enviando check nombre:', { nombre: nmobretabuno.nombre.trim(), id_espacio: localidaname.id })
                 const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nmobretabuno.nombre.trim(), id_espacio: localidaname.id })
+                console.log('[DEBUG] Respuesta check nombre:', nombre.data)
                 if (nombre.data.estado) {
                     usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe en ' + nombre.data[0].espacio | '', color: 'bg-danger', estado: 'Nombre existente' }))
                     return

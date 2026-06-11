@@ -493,6 +493,23 @@ function MesasView({ text, status, list }) {
         }
       }
     }
+    if ((envotid == 'F5RKZC') && clienteInfo() == null) {
+      const esVaquerosPremium = localidadNombre === 'PALCOS G.B.G.'
+      const esMesaVentaCompleta = /^[ABCD](8|[1-9])$/i.test(mesaActual)
+
+      if (esVaquerosPremium && esMesaVentaCompleta) {
+        $.confirm({
+          title: 'Venta por Mesa Completa',
+          content: `En la localidad <strong>${nombre.localidad}</strong> las mesas <strong>A1 a D8</strong> solo están habilitadas para venta por mesa completa.<br>
+                Seleccione la mesa completa para continuar.`,
+          type: 'blue',
+          buttons: {
+            aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+          }
+        });
+        return;
+      }
+    }
     if ((envotid == '7EZFQ6') && (![...sillabloquea, ...sillasAmor, ...sillesSAmor].includes(text) && clienteInfo() == null)) return
     /*
    if (((envotid == "X5U5VR") && (clienteInfo() == null) && (mesas.includes(text.split("")[0])) || (sillabloquea.includes(text))) && clienteInfo() == null) return

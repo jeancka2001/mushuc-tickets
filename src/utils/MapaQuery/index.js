@@ -96,3 +96,54 @@ export const eliminaMapa = async (parm) => {
         return error
     }
 }
+
+const CUSTOM_HEADERS = {
+    'Content-Type': 'application/json',
+    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+}
+const CUSTOM_BASE = "https://api.t-ickets.com/ms_login"
+
+export const cargarMapaCustom = async () => {
+    try {
+        const { data } = await axios.get(`${CUSTOM_BASE}/listarMapasCustom`, { headers: CUSTOM_HEADERS })
+        return data
+    } catch (error) {
+        return { success: false, data: [] }
+    }
+}
+
+export const cargarMapaCustomPorEspacio = async (nombre) => {
+    try {
+        const { data } = await axios.get(`${CUSTOM_BASE}/listarMapasCustom_nombre/${encodeURIComponent(nombre)}`, { headers: CUSTOM_HEADERS })
+        return data
+    } catch (error) {
+        return { success: false, data: [] }
+    }
+}
+
+export const guardarMapaCustom = async (parm) => {
+    try {
+        const { data } = await axios.post(`${CUSTOM_BASE}/guardarMapaCustom`, parm, { headers: CUSTOM_HEADERS })
+        return data
+    } catch (error) {
+        return { success: false }
+    }
+}
+
+export const editarMapaCustom = async (parm) => {
+    try {
+        const { data } = await axios.put(`${CUSTOM_BASE}/actualizarMapaCustom`, parm, { headers: CUSTOM_HEADERS })
+        return data
+    } catch (error) {
+        return { success: false }
+    }
+}
+
+export const eliminarMapaCustom = async (id) => {
+    try {
+        const { data } = await axios.delete(`${CUSTOM_BASE}/eliminarMapaCustom/${id}`, { headers: CUSTOM_HEADERS })
+        return data
+    } catch (error) {
+        return { success: false }
+    }
+}

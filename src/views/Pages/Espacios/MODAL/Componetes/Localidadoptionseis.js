@@ -1,7 +1,7 @@
 import { Form } from "react-bootstrap"
 import { ProvinciasMap } from "utils/Mapassvg"
 import { useState, useEffect, useMemo } from "react"
-import { cargarMapa, guardarMapar, eliminaMapa, editarMapa } from "utils/MapaQuery"
+import { cargarMapa, guardarMapar, eliminaMapa, editarMapa, cargarMapaCustom, guardarMapaCustom, editarMapaCustom, eliminarMapaCustom } from "utils/MapaQuery"
 import SweetAlert from "react-bootstrap-sweetalert";
 import { useDispatch } from "react-redux"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
@@ -20,32 +20,48 @@ const OpctionLocalidadView = (props) => {
                 nombre_mapa: "",
                 pathmap: []
         })
+        const [customTemplates, setCustomTemplates] = useState([])
+        const [selectedCustomId, setSelectedCustomId] = useState(null)
+        const [selectedCustomTemplate, setSelectedCustomTemplate] = useState(null)
+        const [customMapaRegistro, setCustomMapaRegistro] = useState({ id: '', nombre_mapa: '', svg_content: '' })
+        const [isCustomSelected, setIsCustomSelected] = useState(false)
         async function getMapa() {
                 try {
                         let mapas = await cargarMapa()
-
                         let datos = mapas.data.filter((e) => e.nombre_espacio == localidaname.nombre)
-                        if (datos.length > 0) {
 
+                        const customResp = await cargarMapaCustom()
+                        const allCustom = customResp?.data || []
+                        setCustomTemplates(allCustom.filter((e) => !e.nombre_espacio || e.nombre_espacio === ''))
+
+                        if (datos.length > 0) {
                                 setMaparegistro({ ...datos[0] })
                                 filterNames(datos[0].nombre_mapa.split("-")[0])
                                 setMapaselec(datos[0].nombre_mapa.split("-")[0])
                                 $('[href*="mapa"]').removeClass('d-none');
                                 $("#" + datos[0].nombre_mapa).addClass("seleccionmap")
                         } else {
-                                setMaparegistro({
-                                        id: "",
-                                        localidad: [],
-                                        nombre_espacio: "",
-                                        nombre_mapa: "",
-                                        pathmap: []
-                                })
-                                $('[href*="mapa"]').addClass('d-none');
+                                const assignedCustom = allCustom.filter((e) => e.nombre_espacio == localidaname.nombre)
+                                if (assignedCustom.length > 0) {
+                                        setCustomMapaRegistro({ ...assignedCustom[0] })
+                                        setSelectedCustomId(assignedCustom[0].id)
+                                        setSelectedCustomTemplate({ ...assignedCustom[0] })
+                                        setIsCustomSelected(true)
+                                        $('[href*="mapa"]').removeClass('d-none');
+                                } else {
+                                        setMaparegistro({
+                                                id: "",
+                                                localidad: [],
+                                                nombre_espacio: "",
+                                                nombre_mapa: "",
+                                                pathmap: []
+                                        })
+                                        setCustomMapaRegistro({ id: '', nombre_mapa: '', svg_content: '' })
+                                        $('[href*="mapa"]').addClass('d-none');
+                                }
                         }
-
                 } catch (error) {
                         logWithCallback(error)
-
                 }
         }
         function HandelProvincia(e) {
@@ -80,7 +96,42 @@ const OpctionLocalidadView = (props) => {
                 })
         };
         const GuardarSeleccion = async () => {
-                if (mapaselet == "") {
+                if (!mapaselet && !selectedCustomId) {
+                        return
+                }
+                if (isCustomSelected && selectedCustomId) {
+                        const valores = {
+                                mapasvg: selectedCustomTemplate.nombre_mapa,
+                                nombre_espacio: localidaname.nombre,
+                                svg_content: selectedCustomTemplate.svg_content,
+                                pathmap: JSON.stringify([]),
+                                localidad: JSON.stringify([]),
+                        }
+                        try {
+                                if (customMapaRegistro.id === '') {
+                                        let datos = await guardarMapaCustom(valores)
+                                        if (datos.success) {
+                                                usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Guardadas correctamente', color: 'bg-success', estado: 'Datos Guardado' }))
+                                                await getMapa()
+                                                SetDataloca({ typo: '', nombre: '', description: '', id: '', array: '' })
+                                                window.location.reload()
+                                                hideAlert()
+                                        } else {
+                                                usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: 'No se Guardo el mapa' }))
+                                        }
+                                        hideAlert()
+                                } else {
+                                        await editarMapaCustom({ ...valores, id: '' + customMapaRegistro.id })
+                                        usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
+                                        await getMapa()
+                                        hideAlert()
+                                        SetDataloca({ typo: '', nombre: '', description: '', id: '', array: '' })
+                                        window.location.reload()
+                                }
+                        } catch (error) {
+                                usedispatch(setToastes({ show: true, message: 'No se pudo completar la accción', color: 'bg-danger', estado: 'Hubo un error' }))
+                                hideAlert()
+                        }
                         return
                 }
                 let valores = {
@@ -102,7 +153,7 @@ const OpctionLocalidadView = (props) => {
                                                 id: '',
                                                 array: ''
                                         })
-                                        //$('[href*="mapa"]').removeClass('d-none'); 
+                                        //$('[href*="mapa"]').removeClass('d-none');
                                         window.location.reload()
                                         hideAlert()
                                 }
@@ -114,7 +165,7 @@ const OpctionLocalidadView = (props) => {
                         else {
                                 let updatedatos = await editarMapa({ ...valores, id: "" + mapaRegstro.id })
                                 usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
-                                
+
                                 await getMapa()
                                 hideAlert()
                                 SetDataloca({
@@ -127,7 +178,7 @@ const OpctionLocalidadView = (props) => {
                                 window.location.reload()
                         }
                 } catch (error) {
-                        
+
                         usedispatch(setToastes({ show: true, message: 'No se pudo completar la accción', color: 'bg-danger', estado: 'Hubo un error' }))
                         hideAlert()
                 }
@@ -135,13 +186,20 @@ const OpctionLocalidadView = (props) => {
         }
         const EliminarMapados = async () => {
                 try {
-                        let eliminar = await eliminaMapa(mapaRegstro.id)
+                        if (isCustomSelected && customMapaRegistro.id !== '') {
+                                await eliminarMapaCustom(customMapaRegistro.id)
+                        } else {
+                                let eliminar = await eliminaMapa(mapaRegstro.id)
+                        }
                         await getMapa()
                         hideAlert()
                         setMapaselec("")
+                        setSelectedCustomId(null)
+                        setIsCustomSelected(false)
+                        setSelectedCustomTemplate(null)
                         filterNames("e")
                 } catch (error) {
-                        
+
                         usedispatch(setToastes({ show: true, message: 'No se pudo completar la accción', color: 'bg-danger', estado: 'Hubo un error' }))
 
                         hideAlert()
@@ -170,7 +228,7 @@ const OpctionLocalidadView = (props) => {
                                 closeAnim={{ name: 'hideSweetAlert', duration: 500 }}
                                 showCancel
                         >
-                                Estas seguro de {mapaRegstro.id != '' ? "Actualizar ,perderas el registro anterior" : "guardar la Selecccion del mapa"}
+                                Estas seguro de {(mapaRegstro.id !== '' || customMapaRegistro.id !== '') ? "Actualizar ,perderas el registro anterior" : "guardar la Selecccion del mapa"}
                         </SweetAlert>
                 );
         };
@@ -200,7 +258,7 @@ const OpctionLocalidadView = (props) => {
         return (
                 <>
                         {alert}
-                        <h4 className=" text-capitalize"> {mapaselet ? "Mapa Selecionado: " + mapaselet : 'Lista de Mapas'} </h4>
+                        <h4 className=" text-capitalize"> {mapaselet ? "Mapa Selecionado: " + mapaselet : (selectedCustomTemplate ? "Mapa Selecionado: " + selectedCustomTemplate.nombre_mapa : 'Lista de Mapas')} </h4>
                         <div className="row">
 
                                 <div className="col-12" >
@@ -253,11 +311,11 @@ const OpctionLocalidadView = (props) => {
                                                 </div>
                                                 <div className="col-sm  d-flex flex-row"  >
                                                         <button className="btn btn-primary mx-3"
-                                                                disabled={!(mapaselet)}
+                                                                disabled={!(mapaselet || selectedCustomId)}
                                                                 onClick={AlerGuarda}> {
-                                                                        !mapaRegstro.id ? "Guardar" : "Actualizar"} </button>
+                                                                        (!mapaRegstro.id && !customMapaRegistro.id) ? "Guardar" : "Actualizar"} </button>
                                                         {
-                                                                mapaRegstro.id ?
+                                                                (mapaRegstro.id || customMapaRegistro.id) ?
                                                                         <button className="btn btn-danger " onClick={Elimna} >Eliminar</button> : ''}
                                                 </div>
                                         </div>
@@ -273,7 +331,7 @@ const OpctionLocalidadView = (props) => {
                                                                                 provincias.mapas.map((mapa, i) => {
                                                                                         return (
                                                                                                 <div id={mapa.nombre}
-                                                                                                        onClick={() => setMapaselec(mapa.nombre)}
+                                                                                                        onClick={() => { setMapaselec(mapa.nombre); setSelectedCustomId(null); setIsCustomSelected(false); setSelectedCustomTemplate(null) }}
                                                                                                         className={"border rounded-2 text-center   m-3 esquema grid-item element-item transition justify-content-center  " + mapa.ciudad + " " + provincias.provincia} key={"pla" + i} style={{ width: "200px", height: '250px' }} >
 
                                                                                                         <h4 className="nombre text-capitalize d-none " style={{ fontSize: '0.9em' }} >{mapa.nombre}</h4>
@@ -303,6 +361,28 @@ const OpctionLocalidadView = (props) => {
 
 
                                 </div>
+                                {customTemplates.length > 0 && (
+                                        <div className="col-12 pt-3">
+                                                <h5>Mapas subidos</h5>
+                                                <div className="d-flex flex-wrap">
+                                                        {customTemplates.map((tpl) => (
+                                                                <div
+                                                                        key={tpl.id}
+                                                                        onClick={() => { setSelectedCustomId(tpl.id); setSelectedCustomTemplate(tpl); setIsCustomSelected(true); setMapaselec(''); $('.seleccionmap').removeClass('seleccionmap') }}
+                                                                        className={`border rounded-2 text-center m-3 transition justify-content-center ${selectedCustomId === tpl.id ? 'seleccionmap' : 'esquema'}`}
+                                                                        style={{ width: '200px', height: '250px', cursor: 'pointer', borderColor: selectedCustomId === tpl.id ? '#198754' : undefined, borderWidth: selectedCustomId === tpl.id ? '3px' : undefined, overflow: 'hidden' }}
+                                                                >
+                                                                        <div style={{ lineHeight: '1', fontSize: '0.9em' }}>
+                                                                                <h4 className="text-capitalize pb-0 pt-1" style={{ fontSize: '1.0em' }}>{tpl.nombre_mapa}</h4>
+                                                                                <span style={{ fontSize: '0.75em', color: '#666' }}>Personalizado</span>
+                                                                        </div>
+                                                                        <div style={{ width: '100%', height: '185px', overflow: 'hidden' }}
+                                                                                dangerouslySetInnerHTML={{ __html: tpl.svg_content }} />
+                                                                </div>
+                                                        ))}
+                                                </div>
+                                        </div>
+                                )}
 
 
                         </div>

@@ -87,7 +87,9 @@ const TabtresView = (props) => {
             const nombreLocalidad = String(localidaname.nombre || '').trim()
             const descripcionLocalidad = String(localidaname.description || '').trim()
             const mensajePromocion = String(localidaname.mensaje_promocion || '').trim()
+            console.log('[DEBUG] Enviando check nombre:', { nombre: nombreLocalidad, id_espacio: localidaname.id })
             const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLocalidad, id_espacio: localidaname.id })
+            console.log('[DEBUG] Respuesta check nombre:', nombre.data)
             if (nombre.data.estado) {
                 usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
                 return

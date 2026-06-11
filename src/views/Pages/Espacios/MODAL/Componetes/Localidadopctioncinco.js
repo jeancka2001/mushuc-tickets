@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react"
 import EcenarioDefView from "views/Components/MapaEcenarios/Ecenariodefalt"
 import EcenarioEstaView from "views/Components/MapaEcenarios/Ecenarioestandar"
-import { cargarMapa, eliminaMapa, guardarMapar, editarMapa } from "utils/MapaQuery"
+import { cargarMapa, eliminaMapa, guardarMapar, editarMapa, cargarMapaCustom, editarMapaCustom, eliminarMapaCustom } from "utils/MapaQuery"
 import { Form } from "react-bootstrap"
 import SweetAlert from "react-bootstrap-sweetalert";
 import { useDispatch } from "react-redux"
@@ -24,6 +24,7 @@ const MapadelocalidadViews = (props) => {
 
         const [mapa, setmapa] = useState([])
         const [estadio, SetSelecion] = useState("")
+        const [isCustomMap, setIsCustomMap] = useState(false)
         function handelChange(e) {
                 setselection({
                         ...localidadmap,
@@ -79,21 +80,41 @@ const MapadelocalidadViews = (props) => {
                                         cargarcolores()
                                 }, 90)
                         } else {
-                                const obten = filtrado.map((e, i) => {
-                                        let dato = JSON.parse(e.mesas_array)
-                                        return { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
-                                })
-                                SetSelecion("")
-                                setmapa(obten)
-                                setselection({
-                                        id: '',
-                                        name: "",
-                                        color: '#A12121',
-                                })
-                                $('[href*="mapa"]').addClass('d-none');
-                                setTimeout(function () {
-                                        cargarcolores()
-                                }, 90)
+                                // Sin mapa normal → buscar en mapas_custom
+                                const mapCustomResp = await cargarMapaCustom()
+                                const datosCustom = (mapCustomResp?.data || []).filter(e => e.nombre_espacio == localidaname.nombre)
+                                if (datosCustom.length > 0) {
+                                        let localidadcolor = []
+                                        try { localidadcolor = JSON.parse(datosCustom[0].localidad || '[]') } catch (_) {}
+                                        const obten = filtrado.map((e) => {
+                                                const idx = Array.isArray(localidadcolor)
+                                                        ? localidadcolor.findIndex(item => parseInt(item.id) === parseInt(e.id))
+                                                        : -1
+                                                let dato = JSON.parse(e.mesas_array)
+                                                return idx !== -1
+                                                        ? { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: localidadcolor[idx].color }
+                                                        : { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
+                                        })
+                                        SetSelecion(datosCustom[0].svg_content)
+                                        setIsCustomMap(true)
+                                        sessionStorage.mapa = datosCustom[0].pathmap
+                                        sessionStorage.localidad = JSON.stringify(obten)
+                                        setmapa(obten)
+                                        setselection({ ...localidadmap, id: datosCustom[0].id })
+                                        $('[href*="mapa"]').removeClass('d-none')
+                                        setTimeout(function () { cargarcolores() }, 90)
+                                } else {
+                                        const obten = filtrado.map((e, i) => {
+                                                let dato = JSON.parse(e.mesas_array)
+                                                return { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
+                                        })
+                                        SetSelecion("")
+                                        setIsCustomMap(false)
+                                        setmapa(obten)
+                                        setselection({ id: '', name: "", color: '#A12121' })
+                                        $('[href*="mapa"]').addClass('d-none')
+                                        setTimeout(function () { cargarcolores() }, 90)
+                                }
                         }
                 } catch (error) {
                         logWithCallback(error)
@@ -133,48 +154,49 @@ const MapadelocalidadViews = (props) => {
 
 
         const GuardarMapa = async () => {
-                let valores = {
-                        "id": localidadmap.id,
-                        "mapasvg": estadio,
-                        "nombre_espacio": localidaname.nombre,
-                        "pathmap": JSON.stringify(getMapacolor()),
-                        "localidad": JSON.stringify(getLocalidadmapa()),
-                }
                 try {
                         if (localidadmap.id == '') {
                                 usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Guardadas correctamente', color: 'bg-success', estado: 'Datos Guardado' }))
-
                                 hideAlert()
                                 window.location.reload()
-                        }
-                        else {
-                                let valor = {
+                        } else if (isCustomMap) {
+                                await editarMapaCustom({
+                                        "id": String(localidadmap.id),
+                                        "mapasvg": "custom",
+                                        "nombre_espacio": localidaname.nombre,
+                                        "svg_content": estadio,
+                                        "pathmap": JSON.stringify(getMapacolor()),
+                                        "localidad": JSON.stringify(getLocalidadmapa()),
+                                })
+                                usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
+                                hideAlert()
+                        } else {
+                                await editarMapa({
+                                        "id": localidadmap.id,
                                         "mapasvg": estadio,
                                         "nombre_espacio": localidaname.nombre,
-                                        "pathmap": getMapacolor(),
-                                        "localidad": getLocalidadmapa(),
-                                }
-                                await editarMapa(valores)  
+                                        "pathmap": JSON.stringify(getMapacolor()),
+                                        "localidad": JSON.stringify(getLocalidadmapa()),
+                                })
                                 usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
-
                                 hideAlert()
-                               // window.location.reload()
                         }
                 } catch (error) {
                         logWithCallback(error)
-
                 }
-
         }
         const EliminarMapa = async () => {
                 try {
-                        let eliminar = await eliminaMapa(localidadmap.id)
+                        if (isCustomMap) {
+                                await eliminarMapaCustom(localidadmap.id)
+                        } else {
+                                await eliminaMapa(localidadmap.id)
+                        }
                         await cargardatosMapa()
                         hideAlert()
                 } catch (error) {
                         logWithCallback(error)
                 }
-
         }
 
 

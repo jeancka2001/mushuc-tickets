@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Modal } from "react-bootstrap"
+import { guardarMapaCustom } from "utils/MapaQuery"
 
 const SHAPE_SELECTOR = 'path, polygon, rect, circle, ellipse, polyline, line'
 
@@ -58,6 +59,15 @@ const buildProcessedSvg = (svgText, mapName) => {
     }
 }
 
+// Convierte el SVG de preview al formato que usa el editor de mapa:
+// svg-map-test-zone → none   /   elimina atributos de preview
+const prepareSvgForSave = (markup) => {
+    return markup
+        .replace(/\bsvg-map-test-zone\b/g, 'none')
+        .replace(/\s*data-selected="(true|false)"/g, '')
+        .replace(/\s*data-zone-id="[^"]*"/g, '')
+}
+
 const CargarMapaSvgPrueba = ({ show, onHide }) => {
     const previewRef = useRef(null)
     const fileInputRef = useRef(null)
@@ -66,12 +76,15 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
     const [selectedZones, setSelectedZones] = useState([])
     const [detectedZones, setDetectedZones] = useState([])
     const [errorMessage, setErrorMessage] = useState('')
+    const [saving, setSaving] = useState(false)
+    const [saveResult, setSaveResult] = useState(null)
 
     const resetState = () => {
         setSvgMarkup('')
         setSelectedZones([])
         setDetectedZones([])
         setErrorMessage('')
+        setSaveResult(null)
         if (fileInputRef.current) {
             fileInputRef.current.value = ''
         }
@@ -123,6 +136,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                 setDetectedZones(processed.detectedZones)
                 setSelectedZones([])
                 setErrorMessage('')
+                setSaveResult(null)
             } catch (error) {
                 setSvgMarkup('')
                 setDetectedZones([])
@@ -133,11 +147,38 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
         reader.readAsText(file)
     }
 
+    const handleGuardar = async () => {
+        if (!svgMarkup) {
+            setSaveResult({ ok: false, message: 'Primero carga un archivo SVG.' })
+            return
+        }
+        setSaving(true)
+        setSaveResult(null)
+        try {
+            const svgParaSave = prepareSvgForSave(svgMarkup)
+            const result = await guardarMapaCustom({
+                mapasvg: String(mapName || 'mapa_custom').trim(),
+                nombre_espacio: '',
+                svg_content: svgParaSave,
+                pathmap: '[]',
+                localidad: '[]',
+            })
+            if (result?.success) {
+                setSaveResult({ ok: true, message: 'Mapa guardado como plantilla. Puedes seleccionarlo en "Seleccionar locación" para asignarlo a un espacio.' })
+            } else {
+                setSaveResult({ ok: false, message: result?.message || 'Error al guardar el mapa.' })
+            }
+        } catch (_) {
+            setSaveResult({ ok: false, message: 'Error inesperado al guardar.' })
+        }
+        setSaving(false)
+    }
+
     return (
         <Modal show={show} onHide={onHide} size="xl">
             <div className="modal-content">
                 <div className="modal-header py-3">
-                    <h5 className="modal-title">Prueba de carga de mapa SVG</h5>
+                    <h5 className="modal-title">Cargar mapa SVG</h5>
                     <button type="button" className="close" onClick={onHide}>
                         ×
                     </button>
@@ -145,7 +186,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
 
                 <div className="modal-body">
                     <div className="row">
-                        <div className="col-md-4">
+                        <div className="col-md-6">
                             <label className="form-label"><b>Nombre base del mapa</b></label>
                             <input
                                 type="text"
@@ -155,7 +196,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                                 placeholder="mapa_prueba"
                             />
                         </div>
-                        <div className="col-md-8">
+                        <div className="col-md-6">
                             <label className="form-label"><b>Archivo SVG</b></label>
                             <input
                                 ref={fileInputRef}
@@ -220,11 +261,32 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                     {errorMessage ? (
                         <div className="alert alert-danger mt-3 mb-0">{errorMessage}</div>
                     ) : null}
+
+                    {saveResult ? (
+                        <div className={`alert ${saveResult.ok ? 'alert-success' : 'alert-danger'} mt-3 mb-0`}>
+                            {saveResult.message}
+                        </div>
+                    ) : null}
                 </div>
 
                 <div className="modal-footer">
-                    <button type="button" className="btn btn-secondary" onClick={resetState}>Limpiar</button>
-                    <button type="button" className="btn btn-primary" onClick={onHide}>Cerrar</button>
+                    <button type="button" className="btn btn-secondary" onClick={resetState} disabled={saving}>
+                        Limpiar
+                    </button>
+                    <button
+                        type="button"
+                        className="btn btn-success"
+                        onClick={handleGuardar}
+                        disabled={!svgMarkup || saving}
+                    >
+                        {saving
+                            ? <><i className="fa fa-spinner fa-spin mr-1"></i>Guardando...</>
+                            : <><i className="fa fa-save mr-1"></i>Guardar mapa</>
+                        }
+                    </button>
+                    <button type="button" className="btn btn-primary" onClick={onHide} disabled={saving}>
+                        Cerrar
+                    </button>
                 </div>
             </div>
         </Modal>

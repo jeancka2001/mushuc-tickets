@@ -245,7 +245,9 @@ const TabdosView = (props) => {
         else {
             try {
                 
+                console.log('[DEBUG] Enviando check nombre:', { nombre: localidanames.nombre.trim(), id_espacio: localidaname.id })
                 const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: localidanames.nombre.trim(), id_espacio: localidaname.id })
+                console.log('[DEBUG] Respuesta check nombre:', nombre.data)
                 if (nombre.data.estado) {
                     usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
                     return
