@@ -371,21 +371,21 @@ function MesasView({ text, status, list }) {
     const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).trim().toUpperCase() : ''
     const mesaActual = String(text || '').trim().toUpperCase()
 
-    if ((envotid == 'IZNI26') && clienteInfo() == null) {
-      const ventaSoloMesaCompleta = ["MESAS VIP .", "MESAS GOLDEN ."]
-      if (ventaSoloMesaCompleta.includes(localidadNombre)) {
-        $.confirm({
-          title: 'Venta por Mesa Completa',
-          content: `En la localidad <strong>${nombre.localidad}</strong> solo está habilitada la venta por mesa completa.<br>
-                Seleccione la mesa completa para continuar.`,
-          type: 'blue',
-          buttons: {
-            aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
-          }
-        });
-        return;
-      }
-    } 
+    // if ((envotid == 'IZNI26') && clienteInfo() == null) {
+    //   const ventaSoloMesaCompleta = ["MESAS VIP .", "MESAS GOLDEN ."]
+    //   if (ventaSoloMesaCompleta.includes(localidadNombre)) {
+    //     $.confirm({
+    //       title: 'Venta por Mesa Completa',
+    //       content: `En la localidad <strong>${nombre.localidad}</strong> solo está habilitada la venta por mesa completa.<br>
+    //             Seleccione la mesa completa para continuar.`,
+    //       type: 'blue',
+    //       buttons: {
+    //         aceptar: { text: 'Aceptar', btnClass: 'btn-blue' }
+    //       }
+    //     });
+    //     return;
+    //   }
+    // } 
 
     if ((envotid == 'ODOK5W' || envotid == 'X40IS5') && clienteInfo() == null) {
       const esVaquerosPremium = localidadNombre === 'VAQUEROS PREMIUM'
@@ -500,7 +500,7 @@ function MesasView({ text, status, list }) {
       if (esVaquerosPremium && esMesaVentaCompleta) {
         $.confirm({
           title: 'Venta por Mesa Completa',
-          content: `En la localidad <strong>${nombre.localidad}</strong> las mesas <strong>A1 a D8</strong> solo están habilitadas para venta por mesa completa.<br>
+          content: `En la localidad <strong>${nombre.localidad}</strong> las mesas <strong>A1 a C8</strong> solo están habilitadas para venta por mesa completa.<br>
                 Seleccione la mesa completa para continuar.`,
           type: 'blue',
           buttons: {

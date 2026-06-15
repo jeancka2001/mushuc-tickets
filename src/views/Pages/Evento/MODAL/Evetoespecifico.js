@@ -110,6 +110,9 @@ const EventoEspecifico = () => {
     async function verdiscrepancia(event) {
         setDiscrepanciaResult({ generacion: null, compras: null, loading: true })
         try {
+            const respdiscrepan = await boleteriaAxios.post("Boleteria/analizar/discrepancias", {
+                "codigo_evento": event
+            })
             const respdiscrepanciag = await boleteriaAxios.post("Boleteria/analizar/discrepancias-generacion", {
                 "codigo_evento": event
             })
@@ -117,14 +120,16 @@ const EventoEspecifico = () => {
                 "codigo_evento": event
             })
             setDiscrepanciaResult({
+                discrepancia: respdiscrepan.data,
                 generacion: respdiscrepanciag.data,
                 compras: resugeneracion.data,
                 loading: false
             })
+            console.log("discrepancia", respdiscrepan.data)
             console.log("discrepancia generacion", respdiscrepanciag.data)
             console.log("discrepancia compras", resugeneracion.data)
         } catch (error) {
-            setDiscrepanciaResult({ generacion: null, compras: null, loading: false })
+            setDiscrepanciaResult({discrepancia: null, generacion: null, compras: null, loading: false })
             dispatch(setToastes({ show: true, message: 'Error al obtener la discrepancia', color: 'bg-danger', estado: 'Error' }))
         }
     }
@@ -1752,18 +1757,19 @@ console.log("descargando", id);
                                             {(discrepanciaResult.generacion !== null || discrepanciaResult.compras !== null) && (
                                                 <button
                                                     className="btn btn-sm btn-outline-secondary"
-                                                    onClick={() => setDiscrepanciaResult({ generacion: null, compras: null, loading: false })}
+                                                    onClick={() => setDiscrepanciaResult({discrepancia: null, generacion: null, compras: null, loading: false })}
                                                 >
                                                     <i className="fa fa-times"></i> Cerrar
                                                 </button>
                                             )}
                                         </div>
-                                        {(discrepanciaResult.generacion !== null || discrepanciaResult.compras !== null) && (
+                                        {(discrepanciaResult.generacion !== null || discrepanciaResult.compras !== null || discrepanciaResult.discrepancia !== null) && (
                                             <div className="card border-warning">
                                                 <div className="card-header bg-warning text-dark py-2">
                                                     <strong><i className="fa fa-exclamation-triangle mr-1"></i> Resultados de Discrepancia</strong>
                                                 </div>
                                                 <div className="card-body">
+                                                    {renderDiscrepanciaData(discrepanciaResult.discrepancia, "Discrepancias")}
                                                     {renderDiscrepanciaData(discrepanciaResult.generacion, "Discrepancias en Generación")}
                                                     {renderDiscrepanciaData(discrepanciaResult.compras, "Compras del Evento")}
                                                 </div>
