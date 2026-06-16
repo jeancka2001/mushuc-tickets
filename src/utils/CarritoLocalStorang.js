@@ -7,6 +7,7 @@ import {
 } from "./constantes"
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style"
+import { sub } from "date-fns"
 let PViten = []
 let PVsilla = []
 export function TiendaIten(producto) {
@@ -354,10 +355,21 @@ export function GetValores() {
         iva = parseInt(ivados) == 0 ? ((subtotal) * parseFloat(ivados)) : (subtotal) * parseFloat(evento.iva)
         const recargoEspecial = (["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
         const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
-        const comisionBancaria = baseComisionBancaria * porcentajeBancario
+        let comisionBancaria = baseComisionBancaria * porcentajeBancario
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial
+        
+        //promocion de fin de semana 20 21 22 de junio con precio de subtotal sin iva ni comision bancaria para las localidades de 669,708,714 y 723
+
+        // if (tag[0].localidaEspacio.id == 669 || tag[0].localidaEspacio.id == 708 || tag[0].localidaEspacio.id == 714 || tag[0].localidaEspacio.id == 723) { 
+        //     console.log("aplica descuento"),
+        //     total = subtotal;
+        //     iva = 0,
+        //     comision = 0,
+        //     sumcomision = 0
+        //     comisionBancaria = 0
+        // }
         let precios = {
-            sumcomision: parseFloat(sumcomision.toFixed(2)),
+            sumcomision: parseFloat(sumcomision).toFixed(2),
             comision_bancaria: comisionBancaria.toFixed(2),
             subtotal: parseFloat(subtotal).toFixed(2),
             description: descrption,
