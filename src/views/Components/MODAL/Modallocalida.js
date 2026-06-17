@@ -653,8 +653,7 @@ const LocalidadmapViews = (props) => {
                             </div>
                             <div className="col-12 d-flex justify-content-center align-items-center" style={{ maxHeight: "200px", overflow: "hidden", pointerEvents: "none", position: "relative", zIndex: 0 }}>
                                 {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <SVGView text={mapath.nombre} /> : "" : ''}
-                            </div>
-
+                            </div> 
                             {mostrarAlertaPromocion && mapath?.precio?.mensaje_promocion ? (
                                 <div className="col-12">
                                     <div className="alert alert-info alert-dismissible fade show mt-3 mx-2" role="alert" style={{ borderLeft: '4px solid #0d6efd' }}>
