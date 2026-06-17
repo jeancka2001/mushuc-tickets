@@ -19,6 +19,7 @@ const PreciosViews = () => {
         precio_descuento: '',
         habilitar_cortesia: '',
         comision_boleto: '',
+        mensaje_promocion: '',
     })
     function handelchangeLocalidad(e) {
         setPrecios({
@@ -28,7 +29,8 @@ const PreciosViews = () => {
     }
     function Guardarboletos() {
         
-        if (Object.values(precios).some(e => e == "")) {
+        const { mensaje_promocion: _, ...preciosRequeridos } = precios
+        if (Object.values(preciosRequeridos).some(e => e == "")) {
             usedispatch(setToastes({
                 show: true,
                 message: "Falta información por completar",
@@ -62,6 +64,7 @@ const PreciosViews = () => {
             precio_descuento: valores.estado.precio_descuento,
             habilitar_cortesia: valores.estado.habilitar_cortesia,
             comision_boleto: valores.estado.comision_boleto,
+            mensaje_promocion: valores.estado.mensaje_promocion || '',
         })
     }, [valores.nombre == "precios" ? true : false])
     return (
@@ -164,6 +167,24 @@ const PreciosViews = () => {
                                         </span>
                                     </div>
                                     <input className="numero form-control " value={precios.comision_boleto} name="comision_boleto" onChange={(e) => handelchangeLocalidad(e.target)} />
+                                </div>
+                            </div>
+                            <div className="d-flex flex-wrap mb-2 col-12">
+                                <label>DESCRIPCIÓN / MENSAJE PROMOCIONAL</label>
+                                <div className="input-group mb-3">
+                                    <div className="input-group-prepend">
+                                        <span className="input-group-text">
+                                            <i className="fa fa-comment"></i>
+                                        </span>
+                                    </div>
+                                    <textarea
+                                        className="form-control"
+                                        rows={3}
+                                        placeholder="Ej: Incluye consumición, acceso VIP, etc."
+                                        value={precios.mensaje_promocion}
+                                        name="mensaje_promocion"
+                                        onChange={(e) => handelchangeLocalidad(e.target)}
+                                    />
                                 </div>
                             </div>
                         </div>
