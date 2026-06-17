@@ -101,6 +101,7 @@ const IndexFlas = () => {
   const intervalolista = useRef(null)
   const localidadtimer = useRef(null);
   const [eventoslist, setEventos] = useState([])
+  const [proximosList, setProximosList] = useState([])
   const [publicidad, setpublicidad] = useState([])
   const [searchValue, setSearchValue] = useState("")
   const [mostrar, setMostrar] = useState(true)
@@ -590,6 +591,7 @@ const IndexFlas = () => {
   }
   let { data: eventos = [], error: errorevento, isLoading } = useGetEventosQuery("ACTIVO")
   let { data: eventoCFINAL = [], error: erroreventoS, isLoading: isLoadingS } = useGetEventosQuery("CANCELADO")
+  let { data: eventosProximo = [], error: errorProximo, isLoading: isLoadingProx } = useGetEventosQuery("PROXIMO")
   let { data: publici = [], error: errorPubli, isLoading: info } = useGetPubicidadQuery()
   async function Listaevento() {
     try {
@@ -756,6 +758,13 @@ const IndexFlas = () => {
 
 
   }, [isLoading, info])
+
+  useEffect(() => {
+    if (!errorProximo && !isLoadingProx && eventosProximo?.data) {
+      const sorter = (a, b) => new Date(a.fechaConcierto) > new Date(b.fechaConcierto) ? 1 : -1;
+      setProximosList([...eventosProximo.data].sort(sorter));
+    }
+  }, [isLoadingProx])
 
   function regsitronew() {
     usedispatch(setModal({ nombre: 'registro', estado: "" }))
@@ -1541,7 +1550,70 @@ const IndexFlas = () => {
 
                         </div>
                       </div>}
-                  {/* Aqui terminara el map siguente evento queda para poster Proximamente */}
+                  {/* Próximos Eventos */}
+                  {proximosList.length > 0 &&
+                    <div className="col-12 mt-4 mb-2">
+                      <div className="border-bottom border-3 border-dark mb-3">
+                        <h4><b>Próximos Eventos</b></h4>
+                      </div>
+                      {proximosList.map((e, i) => (
+                        <a className="col-12 mx-auto my-3" id={"eventoprx" + e.id} key={i}>
+                          <a id={"prx" + e.codigoEvento} href={"prx" + e.codigoEvento} className="collapsed eventos eventoss"
+                            data-toggle="collapse"
+                            data-target={"#collapseprx" + e.id}
+                            aria-controls={"#collapseprx" + e.id} aria-expanded="false"
+                          >
+                            <div className="container rounded-7 d-flex justify-content-center px-0">
+                              <i className="text-info btn-hover" style={{ position: "absolute", margin: "auto", bottom: -2, width: 40 }}>
+                                <svg className="seudtres" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" version="1.1"
+                                  style={{ filter: "drop-shadow(1px 1px 3px #888)" }} viewBox="0 0 21000 15700">
+                                  <g id="Capa_x0020_1">
+                                    <polygon className="line1" fill="#A9ABAE" points="15706,1584 10507,6889 5309,1584 6932,-1 10507,3648 14083,-1 " />
+                                    <polygon className="line3" fill="#E6E7E8" points="21008,4985 10507,15701 8,4985 1725,3307 10513,12281 19287,3305 " />
+                                    <polygon className="line2" fill="#D2D3D5" points="4440,1615 10517,7827 16671,1547 18381,3233 10517,11278 2718,3313 " />
+                                  </g>
+                                </svg>
+                              </i>
+                              <img loading="lazy" src={e.imagenConcierto || 'https://bancoproveedores.serviciocivil.gov.co/loading.gif'}
+                                style={{ minHeight: "135px" }}
+                                className="img-fluid rounded-7 shadow-md btn-hover img-evento" alt="" />
+                            </div>
+                          </a>
+                          <div className="collapse float-end container mt-4 px-0" aria-labelledby={"prxheading" + e.id} id={"collapseprx" + e.id} data-parent="#accordion">
+                            <div className="card row d-flex flex-row card-body rounded-7 py-5">
+                              <div className="container col-12 col-md-6">
+                                <div className="d-flex row btn-group-vertical">
+                                  <div className="col-12">
+                                    <h1 style={{ fontSize: '1.4em' }}><span className="fw-bold">{e.nombreConcierto}</span></h1>
+                                    <h4 style={{ fontSize: '1.4em' }}><span>{e.descripcionConcierto}</span></h4>
+                                    <div className="col-12 border border-bottom my-3"></div>
+                                    <div style={{ alignItems: 'stretch', lineHeight: '0' }}>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span>{Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto}</span></b></p>
+                                      <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
+                                        <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>
+                                      </div>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span>{e.lugarConcierto}</span></b></p>
+                                      <div className="col-12 border border-bottom mb-3"></div>
+                                    </div>
+                                  </div>
+                                  <div className="col-12 pt-3" style={{ bottom: 10 }}>
+                                    <div className="text-center">
+                                      <span className="badge bg-secondary px-4 py-2 rounded-6" style={{ fontSize: '1em' }}>
+                                        Próximamente
+                                      </span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </div>
+                              <div className="container col-12 col-md-6 rounded-7 px-0">
+                                <img loading="lazy" src={e.mapaConcierto} className="img-fluid rounded-7 shadow-md" alt="" />
+                              </div>
+                            </div>
+                          </div>
+                        </a>
+                      ))}
+                    </div>
+                  }
                   <SubscrtitoViews />
 
                 </div>
