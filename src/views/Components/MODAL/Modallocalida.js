@@ -658,7 +658,9 @@ const LocalidadmapViews = (props) => {
                                 <div className="col-12">
                                     <div className="alert alert-info alert-dismissible fade show mt-3 mx-2" role="alert" style={{ borderLeft: '4px solid #0d6efd' }}>
                                        
-                                        <div className="mt-2">{mapath.precio.mensaje_promocion}</div>
+                                        <div className="mt-2" style={{ whiteSpace: 'pre-line' }}>
+                                            {mapath.precio.mensaje_promocion}
+                                        </div>
                                         {mapath?.precio?.cantidad_bloqueada ? (
                                             <div className="mt-2 p-2 rounded" style={{ background: '#e7f3ff' }}>
                                                 <small><strong>⚠️ Cantidad restringida:</strong> Solo puedes comprar exactamente {obtenerFactorCorrelativo()} entradas en esta compra.</small>

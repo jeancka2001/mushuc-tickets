@@ -324,7 +324,7 @@ function Example() {
                             <div className=" btn-group  " >
                                 {(item.estado_pago == "Pagado") ?
                                     <Tooltip className="" title="Ver Ticket" placement="top">
-                                        <a id={item.id} className="generara btn btn-default-su btn-sm text-danger " onClick={() => generaPDF(item)}>
+                                        <a id={item.id} className="generara btn btn-default-su btn-sm text-danger " onClick={() => mostrarDetalleQR(item)}>
                                             <i className="fa fa-download  "></i>
                                         </a>
                                     </Tooltip> :

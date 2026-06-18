@@ -153,7 +153,28 @@ function ModalPago(props) {
     const hideAlert = () => {
         setAlert(null)
     }
+    function validarDatosComprador() {
+        const datos = getDatosUsuariosLocalStorag()
+        if (!datos) return ["Completa tus datos personales antes de continuar"]
+        const faltantes = []
+        if (!datos.cedula || String(datos.cedula).trim().length < 4) faltantes.push("Cédula")
+        if (!datos.name || String(datos.name).trim().length < 2) faltantes.push("Nombre completo")
+        if (!datos.email || !String(datos.email).includes("@")) faltantes.push("Correo electrónico")
+        if (!datos.whatsapp || String(datos.whatsapp).trim().length < 7) faltantes.push("Número de teléfono")
+        return faltantes
+    }
+
     function CrearPagoMedio() {
+        const faltantes = validarDatosComprador()
+        if (faltantes.length > 0) {
+            usedispatch(setToastes({
+                show: true,
+                message: "Faltan datos requeridos: " + faltantes.join(", "),
+                color: 'bg-danger',
+                estado: "Completa los datos para generar el link de pago"
+            }))
+            return
+        }
         let user = clienteInfo()
         setSpiner("")
         PagoRapido("").then(ouput => {
@@ -390,6 +411,16 @@ function ModalPago(props) {
 
     }
     function CrearPyhome() {
+        const faltantes = validarDatosComprador()
+        if (faltantes.length > 0) {
+            usedispatch(setToastes({
+                show: true,
+                message: "Faltan datos requeridos: " + faltantes.join(", "),
+                color: 'bg-danger',
+                estado: "Completa los datos para generar el link de pago"
+            }))
+            return
+        }
         sessionStorage.setItem(Metodos, "Payphone")
         let user = clienteInfo()
 

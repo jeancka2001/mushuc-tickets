@@ -28,7 +28,7 @@ export const PagoRapido = async (transaccion) => {
     //let tienda= getVerTienda();
     let canal = "Web";
     if (esMovil()) {
-        canal = "bot"; // Cambia el valor a "bot" si es móvil
+        canal = "Web Movil";
     }
     let cantidadTotal = getVerTienda().reduce((total, concierto) => {
         return total + concierto.cantidad;

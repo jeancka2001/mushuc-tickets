@@ -317,21 +317,27 @@ const SuscritoridView = () => {
   }
   const [li, setlik] = useState("")
   function generaPDF(row) {
-    if (useradmin.perfil == 'suscriptores') return
+    const newWindow = window.open('', '_blank');
+    
     generaTiketspdf({
       "cedula": row.cedula,
       "codigoEvento": row.codigoEvento,
       "id_ticket_usuarios": row.id
     }).then(ouput => {
-      window.open(ouput.link.replace("flash", "api"), "_blank");
+      if (ouput.success) {
+        newWindow.location.href = ouput.link.replace("flash", "api");
+      } else {
+        newWindow.close();
+      }
     }).catch(eror => {
+      newWindow.close();
       logWithCallback(eror)
     })
   }
   function Copiarlink(row) {
     if (useradmin.perfil == 'suscriptores') return
     let dato = document.getElementById(row.id)
-    dato.classList.remove("d-none")
+    dato.classList.remove("d-none") 
     generaTiketspdf({
       "cedula": row.cedula,
       "codigoEvento": row.codigoEvento,
