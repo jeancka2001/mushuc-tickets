@@ -25,7 +25,7 @@ export const Axiosmikroserdos = axios.create({
     maxBodyLength: Infinity,
 })
 export const boleteriaAxios = axios.create({
-    baseURL: "https://api.t-ickets.com/mikroti/",
+    baseURL: "https://api.t-ickets.com/mikroti/", 
     headers: {
         'Content-Type': 'application/json',
         'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
