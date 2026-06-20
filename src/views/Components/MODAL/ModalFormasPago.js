@@ -3,7 +3,7 @@ import { Modal } from "react-bootstrap"
 import { useDispatch, useSelector } from "react-redux"
 import { addususcritor, setModal, setSpinersli } from "StoreRedux/Slice/SuscritorSlice"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
-import { GetMetodo, GetValores, getVerTienda } from "utils/CarritoLocalStorang"
+import { GetMetodo, GetValores, getVerTienda, EVENTOS_SIN_EXTRAS, MODO_PROMOCION_KEY } from "utils/CarritoLocalStorang"
 import { DatosUsuariocliente, DatosUsuarioLocalStorang, Metodos } from "utils/constantes"
 import { clienteInfo, getCedula, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { buscarcliente } from "utils/Querypanelsigui"
@@ -289,10 +289,24 @@ export default function FormasPagoMopadal() {
             Duna: metodoPago == "Duna" ? "Duna" : ""
         }) : handelMetodopago({ name: 'Tarjeta' }, "Tarjeta"), setCheck(false)
         sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(metodoPago) ? "" : "d-none")
+        if (!esEventoSinExtras) {
+            sessionStorage.removeItem(MODO_PROMOCION_KEY)
+            setModoPromocion("")
+        }
         ListaPrecioset(GetValores())
         setListarCarritoDetalle(getVerTienda())
     }, [(modal.nombre == "formasPago"), select])
     const [hidecomision, sethideComision] = useState("d-none")
+    const [modoPromocion, setModoPromocion] = useState(sessionStorage.getItem(MODO_PROMOCION_KEY) || "")
+    const eventoInfo = JSON.parse(sessionStorage.getItem("infoevento") || "null")
+    const esEventoSinExtras = eventoInfo && EVENTOS_SIN_EXTRAS.includes(eventoInfo.codigoEvento)
+
+    function aplicarModoPromocion(modo) {
+        sessionStorage.setItem(MODO_PROMOCION_KEY, modo)
+        setModoPromocion(modo)
+        ListaPrecioset(GetValores())
+    }
+
     let fechava = (new Date().getDay() != 6 && new Date().getDay() != 0)
     return (
         <>
@@ -400,6 +414,53 @@ export default function FormasPagoMopadal() {
 
                         </div>
                     </div>
+                    {esEventoSinExtras && (
+                        <div className="col-12 my-3">
+                            <strong className="d-block mb-2" style={{ fontSize: '0.85rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#555' }}>
+                                Tipo de boleto
+                            </strong>
+                            <div className="d-flex gap-2">
+                                <button
+                                    type="button"
+                                    onClick={() => aplicarModoPromocion("sin_extras")}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px 8px',
+                                        border: `2px solid ${modoPromocion === "sin_extras" ? "#198754" : "#adb5bd"}`,
+                                        borderRadius: '8px',
+                                        background: modoPromocion === "sin_extras" ? "#198754" : "#fff",
+                                        color: modoPromocion === "sin_extras" ? "#fff" : "#555",
+                                        fontWeight: modoPromocion === "sin_extras" ? "700" : "400",
+                                        fontSize: '0.85rem',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.15s',
+                                    }}
+                                >
+                                    {modoPromocion === "sin_extras" && <span style={{ marginRight: 5 }}>✓</span>}
+                                    SIN COMISIÓN
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => aplicarModoPromocion("termo")}
+                                    style={{
+                                        flex: 1,
+                                        padding: '10px 8px',
+                                        border: `2px solid ${modoPromocion === "termo" ? "#0d6efd" : "#adb5bd"}`,
+                                        borderRadius: '8px',
+                                        background: modoPromocion === "termo" ? "#0d6efd" : "#fff",
+                                        color: modoPromocion === "termo" ? "#fff" : "#555",
+                                        fontWeight: modoPromocion === "termo" ? "700" : "400",
+                                        fontSize: '0.85rem',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.15s',
+                                    }}
+                                >
+                                    {modoPromocion === "termo" && <span style={{ marginRight: 5 }}>✓</span>}
+                                    TERMO GRATIS DE DESPECHADOS
+                                </button>
+                            </div>
+                        </div>
+                    )}
                     <div className=" col-12">
                         <div className="container-fluid table-responsive px-0">
                             {<table className="resumen-table table ">

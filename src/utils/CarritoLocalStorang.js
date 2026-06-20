@@ -10,6 +10,9 @@ import { logWithCallback } from "utilsstile.js/style"
 import { sub } from "date-fns"
 let PViten = []
 let PVsilla = []
+
+export const EVENTOS_SIN_EXTRAS = ['RHX614', 'ZYY9KD']
+export const MODO_PROMOCION_KEY = "modoPromocion"
 export function TiendaIten(producto) {
     VerTienda()
     const existe = PViten.some(iten => iten.localidad === producto.localidad)
@@ -358,16 +361,13 @@ export function GetValores() {
         let comisionBancaria = baseComisionBancaria * porcentajeBancario
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial
         
-        //promocion de fin de semana 20 21 22 de junio con precio de subtotal sin iva ni comision bancaria para las localidades de 669,708,714 y 723
-
-        // if (tag[0].localidaEspacio.id == 669 || tag[0].localidaEspacio.id == 708 || tag[0].localidaEspacio.id == 714 || tag[0].localidaEspacio.id == 723) { 
-        //     console.log("aplica descuento"),
-        //     total = subtotal;
-        //     iva = 0,
-        //     comision = 0,
-        //     sumcomision = 0
-        //     comisionBancaria = 0
-        // }
+        if (EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento) && sessionStorage.getItem(MODO_PROMOCION_KEY) === "sin_extras") {
+            total = subtotal;
+            iva = 0;
+            comision = 0;
+            sumcomision = 0;
+            comisionBancaria = 0;
+        }
         let precios = {
             sumcomision: parseFloat(sumcomision).toFixed(2),
             comision_bancaria: comisionBancaria.toFixed(2),
