@@ -11,7 +11,7 @@ import { sub } from "date-fns"
 let PViten = []
 let PVsilla = []
 
-export const EVENTOS_SIN_EXTRAS = ['RHX614', 'ZYY9KD']
+export const EVENTOS_SIN_EXTRAS = []
 export const MODO_PROMOCION_KEY = "modoPromocion"
 export function TiendaIten(producto) {
     VerTienda()

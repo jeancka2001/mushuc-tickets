@@ -212,7 +212,7 @@ function PdfViewticketApp({ ...props }) {
     }
     if (!loader) return (<div></div>)
 
-    const EVENTOS_DIA_PADRE = ['RHX614', 'ZYY9KD', '40XKNV']
+    const EVENTOS_DIA_PADRE = []
     console.log("codigo evento", data.codigoEvento)
     if (EVENTOS_DIA_PADRE.includes(data.codigoEvento)) return (
         <div className='d-flex' style={{
