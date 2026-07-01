@@ -42,3 +42,12 @@ export const Consultar_codigos = async (param) => {
         return error
     }
 }
+
+export const infoOrden = async (id) => {
+    try {
+        let { data } = await boleteriaAxios.get("Boleteria/orden/" + id)
+        return data
+    } catch (error) {
+        return null
+    }
+}

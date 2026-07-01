@@ -1,99 +1,197 @@
-import TablasViwe from "layouts/Tablasdoc";
-import { useEffect } from "react";
-import { useState } from "react";
-import 'react-super-responsive-table/dist/SuperResponsiveTableStyle.css';
+import { useEffect, useState } from "react";
 import { logs } from "utils/userQuery";
+import { infoOrden } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
-
-import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
+import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
-import { Box, Typography } from '@mui/material';
-import IconButton from '@mui/material/IconButton';
-import { Edit, Delete, Visibility } from '@mui/icons-material';
+import { Box, Chip, Typography } from '@mui/material';
+import { FileDownload } from '@mui/icons-material';
+import Button from '@mui/material/Button';
+import * as XLSX from "xlsx";
+import FileSaver from "file-saver";
+
+function exportarExcel(datos, nombreArchivo) {
+    const fileType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8";
+    const ws = XLSX.utils.json_to_sheet(datos);
+    const wb = { Sheets: { data: ws }, SheetNames: ["data"] };
+    const buffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    FileSaver.saveAs(new Blob([buffer], { type: fileType }), nombreArchivo + ".xlsx");
+}
+
+function parsearIdOrden(accion) {
+    if (!accion) return null;
+    const m = accion.match(/Canjea\s+Boleto\s+(\d+)/i);
+    return m ? parseInt(m[1], 10) : null;
+}
+
+function extraerLocalidades(infoConcierto) {
+    if (!Array.isArray(infoConcierto) || infoConcierto.length === 0) return "";
+    return [...new Set(infoConcierto.map(c => c.localidad_nombre).filter(Boolean))].join(", ");
+}
+
+function extraerEvento(infoConcierto) {
+    if (!Array.isArray(infoConcierto) || infoConcierto.length === 0) return "";
+    return infoConcierto[0]?.nombreConcierto ?? "";
+}
+
+const COLUMNAS = [
+    { accessorKey: "ip",       header: "IP",       size: 130 },
+    { accessorKey: "usuario",  header: "Usuario",  size: 160 },
+    { accessorKey: "operador", header: "Operador", size: 120 },
+    { accessorKey: "accion",   header: "Acción",   size: 220 },
+    {
+        accessorKey: "id_orden",
+        header: "Orden",
+        size: 90,
+        Cell: ({ cell }) =>
+            cell.getValue()
+                ? <Chip label={cell.getValue()} size="small" variant="outlined" color="primary" />
+                : "—",
+    },
+    {
+        accessorKey: "cliente",
+        header: "Cliente",
+        size: 190,
+        Cell: ({ cell }) => cell.getValue() || "—",
+    },
+    {
+        accessorKey: "evento",
+        header: "Evento",
+        size: 160,
+        Cell: ({ cell }) => cell.getValue() || "—",
+    },
+    {
+        accessorKey: "localidad",
+        header: "Localidad",
+        size: 130,
+        Cell: ({ cell }) => cell.getValue() || "—",
+    },
+    {
+        accessorKey: "canjeados",
+        header: "Canjeados",
+        size: 95,
+        Cell: ({ cell }) =>
+            cell.getValue() != null
+                ? <Chip label={cell.getValue()} size="small" color="success" />
+                : "—",
+    },
+    { accessorKey: "fecha", header: "Fecha", size: 155 },
+];
+
 export default function ListarLogs() {
-    let [logsinfo, setLogst] = useState([])
-    const theads = () => {
-        return (
-            <thead className="">
-                <tr className="border ">
-                    <th  >#</th>
-                    <th  >Ip</th>
-                    <th className="text-xs text-center"  >Usuario</th>
-                    <th className="text-xs text-center"  >Operador</th>
-                    <th className="text-xs text-center"  >Acción</th>
-                    <th className="text-xs text-center">Fecha</th>
-                </tr>
-            </thead>
-        )
-    }
-    const ShowFoder = () => {
-        try {
-            return logsinfo.map((item, index) => {
+    const [logsData, setLogsData] = useState([]);
+    const [cargando, setCargando]  = useState(true);
 
-                return (
-                    <tr key={index}>
-                        <td className="text-xs text-center">{item.id}</td>
-                        <td className="text-xs text-center">{item.ip}</td>
-                        <td className="text-xs text-center">{item.usuario}</td>
-                        <td className="text-xs text-center ">{item.operador}</td>
-                        <td className="text-xs text-center ">{item.accion}</td>
-                        <td className="text-xs text-center">{item.fecha}</td>
-                    </tr>
-                )
-            });
-        } catch (error) { }
-    }
     useEffect(() => {
-        logs().then(salida => {
-            setLogst(salida.data)
-        }).catch(err => {
-            logWithCallback(err)
-        })
+        const cargar = async () => {
+            try {
+                const logsResp = await logs();
+                const rawLogs  = Array.isArray(logsResp?.data) ? logsResp.data : [];
 
-    }, [])
-     const COLUMNAS = [
-        {
-            accessorKey: "ip",
-            header: "ip"
-        },
-        {
-            accessorKey: "usuario",
-            header: "Usuario"
-        },
-        {
-            accessorKey: "operador",
-            header: "Operador",
-         }, {
-            accessorKey: "accion",
-             header: "Accion",
-         },
-        {
-            accessorKey: "fecha",
-            header: "Fecha",
-        }
-    ]
-    return (<>
-        <div>
+                // IDs únicos de órdenes presentes en el log
+                const idsUnicos = [...new Set(
+                    rawLogs
+                        .map(l => parsearIdOrden(l.accion))
+                        .filter(id => id != null)
+                )];
+
+                // Fetch en paralelo solo para los canjes
+                const resultados = await Promise.all(
+                    idsUnicos.map(id => infoOrden(id).catch(() => null))
+                );
+
+                // Mapa id → info de la orden
+                const ordenMap = {};
+                idsUnicos.forEach((id, i) => {
+                    const resp = resultados[i];
+                    if (resp?.estado && resp?.data) {
+                        const { orden, total_boletos, canjeados, no_canjeados } = resp.data;
+                        ordenMap[id] = {
+                            cliente:       orden?.nombreCompleto             ?? "",
+                            evento:        extraerEvento(orden?.info_concierto),
+                            localidad:     extraerLocalidades(orden?.info_concierto),
+                            total_boletos: total_boletos ?? 0,
+                            canjeados:     canjeados     ?? 0,
+                            no_canjeados:  no_canjeados  ?? 0,
+                        };
+                    }
+                });
+
+                // Todos los logs — enriquecer solo los de canje
+                const filas = rawLogs.map(log => {
+                    const idOrden = parsearIdOrden(log.accion);
+                    const info    = idOrden != null ? ordenMap[idOrden] : null;
+                    return {
+                        ip:            log.ip       ?? "",
+                        usuario:       log.usuario  ?? "",
+                        operador:      log.operador ?? "",
+                        accion:        log.accion   ?? "",
+                        fecha:         log.fecha    ?? "",
+                        id_orden:      idOrden            ?? null,
+                        cliente:       info?.cliente      ?? null,
+                        evento:        info?.evento       ?? null,
+                        localidad:     info?.localidad    ?? null,
+                        canjeados:     info?.canjeados    ?? null,
+                    };
+                });
+
+                setLogsData(filas);
+            } catch (err) {
+                logWithCallback(err);
+            } finally {
+                setCargando(false);
+            }
+        };
+
+        cargar();
+    }, []);
+
+    const handleExport = (rows) => {
+        const filas = rows.map(row => {
+            const r = row.original;
+            return {
+                IP:        r.ip,
+                Usuario:   r.usuario,
+                Operador:  r.operador,
+                Accion:    r.accion,
+                ID_Orden:  r.id_orden  || "",
+                Cliente:   r.cliente   || "",
+                Evento:    r.evento    || "",
+                Localidad: r.localidad || "",
+                Canjeados: r.canjeados ?? "",
+                Fecha:     r.fecha,
+            };
+        });
+        exportarExcel(filas, "historial");
+    };
+
+    if (cargando) {
+        return <Typography color="text.secondary" p={3}>Cargando historial...</Typography>;
+    }
+
+    return (
+        <Box p={1}>
             <MaterialReactTable
                 columns={COLUMNAS}
-                data={logsinfo}
-
-                muiTableProps={{
-                    sx: {
-                        tableLayout: 'fixed'
-                    }
-                }}
+                data={logsData}
                 localization={MRT_Localization_ES}
+                enableGlobalFilter
+                enableColumnFilters
+                initialState={{ showColumnFilters: false }}
+                renderTopToolbarCustomActions={({ table }) => (
+                    <Button
+                        variant="contained"
+                        color="success"
+                        size="small"
+                        startIcon={<FileDownload />}
+                        onClick={() => handleExport(table.getFilteredRowModel().rows)}
+                        disabled={table.getFilteredRowModel().rows.length === 0}
+                    >
+                        Exportar Excel ({table.getFilteredRowModel().rows.length})
+                    </Button>
+                )}
+                muiTableProps={{ sx: { tableLayout: "fixed" } }}
             />
-
-            {/* <TablasViwe
-                number={3}
-                thead={theads}
-                showDatos={ShowFoder}
-                Titel={"nuevo"} /> */}
-            {/*<ReactTables/>*/}
-
-        </div>
-
-    </>)
+        </Box>
+    );
 }

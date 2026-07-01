@@ -123,8 +123,8 @@ function ModalDetalle(props) {
         }
     }
     function abrirPago() {
-
         sessionStorage.setItem(DatosUsuariocliente, JSON.stringify(datosPerson))
+        DatosUsuariosLocalStorag(datosPerson)
         usedispatch(setModal({ nombre: 'ModalPago', estado: '' }))
     }
     const [listaPrecio, ListaPrecioset] = useState({
@@ -241,12 +241,12 @@ function ModalDetalle(props) {
             setPerson({
                 ...datosPerson,
                 email: datosPersonal ? datosPersonal.email : '',
-                name: datosPersonal ? datosPersonal.name : '',
-                whatsapp: datosPersonal ? datosPersonal.whatsapp : '',
+                name: datosPersonal ? (datosPersonal.name || datosPersonal.nombreCompleto || '') : '',
+                whatsapp: datosPersonal ? (datosPersonal.whatsapp || datosPersonal.movil || '') : '',
                 cedula: datosPersonal ? datosPersonal.cedula : '',
                 envio: "Portal web",
                 metodoPago: metodoPago,
-                direccion: datosPersonal ? datosPersonal.direccion : ''
+                direccion: datosPersonal ? (datosPersonal.direccion || datosPersonal.ciudad || '') : ''
             })
             setChecked(false)
         } else {
@@ -254,11 +254,11 @@ function ModalDetalle(props) {
             setPerson({
                 ...datosPerson,
                 email: clineteLogeado ? clineteLogeado.email : '',
-                name: clineteLogeado ? clineteLogeado.name : '',
-                whatsapp: clineteLogeado ? clineteLogeado.whatsapp : '',
+                name: clineteLogeado ? (clineteLogeado.name || clineteLogeado.nombreCompleto || '') : '',
+                whatsapp: clineteLogeado ? (clineteLogeado.whatsapp || clineteLogeado.movil || '') : '',
                 cedula: clineteLogeado ? clineteLogeado.cedula : '',
                 metodoPago: metodoPago,
-                direccion: clineteLogeado ? clineteLogeado.direccion : '',
+                direccion: clineteLogeado ? (clineteLogeado.direccion || clineteLogeado.ciudad || '') : '',
                 envio: "Portal web",
                 metodoPago: metodoPago,
             })

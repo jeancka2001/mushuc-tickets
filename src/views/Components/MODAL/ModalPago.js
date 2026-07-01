@@ -157,10 +157,13 @@ function ModalPago(props) {
         const datos = getDatosUsuariosLocalStorag()
         if (!datos) return ["Completa tus datos personales antes de continuar"]
         const faltantes = []
+        const esAdmin = clienteInfo() != null
         if (!datos.cedula || String(datos.cedula).trim().length < 4) faltantes.push("Cédula")
-        if (!datos.name || String(datos.name).trim().length < 2) faltantes.push("Nombre completo")
-        if (!datos.email || !String(datos.email).includes("@")) faltantes.push("Correo electrónico")
-        if (!datos.whatsapp || String(datos.whatsapp).trim().length < 7) faltantes.push("Número de teléfono")
+        const nameValue = datos.name || datos.nombreCompleto || ''
+        if (!nameValue || String(nameValue).trim().length < 2) faltantes.push("Nombre completo")
+        const emailValido = datos.email && String(datos.email).includes("@") && String(datos.email).trim() !== "null"
+        if (!emailValido) faltantes.push("Correo electrónico")
+        if (!esAdmin && (!datos.whatsapp || String(datos.whatsapp).trim().length < 7)) faltantes.push("Número de teléfono")
         return faltantes
     }
 
