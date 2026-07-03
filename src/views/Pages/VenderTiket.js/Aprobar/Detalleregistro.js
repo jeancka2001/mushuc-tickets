@@ -103,7 +103,7 @@ export default function DetalleCompraView() {
         let num = 29
         nombres.info_concierto.forEach(function (val, index) {
             num = num + 5
-            doc.text(3, num, "Localidad:" + LocalidadPrecio(val.idespaciolocalida, val.id_localidad))
+            doc.text(3, num, "Localidad:" + (val.localidad_nombre || LocalidadPrecio(val.idespaciolocalida, val.id_localidad)))
             doc.text(50, num, "Cantidad:" + val.cantidad)
         })
         // doc.text(3, 34, "Boletos:" + sumaCantidad);
