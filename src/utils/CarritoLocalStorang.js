@@ -11,7 +11,7 @@ import { sub } from "date-fns"
 let PViten = []
 let PVsilla = []
 
-export const EVENTOS_SIN_EXTRAS = []
+export const EVENTOS_SIN_EXTRAS = ['']
 export const MODO_PROMOCION_KEY = "modoPromocion"
 export function TiendaIten(producto) {
     VerTienda()
@@ -361,7 +361,7 @@ export function GetValores() {
         let comisionBancaria = baseComisionBancaria * porcentajeBancario
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial
         
-        if (EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento) && sessionStorage.getItem(MODO_PROMOCION_KEY) === "sin_extras") {
+        if (EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento)) {
             total = subtotal;
             iva = 0;
             comision = 0;

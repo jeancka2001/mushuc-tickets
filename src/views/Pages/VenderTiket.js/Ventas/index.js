@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams } from "react-router-dom";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
-import { GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, TiendaIten, TotalSelecion, EVENTOS_SIN_EXTRAS, MODO_PROMOCION_KEY } from "utils/CarritoLocalStorang";
+import { GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, TiendaIten, TotalSelecion } from "utils/CarritoLocalStorang";
 import { AxioBoleteria, Axiosmikroserdos, mikroAxios } from "utils/index.js";
 import { buscarcliente, correlativosadd } from "utils/Querypanelsigui";
 import { useDispatch, useSelector } from "react-redux"
@@ -86,16 +86,6 @@ function ventasView() {
         iva: 0,
         desctc: 0
     })
-    const [modoPromocion, setModoPromocion] = useState(sessionStorage.getItem(MODO_PROMOCION_KEY) || "")
-    const eventoInfoAdmin = JSON.parse(sessionStorage.getItem("infoevento") || "null")
-    const esEventoSinExtrasAdmin = eventoInfoAdmin && EVENTOS_SIN_EXTRAS.includes(eventoInfoAdmin.codigoEvento)
-
-    function aplicarModoPromocionAdmin(modo) {
-        sessionStorage.setItem(MODO_PROMOCION_KEY, modo)
-        setModoPromocion(modo)
-        ListaPrecioset(GetValores())
-    }
-
     const obtenerFactorCorrelativo = (precio) => {
         const raw = Number(
             precio?.correlativo_factor_boletos ||
@@ -1113,53 +1103,6 @@ console.log("fin")
                     </ul>
                 </div>
                 <div className=" container-fluid">
-                    {esEventoSinExtrasAdmin && (
-                        <div className="mb-3">
-                            <strong className="d-block mb-2" style={{ fontSize: '0.8rem', textTransform: 'uppercase', letterSpacing: '0.05em', color: '#555' }}>
-                                Tipo de boleto
-                            </strong>
-                            <div className="d-flex gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() => aplicarModoPromocionAdmin("sin_extras")}
-                                    style={{
-                                        flex: 1,
-                                        padding: '9px 8px',
-                                        border: `2px solid ${modoPromocion === "sin_extras" ? "#198754" : "#adb5bd"}`,
-                                        borderRadius: '8px',
-                                        background: modoPromocion === "sin_extras" ? "#198754" : "#fff",
-                                        color: modoPromocion === "sin_extras" ? "#fff" : "#555",
-                                        fontWeight: modoPromocion === "sin_extras" ? "700" : "400",
-                                        fontSize: '0.82rem',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s',
-                                    }}
-                                >
-                                    {modoPromocion === "sin_extras" && <span style={{ marginRight: 4 }}>✓</span>}
-                                    Sin comisión
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => aplicarModoPromocionAdmin("termo")}
-                                    style={{
-                                        flex: 1,
-                                        padding: '9px 8px',
-                                        border: `2px solid ${modoPromocion === "termo" ? "#0d6efd" : "#adb5bd"}`,
-                                        borderRadius: '8px',
-                                        background: modoPromocion === "termo" ? "#0d6efd" : "#fff",
-                                        color: modoPromocion === "termo" ? "#fff" : "#555",
-                                        fontWeight: modoPromocion === "termo" ? "700" : "400",
-                                        fontSize: '0.82rem',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.15s',
-                                    }}
-                                >
-                                    {modoPromocion === "termo" && <span style={{ marginRight: 4 }}>✓</span>}
-                                    Termo gratis personalizado
-                                </button>
-                            </div>
-                        </div>
-                    )}
                     <table className="table table-borderless " style={{
                         lineHeight: 1
                     }}>
