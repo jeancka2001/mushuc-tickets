@@ -34,31 +34,30 @@ const OpctionLocalidadView = (props) => {
                         const allCustom = customResp?.data || []
                         setCustomTemplates(allCustom.filter((e) => !e.nombre_espacio || e.nombre_espacio === ''))
 
-                        if (datos.length > 0) {
+                        // Custom tiene prioridad sobre regular (puede haber datos legacy con ambos)
+                        const assignedCustom = allCustom.filter((e) => e.nombre_espacio == localidaname.nombre)
+                        if (assignedCustom.length > 0) {
+                                setCustomMapaRegistro({ ...assignedCustom[0] })
+                                setSelectedCustomId(assignedCustom[0].id)
+                                setSelectedCustomTemplate({ ...assignedCustom[0] })
+                                setIsCustomSelected(true)
+                                $('[href*="mapa"]').removeClass('d-none');
+                        } else if (datos.length > 0) {
                                 setMaparegistro({ ...datos[0] })
                                 filterNames(datos[0].nombre_mapa.split("-")[0])
                                 setMapaselec(datos[0].nombre_mapa.split("-")[0])
                                 $('[href*="mapa"]').removeClass('d-none');
                                 $("#" + datos[0].nombre_mapa).addClass("seleccionmap")
                         } else {
-                                const assignedCustom = allCustom.filter((e) => e.nombre_espacio == localidaname.nombre)
-                                if (assignedCustom.length > 0) {
-                                        setCustomMapaRegistro({ ...assignedCustom[0] })
-                                        setSelectedCustomId(assignedCustom[0].id)
-                                        setSelectedCustomTemplate({ ...assignedCustom[0] })
-                                        setIsCustomSelected(true)
-                                        $('[href*="mapa"]').removeClass('d-none');
-                                } else {
-                                        setMaparegistro({
-                                                id: "",
-                                                localidad: [],
-                                                nombre_espacio: "",
-                                                nombre_mapa: "",
-                                                pathmap: []
-                                        })
-                                        setCustomMapaRegistro({ id: '', nombre_mapa: '', svg_content: '' })
-                                        $('[href*="mapa"]').addClass('d-none');
-                                }
+                                setMaparegistro({
+                                        id: "",
+                                        localidad: [],
+                                        nombre_espacio: "",
+                                        nombre_mapa: "",
+                                        pathmap: []
+                                })
+                                setCustomMapaRegistro({ id: '', nombre_mapa: '', svg_content: '' })
+                                $('[href*="mapa"]').addClass('d-none');
                         }
                 } catch (error) {
                         logWithCallback(error)
@@ -108,6 +107,10 @@ const OpctionLocalidadView = (props) => {
                                 localidad: JSON.stringify([]),
                         }
                         try {
+                                // Eliminar mapa regular anterior si existe para evitar conflicto de prioridad
+                                if (mapaRegstro.id !== '') {
+                                        try { await eliminaMapa(mapaRegstro.id) } catch (_) {}
+                                }
                                 if (customMapaRegistro.id === '') {
                                         let datos = await guardarMapaCustom(valores)
                                         if (datos.success) {
@@ -141,6 +144,10 @@ const OpctionLocalidadView = (props) => {
                         "localidad": JSON.stringify([]),
                 }
                 try {
+                        // Eliminar mapa custom anterior si existe para evitar conflicto de prioridad
+                        if (customMapaRegistro.id !== '') {
+                                try { await eliminarMapaCustom(customMapaRegistro.id) } catch (_) {}
+                        }
                         if (mapaRegstro.id == '') {
                                 let datos = await guardarMapar(valores)
                                 if (datos.success) {

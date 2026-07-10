@@ -19,7 +19,7 @@ import { getDatosUsuariosLocalStorag, getCliente } from "utils/DatosUsuarioLocal
 import { GetMetodo, getVerTienda, LimpiarLocalStore, Limpiarseleccion } from "utils/CarritoLocalStorang";
 import { listarpreciolocalidad } from "utils/Querypanel";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
-import { cargarMapa } from "utils/MapaQuery/index.js";
+import { cargarMapa, cargarMapaCustom } from "utils/MapaQuery/index.js";
 import { Dias, DatosUsuariocliente, Eventoid, listaasiento, DatosUsuarioLocalStorang, Eventolocalidad, seleccionmapa } from "utils/constantes";
 import ModalCarritov from "views/Components/MODAL/ModalCarritov";
 import SweetAlert from "react-bootstrap-sweetalert";
@@ -376,10 +376,16 @@ const IndexFlas = () => {
 
       if (obten.data.length > 0) {
         let mapa = localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
+        let isCustomMapa = false
+        if (mapa.length === 0) {
+          const customResp = await cargarMapaCustom()
+          mapa = (customResp?.data || []).filter((L) => L.nombre_espacio == e.lugarConcierto)
+          isCustomMapa = true
+        }
         let mapalocal = listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
 
-        let localidad = JSON.parse(mapa[0].localidad)
-        let path = JSON.parse(mapa[0].pathmap)
+        let localidad = JSON.parse(mapa[0]?.localidad || '[]')
+        let path = JSON.parse(mapa[0]?.pathmap || '[]')
 
         let newprecios = obten.data.filter(e => e != undefined).map((g, i) => {
           let color = localidad.filter((f, i) => f.nombre == g.localidad).filter(e => e != undefined)
@@ -424,7 +430,7 @@ const IndexFlas = () => {
         let nuevosdatos = {
           precios: newprecios,
           pathmapa: pathnuevo.filter((e) => e != undefined),
-          mapa: mapa[0].nombre_mapa
+          mapa: isCustomMapa ? mapa[0].svg_content : mapa[0].nombre_mapa
         }
         sessionStorage.eventoid = e.codigoEvento
         setPrecios(nuevosdatos)
@@ -477,9 +483,15 @@ const IndexFlas = () => {
       sessionStorage.eventoid = e.codigoEvento
       if (obten.data.length > 0) {
         let mapa = localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
+        let isCustomMapa = false
+        if (mapa.length === 0) {
+          const customResp = await cargarMapaCustom()
+          mapa = (customResp?.data || []).filter((L) => L.nombre_espacio == e.lugarConcierto)
+          isCustomMapa = true
+        }
         let mapalocal = listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
-        let localidad = JSON.parse(mapa[0].localidad)
-        let path = JSON.parse(mapa[0].pathmap)
+        let localidad = JSON.parse(mapa[0]?.localidad || '[]')
+        let path = JSON.parse(mapa[0]?.pathmap || '[]')
         let newprecios = obten.data.map((e, i) => {
           let color = localidad.filter((f, i) => f.nombre == e.localidad)
           e.color = color[0].color
@@ -502,7 +514,7 @@ const IndexFlas = () => {
         let nuevosdatos = {
           precios: newprecios,
           pathmapa: pathnuevo.filter((e) => e != undefined),
-          mapa: mapa[0].nombre_mapa
+          mapa: isCustomMapa ? mapa[0].svg_content : mapa[0].nombre_mapa
         }
         sessionStorage.eventoid = e.codigoEvento
         setPrecios(nuevosdatos)

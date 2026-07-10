@@ -26,7 +26,7 @@ import { bancos } from "utils/Imgenesutils";
 import { Triangle } from "react-loader-spinner";
 let { atencion } = bancos
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
-import { cargarMapa } from "utils/MapaQuery";
+import { cargarMapa, cargarMapaCustom } from "utils/MapaQuery";
 import SVGView from "./Pages/Svgviewa/svgoptio";
 export default function LocalidadMApView() {
     let { id, parms } = useParams()
@@ -63,39 +63,49 @@ export default function LocalidadMApView() {
                 })
                 usedispatch(filtrarlocali(nuevoObjeto))
             } else if (ouput.data.find(e => e.typo == "mesa")) {
-                cargarMapa().then(o => {
-                    setDatos(o.data.filter(e => e.nombre_espacio == nombre)[0].nombre_mapa)
-                    //svginit()
-
-                    usedispatch(settypo({ nombre: "", typo: "mesa" }))
-                    let nuevoObjeto = []
-                    ouput.data.forEach(x => {
-                        if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                            nuevoObjeto.push({ fila: x.fila, Mesas: [] })
+                ;(async () => {
+                    try {
+                        const o = await cargarMapa()
+                        const mapaReg = o.data.filter(e => e.nombre_espacio == nombre)
+                        let svgDatos = ''
+                        let pathmapData = []
+                        if (mapaReg.length > 0) {
+                            svgDatos = mapaReg[0].nombre_mapa
+                            pathmapData = JSON.parse(mapaReg[0].pathmap || '[]')
+                        } else {
+                            const oCustom = await cargarMapaCustom()
+                            const mapaCustom = (oCustom?.data || []).filter(e => e.nombre_espacio == nombre)
+                            if (mapaCustom.length > 0) {
+                                svgDatos = mapaCustom[0].svg_content
+                                pathmapData = JSON.parse(mapaCustom[0].pathmap || '[]')
+                            }
                         }
-                    })
-                    nuevoObjeto.length > 0 ? ouput.data.forEach(x => {
-                        let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
-                        if (nuevoObjeto[index].Mesas.findIndex(z => z.mesa == x.mesa) == -1) {
-                            nuevoObjeto[index].Mesas.push({ mesa: x.mesa, asientos: [] })
-                        }
-                    }) : ''
-                    nuevoObjeto.length > 0 ? ouput.data.forEach(x => {
-                        let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
-                        let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
-                        nuevoObjeto[index].Mesas[sillas].asientos.push({
-                            silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
+                        setDatos(svgDatos)
+                        usedispatch(settypo({ nombre: "", typo: "mesa" }))
+                        let nuevoObjeto = []
+                        ouput.data.forEach(x => {
+                            if (!nuevoObjeto.some(e => e.fila == x.fila)) {
+                                nuevoObjeto.push({ fila: x.fila, Mesas: [] })
+                            }
                         })
-                    })
-                        : ''
-
-                    usedispatch(filtrarlocali(nuevoObjeto))
-                    colroDatos({ "id": JSON.parse(o.data.filter(e => e.nombre_espacio == nombre)[0].pathmap).filter(e => e.id == parms)[0].path, color: "" + JSON.parse(o.data.filter(e => e.nombre_espacio == nombre)[0].pathmap).filter(e => e.id == parms)[0].fill + "" })
-                
-
-
-                }).catch(er => {
-                })
+                        nuevoObjeto.length > 0 ? ouput.data.forEach(x => {
+                            let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
+                            if (nuevoObjeto[index].Mesas.findIndex(z => z.mesa == x.mesa) == -1) {
+                                nuevoObjeto[index].Mesas.push({ mesa: x.mesa, asientos: [] })
+                            }
+                        }) : ''
+                        nuevoObjeto.length > 0 ? ouput.data.forEach(x => {
+                            let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
+                            let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
+                            nuevoObjeto[index].Mesas[sillas].asientos.push({
+                                silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
+                            })
+                        }) : ''
+                        usedispatch(filtrarlocali(nuevoObjeto))
+                        const entry = pathmapData.find(e => String(e.id) == String(parms))
+                        if (entry) colroDatos({ id: entry.path, color: entry.fill })
+                    } catch (_) {}
+                })()
 
 
             }

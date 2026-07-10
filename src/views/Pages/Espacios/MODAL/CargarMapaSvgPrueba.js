@@ -26,6 +26,8 @@ const buildProcessedSvg = (svgText, mapName) => {
         const generatedId = currentId || `${mapName}_zona_${zoneCounter++}`
         node.setAttribute('id', generatedId)
         node.setAttribute('data-zone-id', generatedId)
+        // Guardar clase original para restaurarla en shapes no seleccionados
+        node.setAttribute('data-orig-class', node.getAttribute('class') || '')
         node.classList.add('svg-map-test-zone')
         node.setAttribute('data-selected', 'false')
         node.setAttribute('style', `${node.getAttribute('style') || ''};cursor:pointer;transition:opacity .15s ease, filter .15s ease;`)
@@ -38,6 +40,7 @@ const buildProcessedSvg = (svgText, mapName) => {
     }
 
     const styleElement = xml.createElement('style')
+    styleElement.setAttribute('data-preview-style', 'true')
     styleElement.textContent = `
         .svg-map-test-zone:hover {
             opacity: 0.78;
@@ -59,13 +62,55 @@ const buildProcessedSvg = (svgText, mapName) => {
     }
 }
 
-// Convierte el SVG de preview al formato que usa el editor de mapa:
-// svg-map-test-zone → none   /   elimina atributos de preview
-const prepareSvgForSave = (markup) => {
-    return markup
-        .replace(/\bsvg-map-test-zone\b/g, 'none')
-        .replace(/\s*data-selected="(true|false)"/g, '')
-        .replace(/\s*data-zone-id="[^"]*"/g, '')
+// Convierte el SVG de preview al formato del editor respetando las zonas seleccionadas.
+// - Shapes en selectedZones → class="<origClass> none" (clickeables en el editor)
+// - Shapes fuera de selectedZones → clase original restaurada (decorativos)
+// - Si selectedZones está vacío → todos los shapes se tratan como zonas (fallback)
+const prepareSvgForSave = (markup, selectedZones) => {
+    const parser = new DOMParser()
+    const xml = parser.parseFromString(markup, 'image/svg+xml')
+    const svgElement = xml.querySelector('svg')
+    if (!svgElement) return markup
+
+    // Eliminar el bloque <style> que agregamos para preview
+    Array.from(xml.querySelectorAll('style[data-preview-style]')).forEach(s => s.remove())
+
+    const useAll = !selectedZones || selectedZones.length === 0
+    const shapes = Array.from(svgElement.querySelectorAll(SHAPE_SELECTOR))
+
+    shapes.forEach(node => {
+        const zoneId = node.getAttribute('data-zone-id') || node.getAttribute('id') || ''
+        const origClass = node.getAttribute('data-orig-class') || ''
+
+        // Limpiar atributos de preview
+        node.removeAttribute('data-selected')
+        node.removeAttribute('data-zone-id')
+        node.removeAttribute('data-orig-class')
+
+        // Limpiar propiedades de estilo que se agregaron solo para preview
+        const rawStyle = node.getAttribute('style') || ''
+        const cleanStyle = rawStyle
+            .split(';')
+            .map(s => s.trim())
+            .filter(s => s && !s.startsWith('cursor:') && !s.startsWith('transition:'))
+            .join(';')
+        if (cleanStyle) node.setAttribute('style', cleanStyle)
+        else node.removeAttribute('style')
+
+        const isZone = useAll || selectedZones.includes(zoneId)
+
+        if (isZone) {
+            // Zona interactiva: agrega 'none' conservando la clase original
+            node.setAttribute('class', origClass ? `${origClass} none` : 'none')
+        } else {
+            // Shape decorativo: restaurar clase original
+            if (origClass) node.setAttribute('class', origClass)
+            else node.removeAttribute('class')
+        }
+    })
+
+    const serializer = new XMLSerializer()
+    return serializer.serializeToString(svgElement)
 }
 
 const CargarMapaSvgPrueba = ({ show, onHide }) => {
@@ -152,10 +197,14 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
             setSaveResult({ ok: false, message: 'Primero carga un archivo SVG.' })
             return
         }
+        if (selectedZones.length === 0) {
+            setSaveResult({ ok: false, message: 'Selecciona al menos una zona del mapa antes de guardar. Haz clic en las secciones que quieres usar como localidades.' })
+            return
+        }
         setSaving(true)
         setSaveResult(null)
         try {
-            const svgParaSave = prepareSvgForSave(svgMarkup)
+            const svgParaSave = prepareSvgForSave(svgMarkup, selectedZones)
             const result = await guardarMapaCustom({
                 mapasvg: String(mapName || 'mapa_custom').trim(),
                 nombre_espacio: '',
@@ -164,7 +213,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                 localidad: '[]',
             })
             if (result?.success) {
-                setSaveResult({ ok: true, message: 'Mapa guardado como plantilla. Puedes seleccionarlo en "Seleccionar locación" para asignarlo a un espacio.' })
+                setSaveResult({ ok: true, message: 'Mapa guardado como plantilla. Puedes seleccionarlo en "Seleccionar locacion" para asignarlo a un espacio.' })
             } else {
                 setSaveResult({ ok: false, message: result?.message || 'Error al guardar el mapa.' })
             }
@@ -208,6 +257,12 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                         </div>
                     </div>
 
+                    {svgMarkup && selectedZones.length === 0 && (
+                        <div className="alert alert-warning mt-3 mb-0 py-2">
+                            <b>Haz clic en las secciones del mapa que quieres usar como zonas de localidades.</b> Las secciones no seleccionadas quedaran como decorado fijo del mapa.
+                        </div>
+                    )}
+
                     <div className="row mt-3">
                         <div className="col-md-8">
                             <div className="card border">
@@ -237,13 +292,13 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                                 </div>
                                 <div className="card-body">
                                     <p className="mb-2"><b>Figuras detectadas:</b> {detectedZones.length}</p>
-                                    <p className="mb-0"><b>Localidades seleccionadas:</b> {selectedZones.length}</p>
+                                    <p className="mb-0"><b>Zonas seleccionadas:</b> {selectedZones.length}</p>
                                 </div>
                             </div>
 
                             <div className="card border">
                                 <div className="card-header bg-light">
-                                    <b>Ids seleccionados</b>
+                                    <b>Zonas seleccionadas</b>
                                 </div>
                                 <div className="card-body" style={{ maxHeight: '360px', overflowY: 'auto' }}>
                                     {selectedZones.length ? selectedZones.map((zoneId) => (
@@ -251,7 +306,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                                             {zoneId}
                                         </div>
                                     )) : (
-                                        <div className="text-muted">Haz clic en las zonas del SVG para marcarlas.</div>
+                                        <div className="text-muted">Haz clic en las zonas del SVG para marcarlas como localidades.</div>
                                     )}
                                 </div>
                             </div>

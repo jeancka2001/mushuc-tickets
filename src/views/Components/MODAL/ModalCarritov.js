@@ -184,8 +184,10 @@ const ModalCarritoView = (prop) => {
         let asientos = JSON.parse(sessionStorage.getItem("asientosList"))
         asientos != null ? usedispatch(cargarsilla(asientos)) : ''
         precios.pathmapa.length > 0 ? precios.pathmapa.map((e, i) => {
-            $("#" + e.path).attr("class", e.id + "  disponible ")// + e.tipo)
+            $("#" + e.path).attr("class", e.id + "  disponible ")
             $("#" + e.path).attr("fill", e.fill)
+            // .css sobrescribe fill inline para SVGs custom que tienen fill en style attribute
+            $("#" + e.path).css("fill", e.fill)
         }) : ''
         Listarticketporestado(user.cedula).then(oupt => {
             usedispatch(updateboletos({

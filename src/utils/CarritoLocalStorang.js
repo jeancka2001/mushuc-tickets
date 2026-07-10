@@ -288,9 +288,9 @@ export function GetValores() {
     let metodo = forma
     let porcentajeBancario = 0
     if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.10
-    if (metodo == "Transferencia") porcentajeBancario = 0.04
-    if (metodo == "Duna") porcentajeBancario = 0.06
-    if (metodo == "Efectivo") porcentajeBancario = 0.02
+    if (metodo == "Transferencia") porcentajeBancario = 0.055
+    if (metodo == "Duna") porcentajeBancario = 0.075
+    //if (metodo == "Efectivo") porcentajeBancario = 0.02
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
 
@@ -359,6 +359,7 @@ export function GetValores() {
         const recargoEspecial = (["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
         const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
         let comisionBancaria = baseComisionBancaria * porcentajeBancario
+        if (metodo === "Efectivo") comisionBancaria = 1.00
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial
         
         if (EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento)) {

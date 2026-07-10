@@ -31,7 +31,12 @@ export const cargarMapaPorEspacio = async (nombreEspacio) => {
             return data
         }
 
-        // Fallback defensivo para no romper ventas si el nombre no coincide exactamente.
+        // Verificar mapas custom antes del fallback general
+        const customResp = await cargarMapaCustomPorEspacio(nombreEspacio)
+        if (Array.isArray(customResp?.data) && customResp.data.length > 0) {
+            return customResp
+        }
+
         return await cargarMapa()
     } catch (error) {
         return await cargarMapa()

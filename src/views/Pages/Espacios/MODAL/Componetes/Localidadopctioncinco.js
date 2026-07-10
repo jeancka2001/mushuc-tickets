@@ -55,7 +55,30 @@ const MapadelocalidadViews = (props) => {
                         let map = await cargarMapa()
                         let datos = map.data.filter((e) => e.nombre_espacio == localidaname.nombre)
                         const filtrado = listar.data.filter(e => e.id_espacio == localidaname.id)
-                        if (datos.length > 0) {
+                        // Verificar custom primero — tiene prioridad sobre el mapa regular
+                        const mapCustomResp = await cargarMapaCustom()
+                        const datosCustom = (mapCustomResp?.data || []).filter(e => e.nombre_espacio == localidaname.nombre)
+                        if (datosCustom.length > 0) {
+                                let localidadcolor = []
+                                try { localidadcolor = JSON.parse(datosCustom[0].localidad || '[]') } catch (_) {}
+                                const obten = filtrado.map((e) => {
+                                        const idx = Array.isArray(localidadcolor)
+                                                ? localidadcolor.findIndex(item => parseInt(item.id) === parseInt(e.id))
+                                                : -1
+                                        let dato = JSON.parse(e.mesas_array)
+                                        return idx !== -1
+                                                ? { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: localidadcolor[idx].color }
+                                                : { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
+                                })
+                                SetSelecion(datosCustom[0].svg_content)
+                                setIsCustomMap(true)
+                                sessionStorage.mapa = datosCustom[0].pathmap
+                                sessionStorage.localidad = JSON.stringify(obten)
+                                setmapa(obten)
+                                setselection({ ...localidadmap, id: datosCustom[0].id })
+                                $('[href*="mapa"]').removeClass('d-none')
+                                setTimeout(function () { cargarcolores() }, 90)
+                        } else if (datos.length > 0) {
                                 let localidadcolor = JSON.parse(datos[0].localidad)
                                 const obten = filtrado.map((e, i) => {
                                         const indexColor = Array.isArray(localidadcolor)
@@ -80,41 +103,16 @@ const MapadelocalidadViews = (props) => {
                                         cargarcolores()
                                 }, 90)
                         } else {
-                                // Sin mapa normal → buscar en mapas_custom
-                                const mapCustomResp = await cargarMapaCustom()
-                                const datosCustom = (mapCustomResp?.data || []).filter(e => e.nombre_espacio == localidaname.nombre)
-                                if (datosCustom.length > 0) {
-                                        let localidadcolor = []
-                                        try { localidadcolor = JSON.parse(datosCustom[0].localidad || '[]') } catch (_) {}
-                                        const obten = filtrado.map((e) => {
-                                                const idx = Array.isArray(localidadcolor)
-                                                        ? localidadcolor.findIndex(item => parseInt(item.id) === parseInt(e.id))
-                                                        : -1
-                                                let dato = JSON.parse(e.mesas_array)
-                                                return idx !== -1
-                                                        ? { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: localidadcolor[idx].color }
-                                                        : { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
-                                        })
-                                        SetSelecion(datosCustom[0].svg_content)
-                                        setIsCustomMap(true)
-                                        sessionStorage.mapa = datosCustom[0].pathmap
-                                        sessionStorage.localidad = JSON.stringify(obten)
-                                        setmapa(obten)
-                                        setselection({ ...localidadmap, id: datosCustom[0].id })
-                                        $('[href*="mapa"]').removeClass('d-none')
-                                        setTimeout(function () { cargarcolores() }, 90)
-                                } else {
-                                        const obten = filtrado.map((e, i) => {
-                                                let dato = JSON.parse(e.mesas_array)
-                                                return { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
-                                        })
-                                        SetSelecion("")
-                                        setIsCustomMap(false)
-                                        setmapa(obten)
-                                        setselection({ id: '', name: "", color: '#A12121' })
-                                        $('[href*="mapa"]').addClass('d-none')
-                                        setTimeout(function () { cargarcolores() }, 90)
-                                }
+                                const obten = filtrado.map((e, i) => {
+                                        let dato = JSON.parse(e.mesas_array)
+                                        return { id: e.id, nombre: e.nombre, tipo: dato.Typo, color: '' }
+                                })
+                                SetSelecion("")
+                                setIsCustomMap(false)
+                                setmapa(obten)
+                                setselection({ id: '', name: "", color: '#A12121' })
+                                $('[href*="mapa"]').addClass('d-none')
+                                setTimeout(function () { cargarcolores() }, 90)
                         }
                 } catch (error) {
                         logWithCallback(error)
@@ -232,10 +230,11 @@ const MapadelocalidadViews = (props) => {
 
         function cargarcolores() {
                 let colores = getMapacolor()
-                
                 colores.length > 0 ? colores.map((e, i) => {
                         $("#" + e.path).attr("class", "seleccion")
-                        $("#" + e.path).attr("fill", e.fill, "class", "seleccion")
+                        // .css sobrescribe fill inline (mayor prioridad que .attr para SVGs con estilos propios)
+                        $("#" + e.path).attr("fill", e.fill)
+                        $("#" + e.path).css("fill", e.fill)
                 }) : ''
                 colores.length > 0 ? listadecolores() : ''
         }
@@ -264,6 +263,7 @@ const MapadelocalidadViews = (props) => {
         $(document).on("click", ".seleccion", function () {
                 if (this.classList.contains('seleccion')) {
                         this.removeAttribute("fill")
+                        $(this).css("fill", "")
                         agergaraALarray(this.getAttribute('id'), '', '')
                         this.removeAttribute("class", "seleccion")
                         this.setAttribute("class", "none")
@@ -338,6 +338,11 @@ const MapadelocalidadViews = (props) => {
                         {alert}
                         <div className="d-flex flex-wrap">
                                 <div className="container-fluid col-12 col-sm-8 d-flex flex-column " style={{ height: 'auto', width: '100%', overflowX: 'auto' }}>
+                                        {mapa.length === 0 && estadio !== "" && (
+                                                <div className="alert alert-warning py-2 mb-2" style={{ fontSize: '0.9em' }}>
+                                                        <b>Sin localidades.</b> Este espacio no tiene localidades configuradas. Crea localidades en la pestaña de localidades antes de configurar el mapa.
+                                                </div>
+                                        )}
                                         <div className="d-flex justify-content-center align-items-center pb-2">
                                                 <div className="col-6">
                                                         <label className="form-label">Selecione localidad  </label>
