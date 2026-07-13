@@ -419,3 +419,33 @@ export const infoabimedia = async (parms) => {
         return error
     }
 }
+
+export const agregarComprobanteAdicional = async (id_registraCompra, url_imagen) => {
+    try {
+        let { data } = await axios.post("https://api.t-ickets.com/mikroti/Boleteria/comprobantes", {
+            id_registraCompra,
+            url_imagen
+        }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return { estado: false, mensaje: "Error de conexión" }
+    }
+}
+
+export const listarComprobantesAdicionales = async (id_registraCompra) => {
+    try {
+        let { data } = await axios.get(`https://api.t-ickets.com/mikroti/Boleteria/comprobantes/${id_registraCompra}`, {
+            headers: {
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return { estado: false, data: [] }
+    }
+}
