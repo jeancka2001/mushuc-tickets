@@ -4,6 +4,7 @@ import MesaseisView from "./Mesaseis";
 import MesadosView from "./Mesados";
 import MesacerView from "./Mesacer";
 import MesadiesView from "./Mesasdies";
+import MesascatorceView from "./Mesascatorce";
 import '../mesas.css'
 import { useDispatch, useSelector } from "react-redux";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
@@ -478,7 +479,17 @@ function MesasViews({ text, status, list, setMapa, cedulaPorRegistro = {} }) {
               MesaEstado={MesaEstado}
               alert={alert}
               enviarsillas={() => enviarsillas(text)}
-
+            />;
+          case 13:
+          case 14:
+            return <MesascatorceView text={text} list={listResolved}
+              obtenerid={obtenerid}
+              succesSilla={succesSilla}
+              succesLimit={succesLimit}
+              Estado={Estado}
+              MesaEstado={MesaEstado}
+              alert={alert}
+              enviarsillas={() => enviarsillas(text)}
             />;
           default:
             return <MesacerView text={text} list={listResolved}
