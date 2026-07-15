@@ -20,7 +20,8 @@ function exportarExcel(datos, nombreArchivo) {
 
 function parsearIdOrden(accion) {
     if (!accion) return null;
-    const m = accion.match(/Canjea\s+Boleto\s+(\d+)/i);
+    const m = accion.match(/Canjea\s+Boleto\s+(\d+)/i)
+           || accion.match(/Registrar\s+Compra\s+\S+\s+#(\d+)/i);
     return m ? parseInt(m[1], 10) : null;
 }
 

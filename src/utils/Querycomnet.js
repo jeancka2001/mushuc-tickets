@@ -7,7 +7,7 @@ import { Bodyhtml, Headerhtml } from "./Emails/cuerpo";
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
 /** reportar Pago */
-export const PagoRapido = async (transaccion) => {
+export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
     let randon = sessionStorage.getItem("random");
     let Eventoinfo = JSON.parse(sessionStorage.getItem('infoevento'))
@@ -100,7 +100,9 @@ export const PagoRapido = async (transaccion) => {
         "random": randon,
         "codigo_boletos": [...tiktefisic],
         "idfactura": "",
-        "transaccion": transaccion
+        "transaccion": transaccion,
+        "canjear": opciones.canjear === true,
+        "enviar_correo": opciones.enviarCorreo === true,
     }
 
     if (requiereAprobacionManual) {

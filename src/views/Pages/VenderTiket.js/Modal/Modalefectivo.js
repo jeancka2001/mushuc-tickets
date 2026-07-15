@@ -10,6 +10,8 @@ import { setModal } from 'StoreRedux/Slice/SuscritorSlice';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { PagoRapido } from 'utils/Querycomnet';
 
+const METODOS_LOCALES = ['Efectivo-Local', 'Tarjeta-Local'];
+
 const ModalEfectivo = (param) => {
     let { comprar } = param
     let usedispatch = useDispatch()
@@ -19,6 +21,12 @@ const ModalEfectivo = (param) => {
     const [alert, setAlert] = useState(null)
     const [inputValue, setInputValue] = useState('');
     const [ticktes, setTickets] = useState([])
+
+    // Opciones del modal de confirmación local
+    const [mostrarConfirm, setMostrarConfirm] = useState(false)
+    const [opcionCanjear, setOpcionCanjear] = useState(false)
+    const [opcionEnviarCorreo, setOpcionEnviarCorreo] = useState(false)
+
     const handleInputChange = (event) => {
         setInputValue(event.target.value);
     };
@@ -27,7 +35,6 @@ const ModalEfectivo = (param) => {
         if (event.key === 'Enter') {
             if (inputValue != "") {
                 if (arrgelo.includes(inputValue)) {
-
                 } else {
                     arrgelo.push(inputValue)
                     setInputValue("")
@@ -43,6 +50,7 @@ const ModalEfectivo = (param) => {
         usedispatch(clearMapa({}))
         usedispatch(borrarseleccion({ estado: "seleccionado" }))
         hideAlert()
+        setMostrarConfirm(false)
     }
     const succesAlert = () => {
         setAlert(
@@ -72,28 +80,40 @@ const ModalEfectivo = (param) => {
         let valor = parseFloat(total) - parseFloat(e.value)
         SetSuelto(valor)
     }
-    function creaComprobante() {
-        
+
+    /** Ejecuta la compra con las opciones elegidas */
+    function ejecutarCompra(canjear, enviarCorreo) {
+        setMostrarConfirm(false)
         setSpiner(true)
         sessionStorage.setItem("ticktesfisio", JSON.stringify(ticktes))
-        PagoRapido("").then(ouput => {
-            
+        PagoRapido("", { canjear, enviarCorreo }).then(ouput => {
             if (ouput.success) {
                 usedispatch(setModal({ nombre: "", estado: "" }))
-                usedispatch(setToastes({ show: true, message: 'Registro generado exitosamente verifica los Boletos como canjeados', color: 'bg-success', estado: "compra guardada" }))
+                usedispatch(setToastes({ show: true, message: 'Registro generado exitosamente', color: 'bg-success', estado: "compra guardada" }))
                 setSpiner(false)
                 comprar()
                 borrar()
-            }
-            else {
+            } else {
                 usedispatch(setToastes({ show: true, message: 'Orden de pago no generado', color: 'bg-danger', estado: "error" }))
                 setSpiner(false)
             }
         }).catch(err => {
             setSpiner(false)
-            
         })
     }
+
+    /** Al pulsar COBRAR: si es método local muestra confirmación, si no procede directo */
+    function creaComprobante() {
+        const metodoActual = GetMetodo()
+        if (METODOS_LOCALES.includes(metodoActual)) {
+            setOpcionCanjear(false)
+            setOpcionEnviarCorreo(false)
+            setMostrarConfirm(true)
+            return
+        }
+        ejecutarCompra(false, false)
+    }
+
     $(document).ready(function () {
         $(".numero").keypress(function (e) {
             var n = (e = e || window.event).keyCode || e.which,
@@ -105,12 +125,11 @@ const ModalEfectivo = (param) => {
         if (e != "") {
             let arr = ticktes.filter(f => f != e)
             setTickets(arr)
-
         }
     }
     useEffect(() => {
-        // detenervelocidad()
     }, [modalshow.nombre == "modalpago" ? true : false])
+
     return (
         <>
             {alert}
@@ -127,131 +146,157 @@ const ModalEfectivo = (param) => {
                     </button>
                 </Modal.Header>
                 <Modal.Body>
-                    <div className="container ">
-                        <div className='d-flex col-12 justify-content-end align-items-center px-0' >
-                            <div><button className='close text-dark' onClick={() => usedispatch(setModal({ nombre: "ModalDetalle", estado: "" }))} >  <i className="bi bi-caret-left-fill"></i>  </button></div>
-                        </div>
-                        <div className="d-flex flex-column " >
-                            <h3 className='text-center'> VALOR EFECTIVO </h3>
-                            <div className='container'>
-                                <input className='numero form-control'
-                                    type="number"
-                                    onChange={(e) => onchange(e.target)}
-                                    placeholder='Obtener cambio'
+
+                    {/* ── Modal de confirmación para métodos locales ── */}
+                    {mostrarConfirm ? (
+                        <div className="container py-2">
+                            <h5 className="text-center fw-bold mb-3">
+                                La compra está lista para finalizar
+                            </h5>
+                            <p className="text-center text-muted mb-4">
+                                ¿Desea realizar el canje de las entradas en este momento?
+                            </p>
+
+                            <div className="border rounded p-3 mb-3">
+                                <div className="form-check mb-3">
+                                    <label className="form-check-label">
+                                        <input
+                                            type="checkbox"
+                                            className="form-check-input"
+                                            checked={opcionCanjear}
+                                            onChange={e => setOpcionCanjear(e.target.checked)}
+                                        />
+                                        <span className="form-check-sign"></span>
+                                        <strong>Canjear entradas inmediatamente</strong>
+                                        <br />
+                                        <small className="text-muted" style={{ paddingLeft: '4px' }}>
+                                            Marca las entradas como canjeadas al finalizar la compra.
+                                        </small>
+                                    </label>
+                                </div>
+
+                                <div className="form-check">
+                                    <label className="form-check-label">
+                                        <input
+                                            type="checkbox"
+                                            className="form-check-input"
+                                            checked={opcionEnviarCorreo}
+                                            onChange={e => setOpcionEnviarCorreo(e.target.checked)}
+                                        />
+                                        <span className="form-check-sign"></span>
+                                        <strong>Enviar entradas al correo electrónico</strong>
+                                        <br />
+                                        <small className="text-muted" style={{ paddingLeft: '4px' }}>
+                                            Envía las entradas al correo del cliente al finalizar.
+                                        </small>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div className="d-flex justify-content-around pt-2">
+                                <button
+                                    className="btn btn-success col-5"
+                                    onClick={() => ejecutarCompra(opcionCanjear, opcionEnviarCorreo)}
                                 >
-                                </input>
+                                    <i className="fa fa-check mr-1"></i> Sí, Finalizar
+                                </button>
+                                <button
+                                    className="btn btn-danger col-5"
+                                    onClick={() => setMostrarConfirm(false)}
+                                >
+                                    <i className="fa fa-times mr-1"></i> Cancelar
+                                </button>
                             </div>
-                            <table className="table table-borderless ">
-                                <tbody>
-                                    <tr>
-                                        <th scope="row"></th>
-                                        <td className='text-end' >Subtotal:</td>
-                                        <td className='text-center'>${GetValores().subtotal}</td>
-                                    </tr>
-
-                                    <tr>
-                                        <th scope="row"></th>
-                                        <td className='text-end' >Comisión por Boleto:</td>
-                                        <td className='text-center'>${GetValores().comision}</td>
-                                    </tr>
-                                    <tr>
-                                        <th scope="row"></th>
-                                        <td className='text-end' >Total:</td>
-                                        <td className='text-center'>${GetMetodo() === "Tarjeta" ? GetValores().total : (parseFloat(GetValores().total)).toFixed(2)}</td>
-                                    </tr>
-                                    <tr>
-                                        <th scope="row"></th>
-                                        <td className='text-end' >Cambio:</td>
-                                        <td className='text-center'>${suelto.toFixed(2)}</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-
-                            <div className="container d-flex flex-column  text-between p-3">
-                                <div className="row  d-flex d-none   justify-content-between  border rounded-6 m-1 p-2">
-                                    <div className='col-6 d-flex  align-items-cemter'>
-                                        <h6 >Subtotal: </h6>
-                                    </div>
-                                    <div className='col-6 d-flex align-content-end' >
-                                        <h6 > <strong>${GetValores().subtotal}</strong>  </h6>
-                                    </div>
-                                </div>
-                                <div className="row d-none   d-flex justify-content-center  border rounded-6 m-1 p-2">
-                                    <div className='col-6 d-flex  align-content-end'>
-                                        <h6 >Comision: </h6>
-                                    </div>
-                                    <div className='col-6 d-flex align-content-end' >
-                                        <h6 > <strong>${GetValores().comision}</strong> </h6>
-                                    </div>
-                                </div>
-                                <div className="row d-none   d-flex justify-content-center  border rounded-6 m-1 p-2">
-                                    <div className='col-6 d-flex  align-content-end'>
-                                        <h6 >Total <span className=' text-white'>......</span>:  </h6>
-                                    </div>
-                                    <div className='col-6 d-flex align-content-end' >
-                                        <h6 >  <strong> ${GetMetodo() != "Tarjeta" ? GetValores().total : ""}  </strong></h6>
-                                    </div>
-                                </div>
-                                <div className='row '>
-
-                                    <strong>Agregar Boletos</strong>
-                                    <div className='container'>
-                                        <input className='numero form-control'
-                                            type="text"
-                                            value={inputValue}
-                                            onChange={handleInputChange}
-                                            onKeyPress={handleKeyPress}
-                                            placeholder='ticktes'
-                                        >
-                                        </input>
-                                    </div>
-                                    <div className='d-flex flex-row-reverse col-12'
-                                        style={{
-                                            maxHeight: "100px"
-                                        }}
+                        </div>
+                    ) : (
+                        /* ── Contenido normal del modal ── */
+                        <div className="container ">
+                            <div className='d-flex col-12 justify-content-end align-items-center px-0' >
+                                <div><button className='close text-dark' onClick={() => usedispatch(setModal({ nombre: "ModalDetalle", estado: "" }))} >  <i className="bi bi-caret-left-fill"></i>  </button></div>
+                            </div>
+                            <div className="d-flex flex-column " >
+                                <h3 className='text-center'> VALOR EFECTIVO </h3>
+                                <div className='container'>
+                                    <input className='numero form-control'
+                                        type="number"
+                                        onChange={(e) => onchange(e.target)}
+                                        placeholder='Obtener cambio'
                                     >
-
-
-                                    </div>
+                                    </input>
                                 </div>
-                                <div className="d-flex justify-content-center pt-3  p-1">
-                                    <button className="btn btn-primary 
-                                    col-12"
-                                        disabled={spiner}
-                                        onClick={creaComprobante}
-                                    >COBRAR</button>
+                                <table className="table table-borderless ">
+                                    <tbody>
+                                        <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end' >Subtotal:</td>
+                                            <td className='text-center'>${GetValores().subtotal}</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end' >Comisión por Boleto:</td>
+                                            <td className='text-center'>${GetValores().comision}</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end' >Total:</td>
+                                            <td className='text-center'>${GetMetodo() === "Tarjeta" ? GetValores().total : (parseFloat(GetValores().total)).toFixed(2)}</td>
+                                        </tr>
+                                        <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end' >Cambio:</td>
+                                            <td className='text-center'>${suelto.toFixed(2)}</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+
+                                <div className="container d-flex flex-column  text-between p-3">
+                                    <div className='row '>
+                                        <strong>Agregar Boletos</strong>
+                                        <div className='container'>
+                                            <input className='numero form-control'
+                                                type="text"
+                                                value={inputValue}
+                                                onChange={handleInputChange}
+                                                onKeyPress={handleKeyPress}
+                                                placeholder='ticktes'
+                                            >
+                                            </input>
+                                        </div>
+                                    </div>
+                                    <div className="d-flex justify-content-center pt-3  p-1">
+                                        <button className="btn btn-primary col-12"
+                                            disabled={spiner}
+                                            onClick={creaComprobante}
+                                        >COBRAR</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
-                    </div>
+                    )}
+
                 </Modal.Body>
                 <Modal.Footer>
                     <div className="d-flex flex-wrap" style={{ minHeight: '10px', maxHeight: '150px', overflowY: 'auto', overflowX: 'hide', }}>
                         {ticktes.length > 0 ?
                             ticktes.map(e => {
-                                return (<div>
+                                return (<div key={e}>
                                     <li className='  d-flex agregados rounded-5  bg-success justify-content-center align-items-center '
                                         onClick={() => Qitar(e)}
                                         style={{ height: '30px', width: '120px', margin: '1px' }} >
                                         <div className={'d-flex   text-white justify-content-center  '} >
                                             <div className="d-flex  justify-content-center text-center p-2">
                                                 <span className="mx-1" style={{ fontSize: '0.8em' }}>{e}</span>
-
                                             </div>
                                         </div>
                                     </li>
-
-
                                 </div>)
                             }) : ""
                         }
                     </div>
-
                 </Modal.Footer>
             </Modal>
         </>
     )
-
 }
 
 export default ModalEfectivo;
