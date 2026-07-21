@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react"
+import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { Accordion, Badge } from "react-bootstrap"
 import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
@@ -68,6 +68,68 @@ const EventoEspecifico = () => {
     
     const [espacio, setEspacio] = useState([])
     const [discrepanciaResult, setDiscrepanciaResult] = useState({ generacion: null, compras: null, loading: false })
+
+    // ── Secciones ──
+    const [localidades, setLocalidades] = useState([])
+    const [modoSecciones, setModoSecciones] = useState(false)
+    const [seccionActual, setSeccionActual] = useState('')
+    const [mesasSecciones, setMesasSecciones] = useState({})
+    const isDraggingRef = useRef(false)
+
+    const PALETA_SECCIONES = ['#c0392b', '#2471a3', '#1e8449', '#d35400', '#7d3c98', '#117a65']
+    const PALETA_FONDO     = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
+
+    function getSecciones(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            return JSON.parse(ld?.mesas_array || '{}').secciones || {}
+        } catch (_) { return {} }
+    }
+
+    function abrirEditorSecciones(el) {
+        setMesasSecciones(getSecciones(el))
+        setSeccionActual('')
+        setModoSecciones(prev => !(prev && activeTab === el.nombre))
+    }
+
+    function toggleUnidad(nombre) {
+        const existing = mesasSecciones[nombre]
+        // Si tiene sección distinta a la actual, rellenar el input y no cambiar nada
+        if (existing && existing !== seccionActual.trim()) {
+            setSeccionActual(existing)
+            return
+        }
+        setMesasSecciones(prev => {
+            const n = { ...prev }
+            if (n[nombre] === seccionActual.trim()) delete n[nombre]
+            else if (seccionActual.trim()) n[nombre] = seccionActual.trim()
+            return n
+        })
+    }
+
+    function asignarUnidad(nombre) {
+        if (!seccionActual.trim()) return
+        setMesasSecciones(prev => ({ ...prev, [nombre]: seccionActual.trim() }))
+    }
+
+    async function guardarSeccionesAdmin(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            if (!ld) return
+            let ma = {}
+            try { ma = JSON.parse(ld.mesas_array || '{}') } catch (_) {}
+            ma.secciones = mesasSecciones
+            await AxioBoleteria.put('/api/v1/listar_localidades', {
+                id: ld.id, nombre: ld.nombre,
+                descripcion: ld.descripcion || '', espacio: ld.espacio,
+                mesas_array: JSON.stringify(ma)
+            })
+            setModoSecciones(false)
+            setAlert(<SweetAlert success title="Secciones guardadas" onConfirm={() => { setAlert(null); Evento() }} />)
+        } catch (_) {
+            setAlert(<SweetAlert danger title="Error al guardar" onConfirm={() => setAlert(null)} />)
+        }
+    }
     const [evento, SetEvento] = useState({
         id: '',
         nombreConcierto: '',
@@ -190,6 +252,7 @@ const EventoEspecifico = () => {
 
             const { data: dat } = await AxioBoleteria.get("api/v1/listar_localidades/")
             let listo = dat.data.filter(e => e.id_espacio == datos[0].id_espacio)
+            setLocalidades(listo)
 
             let filtros = disponibles.data.filter(e => e.id_espacio == infoes[0].id && e.espacio == infoes[0].nombre).map(el => {
 
@@ -1615,13 +1678,159 @@ console.log("descargando", id);
                                                 </div>
                                             </div>
                                             {/* Localidad Mesas/Fila/Correlativo */}
-                                            {espacio.map((el, ind) => (
+                                            {espacio.map((el, ind) => {
+                                                const secciones = getSecciones(el)
+                                                const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                                                return (
                                                 <div
                                                     key={ind}
                                                     className={`tab-pane fade ${activeTab === el.nombre ? "show active" : ""}`}
                                                     id={el.nombre}
                                                 >
-                                                    {el.typo === 'mesa' &&
+                                                    {/* Botón seccionar — mesa y fila */}
+                                                    {(el.typo === 'mesa' || el.typo === 'fila') && (
+                                                        <button
+                                                            className={`btn btn-sm mb-2 ${modoSecciones && activeTab === el.nombre ? 'btn-warning' : 'btn-outline-secondary'}`}
+                                                            onClick={() => abrirEditorSecciones(el)}
+                                                        >
+                                                            {modoSecciones && activeTab === el.nombre ? 'Cerrar editor'
+                                                                : el.typo === 'fila' ? '⊞ Seccionar filas' : '⊞ Seccionar mesas'}
+                                                        </button>
+                                                    )}
+
+                                                    {/* Editor de secciones — mesa */}
+                                                    {el.typo === 'mesa' && modoSecciones && activeTab === el.nombre && (() => {
+                                                        const secsUnicas = [...new Set(Object.values(mesasSecciones))].filter(Boolean)
+                                                        return (
+                                                        <div className="card border-warning mb-3"
+                                                            onMouseUp={() => { isDraggingRef.current = false }}
+                                                            onMouseLeave={() => { isDraggingRef.current = false }}>
+                                                            <div className="card-body p-2">
+                                                                <div className="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                                                    <strong className="small">Sección activa:</strong>
+                                                                    <input type="text" className="form-control form-control-sm" style={{ width: '160px' }}
+                                                                        value={seccionActual} onChange={e => setSeccionActual(e.target.value)} placeholder="Ej: Bloque A" />
+                                                                    <button className="btn btn-sm btn-success" onClick={() => guardarSeccionesAdmin(el)}>Guardar</button>
+                                                                    <button className="btn btn-sm btn-outline-danger" onClick={() => { setModoSecciones(false); setMesasSecciones({}) }}>Cancelar</button>
+                                                                </div>
+                                                                <small className="text-muted d-block mb-2">
+                                                                    Escribe la sección y haz clic o arrastra sobre las mesas. Clic en una mesa asignada rellena el nombre.
+                                                                </small>
+                                                                <div className="mb-2">
+                                                                    {secsUnicas.map((sec, si) => (
+                                                                        <span key={sec} className="badge me-1" style={{ backgroundColor: PALETA_SECCIONES[si % PALETA_SECCIONES.length], cursor: 'pointer' }}
+                                                                            onClick={() => setSeccionActual(sec)}>{sec}</span>
+                                                                    ))}
+                                                                </div>
+                                                                {el.localidad.map((fila, fi) => (
+                                                                    <div key={fi} className="d-flex flex-wrap mb-1" style={{ userSelect: 'none' }}>
+                                                                        {fila.Mesas.map((mesa, mi) => {
+                                                                            const sec = mesasSecciones[mesa.mesa]
+                                                                            const si = secsUnicas.indexOf(sec)
+                                                                            return (
+                                                                                <button key={mi} className="btn btn-sm me-1 mb-1"
+                                                                                    style={{ backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#ddd', color: sec ? 'white' : '#444', width: '52px', fontSize: '0.65rem', padding: '2px 0', border: 'none', cursor: 'crosshair' }}
+                                                                                    onMouseDown={e => { e.preventDefault(); isDraggingRef.current = true; toggleUnidad(mesa.mesa) }}
+                                                                                    onMouseEnter={() => { if (isDraggingRef.current) asignarUnidad(mesa.mesa) }}>
+                                                                                    <div>{mesa.mesa}</div>
+                                                                                    {sec && <div style={{ fontSize: '0.55rem', lineHeight: 1 }}>{sec}</div>}
+                                                                                </button>
+                                                                            )
+                                                                        })}
+                                                                    </div>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+                                                        )
+                                                    })()}
+
+                                                    {/* Editor de secciones — fila */}
+                                                    {el.typo === 'fila' && modoSecciones && activeTab === el.nombre && (() => {
+                                                        const secsUnicas = [...new Set(Object.values(mesasSecciones))].filter(Boolean)
+                                                        return (
+                                                        <div className="card border-warning mb-3"
+                                                            onMouseUp={() => { isDraggingRef.current = false }}
+                                                            onMouseLeave={() => { isDraggingRef.current = false }}>
+                                                            <div className="card-body p-2">
+                                                                <div className="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                                                    <strong className="small">Sección activa:</strong>
+                                                                    <input type="text" className="form-control form-control-sm" style={{ width: '160px' }}
+                                                                        value={seccionActual} onChange={e => setSeccionActual(e.target.value)} placeholder="Ej: Zona VIP" />
+                                                                    <button className="btn btn-sm btn-success" onClick={() => guardarSeccionesAdmin(el)}>Guardar</button>
+                                                                    <button className="btn btn-sm btn-outline-danger" onClick={() => { setModoSecciones(false); setMesasSecciones({}) }}>Cancelar</button>
+                                                                </div>
+                                                                <small className="text-muted d-block mb-2">
+                                                                    Escribe la sección y haz clic o arrastra sobre las filas. Clic en una fila asignada rellena el nombre.
+                                                                </small>
+                                                                <div className="mb-2">
+                                                                    {secsUnicas.map((sec, si) => (
+                                                                        <span key={sec} className="badge me-1" style={{ backgroundColor: PALETA_SECCIONES[si % PALETA_SECCIONES.length], cursor: 'pointer' }}
+                                                                            onClick={() => setSeccionActual(sec)}>{sec}</span>
+                                                                    ))}
+                                                                </div>
+                                                                <div className="d-flex flex-column gap-1" style={{ userSelect: 'none' }}>
+                                                                    {el.localidad.map((fila, fi) => {
+                                                                        const sec = mesasSecciones[fila.fila]
+                                                                        const si = secsUnicas.indexOf(sec)
+                                                                        return (
+                                                                            <div key={fi} className="d-flex align-items-center gap-1"
+                                                                                onMouseDown={e => { e.preventDefault(); isDraggingRef.current = true; toggleUnidad(fila.fila) }}
+                                                                                onMouseEnter={() => { if (isDraggingRef.current) asignarUnidad(fila.fila) }}
+                                                                                style={{ cursor: 'crosshair' }}>
+                                                                                <div className="d-flex justify-content-center align-items-center rounded-5 text-white"
+                                                                                    style={{ height: '28px', minWidth: '28px', fontSize: '0.7rem', fontWeight: 'bold',
+                                                                                        backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#888' }}>
+                                                                                    {fila.fila}
+                                                                                </div>
+                                                                                {sec && <span className="badge" style={{ backgroundColor: PALETA_SECCIONES[si % PALETA_SECCIONES.length] }}>{sec}</span>}
+                                                                            </div>
+                                                                        )
+                                                                    })}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        )
+                                                    })()}
+
+                                                    {/* Mesas agrupadas por sección */}
+                                                    {el.typo === 'mesa' && seccionesUnicas.length > 0 && (
+                                                        <div className="d-flex gap-3 flex-wrap align-items-start">
+                                                            {seccionesUnicas.map((sec, si) => (
+                                                                <div key={sec} style={{ border: '2px solid #444', borderRadius: '10px', padding: '10px', marginBottom: '8px', background: PALETA_FONDO[si % PALETA_FONDO.length] }}>
+                                                                    <div style={{ textAlign: 'center', fontWeight: 'bold', marginBottom: '8px', fontSize: '0.9rem' }}>{sec}</div>
+                                                                    {el.localidad.map((fila, fi) => {
+                                                                        const mds = fila.Mesas.filter(m => secciones[m.mesa] === sec)
+                                                                        if (!mds.length) return null
+                                                                        return (
+                                                                            <div key={fi} className="d-flex mb-1">
+                                                                                {mds.map((mesa, mi) => (
+                                                                                    <div key={mi}><MesasViews setMapa={() => Evento()} status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} cedulaPorRegistro={cedulaPorRegistro} /></div>
+                                                                                ))}
+                                                                            </div>
+                                                                        )
+                                                                    })}
+                                                                </div>
+                                                            ))}
+                                                            {el.localidad.some(f => f.Mesas.some(m => !secciones[m.mesa])) && (
+                                                                <div>
+                                                                    {el.localidad.map((fila, fi) => {
+                                                                        const mds = fila.Mesas.filter(m => !secciones[m.mesa])
+                                                                        if (!mds.length) return null
+                                                                        return (
+                                                                            <div key={fi} className="d-flex mb-1">
+                                                                                {mds.map((mesa, mi) => (
+                                                                                    <div key={mi}><MesasViews setMapa={() => Evento()} status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} cedulaPorRegistro={cedulaPorRegistro} /></div>
+                                                                                ))}
+                                                                            </div>
+                                                                        )
+                                                                    })}
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )}
+
+                                                    {/* Sin secciones — render normal mesas */}
+                                                    {el.typo === 'mesa' && seccionesUnicas.length === 0 &&
                                                         el.localidad.map((e, index) => (
                                                             <div className="d-flex align-items-center mb-2" key={index}>
                                                                 <div className="d-flex pb-2">
@@ -1640,26 +1849,52 @@ console.log("descargando", id);
                                                                 </div>
                                                             </div>
                                                         ))}
-                                                    {el.typo === 'fila' &&
-                                                        el.localidad.map((e, i) => (
-                                                            <div className="d-flex flex-row justify-content-around px-3 p-1" key={"lista" + i}>
-                                                                <span>
-                                                                    <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: '25px', width: '25px' }}>
-                                                                        <span style={{ fontSize: '0.5em' }}>{e.fila}</span>
+
+                                                    {/* Filas con secciones */}
+                                                    {el.typo === 'fila' && (() => {
+                                                        const totalFilas = el.localidad.length
+                                                        return el.localidad.map((e, i) => {
+                                                            const sec = secciones[e.fila]
+                                                            const si = seccionesUnicas.indexOf(sec)
+                                                            const isFirst = i === 0 || secciones[el.localidad[i - 1]?.fila] !== sec
+                                                            const isLast  = i === totalFilas - 1 || secciones[el.localidad[i + 1]?.fila] !== sec
+                                                            return (
+                                                                <div className="d-flex flex-row justify-content-around px-3 p-1" key={"lista" + i}
+                                                                    style={{
+                                                                        background:   sec ? PALETA_FONDO[si % PALETA_FONDO.length] : 'transparent',
+                                                                        borderLeft:   sec ? '3px solid #555' : 'none',
+                                                                        borderRight:  sec ? '3px solid #555' : 'none',
+                                                                        borderTop:    sec && isFirst ? '3px solid #555' : 'none',
+                                                                        borderBottom: sec && isLast  ? '3px solid #555' : 'none',
+                                                                        borderRadius: sec ? (isFirst && isLast ? '8px' : isFirst ? '8px 8px 0 0' : isLast ? '0 0 8px 8px' : '0') : '0',
+                                                                        paddingTop:   sec && isFirst ? '6px' : undefined,
+                                                                    }}>
+                                                                    {sec && isFirst && (
+                                                                        <div style={{ position: 'absolute', marginTop: '-18px', marginLeft: '30px', fontWeight: 'bold', fontSize: '0.72rem',
+                                                                            background: PALETA_FONDO[si % PALETA_FONDO.length], padding: '0 6px', border: '2px solid #555', borderRadius: '4px' }}>
+                                                                            {sec}
+                                                                        </div>
+                                                                    )}
+                                                                    <span>
+                                                                        <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: '25px', width: '25px' }}>
+                                                                            <span style={{ fontSize: '0.5em' }}>{e.fila}</span>
+                                                                        </div>
+                                                                    </span>
+                                                                    <div className="d-flex ml-3 flex-row px-1 j align-items-stretch" style={{ width: '100%' }}>
+                                                                        <SillasView
+                                                                            mapa={{ ...e, asientos: withPaidAsOccupied(e.asientos) }}
+                                                                            succesLimit={succesLimit}
+                                                                            cedulaPorRegistro={cedulaPorRegistro}
+                                                                        />
                                                                     </div>
-                                                                </span>
-                                                                <div className="d-flex ml-3 flex-row px-1 j align-items-stretch" style={{ width: '100%' }}>
-                                                                    <SillasView
-                                                                        mapa={{ ...e, asientos: withPaidAsOccupied(e.asientos) }}
-                                                                        succesLimit={succesLimit}
-                                                                        cedulaPorRegistro={cedulaPorRegistro}
-                                                                    />
                                                                 </div>
-                                                            </div>
-                                                        ))}
+                                                            )
+                                                        })
+                                                    })()}
                                                     {el.typo === 'correlativo' && <div>Aforo {el.localidad[0].total}</div>}
                                                 </div>
-                                            ))}
+                                                )
+                                            })}
                                             {/* DISPONIBILIDAD */}
                                             <div className={`tab-pane fade ${activeTab === "disponible" ? "show active" : ""}`} id="disponible">
                                                 <div className="row">

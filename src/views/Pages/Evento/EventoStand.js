@@ -21,6 +21,58 @@ const EventoStandView = () => {
     const [activeTab, setActiveTab] = useState("PRECIOS");
     const { connected, emit, on } = useSocket();
 
+    // ── Secciones ──
+    const [localidades, setLocalidades] = useState([])
+    const [modoSecciones, setModoSecciones] = useState(false)
+    const [seccionActual, setSeccionActual] = useState('')
+    const [mesasSecciones, setMesasSecciones] = useState({})
+
+    const PALETA_SECCIONES = ['#c0392b', '#2471a3', '#1e8449', '#d35400', '#7d3c98', '#117a65']
+    const PALETA_FONDO    = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
+
+    function getSecciones(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            return JSON.parse(ld?.mesas_array || '{}').secciones || {}
+        } catch (_) { return {} }
+    }
+
+    function abrirEditorSecciones(el) {
+        const existing = getSecciones(el)
+        setMesasSecciones(existing)
+        setSeccionActual('')
+        setModoSecciones(prev => !(prev && activeTab === el.nombre))
+    }
+
+    function toggleMesaSeccion(mesaNombre) {
+        if (!seccionActual.trim()) return
+        setMesasSecciones(prev => {
+            const n = { ...prev }
+            if (n[mesaNombre] === seccionActual) delete n[mesaNombre]
+            else n[mesaNombre] = seccionActual
+            return n
+        })
+    }
+
+    async function guardarSeccionesAdmin(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            if (!ld) return
+            let ma = {}
+            try { ma = JSON.parse(ld.mesas_array || '{}') } catch (_) {}
+            ma.secciones = mesasSecciones
+            await AxioBoleteria.put('/api/v1/listar_localidades', {
+                id: ld.id, nombre: ld.nombre,
+                descripcion: ld.descripcion || '', espacio: ld.espacio,
+                mesas_array: JSON.stringify(ma)
+            })
+            setModoSecciones(false)
+            setAlert(<SweetAlert success title="Secciones guardadas" onConfirm={() => { setAlert(null); Evento() }} />)
+        } catch (_) {
+            setAlert(<SweetAlert danger title="Error al guardar" onConfirm={() => setAlert(null)} />)
+        }
+    }
+
     useEffect(() => {
         on("stand", (msg) => {
             logWithCallback("📩", msg)
@@ -51,6 +103,7 @@ const EventoStandView = () => {
             const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + datos[0].id_espacio)
             const { data: dat } = await AxioBoleteria.get("api/v1/listar_localidades/")
             let listo = dat.data.filter(e => e.id_espacio == datos[0].id_espacio)
+            setLocalidades(listo)
             const espacioBase = infoes[0] || null
             let filtros = disponibles.data
                 .filter(e => {
@@ -297,13 +350,127 @@ const EventoStandView = () => {
                 {/* PRECIOS */}
 
                 {/* Localidad Mesas/Fila/Correlativo */}
-                {espacio.map((el, ind) => (
+                {espacio.map((el, ind) => {
+                    const secciones = getSecciones(el)
+                    const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                    return (
                     <div
                         key={ind}
                         className={`tab-pane fade ${activeTab === el.nombre ? "show active" : ""}`}
                         id={el.nombre}
                     >
-                        {el.typo === 'mesa' &&
+                        {/* ── Botón Seccionar (solo para mesas) ── */}
+                        {el.typo === 'mesa' && (
+                            <button
+                                className={`btn btn-sm mb-2 ${modoSecciones && activeTab === el.nombre ? 'btn-warning' : 'btn-outline-secondary'}`}
+                                onClick={() => abrirEditorSecciones(el)}
+                            >
+                                {modoSecciones && activeTab === el.nombre ? 'Cerrar editor de secciones' : '⊞ Seccionar mesas'}
+                            </button>
+                        )}
+
+                        {/* ── Panel editor de secciones ── */}
+                        {el.typo === 'mesa' && modoSecciones && activeTab === el.nombre && (
+                            <div className="card border-warning mb-3">
+                                <div className="card-body p-2">
+                                    <div className="d-flex align-items-center flex-wrap gap-2 mb-2">
+                                        <strong className="small">Sección activa:</strong>
+                                        <input
+                                            type="text"
+                                            className="form-control form-control-sm"
+                                            style={{ width: '160px' }}
+                                            value={seccionActual}
+                                            onChange={e => setSeccionActual(e.target.value)}
+                                            placeholder="Ej: Bloque A"
+                                        />
+                                        <button className="btn btn-sm btn-success" onClick={() => guardarSeccionesAdmin(el)}>
+                                            Guardar secciones
+                                        </button>
+                                        <button className="btn btn-sm btn-outline-danger" onClick={() => { setModoSecciones(false); setMesasSecciones({}) }}>
+                                            Cancelar
+                                        </button>
+                                    </div>
+                                    <small className="text-muted d-block mb-2">
+                                        Escribe el nombre de la sección y haz clic en las mesas. Clic de nuevo en la misma mesa para quitarla.
+                                    </small>
+                                    {/* Leyenda de colores */}
+                                    <div className="mb-2">
+                                        {[...new Set(Object.values(mesasSecciones))].map((sec, si) => (
+                                            <span key={sec} className="badge me-1" style={{ backgroundColor: PALETA_SECCIONES[si % PALETA_SECCIONES.length] }}>
+                                                {sec}
+                                            </span>
+                                        ))}
+                                    </div>
+                                    {/* Grilla de mesas para asignar sección */}
+                                    {el.localidad.map((fila, fi) => (
+                                        <div key={fi} className="d-flex flex-wrap mb-1">
+                                            {fila.Mesas.map((mesa, mi) => {
+                                                const sec = mesasSecciones[mesa.mesa]
+                                                const si = [...new Set(Object.values(mesasSecciones))].indexOf(sec)
+                                                return (
+                                                    <button
+                                                        key={mi}
+                                                        className="btn btn-sm me-1 mb-1"
+                                                        style={{
+                                                            backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#ddd',
+                                                            color: sec ? 'white' : '#444',
+                                                            width: '52px', fontSize: '0.65rem',
+                                                            padding: '2px 0', border: 'none'
+                                                        }}
+                                                        onClick={() => toggleMesaSeccion(mesa.mesa)}
+                                                    >
+                                                        <div>{mesa.mesa}</div>
+                                                        {sec && <div style={{ fontSize: '0.55rem', lineHeight: 1 }}>{sec}</div>}
+                                                    </button>
+                                                )
+                                            })}
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
+
+                        {el.typo === 'mesa' && seccionesUnicas.length > 0 && (
+                            <div className="d-flex gap-3 flex-wrap align-items-start">
+                                {seccionesUnicas.map((sec, si) => (
+                                    <div key={sec} style={{ border: '2px solid #444', borderRadius: '10px', padding: '10px', marginBottom: '8px', background: PALETA_FONDO[si % PALETA_FONDO.length] }}>
+                                        <div style={{ textAlign: 'center', fontWeight: 'bold', marginBottom: '8px', fontSize: '0.9rem', letterSpacing: '0.5px' }}>{sec}</div>
+                                        {el.localidad.map((fila, fi) => {
+                                            const mds = fila.Mesas.filter(m => secciones[m.mesa] === sec)
+                                            if (!mds.length) return null
+                                            return (
+                                                <div key={fi} className="d-flex mb-1">
+                                                    {mds.map((mesa, mi) => (
+                                                        <div key={mi}>
+                                                            <MesasViews setMapa={() => Evento()} status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                ))}
+                                {el.localidad.some(f => f.Mesas.some(m => !secciones[m.mesa])) && (
+                                    <div>
+                                        {el.localidad.map((fila, fi) => {
+                                            const mds = fila.Mesas.filter(m => !secciones[m.mesa])
+                                            if (!mds.length) return null
+                                            return (
+                                                <div key={fi} className="d-flex mb-1">
+                                                    {mds.map((mesa, mi) => (
+                                                        <div key={mi}>
+                                                            <MesasViews setMapa={() => Evento()} status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} />
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                )}
+                            </div>
+                        )}
+
+                        {el.typo === 'mesa' && seccionesUnicas.length === 0 &&
                             el.localidad.map((e, index) => (
                                 <div className="d-flex align-items-center mb-2" key={index}>
                                     <div className="d-flex pb-2">
@@ -339,7 +506,8 @@ const EventoStandView = () => {
                             ))}
                         {el.typo === 'correlativo' && <div>Aforo {el.localidad[0].total}</div>}
                     </div>
-                ))}
+                    )
+                })}
             </div>
             <div className="tab-content">
                 <div className={`tab-pane fade ${activeTab === "PRECIOS" ? "show active" : ""}`} id="PRECIOS">

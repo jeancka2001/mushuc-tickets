@@ -96,6 +96,9 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
     const [filasMesa, setFilasMesa] = useState([])  // mesa-type: [{ fila, Mesas: [{ mesa, asientos }] }]
     const [selectedIds, setSelectedIds] = useState(new Set())
     const [activeIdx, setActiveIdx] = useState(0)
+    const [secciones, setSecciones] = useState({})
+
+    const PALETA_FONDO_ASG = ['#fce8e8','#e8f0fc','#e8fce8','#fdf5e8','#f3e8fc','#e8fcf8']
 
     const localidades = compra.info_concierto || []
     const localidadItem = localidades[activeIdx] || {}
@@ -116,6 +119,7 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
             const { data: locData } = await AxioBoleteria.get(`api/v1/listar_localidades/${idLocalidad}`)
             const localidadInfo = (locData?.data || [])[0]
             if (!localidadInfo?.id_espacio) { setLoading(false); return }
+            try { setSecciones(JSON.parse(localidadInfo?.mesas_array || '{}').secciones || {}) } catch (_) { setSecciones({}) }
 
             const { data } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + localidadInfo.id_espacio)
             if (!data.success) { setLoading(false); return }
@@ -301,53 +305,118 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                                 <div className="alert alert-warning">No se encontraron asientos para esta localidad.</div>
                             ) : tipoLocalidad === "fila" && filas.length === 0 ? (
                                 <div className="alert alert-warning">No se encontraron asientos para esta localidad.</div>
-                            ) : tipoLocalidad === "mesa" ? (
-                                // Tipo MESA: se muestra cada mesa con sus sillas agrupadas visualmente
+                            ) : tipoLocalidad === "mesa" ? (() => {
+                                // Tipo MESA con secciones inline
+                                const secsUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                                const totalF = filasMesa.length
+                                return (
                                 <div style={{ overflowX: "auto" }}>
-                                    <div className="d-flex align-items-center pb-2 px-3">
-                                        <div style={{ width: 80 }}><h5>Filas</h5></div>
-                                        <div><h5>Mesas</h5></div>
-                                    </div>
-                                    {filasMesa.map((filaData, fi) => (
-                                        <div key={fi} className="d-flex align-items-center px-3 mb-1">
-                                            <div style={{ width: 80, fontWeight: "bold", fontSize: "0.85em", flexShrink: 0 }}>
-                                                {filaData.fila}
-                                            </div>
-                                            <div className="d-flex flex-wrap">
-                                                {filaData.Mesas.map((mesaData, mi) => (
-                                                    <div key={mi} className="mb-2 mr-2">
-                                                        <MesaAsignarItem
-                                                            text={mesaData.mesa}
-                                                            asientos={mesaData.asientos}
-                                                            selectedIds={selectedIds}
-                                                            compraId={compra.id}
-                                                            onToggle={toggleSilla}
-                                                            onToggleAll={toggleAllInMesa}
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
+                                    {secsUnicas.length === 0 && (
+                                        <div className="d-flex align-items-center pb-2 px-3">
+                                            <div style={{ width: 80 }}><h5>Filas</h5></div>
+                                            <div><h5>Mesas</h5></div>
                                         </div>
-                                    ))}
+                                    )}
+                                    {filasMesa.map((filaData, fi) => {
+                                        const isFirst = fi === 0
+                                        const isLast  = fi === totalF - 1
+                                        // grupos de mesas consecutivas por sección
+                                        const grupos = []
+                                        filaData.Mesas.forEach(m => {
+                                            const sec = secciones[m.mesa] || null
+                                            if (!grupos.length || grupos[grupos.length-1].sec !== sec) grupos.push({ sec, mesas: [m] })
+                                            else grupos[grupos.length-1].mesas.push(m)
+                                        })
+                                        return (
+                                            <div key={fi} className="d-flex align-items-center px-3 mb-0">
+                                                <div style={{ width: 80, fontWeight: "bold", fontSize: "0.85em", flexShrink: 0 }}>{filaData.fila}</div>
+                                                <div className="d-flex">
+                                                    {grupos.map((g, gi) => {
+                                                        const si = secsUnicas.indexOf(g.sec)
+                                                        const hasSec = g.sec !== null
+                                                        return (
+                                                            <div key={gi} className="d-flex flex-column" style={{
+                                                                background:    hasSec ? PALETA_FONDO_ASG[si % PALETA_FONDO_ASG.length] : 'transparent',
+                                                                borderLeft:    hasSec ? '2px solid #666' : 'none',
+                                                                borderRight:   hasSec ? '2px solid #666' : 'none',
+                                                                borderTop:     hasSec && isFirst ? '2px solid #666' : 'none',
+                                                                borderBottom:  hasSec && isLast  ? '2px solid #666' : 'none',
+                                                                borderRadius:  hasSec ? (isFirst && isLast ? '8px' : isFirst ? '8px 8px 0 0' : isLast ? '0 0 8px 8px' : '0') : '0',
+                                                                paddingTop:    hasSec && isFirst ? '2px' : 0,
+                                                                paddingBottom: hasSec && isLast  ? '4px' : 0,
+                                                            }}>
+                                                                {isFirst && hasSec && (
+                                                                    <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '0.72rem', padding: '2px 6px 1px', whiteSpace: 'nowrap' }}>
+                                                                        {g.sec}
+                                                                    </div>
+                                                                )}
+                                                                <div className="d-flex flex-wrap">
+                                                                    {g.mesas.map((mesaData, mi) => (
+                                                                        <div key={mi} className="mb-2 mr-2">
+                                                                            <MesaAsignarItem
+                                                                                text={mesaData.mesa}
+                                                                                asientos={mesaData.asientos}
+                                                                                selectedIds={selectedIds}
+                                                                                compraId={compra.id}
+                                                                                onToggle={toggleSilla}
+                                                                                onToggleAll={toggleAllInMesa}
+                                                                            />
+                                                                        </div>
+                                                                    ))}
+                                                                </div>
+                                                            </div>
+                                                        )
+                                                    })}
+                                                </div>
+                                            </div>
+                                        )
+                                    })}
                                 </div>
-                            ) : (
-                                // Tipo FILA: filas lineales (comportamiento original)
+                                )
+                            })() : (() => {
+                                // Tipo FILA con secciones inline
+                                const secsUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                                const totalF = filas.length
+                                return (
                                 <div style={{ overflowX: "auto" }}>
-                                    {filas.map((fila, i) => (
-                                        <div key={i} className="d-flex align-items-center mb-1">
-                                            <span style={{ width: 36, fontWeight: "bold", fontSize: "0.72em", flexShrink: 0, color: "#555" }}>
-                                                {fila.fila}
-                                            </span>
-                                            <div className="d-flex flex-wrap">
-                                                <SillasView
-                                                    mapa={{ ...fila, asientos: preprocessAsientos(fila.asientos) }}
-                                                    succesLimit={(idsilla) => toggleSilla(idsilla)}
-                                                />
+                                    {filas.map((fila, i) => {
+                                        const sec = secciones[fila.fila]
+                                        const si = secsUnicas.indexOf(sec)
+                                        const isFirst = i === 0 || secciones[filas[i-1]?.fila] !== sec
+                                        const isLast  = i === totalF - 1 || secciones[filas[i+1]?.fila] !== sec
+                                        return (
+                                            <div key={i} className="d-flex align-items-center mb-0" style={{
+                                                position: 'relative',
+                                                background:   sec ? PALETA_FONDO_ASG[si % PALETA_FONDO_ASG.length] : 'transparent',
+                                                borderLeft:   sec ? '2px solid #666' : 'none',
+                                                borderRight:  sec ? '2px solid #666' : 'none',
+                                                borderTop:    sec && isFirst ? '2px solid #666' : 'none',
+                                                borderBottom: sec && isLast  ? '2px solid #666' : 'none',
+                                                borderRadius: sec ? (isFirst && isLast ? '8px' : isFirst ? '8px 8px 0 0' : isLast ? '0 0 8px 8px' : '0') : '0',
+                                                marginTop:    sec && isFirst ? '14px' : 0,
+                                                padding: '1px 0',
+                                            }}>
+                                                {sec && isFirst && (
+                                                    <span style={{ position: 'absolute', top: '-13px', left: '40px', fontWeight: 'bold', fontSize: '0.7rem',
+                                                        background: PALETA_FONDO_ASG[si % PALETA_FONDO_ASG.length], padding: '0 5px', border: '2px solid #666', borderRadius: '4px' }}>
+                                                        {sec}
+                                                    </span>
+                                                )}
+                                                <span style={{ width: 36, fontWeight: "bold", fontSize: "0.72em", flexShrink: 0, color: "#555" }}>
+                                                    {fila.fila}
+                                                </span>
+                                                <div className="d-flex flex-wrap">
+                                                    <SillasView
+                                                        mapa={{ ...fila, asientos: preprocessAsientos(fila.asientos) }}
+                                                        succesLimit={(idsilla) => toggleSilla(idsilla)}
+                                                    />
+                                                </div>
                                             </div>
-                                        </div>
-                                    ))}
+                                        )
+                                    })}
                                 </div>
-                            )}
+                                )
+                            })()}
                         </div>
 
                         <div className="modal-footer">

@@ -28,11 +28,16 @@ let { atencion } = bancos
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { cargarMapa, cargarMapaCustom } from "utils/MapaQuery";
 import SVGView from "./Pages/Svgviewa/svgoptio";
+import axios from "axios";
+
+const PALETA_FONDO_MAPA    = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
+
 export default function LocalidadMApView() {
     let { id, parms } = useParams()
     var mapath = useSelector((state) => state.mapaLocalSlice)
     const usedispatch = useDispatch()
     let [datos, setDatos] = useState("")
+    const [secciones, setSecciones] = useState({})
     let [colro, colroDatos] = useState({
         color: "",
         id: ""
@@ -119,6 +124,17 @@ export default function LocalidadMApView() {
     }
     useEffect(() => {
         Cargarlisat()
+        // Cargar secciones de esta localidad
+        axios.get(
+            `https://api.t-ickets.com/ms_login/api/v1/listar_localidades/${parms}`,
+            { headers: { 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==' } }
+        ).then(res => {
+            try {
+                const row = Array.isArray(res.data?.data) ? res.data.data[0] : res.data?.data
+                const sec = JSON.parse(row?.mesas_array || '{}').secciones || {}
+                setSecciones(sec)
+            } catch (_) {}
+        }).catch(() => {})
     }, [])
 
     function renderizarsvg(o, nombre) {
@@ -185,42 +201,74 @@ export default function LocalidadMApView() {
                             })
                             : ""}
                     </div> : ''}
-                {mapath.typo === "mesa" ?
-                    <div className=" m-auto" >
-                        <div className='d-flex  px-3 align-items-center' >
-                            <div className='d-flex align-itmes-center pb-2' style={{ width: '80px' }}>
-
-                            </div>
-                            <div className='d-flex align-itmes-center pb-2' >
-
-                            </div>
-                        </div>
-                        {
-                            mapath.localidadespecica.length > 0 ?
-                                mapath.localidadespecica.map((e, index) => {
-                                    return (
-                                        <div className='d-flex  PX-1 align-items-center' key={index}>
-
-                                            <div className='d-flex  pb-2' >
-                                                {e.Mesas.length > 0 ?
-                                                    e.Mesas.map((e, i) => {
-                                                        return (
-                                                            <div key={i}>
-                                                                <MesasView
-                                                                    status={e.asientos.length}
-                                                                    text={e.mesa}
-                                                                    list={e.asientos}
-                                                                />
-                                                            </div>
-                                                        )
-                                                    }) : ''}
+                {mapath.typo === "mesa" ? (() => {
+                    const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                    return (
+                    <div className="m-auto">
+                        {mapath.localidadespecica.length > 0 && (
+                            seccionesUnicas.length > 0 ? (
+                                /* ── Vista con secciones ── */
+                                <div className="d-flex gap-3 flex-wrap align-items-start justify-content-center px-2">
+                                    {seccionesUnicas.map((sec, si) => (
+                                        <div key={sec} style={{
+                                            border: '2px solid #444', borderRadius: '10px',
+                                            padding: '10px', background: PALETA_FONDO_MAPA[si % PALETA_FONDO_MAPA.length]
+                                        }}>
+                                            <div style={{ textAlign: 'center', fontWeight: 'bold', marginBottom: '8px', fontSize: '0.95rem', letterSpacing: '0.5px' }}>
+                                                {sec}
                                             </div>
+                                            {mapath.localidadespecica.map((fila, fi) => {
+                                                const mds = fila.Mesas.filter(m => secciones[m.mesa] === sec)
+                                                if (!mds.length) return null
+                                                return (
+                                                    <div key={fi} className="d-flex mb-1">
+                                                        {mds.map((mesa, mi) => (
+                                                            <div key={mi}>
+                                                                <MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )
+                                            })}
                                         </div>
-
-                                    )
-                                }) : ''
-                        }
-                    </div> : ''}
+                                    ))}
+                                    {/* Mesas sin sección asignada */}
+                                    {mapath.localidadespecica.some(f => f.Mesas.some(m => !secciones[m.mesa])) && (
+                                        <div>
+                                            {mapath.localidadespecica.map((fila, fi) => {
+                                                const mds = fila.Mesas.filter(m => !secciones[m.mesa])
+                                                if (!mds.length) return null
+                                                return (
+                                                    <div key={fi} className="d-flex mb-1">
+                                                        {mds.map((mesa, mi) => (
+                                                            <div key={mi}>
+                                                                <MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} />
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )
+                                            })}
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                /* ── Vista normal sin secciones ── */
+                                mapath.localidadespecica.map((e, index) => (
+                                    <div className='d-flex PX-1 align-items-center' key={index}>
+                                        <div className='d-flex pb-2'>
+                                            {e.Mesas.length > 0 && e.Mesas.map((mesa, i) => (
+                                                <div key={i}>
+                                                    <MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} />
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))
+                            )
+                        )}
+                    </div>
+                    )
+                })() : ''}
             </div>
         </div>
     )

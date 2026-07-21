@@ -26,7 +26,11 @@ import { bancos } from "utils/Imgenesutils";
 import { Triangle } from "react-loader-spinner";
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { logWithCallback } from "utilsstile.js/style";
+import axios from "axios";
 let { atencion } = bancos
+
+const PALETA_FONDO_SEC = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
+
 const LocalidadmapViews = (props) => {
     const { intervalo, intervalolista } = props
     var mapath = useSelector((state) => state.mapaLocalSlice)
@@ -34,6 +38,7 @@ const LocalidadmapViews = (props) => {
     const usedispatch = useDispatch()
     const [detalle, setDetalle] = useState([])
     const [mostrarAlertaPromocion, setMostrarAlertaPromocion] = useState(false)
+    const [secciones, setSecciones] = useState({})
 
     const seleccion = useSelector((state) => state.sillasSlice.sillasSelecionadas.filter((e) => e.localidad == mapath.precio.localidad))
     const modalshow = useSelector((state) => state.SuscritorSlice.modal)
@@ -599,7 +604,21 @@ const LocalidadmapViews = (props) => {
             setMostrarAlertaPromocion(false)
         }
     }, [modalshow?.nombre, mapath?.precio?.idcolor, mapath?.precio?.mensaje_promocion, mapath?.precio?.correlativo_factor_boletos])
-    
+
+    useEffect(() => {
+        const idLocalidad = mapath?.precio?.idcolor
+        if (!idLocalidad || modalshow?.nombre !== "Modallocalida") return
+        axios.get(
+            `https://api.t-ickets.com/ms_login/api/v1/listar_localidades/${idLocalidad}`,
+            { headers: { 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==' } }
+        ).then(res => {
+            try {
+                const row = Array.isArray(res.data?.data) ? res.data.data[0] : res.data?.data
+                setSecciones(JSON.parse(row?.mesas_array || '{}').secciones || {})
+            } catch (_) { setSecciones({}) }
+        }).catch(() => setSecciones({}))
+    }, [modalshow?.nombre, mapath?.precio?.idcolor])
+
     function cerrar() {
         clearInterval(intervalolista.current)
         usedispatch(setModal({ nombre: '', estado: '' }))
@@ -712,92 +731,127 @@ const LocalidadmapViews = (props) => {
                                     </div>
                                 </div> : ''}
                             <div className="col-12 pt-1">
-                                {modalshow.nombre == "Modallocalida" && mapath.precio.typo == "fila" ?
-                                    <div className="section" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto', }}>
+                                {modalshow.nombre == "Modallocalida" && mapath.precio.typo == "fila" ? (() => {
+                                    const totalFilas = mapath.localidadespecica.length
+                                    return (
+                                    <div className="section" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto' }}>
                                         <div className="row">
-                                            {modalshow.nombre == "Modallocalida" && mapath.localidadespecica.length > 0 ?
+                                            {mapath.localidadespecica.length > 0 ?
                                                 mapath.localidadespecica.map((e, i) => {
-                                                    {
-                                                        return (
-
-                                                            <div className='d-flex flex-row justify-content-around  px-3 p-1 ' key={"lista" + i} >
-                                                                <span className=" " disabled >
-                                                                    <div className="d-flex   mx-1 bg-primary text-white justify-content-center align-items-center rounded-5  " style={{ height: '25px', width: '25px' }} >
-                                                                        <div className="d-flex justify-content-center">
-                                                                            <span style={{ fontSize: '0.5em' }}>    {e.fila} </span>
-                                                                        </div>
-                                                                    </div>
+                                                    const sec = secciones[e.fila]
+                                                    const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                                                    const si = seccionesUnicas.indexOf(sec)
+                                                    const PALETA_F = ['#fce8e8','#e8f0fc','#e8fce8','#fdf5e8','#f3e8fc','#e8fcf8']
+                                                    const isFirst = i === 0 || secciones[mapath.localidadespecica[i - 1]?.fila] !== sec
+                                                    const isLast  = i === totalFilas - 1 || secciones[mapath.localidadespecica[i + 1]?.fila] !== sec
+                                                    return (
+                                                        <div className='d-flex flex-row justify-content-around px-3 p-1' key={"lista" + i}
+                                                            style={{
+                                                                position: 'relative',
+                                                                background:   sec ? PALETA_F[si % PALETA_F.length] : 'transparent',
+                                                                borderLeft:   sec ? '3px solid #555' : 'none',
+                                                                borderRight:  sec ? '3px solid #555' : 'none',
+                                                                borderTop:    sec && isFirst ? '3px solid #555' : 'none',
+                                                                borderBottom: sec && isLast  ? '3px solid #555' : 'none',
+                                                                borderRadius: sec ? (isFirst && isLast ? '8px' : isFirst ? '8px 8px 0 0' : isLast ? '0 0 8px 8px' : '0') : '0',
+                                                                marginTop:    sec && isFirst ? '14px' : undefined,
+                                                            }}>
+                                                            {sec && isFirst && (
+                                                                <span style={{ position: 'absolute', top: '-13px', left: '34px', fontWeight: 'bold', fontSize: '0.72rem',
+                                                                    background: PALETA_F[si % PALETA_F.length], padding: '0 6px', border: '2px solid #555', borderRadius: '4px' }}>
+                                                                    {sec}
                                                                 </span>
-                                                                <div className=' d-flex ml-3 flex-row px-1 justify-content-lg-center  align-items-stretch ' style={{ width: '100%' }}>
-                                                                    {e.asientos.map((silla, index) => {
-                                                                        let numero = String(silla.silla).split("-")[2]
-                                                                        return (
-                                                                            <div key={"silla" + index} id={String(silla.idsilla ?? silla.id ?? silla.id_silla ?? ("seat-" + silla.silla))}
-                                                                                className={silla.silla + '  d-flex  ' + sillasetado(silla) + '  rounded-5 sillasfila text-center  justify-content-center align-items-center '}
-                                                                                style={{ height: '20px', width: '20px', marginLeft: '1px', }}
-                                                                                onClick={() => Agregarsilla(silla)}
-                                                                            >
-                                                                                <div className={' px-3 d-flex   text-white justify-content-center  '} >
-                                                                                    <div className="d-flex justify-content-center">
-                                                                                        <span style={{ fontSize: '0.5em' }}> {numero} </span>
-                                                                                    </div>
+                                                            )}
+                                                            <span disabled>
+                                                                <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: '25px', width: '25px' }}>
+                                                                    <div className="d-flex justify-content-center">
+                                                                        <span style={{ fontSize: '0.5em' }}>{e.fila}</span>
+                                                                    </div>
+                                                                </div>
+                                                            </span>
+                                                            <div className='d-flex ml-3 flex-row px-1 justify-content-lg-center align-items-stretch' style={{ width: '100%' }}>
+                                                                {e.asientos.map((silla, index) => {
+                                                                    let numero = String(silla.silla).split("-")[2]
+                                                                    return (
+                                                                        <div key={"silla" + index} id={String(silla.idsilla ?? silla.id ?? silla.id_silla ?? ("seat-" + silla.silla))}
+                                                                            className={silla.silla + '  d-flex  ' + sillasetado(silla) + '  rounded-5 sillasfila text-center  justify-content-center align-items-center'}
+                                                                            style={{ height: '20px', width: '20px', marginLeft: '1px' }}
+                                                                            onClick={() => Agregarsilla(silla)}>
+                                                                            <div className='px-3 d-flex text-white justify-content-center'>
+                                                                                <div className="d-flex justify-content-center">
+                                                                                    <span style={{ fontSize: '0.5em' }}>{numero}</span>
                                                                                 </div>
                                                                             </div>
-                                                                        )
-                                                                    })}
-                                                                </div>
-
+                                                                        </div>
+                                                                    )
+                                                                })}
                                                             </div>
-                                                        )
-                                                    }
+                                                        </div>
+                                                    )
                                                 })
                                                 : ""}
                                         </div>
                                     </div>
-                                    : ''}
+                                    )
+                                })() : ''}
 
-                                {
-
-                                    modalshow.nombre == "Modallocalida" && mapath.precio.typo === "mesa" ?
-                                        <div className="col-sm-12 text-center " style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto', }}>
-                                            <div className='d-flex  px-3 align-items-center' >
-                                                <div className='d-flex align-itmes-center pb-2' style={{ width: '80px' }}>
-                                                    <h5>Filas</h5>
-                                                </div>
-                                                <div className='d-flex align-itmes-center pb-2' >
-                                                    <h5>Mesas</h5>
-                                                </div>
-                                            </div>
-                                            {
-                                                mapath.localidadespecica.length > 0 ?
-                                                    mapath.localidadespecica.map((e, index) => {
-                                                        return (
-                                                            <div className='d-flex  PX-1 align-items-center' key={index}>
-                                                                <div className='d-flex pb-2'>
-                                                                    <MesasView
-                                                                        text={e.fila}
-                                                                    />
-                                                                </div>
-                                                                <div className='d-flex  pb-2' >
-                                                                    {e.Mesas.length > 0 ?
-                                                                        e.Mesas.map((e, i) => {
-                                                                            return (
-                                                                                <div key={i}>
-                                                                                    <MesasView
-                                                                                        status={e.asientos.length}
-                                                                                        text={e.mesa}
-                                                                                        list={e.asientos}
-                                                                                    />
+                                {modalshow.nombre == "Modallocalida" && mapath.precio.typo === "mesa" ? (() => {
+                                        const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                                        const totalFilas = mapath.localidadespecica.length
+                                        return (
+                                        <div className="col-sm-12 text-center" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto' }}>
+                                            {mapath.localidadespecica.length > 0 ?
+                                                mapath.localidadespecica.map((fila, fi) => {
+                                                    const isFirst = fi === 0
+                                                    const isLast  = fi === totalFilas - 1
+                                                    // agrupar mesas consecutivas de la misma sección
+                                                    const grupos = []
+                                                    fila.Mesas.forEach(mesa => {
+                                                        const sec = secciones[mesa.mesa] || null
+                                                        if (!grupos.length || grupos[grupos.length - 1].sec !== sec) {
+                                                            grupos.push({ sec, mesas: [mesa] })
+                                                        } else {
+                                                            grupos[grupos.length - 1].mesas.push(mesa)
+                                                        }
+                                                    })
+                                                    return (
+                                                        <div className='d-flex PX-1 align-items-center' key={fi}>
+                                                            <div className='d-flex pb-2'><MesasView text={fila.fila} /></div>
+                                                            <div className='d-flex'>
+                                                                {grupos.map((g, gi) => {
+                                                                    const si = seccionesUnicas.indexOf(g.sec)
+                                                                    const hasSec = g.sec !== null
+                                                                    return (
+                                                                        <div key={gi} className="d-flex flex-column" style={{
+                                                                            background:    hasSec ? PALETA_FONDO_SEC[si % PALETA_FONDO_SEC.length] : 'transparent',
+                                                                            borderLeft:    hasSec ? '2px solid #666' : 'none',
+                                                                            borderRight:   hasSec ? '2px solid #666' : 'none',
+                                                                            borderTop:     hasSec && isFirst ? '2px solid #666' : 'none',
+                                                                            borderBottom:  hasSec && isLast  ? '2px solid #666' : 'none',
+                                                                            borderRadius:  hasSec ? (isFirst && isLast ? '8px' : isFirst ? '8px 8px 0 0' : isLast ? '0 0 8px 8px' : '0') : '0',
+                                                                            paddingTop:    hasSec && isFirst ? '2px' : 0,
+                                                                            paddingBottom: hasSec && isLast  ? '4px' : 0,
+                                                                        }}>
+                                                                            {isFirst && hasSec && (
+                                                                                <div style={{ textAlign: 'center', fontWeight: 'bold', fontSize: '0.78rem', padding: '3px 6px 1px', whiteSpace: 'nowrap' }}>
+                                                                                    {g.sec}
                                                                                 </div>
-                                                                            )
-                                                                        }) : ''}
-                                                                </div>
+                                                                            )}
+                                                                            <div className="d-flex">
+                                                                                {g.mesas.map((mesa, mi) => (
+                                                                                    <div key={mi}><MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} /></div>
+                                                                                ))}
+                                                                            </div>
+                                                                        </div>
+                                                                    )
+                                                                })}
                                                             </div>
-
-                                                        )
-                                                    }) : ''
-                                            }
-                                        </div> : ''}
+                                                        </div>
+                                                    )
+                                                }) : ''}
+                                        </div>
+                                        )
+                                    })() : ''}
                                 {mapath.precio.typo === "correlativo" ?
                                     <div>
                                         <div className="d-flex flex-wrap justify-content-center align-items-center mt-3">
