@@ -39,6 +39,17 @@ const LocalidadmapViews = (props) => {
     const [detalle, setDetalle] = useState([])
     const [mostrarAlertaPromocion, setMostrarAlertaPromocion] = useState(false)
     const [secciones, setSecciones] = useState({})
+    const [orden, setOrden] = useState({})
+    function ordenarMesas(mesas, ordenMap) {
+        return mesas
+            .map((m, i) => ({ m, i }))
+            .sort((a, b) => {
+                const oa = ordenMap[a.m.mesa] ?? a.i
+                const ob = ordenMap[b.m.mesa] ?? b.i
+                return oa - ob
+            })
+            .map(x => x.m)
+    }
 
     const seleccion = useSelector((state) => state.sillasSlice.sillasSelecionadas.filter((e) => e.localidad == mapath.precio.localidad))
     const modalshow = useSelector((state) => state.SuscritorSlice.modal)
@@ -614,9 +625,11 @@ const LocalidadmapViews = (props) => {
         ).then(res => {
             try {
                 const row = Array.isArray(res.data?.data) ? res.data.data[0] : res.data?.data
-                setSecciones(JSON.parse(row?.mesas_array || '{}').secciones || {})
-            } catch (_) { setSecciones({}) }
-        }).catch(() => setSecciones({}))
+                const ma = JSON.parse(row?.mesas_array || '{}')
+                setSecciones(ma.secciones || {})
+                setOrden(ma.orden || {})
+            } catch (_) { setSecciones({}); setOrden({}) }
+        }).catch(() => { setSecciones({}); setOrden({}) })
     }, [modalshow?.nombre, mapath?.precio?.idcolor])
 
     function cerrar() {
@@ -806,7 +819,7 @@ const LocalidadmapViews = (props) => {
                                                     const isLast  = fi === totalFilas - 1
                                                     // agrupar mesas consecutivas de la misma sección
                                                     const grupos = []
-                                                    fila.Mesas.forEach(mesa => {
+                                                    ordenarMesas(fila.Mesas, orden).forEach(mesa => {
                                                         const sec = secciones[mesa.mesa] || null
                                                         if (!grupos.length || grupos[grupos.length - 1].sec !== sec) {
                                                             grupos.push({ sec, mesas: [mesa] })

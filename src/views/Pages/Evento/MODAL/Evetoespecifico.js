@@ -29,6 +29,7 @@ require('moment/locale/es.js')
 import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
+import { displayMesaNombre } from "utils/constantes";
 import { set } from "date-fns";
 import jsPDF from "jspdf";
 import { event } from "jquery";
@@ -79,6 +80,8 @@ const EventoEspecifico = () => {
     const PALETA_SECCIONES = ['#c0392b', '#2471a3', '#1e8449', '#d35400', '#7d3c98', '#117a65']
     const PALETA_FONDO     = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
 
+    const [mesasOrden, setMesasOrden] = useState({})
+
     function getSecciones(el) {
         try {
             const ld = localidades.find(l => l.nombre === el.nombre)
@@ -86,8 +89,42 @@ const EventoEspecifico = () => {
         } catch (_) { return {} }
     }
 
+    function getOrden(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            return JSON.parse(ld?.mesas_array || '{}').orden || {}
+        } catch (_) { return {} }
+    }
+
+    function ordenarMesas(mesas, ordenMap) {
+        return mesas
+            .map((m, i) => ({ m, i }))
+            .sort((a, b) => {
+                const oa = ordenMap[a.m.mesa] ?? a.i
+                const ob = ordenMap[b.m.mesa] ?? b.i
+                return oa - ob
+            })
+            .map(x => x.m)
+    }
+
+    function moverMesaOrden(filaMesas, mesaNombre, direccion) {
+        const ordenados = ordenarMesas(filaMesas, mesasOrden)
+        const i = ordenados.findIndex(m => m.mesa === mesaNombre)
+        const j = i + direccion
+        if (i === -1 || j < 0 || j >= ordenados.length) return
+        setMesasOrden(prev => {
+            const n = { ...prev }
+            ordenados.forEach((m, idx) => { n[m.mesa] = idx })
+            const tmp = n[mesaNombre]
+            n[mesaNombre] = n[ordenados[j].mesa]
+            n[ordenados[j].mesa] = tmp
+            return n
+        })
+    }
+
     function abrirEditorSecciones(el) {
         setMesasSecciones(getSecciones(el))
+        setMesasOrden(getOrden(el))
         setSeccionActual('')
         setModoSecciones(prev => !(prev && activeTab === el.nombre))
     }
@@ -119,6 +156,7 @@ const EventoEspecifico = () => {
             let ma = {}
             try { ma = JSON.parse(ld.mesas_array || '{}') } catch (_) {}
             ma.secciones = mesasSecciones
+            ma.orden = mesasOrden
             await AxioBoleteria.put('/api/v1/listar_localidades', {
                 id: ld.id, nombre: ld.nombre,
                 descripcion: ld.descripcion || '', espacio: ld.espacio,
@@ -1722,23 +1760,37 @@ console.log("descargando", id);
                                                                             onClick={() => setSeccionActual(sec)}>{sec}</span>
                                                                     ))}
                                                                 </div>
-                                                                {el.localidad.map((fila, fi) => (
+                                                                <small className="text-muted d-block mb-2">
+                                                                    Usa ◀ ▶ para cambiar el orden en que se muestran las mesas de una fila.
+                                                                </small>
+                                                                {el.localidad.map((fila, fi) => {
+                                                                    const mesasOrdenadas = ordenarMesas(fila.Mesas, mesasOrden)
+                                                                    return (
                                                                     <div key={fi} className="d-flex flex-wrap mb-1" style={{ userSelect: 'none' }}>
-                                                                        {fila.Mesas.map((mesa, mi) => {
+                                                                        {mesasOrdenadas.map((mesa, mi) => {
                                                                             const sec = mesasSecciones[mesa.mesa]
                                                                             const si = secsUnicas.indexOf(sec)
                                                                             return (
-                                                                                <button key={mi} className="btn btn-sm me-1 mb-1"
-                                                                                    style={{ backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#ddd', color: sec ? 'white' : '#444', width: '52px', fontSize: '0.65rem', padding: '2px 0', border: 'none', cursor: 'crosshair' }}
-                                                                                    onMouseDown={e => { e.preventDefault(); isDraggingRef.current = true; toggleUnidad(mesa.mesa) }}
-                                                                                    onMouseEnter={() => { if (isDraggingRef.current) asignarUnidad(mesa.mesa) }}>
-                                                                                    <div>{mesa.mesa}</div>
-                                                                                    {sec && <div style={{ fontSize: '0.55rem', lineHeight: 1 }}>{sec}</div>}
-                                                                                </button>
+                                                                                <div key={mi} className="d-flex flex-column align-items-center me-1 mb-1">
+                                                                                    <button className="btn btn-sm me-1 mb-1"
+                                                                                        style={{ backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#ddd', color: sec ? 'white' : '#444', width: '52px', fontSize: '0.65rem', padding: '2px 0', border: 'none', cursor: 'crosshair' }}
+                                                                                        onMouseDown={e => { e.preventDefault(); isDraggingRef.current = true; toggleUnidad(mesa.mesa) }}
+                                                                                        onMouseEnter={() => { if (isDraggingRef.current) asignarUnidad(mesa.mesa) }}>
+                                                                                        <div>{displayMesaNombre(mesa.mesa)}</div>
+                                                                                        {sec && <div style={{ fontSize: '0.55rem', lineHeight: 1 }}>{sec}</div>}
+                                                                                    </button>
+                                                                                    <div className="d-flex" style={{ gap: '4px' }}>
+                                                                                        <button className="btn btn-sm btn-link p-0" disabled={mi === 0}
+                                                                                            onClick={() => moverMesaOrden(fila.Mesas, mesa.mesa, -1)} title="Mover a la izquierda">◀</button>
+                                                                                        <button className="btn btn-sm btn-link p-0" disabled={mi === mesasOrdenadas.length - 1}
+                                                                                            onClick={() => moverMesaOrden(fila.Mesas, mesa.mesa, 1)} title="Mover a la derecha">▶</button>
+                                                                                    </div>
+                                                                                </div>
                                                                             )
                                                                         })}
                                                                     </div>
-                                                                ))}
+                                                                    )
+                                                                })}
                                                             </div>
                                                         </div>
                                                         )
@@ -1793,13 +1845,15 @@ console.log("descargando", id);
                                                     })()}
 
                                                     {/* Mesas agrupadas por sección */}
-                                                    {el.typo === 'mesa' && seccionesUnicas.length > 0 && (
+                                                    {el.typo === 'mesa' && seccionesUnicas.length > 0 && (() => {
+                                                        const orden = getOrden(el)
+                                                        return (
                                                         <div className="d-flex gap-3 flex-wrap align-items-start">
                                                             {seccionesUnicas.map((sec, si) => (
                                                                 <div key={sec} style={{ border: '2px solid #444', borderRadius: '10px', padding: '10px', marginBottom: '8px', background: PALETA_FONDO[si % PALETA_FONDO.length] }}>
                                                                     <div style={{ textAlign: 'center', fontWeight: 'bold', marginBottom: '8px', fontSize: '0.9rem' }}>{sec}</div>
                                                                     {el.localidad.map((fila, fi) => {
-                                                                        const mds = fila.Mesas.filter(m => secciones[m.mesa] === sec)
+                                                                        const mds = ordenarMesas(fila.Mesas.filter(m => secciones[m.mesa] === sec), orden)
                                                                         if (!mds.length) return null
                                                                         return (
                                                                             <div key={fi} className="d-flex mb-1">
@@ -1814,7 +1868,7 @@ console.log("descargando", id);
                                                             {el.localidad.some(f => f.Mesas.some(m => !secciones[m.mesa])) && (
                                                                 <div>
                                                                     {el.localidad.map((fila, fi) => {
-                                                                        const mds = fila.Mesas.filter(m => !secciones[m.mesa])
+                                                                        const mds = ordenarMesas(fila.Mesas.filter(m => !secciones[m.mesa]), orden)
                                                                         if (!mds.length) return null
                                                                         return (
                                                                             <div key={fi} className="d-flex mb-1">
@@ -1827,7 +1881,8 @@ console.log("descargando", id);
                                                                 </div>
                                                             )}
                                                         </div>
-                                                    )}
+                                                        )
+                                                    })()}
 
                                                     {/* Sin secciones — render normal mesas */}
                                                     {el.typo === 'mesa' && seccionesUnicas.length === 0 &&
@@ -1835,7 +1890,7 @@ console.log("descargando", id);
                                                             <div className="d-flex align-items-center mb-2" key={index}>
                                                                 <div className="d-flex pb-2">
                                                                     {e.Mesas.length > 0 &&
-                                                                        e.Mesas.map((mesa, i) => (
+                                                                        ordenarMesas(e.Mesas, getOrden(el)).map((mesa, i) => (
                                                                             <div key={i}>
                                                                                 <MesasViews
                                                                                     setMapa={() => Evento(activeTab)}

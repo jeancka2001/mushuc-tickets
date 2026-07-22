@@ -6,7 +6,7 @@ import MesasView from 'views/Pages/Mesas';
 import MesacerView from 'views/Pages/Mesas/Plantillas/Mesacer';
 import MesaiView from "views/Pages/Mesas/Plantillas/indice";
 import Select from "react-select";
-import { Letras } from "utils/constantes";
+import { Letras, buildMesaNombre, slugSeccion } from "utils/constantes";
 import Accordion from 'react-bootstrap/Accordion';
 import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
@@ -43,6 +43,9 @@ const TabdosView = (props) => {
         Mesa: '',
         cantidad: ''
     })
+    // Sección/bloque opcional: permite agregar mesas que reutilizan nombres ya
+    // usados (ej. "A1"..."A6") en otra sección, sin colisionar con las existentes.
+    const [seccionMesa, setSeccionMesa] = useState('')
     const [localidaname, setLocalidad] = useState({
         nombre: '',
         description: '',
@@ -70,6 +73,7 @@ const TabdosView = (props) => {
 
     }
     const AgregasMesas = () => {
+        const slugActual = slugSeccion(seccionMesa)
         if (singleSelect.value != "" && singleSelect.value == "Todas" && Mesass.me_inicial != "") {
             ListadeMesas = FilasLocalidad
             let sillas = []
@@ -77,9 +81,12 @@ const TabdosView = (props) => {
                 var letra = ListadeMesas[i].fila
                 for (var f = 0; f < parseInt(Mesass.me_inicial); f++) {
                     let valor = parseInt(f) + 1
-                    sillas[f] = { mesa: letra + "" + valor, sillas: 0, asientos: [] }
+                    sillas[f] = { mesa: buildMesaNombre(letra + "" + valor, slugActual), sillas: 0, asientos: [] }
                 }
-                ListadeMesas[i].Mesas = [...sillas]
+                // Con sección activa se agregan a las mesas ya existentes en la fila
+                // (permite reutilizar nombres de mesa en otra sección); sin sección
+                // se conserva el comportamiento original de reemplazo.
+                ListadeMesas[i].Mesas = slugActual ? [...(ListadeMesas[i].Mesas || []), ...sillas] : [...sillas]
             }
             SetFilaLocalidad([])
             setTimeout(function () {
@@ -97,15 +104,28 @@ const TabdosView = (props) => {
             const repeticiones = parseInt(Mesass.me_inicial)
             for (var i = 0; i < repeticiones; i++) {
                 let valor = parseInt(i) + 1
-                sillas.push({ mesa: letra + "" + valor, sillas: repeticiones, asientos: [] });
+                sillas.push({ mesa: buildMesaNombre(letra + "" + valor, slugActual), sillas: repeticiones, asientos: [] });
             }
-            ListadeMesas[index].Mesas = [...sillas]
+            ListadeMesas[index].Mesas = slugActual ? [...(ListadeMesas[index].Mesas || []), ...sillas] : [...sillas]
             setTimeout(function () {
                 SetFilaLocalidad(ListadeMesas)
                 setSingleSelect({ value: "", label: "", })
             }, 90);
         }
 
+    }
+    // Reordena una mesa dentro de su fila (solo cambia el orden de visualización).
+    function moverMesa(filaIndex, mesaIndex, direccion) {
+        const destino = mesaIndex + direccion
+        const filaActual = FilasLocalidad[filaIndex]
+        if (!filaActual || destino < 0 || destino >= filaActual.Mesas.length) return
+        const mesas = [...filaActual.Mesas]
+        const tmp = mesas[mesaIndex]
+        mesas[mesaIndex] = mesas[destino]
+        mesas[destino] = tmp
+        const nuevo = [...FilasLocalidad]
+        nuevo[filaIndex] = { ...filaActual, Mesas: mesas }
+        SetFilaLocalidad(nuevo)
     }
     const AgregasSillasMesa = () => {
         //Todas las filas Todas las mesas
@@ -461,6 +481,19 @@ const TabdosView = (props) => {
                                                 <label className="form-label" style={{ color: 'white' }}><b>.</b></label><br />
                                                 <button className="btn btn-success" onClick={AgregasMesas}>Agregar</button>
                                             </div>
+                                            <div className="col-12">
+                                                <label className="form-label"><b>Sección (opcional)</b></label>
+                                                <Form.Control type="text" name="seccionMesa"
+                                                    value={seccionMesa}
+                                                    onChange={(e) => setSeccionMesa(e.target.value)}
+                                                    className="form-control" placeholder="Ej: Bloque B" />
+                                                <small className="text-muted">
+                                                    Si escribes una sección, las mesas se agregan a las que ya existan
+                                                    en la fila (no las reemplaza), permitiendo repetir nombres de mesa
+                                                    (ej. "A1") en otra sección. Déjalo vacío para el comportamiento
+                                                    normal.
+                                                </small>
+                                            </div>
                                         </div>
                                     </Accordion.Body>
                                 </Accordion.Item> : ''}
@@ -599,13 +632,25 @@ const TabdosView = (props) => {
                                             </div>
                                             <div className='d-flex  pb-2' >
                                                 {e.Mesas.length > 0 ?
-                                                    e.Mesas.map((e, i) => {
+                                                    e.Mesas.map((m, i) => {
                                                         return (
-                                                            <div key={i}>
+                                                            <div key={i} className="d-flex flex-column align-items-center">
+                                                                <button
+                                                                    className="btn btn-sm btn-link p-0"
+                                                                    disabled={i === 0}
+                                                                    onClick={() => moverMesa(index, i, -1)}
+                                                                    title="Mover a la izquierda"
+                                                                >◀</button>
                                                                 <MesasView
-                                                                    status={e.asientos.length}
-                                                                    text={e.mesa}
-                                                                    list={e.asientos} />
+                                                                    status={m.asientos.length}
+                                                                    text={m.mesa}
+                                                                    list={m.asientos} />
+                                                                <button
+                                                                    className="btn btn-sm btn-link p-0"
+                                                                    disabled={i === e.Mesas.length - 1}
+                                                                    onClick={() => moverMesa(index, i, 1)}
+                                                                    title="Mover a la derecha"
+                                                                >▶</button>
                                                             </div>
 
                                                         )

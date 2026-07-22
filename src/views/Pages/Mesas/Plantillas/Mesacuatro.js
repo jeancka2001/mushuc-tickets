@@ -1,4 +1,5 @@
 import { Stylesilla } from "./style";
+import { displayMesaNombre } from "utils/constantes";
 const MesacuatroView = ({ text, list, obtenerid, alert, succesSilla, Estado, MesaEstado, enviarsillas }) => {
   
   return (
@@ -31,7 +32,7 @@ const MesacuatroView = ({ text, list, obtenerid, alert, succesSilla, Estado, Mes
 
           onClick={() => enviarsillas(text)}
           style={Stylesilla.mesas}>
-          {text}
+          {displayMesaNombre(text)}
         </div>
 
         <div className="d-flex flex-column align-items-center">

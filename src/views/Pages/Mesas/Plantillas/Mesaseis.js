@@ -1,5 +1,6 @@
 import React from "react";
 import { Stylesilla } from "./style";
+import { displayMesaNombre } from "utils/constantes";
 const MesaseisView = ({ text, list, obtenerid, alert,succesSilla, Estado, MesaEstado, enviarsillas }) => {
   
   return (
@@ -34,7 +35,7 @@ const MesaseisView = ({ text, list, obtenerid, alert,succesSilla, Estado, MesaEs
         <div id={text} className={text + " " + list.length + " Mesa  txt-white d-flex p-1 " + MesaEstado(text)}
           onClick={() => enviarsillas(text)}
           style={Stylesilla.mesas}>
-          {text}
+          {displayMesaNombre(text)}
         </div>
 
         <div className="d-flex flex-column">

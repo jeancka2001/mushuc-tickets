@@ -8,6 +8,7 @@ import MesaseisView from "views/Pages/Mesas/Plantillas/Mesaseis"
 import MesaochoView from "views/Pages/Mesas/Plantillas/Mesasocho"
 import MesadiesView from "views/Pages/Mesas/Plantillas/Mesasdies"
 import "views/Pages/Mesas/mesas.css"
+import { displayMesaNombre } from "utils/constantes"
 
 // Renderiza una mesa individual usando las mismas plantillas visuales que la página de venta,
 // pero con callbacks adaptados al estado local del modal (sin Redux ni sessionStorage).
@@ -81,7 +82,7 @@ function MesaAsignarItem({ text, asientos, selectedIds, compraId, onToggle, onTo
                 <div className={"Mesa txt-white d-flex p-1 " + MesaEstado()}
                     style={{ minWidth: 40, justifyContent: "center", fontSize: "0.6rem", cursor: "pointer" }}
                     onClick={enviarsillas}>
-                    {text}
+                    {displayMesaNombre(text)}
                 </div>
             </div>
         )
@@ -97,6 +98,17 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
     const [selectedIds, setSelectedIds] = useState(new Set())
     const [activeIdx, setActiveIdx] = useState(0)
     const [secciones, setSecciones] = useState({})
+    const [orden, setOrden] = useState({})
+    function ordenarMesas(mesas, ordenMap) {
+        return mesas
+            .map((m, i) => ({ m, i }))
+            .sort((a, b) => {
+                const oa = ordenMap[a.m.mesa] ?? a.i
+                const ob = ordenMap[b.m.mesa] ?? b.i
+                return oa - ob
+            })
+            .map(x => x.m)
+    }
 
     const PALETA_FONDO_ASG = ['#fce8e8','#e8f0fc','#e8fce8','#fdf5e8','#f3e8fc','#e8fcf8']
 
@@ -119,7 +131,11 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
             const { data: locData } = await AxioBoleteria.get(`api/v1/listar_localidades/${idLocalidad}`)
             const localidadInfo = (locData?.data || [])[0]
             if (!localidadInfo?.id_espacio) { setLoading(false); return }
-            try { setSecciones(JSON.parse(localidadInfo?.mesas_array || '{}').secciones || {}) } catch (_) { setSecciones({}) }
+            try {
+                const maInfo = JSON.parse(localidadInfo?.mesas_array || '{}')
+                setSecciones(maInfo.secciones || {})
+                setOrden(maInfo.orden || {})
+            } catch (_) { setSecciones({}); setOrden({}) }
 
             const { data } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + localidadInfo.id_espacio)
             if (!data.success) { setLoading(false); return }
@@ -322,7 +338,7 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                                         const isLast  = fi === totalF - 1
                                         // grupos de mesas consecutivas por sección
                                         const grupos = []
-                                        filaData.Mesas.forEach(m => {
+                                        ordenarMesas(filaData.Mesas, orden).forEach(m => {
                                             const sec = secciones[m.mesa] || null
                                             if (!grupos.length || grupos[grupos.length-1].sec !== sec) grupos.push({ sec, mesas: [m] })
                                             else grupos[grupos.length-1].mesas.push(m)

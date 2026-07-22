@@ -10,6 +10,7 @@ import { AxioBoleteria, boleteriaAxios, mikroAxios } from "utils/index";
 import MesasViews from "../Mesas/Plantillas/indice";
 import { SillasView } from "./SillasView.js"
 import { logWithCallback } from "utilsstile.js/style";
+import { displayMesaNombre } from "utils/constantes";
 const EventoStandView = () => {
     let { id } = useParams()
     let usehistory = useNavigate()
@@ -26,6 +27,8 @@ const EventoStandView = () => {
     const [modoSecciones, setModoSecciones] = useState(false)
     const [seccionActual, setSeccionActual] = useState('')
     const [mesasSecciones, setMesasSecciones] = useState({})
+    // Orden visual de mesas dentro de su fila (no altera identidad, solo el orden en que se muestran).
+    const [mesasOrden, setMesasOrden] = useState({})
 
     const PALETA_SECCIONES = ['#c0392b', '#2471a3', '#1e8449', '#d35400', '#7d3c98', '#117a65']
     const PALETA_FONDO    = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
@@ -37,9 +40,45 @@ const EventoStandView = () => {
         } catch (_) { return {} }
     }
 
+    function getOrden(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            return JSON.parse(ld?.mesas_array || '{}').orden || {}
+        } catch (_) { return {} }
+    }
+
+    // Ordena las mesas de una fila según mesasOrden; las que no tienen orden asignado
+    // conservan su posición original (por índice) como respaldo.
+    function ordenarMesas(mesas, ordenMap) {
+        return mesas
+            .map((m, i) => ({ m, i }))
+            .sort((a, b) => {
+                const oa = ordenMap[a.m.mesa] ?? a.i
+                const ob = ordenMap[b.m.mesa] ?? b.i
+                return oa - ob
+            })
+            .map(x => x.m)
+    }
+
+    function moverMesaOrden(filaMesas, mesaNombre, direccion) {
+        const ordenados = ordenarMesas(filaMesas, mesasOrden)
+        const i = ordenados.findIndex(m => m.mesa === mesaNombre)
+        const j = i + direccion
+        if (i === -1 || j < 0 || j >= ordenados.length) return
+        setMesasOrden(prev => {
+            const n = { ...prev }
+            ordenados.forEach((m, idx) => { n[m.mesa] = idx })
+            const tmp = n[mesaNombre]
+            n[mesaNombre] = n[ordenados[j].mesa]
+            n[ordenados[j].mesa] = tmp
+            return n
+        })
+    }
+
     function abrirEditorSecciones(el) {
         const existing = getSecciones(el)
         setMesasSecciones(existing)
+        setMesasOrden(getOrden(el))
         setSeccionActual('')
         setModoSecciones(prev => !(prev && activeTab === el.nombre))
     }
@@ -61,6 +100,7 @@ const EventoStandView = () => {
             let ma = {}
             try { ma = JSON.parse(ld.mesas_array || '{}') } catch (_) {}
             ma.secciones = mesasSecciones
+            ma.orden = mesasOrden
             await AxioBoleteria.put('/api/v1/listar_localidades', {
                 id: ld.id, nombre: ld.nombre,
                 descripcion: ld.descripcion || '', espacio: ld.espacio,
@@ -402,41 +442,64 @@ const EventoStandView = () => {
                                         ))}
                                     </div>
                                     {/* Grilla de mesas para asignar sección */}
-                                    {el.localidad.map((fila, fi) => (
+                                    <small className="text-muted d-block mb-2">
+                                        Usa ◀ ▶ para cambiar el orden en que se muestran las mesas de una fila.
+                                    </small>
+                                    {el.localidad.map((fila, fi) => {
+                                        const mesasOrdenadas = ordenarMesas(fila.Mesas, mesasOrden)
+                                        return (
                                         <div key={fi} className="d-flex flex-wrap mb-1">
-                                            {fila.Mesas.map((mesa, mi) => {
+                                            {mesasOrdenadas.map((mesa, mi) => {
                                                 const sec = mesasSecciones[mesa.mesa]
                                                 const si = [...new Set(Object.values(mesasSecciones))].indexOf(sec)
                                                 return (
-                                                    <button
-                                                        key={mi}
-                                                        className="btn btn-sm me-1 mb-1"
-                                                        style={{
-                                                            backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#ddd',
-                                                            color: sec ? 'white' : '#444',
-                                                            width: '52px', fontSize: '0.65rem',
-                                                            padding: '2px 0', border: 'none'
-                                                        }}
-                                                        onClick={() => toggleMesaSeccion(mesa.mesa)}
-                                                    >
-                                                        <div>{mesa.mesa}</div>
-                                                        {sec && <div style={{ fontSize: '0.55rem', lineHeight: 1 }}>{sec}</div>}
-                                                    </button>
+                                                    <div key={mi} className="d-flex flex-column align-items-center me-1 mb-1">
+                                                        <button
+                                                            className="btn btn-sm me-1 mb-1"
+                                                            style={{
+                                                                backgroundColor: sec ? PALETA_SECCIONES[si % PALETA_SECCIONES.length] : '#ddd',
+                                                                color: sec ? 'white' : '#444',
+                                                                width: '52px', fontSize: '0.65rem',
+                                                                padding: '2px 0', border: 'none'
+                                                            }}
+                                                            onClick={() => toggleMesaSeccion(mesa.mesa)}
+                                                        >
+                                                            <div>{displayMesaNombre(mesa.mesa)}</div>
+                                                            {sec && <div style={{ fontSize: '0.55rem', lineHeight: 1 }}>{sec}</div>}
+                                                        </button>
+                                                        <div className="d-flex" style={{ gap: '4px' }}>
+                                                            <button
+                                                                className="btn btn-sm btn-link p-0"
+                                                                disabled={mi === 0}
+                                                                onClick={() => moverMesaOrden(fila.Mesas, mesa.mesa, -1)}
+                                                                title="Mover a la izquierda"
+                                                            >◀</button>
+                                                            <button
+                                                                className="btn btn-sm btn-link p-0"
+                                                                disabled={mi === mesasOrdenadas.length - 1}
+                                                                onClick={() => moverMesaOrden(fila.Mesas, mesa.mesa, 1)}
+                                                                title="Mover a la derecha"
+                                                            >▶</button>
+                                                        </div>
+                                                    </div>
                                                 )
                                             })}
                                         </div>
-                                    ))}
+                                        )
+                                    })}
                                 </div>
                             </div>
                         )}
 
-                        {el.typo === 'mesa' && seccionesUnicas.length > 0 && (
+                        {el.typo === 'mesa' && seccionesUnicas.length > 0 && (() => {
+                            const orden = getOrden(el)
+                            return (
                             <div className="d-flex gap-3 flex-wrap align-items-start">
                                 {seccionesUnicas.map((sec, si) => (
                                     <div key={sec} style={{ border: '2px solid #444', borderRadius: '10px', padding: '10px', marginBottom: '8px', background: PALETA_FONDO[si % PALETA_FONDO.length] }}>
                                         <div style={{ textAlign: 'center', fontWeight: 'bold', marginBottom: '8px', fontSize: '0.9rem', letterSpacing: '0.5px' }}>{sec}</div>
                                         {el.localidad.map((fila, fi) => {
-                                            const mds = fila.Mesas.filter(m => secciones[m.mesa] === sec)
+                                            const mds = ordenarMesas(fila.Mesas.filter(m => secciones[m.mesa] === sec), orden)
                                             if (!mds.length) return null
                                             return (
                                                 <div key={fi} className="d-flex mb-1">
@@ -453,7 +516,7 @@ const EventoStandView = () => {
                                 {el.localidad.some(f => f.Mesas.some(m => !secciones[m.mesa])) && (
                                     <div>
                                         {el.localidad.map((fila, fi) => {
-                                            const mds = fila.Mesas.filter(m => !secciones[m.mesa])
+                                            const mds = ordenarMesas(fila.Mesas.filter(m => !secciones[m.mesa]), orden)
                                             if (!mds.length) return null
                                             return (
                                                 <div key={fi} className="d-flex mb-1">
@@ -468,14 +531,15 @@ const EventoStandView = () => {
                                     </div>
                                 )}
                             </div>
-                        )}
+                            )
+                        })()}
 
                         {el.typo === 'mesa' && seccionesUnicas.length === 0 &&
                             el.localidad.map((e, index) => (
                                 <div className="d-flex align-items-center mb-2" key={index}>
                                     <div className="d-flex pb-2">
                                         {e.Mesas.length > 0 &&
-                                            e.Mesas.map((mesa, i) => (
+                                            ordenarMesas(e.Mesas, getOrden(el)).map((mesa, i) => (
                                                 <div key={i}>
                                                     <MesasViews
                                                         setMapa={() => Evento(activeTab)}

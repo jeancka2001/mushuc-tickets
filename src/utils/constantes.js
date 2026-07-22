@@ -99,4 +99,28 @@ export const Provincias = [
 
 ]
 
+// Permite reutilizar el mismo nombre de mesa (ej. "A1") en distintas secciones/bloques
+// sin que colisione con el resto del código, que usa el nombre de mesa como clave única
+// (agrupación por fila/mesa, id del DOM, seleccionmapa de Redux/carrito). El sufijo
+// "__seccionSlug" viaja adentro del mismo string, invisible para el usuario.
+const MESA_SECCION_SEP = "__"
+
+export function buildMesaNombre(nombre, seccionSlug) {
+    if (!seccionSlug) return nombre
+    return nombre + MESA_SECCION_SEP + seccionSlug
+}
+
+export function displayMesaNombre(nombreInterno) {
+    if (typeof nombreInterno !== "string") return nombreInterno
+    return nombreInterno.split(MESA_SECCION_SEP)[0]
+}
+
+export function slugSeccion(nombreSeccion) {
+    return (nombreSeccion || "")
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+}
+
 

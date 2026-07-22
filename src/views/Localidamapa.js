@@ -38,6 +38,17 @@ export default function LocalidadMApView() {
     const usedispatch = useDispatch()
     let [datos, setDatos] = useState("")
     const [secciones, setSecciones] = useState({})
+    const [orden, setOrden] = useState({})
+    function ordenarMesas(mesas, ordenMap) {
+        return mesas
+            .map((m, i) => ({ m, i }))
+            .sort((a, b) => {
+                const oa = ordenMap[a.m.mesa] ?? a.i
+                const ob = ordenMap[b.m.mesa] ?? b.i
+                return oa - ob
+            })
+            .map(x => x.m)
+    }
     let [colro, colroDatos] = useState({
         color: "",
         id: ""
@@ -131,8 +142,9 @@ export default function LocalidadMApView() {
         ).then(res => {
             try {
                 const row = Array.isArray(res.data?.data) ? res.data.data[0] : res.data?.data
-                const sec = JSON.parse(row?.mesas_array || '{}').secciones || {}
-                setSecciones(sec)
+                const ma = JSON.parse(row?.mesas_array || '{}')
+                setSecciones(ma.secciones || {})
+                setOrden(ma.orden || {})
             } catch (_) {}
         }).catch(() => {})
     }, [])
@@ -218,7 +230,7 @@ export default function LocalidadMApView() {
                                                 {sec}
                                             </div>
                                             {mapath.localidadespecica.map((fila, fi) => {
-                                                const mds = fila.Mesas.filter(m => secciones[m.mesa] === sec)
+                                                const mds = ordenarMesas(fila.Mesas.filter(m => secciones[m.mesa] === sec), orden)
                                                 if (!mds.length) return null
                                                 return (
                                                     <div key={fi} className="d-flex mb-1">
@@ -236,7 +248,7 @@ export default function LocalidadMApView() {
                                     {mapath.localidadespecica.some(f => f.Mesas.some(m => !secciones[m.mesa])) && (
                                         <div>
                                             {mapath.localidadespecica.map((fila, fi) => {
-                                                const mds = fila.Mesas.filter(m => !secciones[m.mesa])
+                                                const mds = ordenarMesas(fila.Mesas.filter(m => !secciones[m.mesa]), orden)
                                                 if (!mds.length) return null
                                                 return (
                                                     <div key={fi} className="d-flex mb-1">
@@ -256,7 +268,7 @@ export default function LocalidadMApView() {
                                 mapath.localidadespecica.map((e, index) => (
                                     <div className='d-flex PX-1 align-items-center' key={index}>
                                         <div className='d-flex pb-2'>
-                                            {e.Mesas.length > 0 && e.Mesas.map((mesa, i) => (
+                                            {e.Mesas.length > 0 && ordenarMesas(e.Mesas, orden).map((mesa, i) => (
                                                 <div key={i}>
                                                     <MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} />
                                                 </div>

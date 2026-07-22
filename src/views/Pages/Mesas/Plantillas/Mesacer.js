@@ -1,5 +1,6 @@
 import React from "react";
 import { Stylesilla } from "./style";
+import { displayMesaNombre } from "utils/constantes";
 const MesacerView = ({ text }) => {
   return (
     <div style={{ padding: '0.7px' }}>
@@ -24,7 +25,7 @@ const MesacerView = ({ text }) => {
           </div>
         </div>
         <div className="bg-success txt-white d-flex p-1" style={Stylesilla.mesas}>
-          {text}
+          {displayMesaNombre(text)}
         </div>
 
         <div className="d-flex flex-column">

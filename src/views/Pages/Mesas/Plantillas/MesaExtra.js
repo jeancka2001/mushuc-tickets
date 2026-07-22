@@ -1,5 +1,6 @@
 import React from "react";
 import { Stylesilla } from "./style";
+import { displayMesaNombre } from "utils/constantes";
 
 const Silla = ({ n, text, obtenerid, succesSilla, Estado }) => (
   <a id={obtenerid(text + "-s-" + n)}
@@ -53,7 +54,7 @@ const MesaExtraView = ({ text, list, obtenerid, alert, succesSilla, Estado, Mesa
           className={text + " " + list.length + " Mesa txt-white d-flex p-1 " + MesaEstado(text)}
           onClick={() => enviarsillas(text)}
           style={Stylesilla.mesas}>
-          {text}
+          {displayMesaNombre(text)}
         </div>
         <div className="d-flex flex-column">
           {[6, 7].map(n => s(n))}

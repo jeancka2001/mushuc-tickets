@@ -22,6 +22,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style";
+import { displayMesaNombre } from "utils/constantes";
 function MesasView({ text, status, list }) {
   let nombre = JSON.parse(sessionStorage.getItem("seleccionmapa"))
   let usedispatch = useDispatch();
@@ -480,11 +481,11 @@ function MesasView({ text, status, list }) {
     if (envotid == 'EMHNKL' && clienteInfo() == null) {
       const localidadNombre = (nombre && nombre.localidad) ? String(nombre.localidad).toUpperCase() : '';
       if (localidadNombre.includes('PALCOS DESPECHADOS')) {
-        const mesaNum = parseInt(String(text).replace(/\D/g, ''), 10);
+        const mesaNum = parseInt(String(displayMesaNombre(text)).replace(/\D/g, ''), 10);
         if (!isNaN(mesaNum) && mesaNum % 2 === 0) {
           $.confirm({
             title: 'Venta por Mesa Completa',
-            content: `La mesa <strong>${text}</strong> solo está disponible para venta por mesa completa.<br>
+            content: `La mesa <strong>${displayMesaNombre(text)}</strong> solo está disponible para venta por mesa completa.<br>
                 Para venta individual, seleccione sillas en las mesas impares (1, 3, 5, 7, 9, 11).`,
             type: 'blue',
             buttons: {
