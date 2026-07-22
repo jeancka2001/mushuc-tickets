@@ -40,6 +40,7 @@ const LocalidadmapViews = (props) => {
     const [mostrarAlertaPromocion, setMostrarAlertaPromocion] = useState(false)
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
+    const [zoomMesas, setZoomMesas] = useState(1)
     function ordenarMesas(mesas, ordenMap) {
         return mesas
             .map((m, i) => ({ m, i }))
@@ -812,7 +813,22 @@ const LocalidadmapViews = (props) => {
                                         const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
                                         const totalFilas = mapath.localidadespecica.length
                                         return (
+                                        <>
+                                        <div className="d-flex justify-content-center align-items-center mb-2" style={{ gap: '8px' }}>
+                                            <button
+                                                className="btn btn-sm btn-outline-secondary"
+                                                onClick={() => setZoomMesas(z => Math.max(0.5, +(z - 0.1).toFixed(2)))}
+                                                title="Alejar mesas"
+                                            >➖</button>
+                                            <span className="small text-muted">{Math.round(zoomMesas * 100)}%</span>
+                                            <button
+                                                className="btn btn-sm btn-outline-secondary"
+                                                onClick={() => setZoomMesas(z => Math.min(1.5, +(z + 0.1).toFixed(2)))}
+                                                title="Acercar mesas"
+                                            >➕</button>
+                                        </div>
                                         <div className="col-sm-12 text-center" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto' }}>
+                                            <div style={{ display: 'inline-block', transform: `scale(${zoomMesas})`, transformOrigin: 'top center', transition: 'transform 0.15s' }}>
                                             {mapath.localidadespecica.length > 0 ?
                                                 mapath.localidadespecica.map((fila, fi) => {
                                                     const isFirst = fi === 0
@@ -862,7 +878,9 @@ const LocalidadmapViews = (props) => {
                                                         </div>
                                                     )
                                                 }) : ''}
+                                            </div>
                                         </div>
+                                        </>
                                         )
                                     })() : ''}
                                 {mapath.precio.typo === "correlativo" ?
