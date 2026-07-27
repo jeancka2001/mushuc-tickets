@@ -11,7 +11,14 @@ import { sub } from "date-fns"
 let PViten = []
 let PVsilla = []
 
+// codigoEvento del evento completo: aplica a todas las localidades
 export const EVENTOS_SIN_EXTRAS = ['']
+// { codigoEvento, localidad } exactos de eventos_localidad: aplica solo a esa localidad de ese evento.
+// No se usa el id numérico de eventos_localidad porque el carrito no lo trae (idcolor/id_localidad
+// viene de un JOIN por nombre contra la tabla de mapas y para localidades sin mapa queda undefined).
+export const LOCALIDADES_SIN_EXTRAS = [
+    { codigoEvento: 'RHX614', localidad: 'EL MEJOR' },
+]
 export const MODO_PROMOCION_KEY = "modoPromocion"
 export function TiendaIten(producto) {
     VerTienda()
@@ -299,12 +306,14 @@ export function GetValores() {
     let user = JSON.parse(sessionStorage.getItem(DatosUsuarioLocalStorang)) ? JSON.parse(sessionStorage.getItem(DatosUsuarioLocalStorang)) : { discapacidad: "No" }
     var valor = 0;
     var subtotal = 0;
+    var subtotalGravable = 0;
     var comision = 0;
     var sumcomision = 0;
     var descrption = ""
     let total = 0
     var iva = 0
     if (tag !== null) {
+        const eventoSinExtras = EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento)
         let cantidadTotal = tag.reduce((total, concierto) => {
             return total + concierto.cantidad;
         }, 0);
@@ -338,37 +347,27 @@ export function GetValores() {
         tag.map(tienda => {
             let comisioreal = tienda.localidaEspacio["comision_boleto"]
             const cantidadBoletosEmitidos = parseInt(tienda.cantidad || 0)
-            if (false) {
-
-                let valores = parseFloat(tienda.localidaEspacio["precio_descuento"])
-                subtotal += valores
-                descrption = tienda.nombreConcierto
-                sumcomision += cantidadBoletosEmitidos * parseFloat(comisioreal)
-            } else {
-                let valores = tienda.valor
-                subtotal += valores
-                descrption = tienda.nombreConcierto
+            let valores = tienda.valor
+            subtotal += valores
+            descrption = tienda.nombreConcierto
+            const localidadSinExtras = LOCALIDADES_SIN_EXTRAS.some(l => l.codigoEvento === evento.codigoEvento && l.localidad === tienda.localidad)
+            if (!eventoSinExtras && !localidadSinExtras) {
+                subtotalGravable += valores
                 sumcomision += cantidadBoletosEmitidos * parseFloat(comisioreal)
             }
         })
         comision = parseFloat(sumcomision)
         let ivados = (evento.iva).replace("1.", "0.")
-        valor = parseInt((ivados).replace("0.", " ")) == 0 ? (subtotal) : (subtotal);
+        valor = parseInt((ivados).replace("0.", " ")) == 0 ? (subtotalGravable) : (subtotalGravable);
         // let ivados = (eventoiva).replace("1.","0.")
-        iva = parseInt(ivados) == 0 ? ((subtotal) * parseFloat(ivados)) : (subtotal) * parseFloat(evento.iva)
-        const recargoEspecial = (["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
+        iva = parseInt(ivados) == 0 ? ((subtotalGravable) * parseFloat(ivados)) : (subtotalGravable) * parseFloat(evento.iva)
+        const recargoEspecial = (!eventoSinExtras && ["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
         const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
-        let comisionBancaria = baseComisionBancaria * porcentajeBancario
-        if (metodo === "Efectivo") comisionBancaria = 1.00
-        total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial
-        
-        if (EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento)) {
-            total = subtotal;
-            iva = 0;
-            comision = 0;
-            sumcomision = 0;
-            comisionBancaria = 0;
-        }
+        let comisionBancaria = subtotalGravable > 0 ? baseComisionBancaria * porcentajeBancario : 0
+        if (metodo === "Efectivo") comisionBancaria = subtotalGravable > 0 ? 1.00 : 0
+        const subtotalExento = subtotal - subtotalGravable
+        total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial + subtotalExento
+
         let precios = {
             sumcomision: parseFloat(sumcomision).toFixed(2),
             comision_bancaria: comisionBancaria.toFixed(2),
