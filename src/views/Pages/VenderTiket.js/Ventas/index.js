@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams } from "react-router-dom";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
-import { GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, TiendaIten, TotalSelecion } from "utils/CarritoLocalStorang";
+import { GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, ListaElimnaLCompleta, TiendaIten, TotalSelecion, verAsientos } from "utils/CarritoLocalStorang";
 import { AxioBoleteria, Axiosmikroserdos, mikroAxios } from "utils/index.js";
-import { buscarcliente, correlativosadd } from "utils/Querypanelsigui";
+import { buscarcliente, correlativosadd, quitarsilla } from "utils/Querypanelsigui";
 import { useDispatch, useSelector } from "react-redux"
 import { clienteInfo, DatosUsuariosLocalStorag, getCedula, getDatosUsuariosLocalStorag, setDatosUser, UpdateDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { DatosUsuariocliente, Eventolocalidad, Metodos } from "utils/constantes";
@@ -501,9 +501,47 @@ console.log("fin")
         ListaPrecioset(GetValores())
     }, [sillas])
     function detenervelocidad() {
+        let sillasatos = verAsientos()
+        let user = getDatosUsuariosLocalStorag()
         usedispatch(clearMapa({}))
         usedispatch(borrarseleccion({ estado: "seleccionado" }))
         usedispatch(setModal({ nombre: "", estado: '' }))
+        let array = ListaElimnaLCompleta()
+        array.length > 0 ? quitarsilla({ "array": [...array] }).then(ouput => {
+            logWithCallback(ouput)
+        }).catch(err => logWithCallback(err)) : ''
+        getVerTienda().filter(e => e.tipo == "correlativo").length > 0 ?
+            getVerTienda().filter(e => e.tipo == "correlativo").map((elem, index) => {
+                setTimeout(function () {
+                    correlativosadd({
+                        "id": elem.id,
+                        "estado": "disponible",
+                        "mas": "eliminar",
+                        "cedula": user.cedula,
+                        "cantidad": elem.cantidad
+                    }).then(ouput => {
+                        logWithCallback(ouput)
+                    }).catch(err => {
+                        logWithCallback(err)
+                    })
+                }, 20 * index)
+            })
+            : sillasatos.map((elem, index) => {
+                setTimeout(function () {
+                    correlativosadd({
+                        "estado": "disponible",
+                        "cedula": user.cedula,
+                        "cantidad": 0,
+                        "mesa": [
+                            { ...elem }
+                        ]
+                    }).then(ouput => {
+                        logWithCallback(ouput)
+                    }).catch(err => {
+                        logWithCallback(err)
+                    })
+                }, 20 * index)
+            })
         Limpiarselecciondos()
         LimpiarLocalStore()
         ListaPrecioset(GetValores())
