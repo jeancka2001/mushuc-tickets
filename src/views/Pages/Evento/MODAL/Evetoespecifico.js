@@ -1091,7 +1091,7 @@ console.log("descargando", id);
                                     <td className="text-center">{row.cantidad}</td>
                                     <td className="text-center">$ {row.subtotal_item.toFixed(2)}</td>
                                 </tr>
-                            ))}
+                            ))} 
                         </tbody>
                     </table>
                 </div>
