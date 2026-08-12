@@ -852,15 +852,27 @@ const IndexFlas = () => {
     }
   }, [eventoslist, userauthi.inicio, userauthi.final, userauthi.page, usedispatch]);
 
-  // Compra "solo por link": ?evento=CODIGO abre el flujo de compra normal
-  // aunque el evento no este en las listas publicas (ej. estado PROCESO).
+  // Compra "solo por link": ?evento=CODIGO inserta el evento en eventoslist
+  // (la misma lista que arma las tarjetas de eventos activos) aunque el evento
+  // no este en las listas publicas (ej. estado PROCESO). Se ve y se abre igual
+  // que cualquier evento activo (misma tarjeta, mismo boton COMPRAR). La
+  // insercion vive solo en el estado local de este navegador: no se guarda ni
+  // se comparte con otros visitantes, asi que solo lo ve quien entra con el link.
+  const agregarEventoPorLinkSiFalta = (eventoData) => {
+    setEventos((prev) => (
+      prev.some((e) => e.codigoEvento === eventoData.codigoEvento)
+        ? prev
+        : [eventoData, ...prev]
+    ))
+  }
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const codigoLink = params.get("evento")
     if (!codigoLink) return
     ObtenerEventoPorCodigo(codigoLink).then((res) => {
       if (res && res.success && res.data) {
-        abrir(res.data)
+        agregarEventoPorLinkSiFalta(res.data)
       } else {
         usedispatch(setToastes({
           show: true,
@@ -874,8 +886,8 @@ const IndexFlas = () => {
 
   // Fallback del link "amigable" #CODIGO: si el codigo del hash no aparece en
   // el listado publico (eventoslist, que solo trae ACTIVO), se busca igual por
-  // codigo y se abre la compra. No toca el useEffect de scroll/expand de arriba,
-  // que sigue manejando el caso normal de un evento ACTIVO ya listado.
+  // codigo y se inserta en eventoslist. No toca el useEffect de scroll/expand
+  // de arriba, que sigue manejando el caso normal de un evento ACTIVO ya listado.
   useEffect(() => {
     if (!estafun) return
     const hash = window.location.hash.replace("#", "").trim()
@@ -886,7 +898,7 @@ const IndexFlas = () => {
     if (yaEstaEnListado) return
     ObtenerEventoPorCodigo(hash).then((res) => {
       if (res && res.success && res.data) {
-        abrir(res.data)
+        agregarEventoPorLinkSiFalta(res.data)
       }
     }).catch((error) => logWithCallback(error))
   }, [estafun])
