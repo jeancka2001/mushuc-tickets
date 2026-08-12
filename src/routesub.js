@@ -162,7 +162,7 @@ var routes = [
     path: "/clientes",
     name: "Clientes",
     state: "openCliente",
-    icon: "nc-icon nc-single-02",
+    icon: "nc-icon nc-single-02", 
     permiso: ["admin", "super_admin", "vendedores"],
     views: [
       {
