@@ -68,6 +68,7 @@ import PaginasView from "./Eventosindex/index.js";
 import NavbarView from "./Navbarindex/index.js";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
 import { ListarEventosFinalizados } from "utils/EventosQuery/index.js";
+import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
 import ModalFirma from "views/Components/MODAL/Modalfirma.js";
 import ModalEfectivofACILITO from "views/Components/MODAL/Modalefectivo";
 import FormasPagoMopadal from "views/Components/MODAL/ModalFormasPago.js";
@@ -850,6 +851,45 @@ const IndexFlas = () => {
       return () => clearInterval(checkInterval);
     }
   }, [eventoslist, userauthi.inicio, userauthi.final, userauthi.page, usedispatch]);
+
+  // Compra "solo por link": ?evento=CODIGO abre el flujo de compra normal
+  // aunque el evento no este en las listas publicas (ej. estado PROCESO).
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const codigoLink = params.get("evento")
+    if (!codigoLink) return
+    ObtenerEventoPorCodigo(codigoLink).then((res) => {
+      if (res && res.success && res.data) {
+        abrir(res.data)
+      } else {
+        usedispatch(setToastes({
+          show: true,
+          message: 'El evento del link no existe o ya no esta disponible',
+          color: 'bg-danger',
+          estado: 'Evento no encontrado'
+        }))
+      }
+    }).catch((error) => logWithCallback(error))
+  }, [])
+
+  // Fallback del link "amigable" #CODIGO: si el codigo del hash no aparece en
+  // el listado publico (eventoslist, que solo trae ACTIVO), se busca igual por
+  // codigo y se abre la compra. No toca el useEffect de scroll/expand de arriba,
+  // que sigue manejando el caso normal de un evento ACTIVO ya listado.
+  useEffect(() => {
+    if (!estafun) return
+    const hash = window.location.hash.replace("#", "").trim()
+    if (!hash) return
+    const yaEstaEnListado = eventoslist.some(
+      (e) => String(e?.codigoEvento || "").toUpperCase() === hash.toUpperCase()
+    )
+    if (yaEstaEnListado) return
+    ObtenerEventoPorCodigo(hash).then((res) => {
+      if (res && res.success && res.data) {
+        abrir(res.data)
+      }
+    }).catch((error) => logWithCallback(error))
+  }, [estafun])
 
   const [visible, setVisible] = React.useState(false)
   function abrirNuevoTab() {

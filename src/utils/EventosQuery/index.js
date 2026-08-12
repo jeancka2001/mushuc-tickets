@@ -27,6 +27,19 @@ export const Actualisardescripcionevento = async () => {
         return error
     }
 }
+// Obtiene un evento por su codigoEvento sin importar su estado.
+// Se usa para el flujo de compra "solo por link" (eventos en PROCESO que no
+// aparecen en los listados publicos de ACTIVO/PROXIMO/CANCELADO).
+export const ObtenerEventoPorCodigo = async (codigoEvento) => {
+    try {
+        const { data } = await axios.get("https://api.t-ickets.com/ms_login/evento_por_codigo/" + codigoEvento, {
+            headers: getHeadersWithUserContext()
+        })
+        return data
+    } catch (error) {
+        return { success: false, message: "Error al obtener el evento", data: null }
+    }
+}
 export const ListarEventosFinalizados = async () => {
     try {
         const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/CANCELADO/", {
