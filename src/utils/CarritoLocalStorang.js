@@ -294,15 +294,15 @@ export function GetValores() {
     let forma = sessionStorage.getItem(Metodos)
     let metodo = forma
     let porcentajeBancario = 0
-    if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.14
-    if (metodo == "Transferencia") porcentajeBancario = 0.07
-    if (metodo == "Duna") porcentajeBancario = 0.09
-    if (metodo == "Efectivo") porcentajeBancario = 0.07
+    if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.15
+    if (metodo == "Transferencia") porcentajeBancario = 0.08
+    if (metodo == "Duna") porcentajeBancario = 0.11
+    if (metodo == "Efectivo") porcentajeBancario = 0.08
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
     // Excepcion: solo el evento 4K93VK cobra comision en Efectivo-Local (7%).
     // En el resto de eventos Efectivo-Local sigue sin comision (comportamiento normal).
-    if (metodo == "Efectivo-Local" && evento?.codigoEvento === "4K93VK") porcentajeBancario = 0.07
+    if (metodo == "Efectivo-Local" && evento?.codigoEvento === "4K93VK") porcentajeBancario = 0.08
 
     let eventoiva = evento != null && evento.hasOwnProperty(iva) ? "1.00" : evento.iva
 

@@ -2186,6 +2186,7 @@ const IndexFlas = () => {
         <LocalidadmapViews
           intervalo={intervalo}
           intervalolista={intervalolista}
+          precios={precios}
         /> : ''}
 
     </>

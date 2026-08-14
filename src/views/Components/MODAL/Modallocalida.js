@@ -5,7 +5,7 @@ import SVGView from "views/Pages/Svgviewa/svgoptio.js";
 import { TiendaIten, getVerTienda, EliminarByStora, EliminarsilladeMesa } from "utils/CarritoLocalStorang";
 import { Modal } from "react-bootstrap"
 import { useDispatch, useSelector } from "react-redux"
-import { filtrarlocali } from "StoreRedux/Slice/mapaLocalSlice";
+import { filtrarlocali, settypo } from "StoreRedux/Slice/mapaLocalSlice";
 import { addSillas, deleteSillas, clearSillas, deleteMesa } from "StoreRedux/Slice/sillasSlice"
 import { EliminarSillas, AgregarAsiento, VerSillaslist, TotalSelecion } from "utils/CarritoLocalStorang"
 import SweetAlert from "react-bootstrap-sweetalert";
@@ -32,11 +32,12 @@ let { atencion } = bancos
 const PALETA_FONDO_SEC = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
 
 const LocalidadmapViews = (props) => {
-    const { intervalo, intervalolista } = props
+    const { intervalo, intervalolista, precios } = props
     var mapath = useSelector((state) => state.mapaLocalSlice)
     let nombre = JSON.parse(sessionStorage.getItem(seleccionmapa))
     const usedispatch = useDispatch()
     const [detalle, setDetalle] = useState([])
+    const [cambiandoLocalidad, setCambiandoLocalidad] = useState(false)
     const [mostrarAlertaPromocion, setMostrarAlertaPromocion] = useState(false)
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
@@ -505,6 +506,7 @@ const LocalidadmapViews = (props) => {
     })
 
     function Cargarlisat() {
+        clearInterval(intervalolista.current)
         const user = getDatosUsuariosLocalStorag()
 
         intervalolista.current = setInterval(function () {
@@ -603,7 +605,7 @@ const LocalidadmapViews = (props) => {
             'value': mapath.precio.precio_normal
 
         });
-    }, [modalshow.nombre == "Modallocalida" ? true : false])
+    }, [modalshow.nombre == "Modallocalida" ? true : false, mapath.precio.idcolor])
     
     useEffect(() => {
         const modalAbierto = modalshow?.nombre == "Modallocalida"
@@ -636,6 +638,75 @@ const LocalidadmapViews = (props) => {
             } catch (_) { setSecciones({}); setOrden({}); setAlineacionFilas({}); setOrdenSillasFilas({}) }
         }).catch(() => { setSecciones({}); setOrden({}); setAlineacionFilas({}); setOrdenSillasFilas({}) })
     }, [modalshow?.nombre, mapath?.precio?.idcolor])
+
+    // Lista de localidades en el mismo orden que se muestra en "SELECCIONE LA
+    // LOCALIDAD EN EL MAPA O EN EL NOMBRE" (ModalCarritov), para poder pasar
+    // de una a otra en ese mismo orden con los botones siguiente/anterior.
+    function listaLocalidadesOrdenada() {
+        return (precios?.precios || [])
+            .filter(e => e.habilitar_cortesia != 0)
+            .sort((a, b) => a.precio_normal - b.precio_normal)
+    }
+
+    function agruparPorTipo(data) {
+        if (data.some(e => e.typo == "fila")) {
+            let nuevoObjeto = []
+            data.forEach(x => {
+                if (!nuevoObjeto.some(e => e.fila == x.fila)) {
+                    nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula }] })
+                } else {
+                    let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
+                    nuevoObjeto[indixe].asientos.push({ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula })
+                }
+            })
+            return { typo: 'fila', agrupado: nuevoObjeto }
+        }
+        if (data.some(e => e.typo == "mesa")) {
+            let nuevoObjeto = []
+            data.forEach(x => {
+                if (!nuevoObjeto.some(e => e.fila == x.fila)) nuevoObjeto.push({ fila: x.fila, Mesas: [] })
+            })
+            data.forEach(x => {
+                let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
+                if (nuevoObjeto[index].Mesas.findIndex(z => z.mesa == x.mesa) == -1) {
+                    nuevoObjeto[index].Mesas.push({ mesa: x.mesa, asientos: [] })
+                }
+            })
+            data.forEach(x => {
+                let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
+                let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
+                nuevoObjeto[index].Mesas[sillas].asientos.push({ silla: x.silla, estado: x.estado, idsilla: x.id ?? x.idsilla ?? x.id_silla ?? null, cedula: x.cedula })
+            })
+            return { typo: 'mesa', agrupado: nuevoObjeto }
+        }
+        return { typo: 'correlativo', agrupado: data.filter(e => e.estado == null) }
+    }
+
+    async function irALocalidad(direccion) {
+        try {
+            const lista = listaLocalidadesOrdenada()
+            const indiceActual = lista.findIndex(e => e.idcolor == mapath.precio.idcolor || e.id == mapath.precio.idcolor)
+            const nuevoIndice = indiceActual + direccion
+            if (indiceActual == -1 || nuevoIndice < 0 || nuevoIndice >= lista.length) return
+            const nuevaLocalidad = lista[nuevoIndice]
+            if (!nuevaLocalidad?.espacio || !nuevaLocalidad?.idcolor) {
+                usedispatch(setToastes({ show: true, message: "No se encontró la configuración completa de la localidad", color: 'bg-danger', estado: "Intenta nuevamente" }))
+                return
+            }
+            setCambiandoLocalidad(true)
+            const ouput = await localidaandespacio(nuevaLocalidad.espacio, nuevaLocalidad.idcolor)
+            const { typo, agrupado } = agruparPorTipo(ouput.data)
+            const localidadSeleccionada = { ...nuevaLocalidad, typo }
+            usedispatch(filtrarlocali(agrupado))
+            usedispatch(settypo({ nombre: mapath.nombre, typo, precio: localidadSeleccionada }))
+            sessionStorage.seleccionmapa = JSON.stringify(localidadSeleccionada)
+        } catch (error) {
+            logWithCallback(error)
+            usedispatch(setToastes({ show: true, message: "No se pudo cambiar de localidad", color: 'bg-danger', estado: "Error" }))
+        } finally {
+            setCambiandoLocalidad(false)
+        }
+    }
 
     function cerrar() {
         clearInterval(intervalolista.current)
@@ -674,13 +745,33 @@ const LocalidadmapViews = (props) => {
                 </Modal.Header>
                 <Modal.Body className={mapath.precio.typo === "correlativo" ? " d-flex align-items-center mx-auto" : ""}>
 
+                    {cambiandoLocalidad && (
+                        <div style={{
+                            position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
+                            backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', flexDirection: 'column',
+                            justifyContent: 'center', alignItems: 'center', zIndex: 2000
+                        }}>
+                            <Triangle height="80" width="80" color="#4fa94d" ariaLabel="cambio-localidad-loading" visible={true} />
+                            <h4 className='text-light'>Cargando localidad...</h4>
+                        </div>
+                    )}
                     <div className='conatiner-fluid col-12'>
                         <div className="row  ">
                             <div className="col-12 d-flex  flex-column justify-content-center text-center" style={{ fontWeight: "bold" }}>
                                 <h5 className="d-none">Libres: {sleccionlocalidad.disponibles}</h5>
-                                <h5 style={{
-                                    fontWeight: "bold"
-                                }}>{mapath.precio.localidad}</h5>
+                                <div className="d-flex justify-content-center align-items-center" style={{ gap: '10px' }}>
+                                    <button type="button" className="btn btn-sm btn-outline-primary" title="Localidad anterior"
+                                        disabled={cambiandoLocalidad}
+                                        onClick={() => irALocalidad(-1)}>
+                                        <i className="fa fa-chevron-left"></i>
+                                    </button>
+                                    <h5 style={{ fontWeight: "bold", margin: 0 }}>{mapath.precio.localidad}</h5>
+                                    <button type="button" className="btn btn-sm btn-outline-primary" title="Siguiente localidad"
+                                        disabled={cambiandoLocalidad}
+                                        onClick={() => irALocalidad(1)}>
+                                        <i className="fa fa-chevron-right"></i>
+                                    </button>
+                                </div>
                                 <h6 className="px-1"
                                     style={{
                                         fontWeight: "bold",
