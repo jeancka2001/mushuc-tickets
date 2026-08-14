@@ -31,6 +31,13 @@ div.reservado{
     background-color: #ffc107;
     cursor: pointer;
 }
+a.enorden{
+    background-color: #0d6efd;
+}
+div.enorden{
+    background-color: #0d6efd;
+    cursor: pointer;
+}
 div.seleccionado{
     background-color: #6c757d;
     cursor: pointer;

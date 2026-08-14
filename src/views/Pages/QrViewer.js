@@ -13,8 +13,8 @@ const canon = (s) => String(s || "")
   .replace(/[\u0300-\u036f]/g, '') // remove accents
   .replace(/\s+/g, ' ') // collapse spaces
   .replace(/[\s/]+/g, ' '); // unify separators
-
-const keyMatch = (obj, keys) => {
+ 
+const keyMatch = (obj, keys) => { 
   const map = Object.keys(obj).reduce((acc, k) => {
     acc[canon(k)] = obj[k];
     return acc;

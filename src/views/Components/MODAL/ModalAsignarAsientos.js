@@ -12,9 +12,10 @@ import { displayMesaNombre } from "utils/constantes"
 
 // Renderiza una mesa individual usando las mismas plantillas visuales que la página de venta,
 // pero con callbacks adaptados al estado local del modal (sin Redux ni sessionStorage).
-function MesaAsignarItem({ text, asientos, selectedIds, compraId, onToggle, onToggleAll }) {
+function MesaAsignarItem({ text, asientos, selectedIds, seatsOriginales, compraId, onToggle, onToggleAll }) {
     function getEstadoReal(s) {
-        if (selectedIds.has(Number(s.idsilla))) return "reservado"
+        const id = Number(s.idsilla)
+        if (selectedIds.has(id)) return "enorden"
         if (Number(s.id_registraCompra) === Number(compraId)) return "disponible"
         return String(s.estado || "").toLowerCase() || "disponible"
     }
@@ -31,7 +32,7 @@ function MesaAsignarItem({ text, asientos, selectedIds, compraId, onToggle, onTo
         if (visibles.length === 0) return "none"
         const estados = visibles.map(s => getEstadoReal(s))
         if (estados.every(e => e === "ocupado" || e === "vendido")) return "mesaocupado"
-        if (estados.every(e => e === "reservado")) return "mesaselecion"
+        if (estados.every(e => e === "enorden")) return "mesaselecion"
         return "mesadisponible"
     }
 
@@ -96,6 +97,11 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
     const [filas, setFilas] = useState([])          // fila-type: [{ fila, asientos }]
     const [filasMesa, setFilasMesa] = useState([])  // mesa-type: [{ fila, Mesas: [{ mesa, asientos }] }]
     const [selectedIds, setSelectedIds] = useState(new Set())
+    // Snapshot de los asientos que YA pertenecian a esta orden al abrir el modal.
+    // Sirve para distinguir "asiento original de la orden" (azul) de "asiento
+    // que el admin acaba de hacer clic para agregar" (amarillo), ya que ambos
+    // terminan en selectedIds pero antes se veian iguales (los dos amarillos).
+    const [seatsOriginales, setSeatsOriginales] = useState(new Set())
     const [activeIdx, setActiveIdx] = useState(0)
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
@@ -124,6 +130,7 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
     async function cargarMapa() {
         setLoading(true)
         setSelectedIds(new Set())
+        setSeatsOriginales(new Set())
         setFilas([])
         setFilasMesa([])
         try {
@@ -148,6 +155,7 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                     .map(x => Number(x.id ?? x.idsilla ?? x.id_silla))
             )
             setSelectedIds(preSelected)
+            setSeatsOriginales(new Set(preSelected))
 
             // Usar el campo typo del backend (fiable): "mesa", "fila" o "correlativo"
             const esMesa = String(locData?.typo || "").toLowerCase() === "mesa"
@@ -225,8 +233,9 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
 
     function preprocessAsientos(asientos) {
         return asientos.map(s => {
-            if (selectedIds.has(Number(s.idsilla)))
-                return { ...s, estado: "reservado", cedula: "" }
+            const id = Number(s.idsilla)
+            if (selectedIds.has(id))
+                return { ...s, estado: "enorden", cedula: "" }
             if (Number(s.id_registraCompra) === Number(compra.id))
                 return { ...s, estado: "disponible", cedula: "", id_registraCompra: null }
             return s
@@ -373,6 +382,7 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                                                                                 text={mesaData.mesa}
                                                                                 asientos={mesaData.asientos}
                                                                                 selectedIds={selectedIds}
+                                                                                seatsOriginales={seatsOriginales}
                                                                                 compraId={compra.id}
                                                                                 onToggle={toggleSilla}
                                                                                 onToggleAll={toggleAllInMesa}
