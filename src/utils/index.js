@@ -14,7 +14,7 @@ export const AxioBoleteria = axios.create({
         'Content-Type': 'application/json',
         'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
     },
-    maxBodyLength: Infinity,
+    maxBodyLength: Infinity,  
 })
 export const Axiosmikroserdos = axios.create({
     baseURL: "https://api.t-ickets.com/mikrotiv2/",
