@@ -101,6 +101,7 @@ const IndexFlas = () => {
   const datatime = useRef(null);
   const intervalolista = useRef(null)
   const localidadtimer = useRef(null);
+  const eventoLinkRef = useRef(null);
   const [eventoslist, setEventos] = useState([])
   const [proximosList, setProximosList] = useState([])
   const [publicidad, setpublicidad] = useState([])
@@ -859,6 +860,7 @@ const IndexFlas = () => {
   // insercion vive solo en el estado local de este navegador: no se guarda ni
   // se comparte con otros visitantes, asi que solo lo ve quien entra con el link.
   const agregarEventoPorLinkSiFalta = (eventoData) => {
+    eventoLinkRef.current = eventoData
     setEventos((prev) => (
       prev.some((e) => e.codigoEvento === eventoData.codigoEvento)
         ? prev
@@ -902,6 +904,18 @@ const IndexFlas = () => {
       }
     }).catch((error) => logWithCallback(error))
   }, [estafun])
+
+  // evento() (mas abajo) reconstruye eventoslist desde cero cada vez que
+  // termina de cargar la query de ACTIVO (useEffect de [isLoading, info]),
+  // pisando cualquier insercion hecha por link. Este efecto vuelve a insertar
+  // el evento del link si evento() lo borro, sin tocar evento() ni su logica.
+  useEffect(() => {
+    if (!eventoLinkRef.current) return
+    const yaEsta = eventoslist.some((e) => e.codigoEvento === eventoLinkRef.current.codigoEvento)
+    if (!yaEsta) {
+      setEventos((prev) => [eventoLinkRef.current, ...prev])
+    }
+  }, [eventoslist])
 
   const [visible, setVisible] = React.useState(false)
   function abrirNuevoTab() {

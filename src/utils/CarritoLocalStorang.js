@@ -294,12 +294,15 @@ export function GetValores() {
     let forma = sessionStorage.getItem(Metodos)
     let metodo = forma
     let porcentajeBancario = 0
-    if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.10
-    if (metodo == "Transferencia") porcentajeBancario = 0.055
-    if (metodo == "Duna") porcentajeBancario = 0.075
-    //if (metodo == "Efectivo") porcentajeBancario = 0.02
+    if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.14
+    if (metodo == "Transferencia") porcentajeBancario = 0.07
+    if (metodo == "Duna") porcentajeBancario = 0.09
+    if (metodo == "Efectivo") porcentajeBancario = 0.07
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
+    // Excepcion: solo el evento 4K93VK cobra comision en Efectivo-Local (7%).
+    // En el resto de eventos Efectivo-Local sigue sin comision (comportamiento normal).
+    if (metodo == "Efectivo-Local" && evento?.codigoEvento === "4K93VK") porcentajeBancario = 0.07
 
     let eventoiva = evento != null && evento.hasOwnProperty(iva) ? "1.00" : evento.iva
 
@@ -364,7 +367,6 @@ export function GetValores() {
         const recargoEspecial = (!eventoSinExtras && ["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
         const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
         let comisionBancaria = subtotalGravable > 0 ? baseComisionBancaria * porcentajeBancario : 0
-        if (metodo === "Efectivo") comisionBancaria = subtotalGravable > 0 ? 1.00 : 0
         const subtotalExento = subtotal - subtotalGravable
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial + subtotalExento
 

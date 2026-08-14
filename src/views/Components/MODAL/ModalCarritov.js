@@ -24,6 +24,12 @@ import { bancos } from "utils/Imgenesutils"
 import moment from "moment"
 import { logWithCallback } from "utilsstile.js/style"
 let { atencion } = bancos
+// Imagen de division por bloques del mapa, solo para eventos puntuales donde
+// el SVG no muestra bien la division de localidades (ej. ANUEL BOX BLOQUE A/B/C/D).
+// Si un evento no esta en este mapa, el boton "Ver bloques en el mapa" no aparece.
+const EVENTOS_IMAGEN_BLOQUES = {
+    "4K93VK": "https://inbox.send.ec/api/upload?file=image/whatsapp-image-1786721469113.jpg" 
+}
 const ModalCarritoView = (prop) => {
     var usuario = getDatosUsuariosLocalStorag()
     const { handleClosesop, precios, setListarCarritoDetalle, intervalo, } = prop
@@ -37,6 +43,7 @@ const ModalCarritoView = (prop) => {
     const [detalle, setDetalle] = useState([])
     const [alert, setAlert] = useState(null)
     const [spinervi, setSpiner] = useState("d-none")
+    const [showImagenBloques, setShowImagenBloques] = useState(false)
     const [checked, setChecked] = useState({
         Efectivo: "",
         Fisico: "",
@@ -854,6 +861,23 @@ const ModalCarritoView = (prop) => {
                                             : ''}
                                     </div>
                                 </div>
+                                {EVENTOS_IMAGEN_BLOQUES[CODIGO] ? (
+                                    <div className="col-12 text-center mb-2">
+                                        <button type="button" className="btn btn-outline-primary btn-sm"
+                                            onClick={() => setShowImagenBloques(true)}>
+                                            Ver bloques en el mapa
+                                        </button>
+                                        <Modal show={showImagenBloques} onHide={() => setShowImagenBloques(false)} centered size="lg">
+                                            <Modal.Header closeButton>
+                                                <Modal.Title>Division por bloques</Modal.Title>
+                                            </Modal.Header>
+                                            <Modal.Body className="text-center">
+                                                <img src={EVENTOS_IMAGEN_BLOQUES[CODIGO]} alt="Division por bloques"
+                                                    className="img-fluid" />
+                                            </Modal.Body>
+                                        </Modal>
+                                    </div>
+                                ) : null}
                                 <div className="col-12 d-flex justify-content-center">
                                     <div className=" container-fluid d-flex  justify-content-between py-2  px-0 flex-wrap pb-2   align-items-center  p-0">
                                         {sessionStorage.getItem("eventoid") != "YZPQQ3" && precios.precios.length > 0 ?

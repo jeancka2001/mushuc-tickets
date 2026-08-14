@@ -40,6 +40,8 @@ const LocalidadmapViews = (props) => {
     const [mostrarAlertaPromocion, setMostrarAlertaPromocion] = useState(false)
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
+    const [alineacionFilas, setAlineacionFilas] = useState({})
+    const [ordenSillasFilas, setOrdenSillasFilas] = useState({})
     const [zoomMesas, setZoomMesas] = useState(1)
     function ordenarMesas(mesas, ordenMap) {
         return mesas
@@ -629,8 +631,10 @@ const LocalidadmapViews = (props) => {
                 const ma = JSON.parse(row?.mesas_array || '{}')
                 setSecciones(ma.secciones || {})
                 setOrden(ma.orden || {})
-            } catch (_) { setSecciones({}); setOrden({}) }
-        }).catch(() => { setSecciones({}); setOrden({}) })
+                setAlineacionFilas(ma.alineacion || {})
+                setOrdenSillasFilas(ma.ordenSillas || {})
+            } catch (_) { setSecciones({}); setOrden({}); setAlineacionFilas({}); setOrdenSillasFilas({}) }
+        }).catch(() => { setSecciones({}); setOrden({}); setAlineacionFilas({}); setOrdenSillasFilas({}) })
     }, [modalshow?.nombre, mapath?.precio?.idcolor])
 
     function cerrar() {
@@ -783,8 +787,12 @@ const LocalidadmapViews = (props) => {
                                                                     </div>
                                                                 </div>
                                                             </span>
-                                                            <div className='d-flex ml-3 flex-row px-1 justify-content-lg-center align-items-stretch' style={{ width: '100%' }}>
-                                                                {e.asientos.map((silla, index) => {
+                                                            <div className={'d-flex ml-3 flex-row px-1 align-items-stretch ' + (
+                                                                    alineacionFilas[e.fila] === 'izquierda' ? 'justify-content-start' :
+                                                                    alineacionFilas[e.fila] === 'derecha' ? 'justify-content-end' :
+                                                                    'justify-content-lg-center'
+                                                                )} style={{ width: '100%' }}>
+                                                                {(ordenSillasFilas[e.fila] ? [...e.asientos].reverse() : e.asientos).map((silla, index) => {
                                                                     let numero = String(silla.silla).split("-")[2]
                                                                     return (
                                                                         <div key={"silla" + index} id={String(silla.idsilla ?? silla.id ?? silla.id_silla ?? ("seat-" + silla.silla))}

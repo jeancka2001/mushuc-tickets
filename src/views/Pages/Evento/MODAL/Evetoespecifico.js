@@ -29,6 +29,7 @@ require('moment/locale/es.js')
 import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
+import { Obtenerlinkimagen } from "utils/Querypanel";
 import { displayMesaNombre } from "utils/constantes";
 import { set } from "date-fns";
 import jsPDF from "jspdf";
@@ -70,6 +71,32 @@ const EventoEspecifico = () => {
     const [espacio, setEspacio] = useState([])
     const [discrepanciaResult, setDiscrepanciaResult] = useState({ generacion: null, compras: null, loading: false })
 
+    // ── Imagen referencial de bloques (para el boton "Ver bloques en el mapa" ──
+    const [showImagenRef, setShowImagenRef] = useState(false)
+    const [subiendoImagenRef, setSubiendoImagenRef] = useState(false)
+    const [urlImagenRef, setUrlImagenRef] = useState("")
+    const handleUploadImagenReferencial = async (file) => {
+        if (!file) return
+        setSubiendoImagenRef(true)
+        try {
+            const url = await Obtenerlinkimagen(file)
+            if (url) {
+                setUrlImagenRef(url)
+            } else {
+                dispatch(setToastes({ show: true, message: 'No se pudo subir la imagen', color: 'bg-danger', estado: 'Error' }))
+            }
+        } catch (error) {
+            logWithCallback(error)
+            dispatch(setToastes({ show: true, message: 'No se pudo subir la imagen', color: 'bg-danger', estado: 'Error' }))
+        } finally {
+            setSubiendoImagenRef(false)
+        }
+    }
+    const copiarUrlImagenRef = () => {
+        navigator.clipboard.writeText(urlImagenRef)
+        dispatch(setToastes({ show: true, message: 'Link copiado al portapapeles', color: 'bg-success', estado: 'Copiado' }))
+    }
+
     // ── Secciones ──
     const [localidades, setLocalidades] = useState([])
     const [modoSecciones, setModoSecciones] = useState(false)
@@ -81,6 +108,9 @@ const EventoEspecifico = () => {
     const PALETA_FONDO     = ['#fce8e8', '#e8f0fc', '#e8fce8', '#fdf5e8', '#f3e8fc', '#e8fcf8']
 
     const [mesasOrden, setMesasOrden] = useState({})
+    // ── Alineacion / orden de sillas por fila (solo aplica a localidades typo "fila") ──
+    const [filaAlineacion, setFilaAlineacion] = useState({})
+    const [filaInvertido, setFilaInvertido] = useState({})
 
     function getSecciones(el) {
         try {
@@ -94,6 +124,28 @@ const EventoEspecifico = () => {
             const ld = localidades.find(l => l.nombre === el.nombre)
             return JSON.parse(ld?.mesas_array || '{}').orden || {}
         } catch (_) { return {} }
+    }
+
+    function getAlineacion(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            return JSON.parse(ld?.mesas_array || '{}').alineacion || {}
+        } catch (_) { return {} }
+    }
+
+    function getOrdenSillas(el) {
+        try {
+            const ld = localidades.find(l => l.nombre === el.nombre)
+            return JSON.parse(ld?.mesas_array || '{}').ordenSillas || {}
+        } catch (_) { return {} }
+    }
+
+    function setAlineacionFila(filaNombre, valor) {
+        setFilaAlineacion(prev => ({ ...prev, [filaNombre]: valor }))
+    }
+
+    function toggleInvertidoFila(filaNombre) {
+        setFilaInvertido(prev => ({ ...prev, [filaNombre]: !prev[filaNombre] }))
     }
 
     function ordenarMesas(mesas, ordenMap) {
@@ -125,6 +177,8 @@ const EventoEspecifico = () => {
     function abrirEditorSecciones(el) {
         setMesasSecciones(getSecciones(el))
         setMesasOrden(getOrden(el))
+        setFilaAlineacion(getAlineacion(el))
+        setFilaInvertido(getOrdenSillas(el))
         setSeccionActual('')
         setModoSecciones(prev => !(prev && activeTab === el.nombre))
     }
@@ -157,6 +211,8 @@ const EventoEspecifico = () => {
             try { ma = JSON.parse(ld.mesas_array || '{}') } catch (_) {}
             ma.secciones = mesasSecciones
             ma.orden = mesasOrden
+            ma.alineacion = filaAlineacion
+            ma.ordenSillas = filaInvertido
             await AxioBoleteria.put('/api/v1/listar_localidades', {
                 id: ld.id, nombre: ld.nombre,
                 descripcion: ld.descripcion || '', espacio: ld.espacio,
@@ -1438,8 +1494,40 @@ console.log("descargando", id);
                                 {evento.codigoEvento !== "CANCELAR" && (
                                     <button className="btn btn-danger txt-white" onClick={() => successAlert("CANCELADO")}>CANCELAR</button>
                                 )}
+                                <button className="btn btn-outline-primary txt-white" onClick={() => setShowImagenRef(v => !v)}>
+                                    Añadir imagen referencial
+                                </button>
                             </div>
                         </div>
+                        {showImagenRef && (
+                            <div className="row mb-3">
+                                <div className="col-12 col-md-8">
+                                    <div className="card card-body">
+                                        <label className="form-label">
+                                            Imagen referencial (ej. division por bloques del mapa)
+                                        </label>
+                                        <input type="file" accept="image/*" className="form-control mb-2"
+                                            onChange={(e) => handleUploadImagenReferencial(e.target.files[0])} />
+                                        {subiendoImagenRef && <small className="text-muted">Subiendo imagen...</small>}
+                                        {urlImagenRef && (
+                                            <div className="mt-2">
+                                                <label className="form-label">Link de la imagen subida</label>
+                                                <div className="input-group">
+                                                    <input type="text" className="form-control" readOnly
+                                                        value={urlImagenRef} onFocus={(e) => e.target.select()} />
+                                                    <button className="btn btn-outline-secondary" onClick={copiarUrlImagenRef}>
+                                                        Copiar
+                                                    </button>
+                                                </div>
+                                                <small className="text-muted">
+                                                    Copia este link y envialo para activarlo en el boton "Ver bloques en el mapa" de la pagina publica de este evento.
+                                                </small>
+                                            </div>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
                         {/* Diagnostic Info for Admin */}
                         {/* {perfilUsuario === 'admin' && (
                             <div className="row mb-3 p-2 bg-light border border-info rounded">
@@ -1719,6 +1807,8 @@ console.log("descargando", id);
                                             {espacio.map((el, ind) => {
                                                 const secciones = getSecciones(el)
                                                 const seccionesUnicas = [...new Set(Object.values(secciones))].filter(Boolean)
+                                                const alineacionEl = getAlineacion(el)
+                                                const ordenSillasEl = getOrdenSillas(el)
                                                 return (
                                                 <div
                                                     key={ind}
@@ -1835,6 +1925,25 @@ console.log("descargando", id);
                                                                                     {fila.fila}
                                                                                 </div>
                                                                                 {sec && <span className="badge" style={{ backgroundColor: PALETA_SECCIONES[si % PALETA_SECCIONES.length] }}>{sec}</span>}
+                                                                                <div className="btn-group btn-group-sm ms-2" role="group"
+                                                                                    onMouseDown={e => e.stopPropagation()}>
+                                                                                    <button type="button"
+                                                                                        className={"btn " + ((filaAlineacion[fila.fila] || 'centro') === 'izquierda' ? 'btn-primary' : 'btn-outline-secondary')}
+                                                                                        title="Alinear a la izquierda"
+                                                                                        onClick={e => { e.stopPropagation(); setAlineacionFila(fila.fila, 'izquierda') }}>⬅</button>
+                                                                                    <button type="button"
+                                                                                        className={"btn " + ((filaAlineacion[fila.fila] || 'centro') === 'centro' ? 'btn-primary' : 'btn-outline-secondary')}
+                                                                                        title="Centrar"
+                                                                                        onClick={e => { e.stopPropagation(); setAlineacionFila(fila.fila, 'centro') }}>●</button>
+                                                                                    <button type="button"
+                                                                                        className={"btn " + ((filaAlineacion[fila.fila] || 'centro') === 'derecha' ? 'btn-primary' : 'btn-outline-secondary')}
+                                                                                        title="Alinear a la derecha"
+                                                                                        onClick={e => { e.stopPropagation(); setAlineacionFila(fila.fila, 'derecha') }}>➡</button>
+                                                                                    <button type="button"
+                                                                                        className={"btn " + (filaInvertido[fila.fila] ? 'btn-primary' : 'btn-outline-secondary')}
+                                                                                        title="Invertir orden de las sillas de esta fila"
+                                                                                        onClick={e => { e.stopPropagation(); toggleInvertidoFila(fila.fila) }}>⇄</button>
+                                                                                </div>
                                                                             </div>
                                                                         )
                                                                     })}
@@ -1935,9 +2044,13 @@ console.log("descargando", id);
                                                                             <span style={{ fontSize: '0.5em' }}>{e.fila}</span>
                                                                         </div>
                                                                     </span>
-                                                                    <div className="d-flex ml-3 flex-row px-1 j align-items-stretch" style={{ width: '100%' }}>
+                                                                    <div className={'d-flex ml-3 flex-row px-1 align-items-stretch ' + (
+                                                                            alineacionEl[e.fila] === 'izquierda' ? 'justify-content-start' :
+                                                                            alineacionEl[e.fila] === 'derecha' ? 'justify-content-end' :
+                                                                            'justify-content-lg-center'
+                                                                        )} style={{ width: '100%' }}>
                                                                         <SillasView
-                                                                            mapa={{ ...e, asientos: withPaidAsOccupied(e.asientos) }}
+                                                                            mapa={{ ...e, asientos: withPaidAsOccupied(ordenSillasEl[e.fila] ? [...e.asientos].reverse() : e.asientos) }}
                                                                             succesLimit={succesLimit}
                                                                             cedulaPorRegistro={cedulaPorRegistro}
                                                                         />
