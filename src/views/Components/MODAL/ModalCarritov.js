@@ -28,7 +28,7 @@ let { atencion } = bancos
 // el SVG no muestra bien la division de localidades (ej. ANUEL BOX BLOQUE A/B/C/D).
 // Si un evento no esta en este mapa, el boton "Ver bloques en el mapa" no aparece.
 const EVENTOS_IMAGEN_BLOQUES = {
-    "4K93VK": "https://inbox.send.ec/api/upload?file=image/whatsapp-image-1786721469113.jpg" 
+    "4K93VK": "https://inbox.send.ec/api/upload?file=image/whatsapp-image-1786744836597.jpg" 
 }
 const ModalCarritoView = (prop) => {
     var usuario = getDatosUsuariosLocalStorag()
