@@ -297,6 +297,7 @@ export function GetValores() {
     if (metodo == "Tarjeta" || metodo == "Tarjeta-Local") porcentajeBancario = 0.15
     if (metodo == "Transferencia") porcentajeBancario = 0.08
     if (metodo == "Duna") porcentajeBancario = 0.11
+    if (metodo == "PagoPlux") porcentajeBancario = 0.11
     if (metodo == "Efectivo") porcentajeBancario = 0.08
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))

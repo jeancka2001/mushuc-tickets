@@ -264,7 +264,7 @@ function ModalDetalle(props) {
             })
         }
         let mostrarcomision = GetMetodo()
-        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(mostrarcomision)) ? "d-none" : ""
+        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(mostrarcomision)) ? "d-none" : ""
         sethideComision(mostrar)
     }, [modalshow.nombre == "ModalDetalle" ? true : false, actualState])
     function CodigoValido() {
@@ -816,7 +816,7 @@ function ModalDetalle(props) {
                                         <i className="fa fa-credit-card "> </i>PAGAR</button> : ""
                             }
                             {
-                                clienteauth && (datosPerson.metodoPago == "Tarjeta" || datosPerson.metodoPago == "Duna") ?
+                                clienteauth && (datosPerson.metodoPago == "Tarjeta" || datosPerson.metodoPago == "Duna" || datosPerson.metodoPago == "PagoPlux") ?
                                     <button id="pagarcuenta" className="btn btn-primary"
 
                                         onClick={() => (userauthi.login) ? abrirPago() : usedispatch(setModal({ nombre: 'loginpage', estado: "e" }))}

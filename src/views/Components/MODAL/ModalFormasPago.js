@@ -24,7 +24,8 @@ export default function FormasPagoMopadal() {
         Tarjeta: "",
         Deposito: "",
         Transferencia: "",
-        Duna: ""
+        Duna: "",
+        PagoPlux: ""
     })
     const userauthi = useSelector((state) => state.SuscritorSlice)
     const [check, setCheck] = useState(true)
@@ -286,9 +287,10 @@ export default function FormasPagoMopadal() {
             Tarjeta: metodoPago == "Tarjeta" ? "Tarjeta" : "",
             Deposito: metodoPago == "Deposito" ? "Deposito" : "",
             Transferencia: metodoPago == "Transferencia" ? "Transferencia" : "",
-            Duna: metodoPago == "Duna" ? "Duna" : ""
+            Duna: metodoPago == "Duna" ? "Duna" : "",
+            PagoPlux: metodoPago == "PagoPlux" ? "PagoPlux" : ""
         }) : handelMetodopago({ name: 'Tarjeta' }, "Tarjeta"), setCheck(false)
-        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(metodoPago) ? "" : "d-none")
+        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(metodoPago) ? "" : "d-none")
         ListaPrecioset(GetValores())
         setListarCarritoDetalle(getVerTienda())
     }, [(modal.nombre == "formasPago"), select])
@@ -329,7 +331,16 @@ export default function FormasPagoMopadal() {
                                 <label className="form-check-label" htmlFor="Duna">
                                     Banco pichincha /Deuna
                                 </label>
-                            </div> 
+                            </div>
+                            <div className="form-check ">
+                                <input className="v-check form-check-input " type="radio"
+                                    checked={checked.PagoPlux == "PagoPlux" ? true : false}
+                                    onChange={(e) => handelMetodopago({ name: e.target.name }, "PagoPlux")}
+                                    name="PagoPlux" id="PagoPlux" />
+                                <label className="form-check-label" htmlFor="PagoPlux">
+                                    PagoPlux
+                                </label>
+                            </div>
                             {clienteInfo() == null && fechava ?
                                 <div className="form-check">
                                     <input className="form-check-input " type="radio"
@@ -461,7 +472,7 @@ export default function FormasPagoMopadal() {
                                         <td className='text-end' >Iva %:</td>
                                         <td className='text-center'>${parseFloat(listaPrecio.iva).toFixed(2)}</td>
                                     </tr>
-                                    <tr className={["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(String(select || GetMetodo())) ? '' : 'd-none'}>
+                                    <tr className={["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(String(select || GetMetodo())) ? '' : 'd-none'}>
                                         <th scope="row"></th>
                                         {<td className={" text-end"} >Comisión Bancaria:</td>}
                                         {<td className={" text-center"}>${parseFloat(listaPrecio.comision_bancaria).toFixed(2)}</td>}

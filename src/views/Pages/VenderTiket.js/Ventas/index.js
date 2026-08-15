@@ -607,7 +607,7 @@ console.log("fin")
 
             if (!data.success) {
                 //return
-                if (GetMetodo() == "Tarjeta" || GetMetodo() == "Duna") {
+                if (GetMetodo() == "Tarjeta" || GetMetodo() == "Duna" || GetMetodo() == "PagoPlux") {
                     if (datos.resgistro == 0) {
                         nuevoUser()
                     }
@@ -1012,6 +1012,9 @@ console.log("fin")
                             {<option value={"Duna"}>
                                 Duna
                             </option>}
+                            {<option value={"PagoPlux"}>
+                                PagoPlux
+                            </option>}
                             <option className=" d-none" value={"Recaidacion Terceros"}>
                                 Recaidacion Terceros
                             </option>
@@ -1164,7 +1167,7 @@ console.log("fin")
                             <tr className=''>
                                 <th scope="row"></th>
                                 <td className='text-end' >Comision Bancaria:</td>
-                                <td className='text-end'>${["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "Efectivo"].includes(String(GetMetodo())) ? parseFloat(listaPrecio.comision_bancaria).toFixed(2) : "0.00"}</td>
+                                <td className='text-end'>${["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(String(GetMetodo())) ? parseFloat(listaPrecio.comision_bancaria).toFixed(2) : "0.00"}</td>
                             </tr>
                             <tr>
 
