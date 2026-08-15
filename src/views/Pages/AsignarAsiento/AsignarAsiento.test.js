@@ -225,3 +225,66 @@ test("los botones de zoom cambian el porcentaje mostrado sobre el mapa de asient
     await userEvent.click(screen.getByTitle("Alejar mapa"))
     expect(screen.getByText("90%")).toBeInTheDocument()
 })
+
+test("BUG CORREGIDO: el zoom escala el tamaño de las sillas en vez de usar transform:scale sobre el mapa (eso desplazaba la fila encima de las sillas en movil)", async () => {
+    ValidarLinkAsignacion.mockResolvedValue({ success: true, localidades: [LOCALIDAD], cantidad_total: 2 })
+    crearBackendFalso([ASIENTO_DISPONIBLE, ASIENTO_OCUPADO])
+
+    const { container } = renderPagina()
+    await screen.findByText(/TRIBUNA/)
+    await screen.findByTitle("1-A-1")
+
+    expect(screen.getByTitle("1-A-1").style.height).toBe("20px")
+    expect(container.querySelector('[style*="transform"]')).toBeNull()
+
+    await userEvent.click(screen.getByTitle("Alejar mapa"))
+    expect(screen.getByTitle("1-A-1").style.height).toBe("18px")
+})
+
+test("la letra de la fila queda fija (position: sticky) para que no desaparezca al mover el mapa de un lado a otro en movil", async () => {
+    ValidarLinkAsignacion.mockResolvedValue({ success: true, localidades: [LOCALIDAD], cantidad_total: 2 })
+    crearBackendFalso([ASIENTO_DISPONIBLE, ASIENTO_OCUPADO])
+
+    renderPagina()
+    await screen.findByText(/TRIBUNA/)
+    const asiento = await screen.findByTitle("1-A-1")
+
+    const filaContenedor = asiento.parentElement.parentElement
+    const columnaFila = filaContenedor.firstElementChild
+    expect(columnaFila.style.position).toBe("sticky")
+    expect(columnaFila.style.left).toBe("0px")
+})
+
+test("BUG CORREGIDO: el contenedor de filas usa max-content en vez de la clase 'row' (flex-wrap) de Bootstrap, que en telefonos recortaba el ancho real del mapa al hacer zoom y dejaba sillas de la izquierda fuera del alcance del scroll", async () => {
+    ValidarLinkAsignacion.mockResolvedValue({ success: true, localidades: [LOCALIDAD], cantidad_total: 2 })
+    crearBackendFalso([ASIENTO_DISPONIBLE, ASIENTO_OCUPADO])
+
+    renderPagina()
+    await screen.findByText(/TRIBUNA/)
+    const asiento = await screen.findByTitle("1-A-1")
+
+    const seccion = asiento.closest(".section")
+    const listaFilas = seccion.firstElementChild
+    // La clase "row" de Bootstrap es flex-wrap: obligaba a cada fila a caber
+    // dentro del ancho de pantalla en vez de crecer al ancho real del mapa.
+    // (El ancho real ahora se fija con width:max-content en linea -- no se
+    // verifica ese valor aqui porque el CSSOM de jsdom no reconoce esa
+    // palabra clave y la descarta, aunque los navegadores reales si la
+    // soportan.)
+    expect(listaFilas.className.split(" ")).not.toContain("row")
+})
+
+test("muestra el aviso de una sola oportunidad al entrar, y se puede cerrar", async () => {
+    ValidarLinkAsignacion.mockResolvedValue({ success: true, localidades: [LOCALIDAD], cantidad_total: 2 })
+    crearBackendFalso([ASIENTO_DISPONIBLE, ASIENTO_OCUPADO])
+
+    renderPagina()
+    await screen.findByText(/TRIBUNA/)
+
+    expect(screen.getByText("🎟️ Selección de asientos")).toBeInTheDocument()
+    expect(screen.getByText(/UN SOLO INTENTO/)).toBeInTheDocument()
+    expect(screen.getByText(/UNA OPORTUNIDAD/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByLabelText("Cerrar aviso"))
+    expect(screen.queryByText("🎟️ Selección de asientos")).not.toBeInTheDocument()
+})

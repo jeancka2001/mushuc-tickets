@@ -48,6 +48,7 @@ import { Boleteria_voucher } from "utils/EventosQuery/index";
 import { Axiosmikroserdos, boleteriaAxios } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 import ModalAsignarAsientos from "views/Components/MODAL/ModalAsignarAsientos";
+import { GenerarLinkAsignacion } from "utils/AsignacionAsientosQuery";
 export const PreciosStore = () => {
     let datos = JSON.parse(sessionStorage.getItem("PreciosLocalidad"))
     if (datos != null) {
@@ -663,6 +664,37 @@ export default function DetalleCompraView() {
             //$.alert("Hubo un error en el proceso")
         } catch (error) {
             $.alert("Hubo un error de servicio")
+        }
+    }
+    const [generandoLinkAsientos, setGenerandoLinkAsientos] = useState(false)
+    // Genera el mismo link de un solo uso con el que el cliente elige sus
+    // propios asientos numerados (el que en teoria envia el bot), pero desde
+    // el panel admin, por si hace falta generarlo o reenviarlo manualmente.
+    // Solo copia el link -- no muestra nada mas en pantalla.
+    // El backend ya rechaza compras no pagadas (GenerarLinkAsignacion valida
+    // estado_pago === 'PAGADO'), pero se revisa aqui tambien antes de llamar
+    // al servicio para no generar ni un intento de link si la compra no esta
+    // pagada, y dar el aviso al instante sin ida y vuelta al servidor.
+    const generarLinkAsignacionAsientos = async () => {
+        if (useradmin.perfil == 'suscriptores') return
+        if (generandoLinkAsientos) return
+        if (nombres.estado_pago != "Pagado") {
+            $.alert("La compra aun no esta pagada, no se puede generar el link de asignacion")
+            return
+        }
+        setGenerandoLinkAsientos(true)
+        try {
+            const resp = await GenerarLinkAsignacion(Number(nombres.id))
+            setGenerandoLinkAsientos(false)
+            if (!resp.success) {
+                $.alert(resp.message || "No se pudo generar el link")
+                return
+            }
+            navigator.clipboard.writeText(resp.link).catch(() => { })
+            $.alert('Link Copiado')
+        } catch (error) {
+            setGenerandoLinkAsientos(false)
+            $.alert("Error inesperado al generar el link")
         }
     }
 
@@ -1693,6 +1725,13 @@ export default function DetalleCompraView() {
                                             >
                                                 <i className=" fa fa-check">  </i>
                                             </a> : ""}
+                                        <a className=" rounded-circle btn-primary mx-2 p-2 text-white"
+                                            data-toggle="tooltip" data-placement="top" title="Copiar link de asientos"
+                                            onClick={generarLinkAsignacionAsientos}
+                                        >
+                                            {generandoLinkAsientos ? <i className="fa fa-spinner fa-spin">  </i> : <i className="bi bi-ticket-detailed">  </i>}
+                                        </a>
+
                                         <a className=" rounded-circle btn-primary mx-2 p-2 text-white"
                                             data-toggle=" " data-placement="top" title="atras"
                                             onClick={() => history(-1)}

@@ -18,6 +18,19 @@ export const ObtenerConfiguracionLocalidad = async (id_localidad) => {
     }
 }
 
+// Lo usa el panel admin (Detalleregistro.js): boton para generarle a una
+// compra ya pagada el link de un solo uso con el que el cliente elige sus
+// propios asientos numerados -- el mismo link que en teoria genera el bot,
+// pero disponible tambien manualmente por si el admin necesita reenviarlo.
+export const GenerarLinkAsignacion = async (id_registraCompra) => {
+    try {
+        const { data } = await AxioBoleteria.post("api/v1/generar_link_asignacion", { id_registraCompra })
+        return data
+    } catch (error) {
+        return { success: false, message: "No se pudo generar el link" }
+    }
+}
+
 export const ValidarLinkAsignacion = async (cedula, token) => {
     try {
         const { data } = await AxioBoleteria.get("api/v1/validar_link_asignacion/" + cedula + "/" + token)

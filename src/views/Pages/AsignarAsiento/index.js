@@ -99,6 +99,7 @@ const AsignarAsientoPage = () => {
     const [alineacionFilas, setAlineacionFilas] = useState({})
     const [ordenSillasFilas, setOrdenSillasFilas] = useState({})
     const [zoom, setZoom] = useState(1)
+    const [mostrarAviso, setMostrarAviso] = useState(true)
 
     const localidadActual = localidades[localidadIdx]
     const filasAgrupadas = useMemo(() => agruparPorFila(mapa), [mapa])
@@ -277,12 +278,42 @@ const AsignarAsientoPage = () => {
         )
     }
 
+    // El zoom escala el tamaño real de silla/badge en vez de usar CSS
+    // transform:scale sobre el contenedor -- transform crea un "containing
+    // block" nuevo para los hijos con position:sticky, lo que rompe la
+    // columna de filas fija (ver mas abajo) y ademas, con transform-origin
+    // centrado sobre un mapa mas ancho que la pantalla, hacia que la fila
+    // se dibujara desplazada encima de las sillas en vez de al costado (el
+    // bug que se veia en movil).
+    const tamSilla = Math.round(20 * zoom)
+    const tamBadge = Math.round(25 * zoom)
+    const fuenteSilla = Math.max(7, Math.round(10 * zoom))
+    const fuenteBadge = Math.max(7, Math.round(12 * zoom))
+
     return (
         <div style={{ backgroundColor: "#f4f5f7", minHeight: "100vh" }}>
             <FranjaAzul />
             <div className="container-fluid py-4">
                 <div className="card shadow-sm border-0 mx-auto" style={{ maxWidth: 900, borderRadius: 16 }}>
                     <div className="card-body p-3 p-md-4">
+                        {mostrarAviso && (
+                            <div className="alert alert-warning position-relative pe-4 mb-3" style={{ fontSize: "0.85rem" }}>
+                                <button
+                                    type="button"
+                                    className="btn-close position-absolute"
+                                    style={{ top: 10, right: 10 }}
+                                    aria-label="Cerrar aviso"
+                                    onClick={() => setMostrarAviso(false)}
+                                ></button>
+                                <p className="mb-1" style={{ fontWeight: "bold" }}>🎟️ Selección de asientos</p>
+                                <p className="mb-1">⚠️ Tiene UN SOLO INTENTO para seleccionar sus asientos. La selección se realiza únicamente mediante el link que le enviamos.</p>
+                                <p className="mb-1">🟢 Seleccione solo las sillas verdes disponibles.</p>
+                                <p className="mb-1">🗺️ Puede consultar el mapa del evento en el botón correspondiente.</p>
+                                <p className="mb-1">🎟️ Seleccione la cantidad de asientos que desea y estos serán asignados automáticamente.</p>
+                                <p className="mb-0">❗ Revise bien antes de seleccionar. Solo tendrá UNA OPORTUNIDAD.</p>
+                            </div>
+                        )}
+
                         <div className="d-flex justify-content-between align-items-center flex-wrap mb-1">
                             <h5 className="mb-0" style={{ fontWeight: "bold", color: "#311C7C" }}>
                                 {localidadActual ? `${localidadActual.localidad_nombre} — ${seleccionadosEnLocalidad}/${localidadActual.cantidad} seleccionados` : ""}
@@ -318,39 +349,46 @@ const AsignarAsientoPage = () => {
                         </div>
 
                         <div className="section border rounded-4 bg-white" style={{ maxHeight: 550, minHeight: 250, overflowY: "auto", overflowX: "auto" }}>
-                            <div style={{ display: "inline-block", transform: `scale(${zoom})`, transformOrigin: "top center", transition: "transform 0.15s", width: "100%" }}>
-                                <div className="row py-2">
-                                    {filasAgrupadas.map((f, i) => (
-                                        <div className="d-flex flex-row justify-content-around px-3 p-1" key={"lista" + i}>
-                                            <span disabled>
-                                                <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: 25, width: 25 }}>
-                                                    <div className="d-flex justify-content-center">
-                                                        <span style={{ fontSize: "0.5em" }}>{f.fila}</span>
-                                                    </div>
-                                                </div>
-                                            </span>
-                                            <div className={"d-flex ml-3 flex-row px-1 align-items-stretch " + claseAlineacion(alineacionFilas, f.fila)} style={{ width: "100%" }}>
-                                                {asientosEnOrden(ordenSillasFilas, f).map((a, index) => (
-                                                    <div key={"silla" + index}
-                                                        className={String(a.silla) + "  d-flex  rounded-5 sillasfila text-center  justify-content-center align-items-center"}
-                                                        style={{
-                                                            height: 20, width: 20, marginLeft: 1,
-                                                            backgroundColor: colorDeEstado(a.estado),
-                                                            cursor: a.estado === "ocupado" || a.estado === "reservado" ? "not-allowed" : "pointer",
-                                                        }}
-                                                        title={a.silla}
-                                                        onClick={() => onClickAsiento(a)}>
-                                                        <div className="px-3 d-flex text-white justify-content-center">
-                                                            <div className="d-flex justify-content-center">
-                                                                <span style={{ fontSize: "0.5em" }}>{numeroDe(a.silla)}</span>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                ))}
+                            {/* Bootstrap ".row" es flex-wrap: eso obligaba a cada fila a caber
+                                dentro del ancho de la pantalla (su "100%" se calculaba contra el
+                                viewport, no contra el ancho real del mapa), asi que al hacer zoom
+                                las sillas de mas a la izquierda quedaban fuera del area que se
+                                podia scrollear. Con un div normal + width:max-content, el
+                                contenedor crece al ancho real de la fila mas larga y el scroll
+                                horizontal si alcanza todas las sillas. */}
+                            <div className="py-2" style={{ width: "max-content", minWidth: "100%" }}>
+                                {filasAgrupadas.map((f, i) => (
+                                    <div className="d-flex flex-row px-3 p-1" key={"lista" + i}>
+                                        {/* Columna de la fila fija a la izquierda (position:sticky): en
+                                            movil, al mover el mapa de un lado a otro, la letra de la fila
+                                            se queda siempre visible en el borde en vez de desaparecer junto
+                                            con las sillas -- sigue bajando normalmente con el scroll vertical. */}
+                                        <div className="d-flex align-items-center bg-white" style={{ position: "sticky", left: 0, zIndex: 2, paddingRight: 8 }}>
+                                            <div className="d-flex bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: tamBadge, width: tamBadge, flexShrink: 0 }}>
+                                                <span style={{ fontSize: fuenteBadge }}>{f.fila}</span>
                                             </div>
                                         </div>
-                                    ))}
-                                </div>
+                                        <div className={"d-flex flex-row px-1 align-items-stretch " + claseAlineacion(alineacionFilas, f.fila)} style={{ width: "100%" }}>
+                                            {asientosEnOrden(ordenSillasFilas, f).map((a, index) => (
+                                                <div key={"silla" + index}
+                                                    className={String(a.silla) + "  d-flex  rounded-5 sillasfila text-center  justify-content-center align-items-center"}
+                                                    style={{
+                                                        height: tamSilla, width: tamSilla, marginLeft: 1, flexShrink: 0,
+                                                        backgroundColor: colorDeEstado(a.estado),
+                                                        cursor: a.estado === "ocupado" || a.estado === "reservado" ? "not-allowed" : "pointer",
+                                                    }}
+                                                    title={a.silla}
+                                                    onClick={() => onClickAsiento(a)}>
+                                                    <div className="px-3 d-flex text-white justify-content-center">
+                                                        <div className="d-flex justify-content-center">
+                                                            <span style={{ fontSize: fuenteSilla }}>{numeroDe(a.silla)}</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
 
@@ -396,13 +434,13 @@ const AsignarAsientoPage = () => {
                     </div>
                     <div style={{ maxHeight: 500, overflowY: "auto", overflowX: "auto" }}>
                         {filasAgrupadas.map((f, i) => (
-                            <div className="d-flex flex-row justify-content-around px-3 p-1" key={"vermapa" + i}>
-                                <span disabled>
-                                    <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: 25, width: 25 }}>
+                            <div className="d-flex flex-row px-3 p-1" key={"vermapa" + i}>
+                                <div className="d-flex align-items-center bg-white" style={{ position: "sticky", left: 0, zIndex: 2, paddingRight: 8 }}>
+                                    <div className="d-flex bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: 25, width: 25, flexShrink: 0 }}>
                                         <span style={{ fontSize: "0.5em" }}>{f.fila}</span>
                                     </div>
-                                </span>
-                                <div className={"d-flex ml-3 flex-row px-1 align-items-stretch " + claseAlineacion(alineacionFilas, f.fila)} style={{ width: "100%" }}>
+                                </div>
+                                <div className={"d-flex flex-row px-1 align-items-stretch " + claseAlineacion(alineacionFilas, f.fila)} style={{ width: "100%" }}>
                                     {asientosEnOrden(ordenSillasFilas, f).map((a, index) => (
                                         <div key={"vermapasilla" + index}
                                             className="rounded-5 sillasfila text-center d-flex justify-content-center align-items-center"
