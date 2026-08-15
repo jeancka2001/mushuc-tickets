@@ -101,7 +101,7 @@ function ventasView() {
     const obtenerModalidadCorrelativa = (precio) => {
         const factor = obtenerFactorCorrelativo(precio)
         return factor > 1 ? "DOUBLE" : "SIMPLE"
-    }
+    } 
 
     const esTerceraEdad = (edad) => {
         const edadNumero = parseInt(edad, 10)
