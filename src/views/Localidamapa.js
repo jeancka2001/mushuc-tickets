@@ -39,6 +39,8 @@ export default function LocalidadMApView() {
     let [datos, setDatos] = useState("")
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
+    const [alineacionFilas, setAlineacionFilas] = useState({})
+    const [ordenSillasFilas, setOrdenSillasFilas] = useState({})
     function ordenarMesas(mesas, ordenMap) {
         return mesas
             .map((m, i) => ({ m, i }))
@@ -145,6 +147,8 @@ export default function LocalidadMApView() {
                 const ma = JSON.parse(row?.mesas_array || '{}')
                 setSecciones(ma.secciones || {})
                 setOrden(ma.orden || {})
+                setAlineacionFilas(ma.alineacion || {})
+                setOrdenSillasFilas(ma.ordenSillas || {})
             } catch (_) {}
         }).catch(() => {})
     }, [])
@@ -189,8 +193,12 @@ export default function LocalidadMApView() {
                                                     </div>
                                                 </div>
                                             </span>
-                                            <div className=' d-flex px-1 justify-content-lg-center  align-items-stretch ' style={{ width: '100%' }}>
-                                                {e.asientos.map((silla, index) => {
+                                            <div className={' d-flex px-1 align-items-stretch ' + (
+                                                    alineacionFilas[e.fila] === 'izquierda' ? 'justify-content-start' :
+                                                    alineacionFilas[e.fila] === 'derecha' ? 'justify-content-end' :
+                                                    'justify-content-lg-center'
+                                                )} style={{ width: '100%' }}>
+                                                {(ordenSillasFilas[e.fila] ? [...e.asientos].reverse() : e.asientos).map((silla, index) => {
                                                     let numero = index + 1
                                                     return (
                                                         <div key={"silla" + index} id={silla.idsilla}

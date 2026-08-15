@@ -105,6 +105,8 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
     const [activeIdx, setActiveIdx] = useState(0)
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
+    const [alineacionFilas, setAlineacionFilas] = useState({})
+    const [ordenSillasFilas, setOrdenSillasFilas] = useState({})
     function ordenarMesas(mesas, ordenMap) {
         return mesas
             .map((m, i) => ({ m, i }))
@@ -142,7 +144,9 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                 const maInfo = JSON.parse(localidadInfo?.mesas_array || '{}')
                 setSecciones(maInfo.secciones || {})
                 setOrden(maInfo.orden || {})
-            } catch (_) { setSecciones({}); setOrden({}) }
+                setAlineacionFilas(maInfo.alineacion || {})
+                setOrdenSillasFilas(maInfo.ordenSillas || {})
+            } catch (_) { setSecciones({}); setOrden({}); setAlineacionFilas({}); setOrdenSillasFilas({}) }
 
             const { data } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + localidadInfo.id_espacio)
             if (!data.success) { setLoading(false); return }
@@ -431,9 +435,13 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                                                 <span style={{ width: 36, fontWeight: "bold", fontSize: "0.72em", flexShrink: 0, color: "#555" }}>
                                                     {fila.fila}
                                                 </span>
-                                                <div className="d-flex flex-wrap">
+                                                <div className={"d-flex flex-wrap " + (
+                                                        alineacionFilas[fila.fila] === 'izquierda' ? 'justify-content-start' :
+                                                        alineacionFilas[fila.fila] === 'derecha' ? 'justify-content-end' :
+                                                        'justify-content-lg-center'
+                                                    )}>
                                                     <SillasView
-                                                        mapa={{ ...fila, asientos: preprocessAsientos(fila.asientos) }}
+                                                        mapa={{ ...fila, asientos: preprocessAsientos(ordenSillasFilas[fila.fila] ? [...fila.asientos].reverse() : fila.asientos) }}
                                                         succesLimit={(idsilla) => toggleSilla(idsilla)}
                                                     />
                                                 </div>

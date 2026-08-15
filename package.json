@@ -104,6 +104,9 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.54.1",
+    "@testing-library/jest-dom": "^5.17.0",
+    "@testing-library/react": "^13.4.0",
+    "@testing-library/user-event": "^14.6.4",
     "gulp": "4.0.2",
     "gulp-append-prepend": "1.0.9",
     "javascript-obfuscator": "^4.1.1",

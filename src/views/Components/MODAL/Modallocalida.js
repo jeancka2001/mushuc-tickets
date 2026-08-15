@@ -19,6 +19,7 @@ import moment from "moment";
 import { Verificalocalidad } from "utils/CarritoLocalStorang";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import { localidaandespacio } from "utils/Querypanel";
+import { resolverEspacioLocalidad } from "utils/localidadNavegacion";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { updateboletos } from "StoreRedux/Slice/SuscritorSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
@@ -689,12 +690,13 @@ const LocalidadmapViews = (props) => {
             const nuevoIndice = indiceActual + direccion
             if (indiceActual == -1 || nuevoIndice < 0 || nuevoIndice >= lista.length) return
             const nuevaLocalidad = lista[nuevoIndice]
-            if (!nuevaLocalidad?.espacio || !nuevaLocalidad?.idcolor) {
+            const espacioDestino = resolverEspacioLocalidad(nuevaLocalidad, mapath?.precio?.espacio)
+            if (!espacioDestino || !nuevaLocalidad?.idcolor) {
                 usedispatch(setToastes({ show: true, message: "No se encontró la configuración completa de la localidad", color: 'bg-danger', estado: "Intenta nuevamente" }))
                 return
             }
             setCambiandoLocalidad(true)
-            const ouput = await localidaandespacio(nuevaLocalidad.espacio, nuevaLocalidad.idcolor)
+            const ouput = await localidaandespacio(espacioDestino, nuevaLocalidad.idcolor)
             const { typo, agrupado } = agruparPorTipo(ouput.data)
             const localidadSeleccionada = { ...nuevaLocalidad, typo }
             usedispatch(filtrarlocali(agrupado))
