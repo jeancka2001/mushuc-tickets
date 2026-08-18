@@ -6,7 +6,7 @@ import ModalCarritoadmin from "./Modal/ModalCarritoadmin";
 export default function TableTikwtWiev(props) {
     const [show, setShow] = useState(true)
     $.DataTable = require('datatables.net-bs4')
-    require('datatables.net-responsive-bs4')
+    require('datatables.net-responsive-bs4') 
     const tableRef = useRef()
     const tableName = "table1"
     useEffect(() => {

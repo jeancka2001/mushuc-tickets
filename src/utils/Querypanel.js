@@ -233,6 +233,21 @@ export const EliminarEvento = async (parm) => {
     })
     return data
 }
+// Guarda el orden manual de los eventos. "tipo" es 'pagina' o 'bot' -- son
+// ordenes independientes (ver ModalOrdenarEventos.js). codigosEventoEnOrden
+// es el arreglo de codigoEvento ya en el orden deseado (primero = arriba).
+export const ActualizarOrdenEventos = async (tipo, codigosEventoEnOrden) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/actualizar_orden_eventos", {
+            tipo, codigosEventoEnOrden
+        }, {
+            headers: getHeadersWithUserContext()
+        })
+        return data
+    } catch (error) {
+        return { success: false, message: "No se pudo actualizar el orden de los eventos" }
+    }
+}
 export const EliminareventoLocalidad = async (parm, id) => {
     let ids = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id

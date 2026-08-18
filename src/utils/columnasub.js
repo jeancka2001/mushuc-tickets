@@ -425,8 +425,15 @@ export const listaRegistrototal = [
     }, {
         accessorKey: "info_registro",
         header: "Tipo",
+        // Si info_registro viene vacio (id_usuario no calza con ningun
+        // suscriptor/admin), el backend igual resuelve por separado el
+        // nombre de quien registro/confirmo el pago (operador_registro_pago_nombre)
+        // -- se usa ese en vez de mostrar el id crudo (bug encontrado: antes
+        // mostraba "Id operador:42" en vez del nombre real).
         Cell: ({ cell }) => (
-            cell.row.original.info_registro.length == 0 ? "Id operador:" + cell.row.original.id_usuario_registro_pago : cell.row.original.info_registro[0].title + " " + cell.row.original.info_registro.length == 0 ? "" : cell.row.original.info_registro[0].name
+            cell.row.original.info_registro.length == 0
+                ? (cell.row.original.operador_registro_pago_nombre || "Operador desconocido (id " + cell.row.original.id_usuario_registro_pago + ")")
+                : cell.row.original.info_registro[0].title + " " + cell.row.original.info_registro[0].name
         ),
     },
     {

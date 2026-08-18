@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Card, Col, Row } from "react-bootstrap";
 import ModalNewEvento from "./MODAL/ModalnewEvento";
+import ModalOrdenarEventos from "./MODAL/ModalOrdenarEventos";
 import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
 import { Box, Typography } from '@mui/material';
@@ -30,6 +31,7 @@ const EventosViews = () => {
   let eventoslista = useSelector(state => state.mapaLocalSlice.eventos)
   const [show, setShow] = useState(false)
   const [showProximo, setShowProximo] = useState(false)
+  const [showOrdenar, setShowOrdenar] = useState(false)
   //const [eventoslist, setEventos] = useState([])
   const [alert, setAlert] = React.useState(null)
   const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
@@ -305,6 +307,7 @@ const EventosViews = () => {
         <div className="col-md-12">
           {canCreateEvento && <button className="btn btn-success" onClick={nuevoevento}><i className="mr-2 fa fa-plus"></i> Nuevo evento</button>}
           {canCreateEvento && <button className="btn btn-outline-success ml-2" onClick={nuevoEventoProximo}><i className="mr-2 fa fa-clock"></i> Evento proximo</button>}
+          <button className="btn btn-outline-primary ml-2" onClick={() => setShowOrdenar(true)}><i className="mr-2 fa fa-sort"></i> Ordenar eventos</button>
           <br /><br />
           <div className="card card-primary card-outline text-left">
             <div className="">
@@ -380,6 +383,13 @@ const EventosViews = () => {
         Setshow={setShowProximo}
         modoProximo={true}
       />
+      {showOrdenar && (
+        <ModalOrdenarEventos
+          eventos={eventoslista}
+          onClose={() => setShowOrdenar(false)}
+          onSuccess={() => GetEventos()}
+        />
+      )}
     </div>
   )
 
