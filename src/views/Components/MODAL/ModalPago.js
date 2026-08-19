@@ -569,22 +569,60 @@ function ModalPago(props) {
                                         <div style={{
                                             width: 420,
                                             maxWidth: '100%',
-                                            borderRadius: 12,
-                                            border: '1px solid #e3d9f5',
+                                            borderRadius: 22,
+                                            border: '2px solid #201A5B',
                                             background: '#fff',
-                                            padding: '18px 10px',
-                                            boxShadow: '0 2px 6px rgba(107,47,181,0.15)',
+                                            padding: '16px 22px',
                                         }}>
                                             <div style={{
-                                                fontSize: '1.8em',
-                                                fontWeight: 800,
-                                                color: '#6C2EB5',
-                                                letterSpacing: '-0.5px',
+                                                display: 'flex',
+                                                justifyContent: 'space-between',
+                                                alignItems: 'center',
+                                                flexWrap: 'wrap',
+                                                rowGap: 4,
                                             }}>
-                                                Pago<span style={{ color: '#F97316' }}>Plux</span>
+                                                <div style={{ lineHeight: 0.95 }}>
+                                                    <div style={{
+                                                        fontSize: '1.05em',
+                                                        fontWeight: 700,
+                                                        color: '#F97316',
+                                                        letterSpacing: '-0.3px',
+                                                    }}>Pago</div>
+                                                    <div style={{
+                                                        fontSize: '1.7em',
+                                                        fontWeight: 800,
+                                                        color: '#6C2EB5',
+                                                        letterSpacing: '-0.5px',
+                                                    }}>Plux</div>
+                                                </div>
+                                                <div style={{
+                                                    fontSize: '0.8em',
+                                                    fontWeight: 700,
+                                                    color: '#6C2EB5',
+                                                    letterSpacing: '0.5px',
+                                                    textTransform: 'uppercase',
+                                                }}>Plataforma de pagos</div>
                                             </div>
-                                            <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
-                                                Pago seguro con tarjeta
+                                            <div style={{
+                                                marginTop: 12,
+                                                paddingTop: 12,
+                                                borderTop: '1px solid #eee',
+                                                display: 'flex',
+                                                flexWrap: 'wrap',
+                                                justifyContent: 'space-around',
+                                                alignItems: 'center',
+                                                columnGap: 14,
+                                                rowGap: 8,
+                                            }}>
+                                                <span style={{ fontSize: '0.72em', fontWeight: 800, color: '#111', fontStyle: 'italic' }}>DISCOVER</span>
+                                                <span style={{ fontSize: '0.78em', fontWeight: 800, color: '#1A1F71', fontStyle: 'italic' }}>VISA</span>
+                                                <span style={{ fontSize: '0.72em', fontWeight: 800, color: '#2E77BC' }}>AMEX</span>
+                                                <span style={{ fontSize: '0.62em', fontWeight: 700, color: '#003087', fontFamily: 'serif' }}>Diners Club</span>
+                                                <span style={{ display: 'inline-flex', alignItems: 'center' }}>
+                                                    <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#EB001B', marginRight: -6 }}></span>
+                                                    <span style={{ width: 15, height: 15, borderRadius: '50%', background: '#F79E1B', opacity: 0.9 }}></span>
+                                                </span>
+                                                <span style={{ fontSize: '0.68em', fontWeight: 800, color: '#005BAC' }}>UnionPay</span>
                                             </div>
                                         </div>
                                     ) : (
