@@ -28,6 +28,7 @@ const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Vent
 const EventoStand= Loadable(lazy(() => import("views/Pages/Evento/EventoStand")));
 const QrViewer = Loadable(lazy(() => import("views/Pages/QrViewer")));
 const PreregistrosView = Loadable(lazy(() => import("views/Pages/Preregistros")));
+const ApiTokensView = Loadable(lazy(() => import("views/Pages/ApiTokens")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -392,6 +393,14 @@ var routes = [
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
+      },
+      {
+        path: "/Tokens-API",
+        layout: "/admin",
+        name: "Tokens API",
+        mini: "*",
+        component: ApiTokensView,
+        permiso: ["admin", "super_admin"]
       }
     ]
   },
