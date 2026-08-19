@@ -1,15 +1,14 @@
 import axios from "axios"
-import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
+import { getDatosUsuariosLocalStorag, getUsuario } from "utils/DatosUsuarioLocalStorag"
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 
+// Antes mandaba x-user-id/x-user-perfil, que el navegador arma solo (sin firmar) y
+// cualquiera podia falsificar. Ahora manda el JWT real que ya se guarda al loguearse.
 const getHeadersWithUserContext = () => {
-    const user = clienteInfo();
-
     return {
         'Content-Type': 'application/json',
         'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
-        'x-user-id': String(user?.id || 0),
-        'x-user-perfil': String(user?.perfil || '').toLowerCase(),
+        'Authorization': `Bearer ${getUsuario()}`,
     };
 }
 
