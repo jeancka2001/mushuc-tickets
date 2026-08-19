@@ -33,7 +33,12 @@ function MesasView({ text, status, list }) {
   function Estado(e) {
     let randon = sessionStorage.getItem("random") || ""
     let estado = list.find(f => f.silla == e)
-    if (estado.estado == null || estado.estado == undefined) return "disponible"
+    // Si el codigo de silla que arma la plantilla ("mesa-s-N") no calza con
+    // ninguna fila real (nombres no contiguos, mesa con menos sillas de las
+    // que la plantilla fija asume, etc.), antes esto tiraba un error al
+    // leer estado.estado sobre undefined. Se trata igual que una silla sin
+    // datos: "disponible".
+    if (!estado || estado.estado == null || estado.estado == undefined) return "disponible"
     if (estado.cedula != null && estado.cedula != "") {
       if ((estado.cedula == "" || estado.cedula == undefined || estado.cedula == null) && estado.estado.toLowerCase() == "ocupado") return "apartado"
       //if ((estado.cedula != null && estado.cedula != "") && estado.estado.toLowerCase() == "ocupado") return "apartado"
@@ -85,8 +90,8 @@ function MesasView({ text, status, list }) {
   }
   /*  obtener sillas  */
   function obtenerid(e) {
-    let estado = list.find(f => f.silla == e).idsilla != undefined ? "silla-" + list.find(f => f.silla == e).idsilla : ""
-    return estado
+    let silla = list.find(f => f.silla == e)
+    return silla && silla.idsilla != undefined ? "silla-" + silla.idsilla : ""
   }
   function sillasid(e) {
     // return
@@ -520,7 +525,7 @@ function MesasView({ text, status, list }) {
      return
    }*/
     let silla = list.find(f => f.silla == e)
-    if (silla.idsilla == undefined) return
+    if (!silla || silla.idsilla == undefined) return
     if (info == undefined) {
       return
     }

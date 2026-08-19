@@ -649,16 +649,20 @@ const IndexFlas = () => {
       if (errorevento == undefined) {
         let datos = isLoading ? eventos : eventos.data
 
+        // El orden ya viene resuelto del backend (orden_pagina configurado
+        // desde el admin -> "Ordenar eventos", con fechaConcierto como
+        // respaldo para los que aun no se ordenaron manualmente) -- antes se
+        // volvia a ordenar aqui por fecha y se forzaba un array de codigos
+        // hardcodeados al inicio, lo que anulaba cualquier orden que el
+        // admin configurara. Solo se filtran los eventos ya pasados, sin
+        // tocar el orden que trae la respuesta.
         const filtro = datos != null ? datos.filter((e) => {
           const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
           const fechaActual = new Date();
           return isAfter(fechaConcierto, fechaActual);
         }) : []
-        const sorter = (a, b) => new Date(a.fechaConcierto) > new Date(b.fechaConcierto) ? 1 : -1;
-        const pin = ["40XKNV", "ZYY9KD", "RHX614"];
-        const sorted = filtro.sort(sorter);
         setfunc(true)
-        setEventos([...sorted.filter(e => pin.includes(e.codigoEvento)), ...sorted.filter(e => !pin.includes(e.codigoEvento))])
+        setEventos(filtro)
 
       }
       if (errorPubli == undefined) {
@@ -777,9 +781,10 @@ const IndexFlas = () => {
   }, [isLoading, info])
 
   useEffect(() => {
+    // Igual que en evento(): el orden ya viene resuelto del backend
+    // (orden_pagina), no se vuelve a ordenar por fecha aqui.
     if (!errorProximo && !isLoadingProx && eventosProximo?.data) {
-      const sorter = (a, b) => new Date(a.fechaConcierto) > new Date(b.fechaConcierto) ? 1 : -1;
-      setProximosList([...eventosProximo.data].sort(sorter));
+      setProximosList(eventosProximo.data);
     }
   }, [isLoadingProx])
 

@@ -29,6 +29,7 @@ require('moment/locale/es.js')
 import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
+import ModalLiberarAsientos from "views/Components/MODAL/ModalLiberarAsientos";
 import { Obtenerlinkimagen } from "utils/Querypanel";
 import { displayMesaNombre } from "utils/constantes";
 import { set } from "date-fns";
@@ -181,6 +182,14 @@ const EventoEspecifico = () => {
         setFilaInvertido(getOrdenSillas(el))
         setSeccionActual('')
         setModoSecciones(prev => !(prev && activeTab === el.nombre))
+    }
+
+    // ── Liberar asientos vendidos/reservados (herramienta de admin) ──
+    const [modalLiberarAsientos, setModalLiberarAsientos] = useState(null)
+    function abrirLiberarAsientos(el) {
+        const ld = localidades.find(l => l.nombre === el.nombre)
+        if (!ld) return
+        setModalLiberarAsientos({ localidad: el.nombre, idLocalidad: ld.id, idEspacio: ld.id_espacio })
     }
 
     function toggleUnidad(nombre) {
@@ -1434,6 +1443,15 @@ console.log("descargando", id);
                 evento={evento}
             />
             {alert}
+            {modalLiberarAsientos && (
+                <ModalLiberarAsientos
+                    localidad={modalLiberarAsientos.localidad}
+                    idLocalidad={modalLiberarAsientos.idLocalidad}
+                    idEspacio={modalLiberarAsientos.idEspacio}
+                    onClose={() => setModalLiberarAsientos(null)}
+                    onSuccess={() => Evento()}
+                />
+            )}
             <div className="container-fluid py-3">
                 {/* Main Tabs */}
                 <div className='col-12'>
@@ -1823,6 +1841,15 @@ console.log("descargando", id);
                                                         >
                                                             {modoSecciones && activeTab === el.nombre ? 'Cerrar editor'
                                                                 : el.typo === 'fila' ? '⊞ Seccionar filas' : '⊞ Seccionar mesas'}
+                                                        </button>
+                                                    )}
+                                                    {/* Liberar asientos ya vendidos/reservados (para poder revenderlos) */}
+                                                    {(el.typo === 'mesa' || el.typo === 'fila') && (
+                                                        <button
+                                                            className="btn btn-sm btn-outline-danger mb-2 ml-2"
+                                                            onClick={() => abrirLiberarAsientos(el)}
+                                                        >
+                                                            🔓 Liberar asientos
                                                         </button>
                                                     )}
 
