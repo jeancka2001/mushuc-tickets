@@ -11,7 +11,7 @@ export const agregarNoticia = async (datos) => {
     }
     try {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/crear_publicidad", parmspro, {
-            header: {
+            headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }

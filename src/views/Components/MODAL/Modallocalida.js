@@ -1,7 +1,9 @@
-import React, { useState, useEffect, useRef } from "react"
+import React, { useState, useEffect, useRef, Suspense, lazy } from "react"
 import MesaiView from "views/Pages/Mesas/Plantillas/indice"
 import MesasView from "views/Pages/Mesas"
-import SVGView from "views/Pages/Svgviewa/svgoptio.js";
+// PERF: svgoptio.js pesa ~3MB (todos los mapas de venues); se carga solo cuando este modal
+// realmente se abre, en vez de ir en el bundle inicial de la tienda publica.
+const SVGView = lazy(() => import("views/Pages/Svgviewa/svgoptio.js"));
 import { TiendaIten, getVerTienda, EliminarByStora, EliminarsilladeMesa } from "utils/CarritoLocalStorang";
 import { Modal } from "react-bootstrap"
 import { useDispatch, useSelector } from "react-redux"
@@ -494,7 +496,7 @@ const LocalidadmapViews = (props) => {
         }
         else return d.estado.toLowerCase()
     }
-    $(document).ready(function () {
+    useEffect(() => {
         let disponible = document.querySelectorAll("div.disponible, a.disponible")
         let reservado = document.querySelectorAll("div.reservado, a.reservado")
         let seleccion = document.querySelectorAll("div.seleccionado, a.seleccionado")
@@ -782,7 +784,7 @@ const LocalidadmapViews = (props) => {
                                 >$ {mapath.precio.precio_tarjeta} </h6>
                             </div>
                             <div className="col-12 d-flex justify-content-center align-items-center" style={{ maxHeight: "200px", overflow: "hidden", pointerEvents: "none", position: "relative", zIndex: 0 }}>
-                                {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <SVGView text={mapath.nombre} /> : "" : ''}
+                                {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <Suspense fallback={null}><SVGView text={mapath.nombre} /></Suspense> : "" : ''}
                             </div> 
                             {mostrarAlertaPromocion && mapath?.precio?.mensaje_promocion ? (
                                 <div className="col-12">

@@ -6,7 +6,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { GetMetodo } from "utils/CarritoLocalStorang";
 import { GetValores } from "utils/CarritoLocalStorang";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Obtenerlinkimagen } from "utils/Querypanel";
 import { PagoRapido } from "utils/Querycomnet";
 import SweetAlert from "react-bootstrap-sweetalert";
@@ -24,13 +24,15 @@ export default function ModalReporteViews() {
         usedispatch(setModal({ nombre: '', estado: '' }))
         usedispatch(setToastes({ show: true, message: 'Datos del deposito Guardado ', color: 'bg-success', estado: 'Se guardo el numero de control' }))
     }
-    $(document).ready(function () {
-        $(".numero").keypress(function (e) {
+    useEffect(() => {
+        const handler = function (e) {
             var n = (e = e || window.event).keyCode || e.which,
                 t = -1 != "0123456789,.".indexOf(String.fromCharCode(n));
             (t = 8 == n || n >= 35 && n <= 40 || 46 == n || t) || (e.returnValue = !1, e.preventDefault && e.preventDefault())
-        })
-    });
+        }
+        $(".numero").on("keypress", handler)
+        return () => $(".numero").off("keypress", handler)
+    }, []);
     async function onSubmit(e) {
         e.preventDefault();
 

@@ -16,7 +16,7 @@ import ReactGA from 'react-ga4';
 import { logWithCallback } from "utilsstile.js/style";
 const TRACKING_ID = "G-LJN507B5NX";
 const ModalLogin = (props) => {
-  ReactGA.initialize(TRACKING_ID, { standardImplementation: true });
+  useEffect(() => { ReactGA.initialize(TRACKING_ID, { standardImplementation: true }); }, []);
   const { showLogin, setShowLogin, abrir } = props
   let Modalstatus = useSelector((state) => state.SuscritorSlice.modal)
   const usedispatch = useDispatch()
@@ -77,6 +77,12 @@ const ModalLogin = (props) => {
               {
                 "random": randon,
                 "cedula": data.data.cedula
+              },
+              {
+                headers: {
+                  'Content-Type': 'application/json',
+                  'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                }
               }
             ).then(e => {
               logWithCallback(e)

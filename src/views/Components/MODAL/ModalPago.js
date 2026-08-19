@@ -23,7 +23,7 @@ let { atencion, diners, visas, paypal } = bancos
 
 const TRACKING_ID = "G-LJN507B5NX";
 function ModalPago(props) {
-    ReactGA.initialize(TRACKING_ID);
+    useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
     const { setModalPago, modalPago, detenervelocidad, intervalo } = props
     let usedispatch = useDispatch();
     let metodo = GetMetodo()

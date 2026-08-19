@@ -31,34 +31,33 @@ function normalizarRespuestaCedula(baseCedula, payload = {}) {
     }
 }
 
+// Antes esta funcion llamaba directo al proveedor SRI con usuario/token embebidos aca
+// (visibles para cualquiera que abra el bundle JS). Ahora pasa por nuestro backend, que
+// guarda esas credenciales en el servidor.
 async function getCedulaDesdeSRI(params) {
-    const { data } = await axios.post("https://api.t-ickets.com/sris/ConsultasCedula", {
-        "ruc": `${params}`,
-        "usuario": "CONSULTASLRSOFTSOLUTION",
-        "token": "SGFGD90890234%@DFS2354565465214234HJNFDSO4658641189"
-    }, {
-        timeout: CEDULA_REQUEST_TIMEOUT_MS
+    const { data } = await axios.get(`https://api.t-ickets.com/ms_login/api/v1/consultar_cedula_sri/${params}`, {
+        timeout: CEDULA_REQUEST_TIMEOUT_MS,
+        headers: {
+            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+        }
     })
 
-    if (!data || !data.datos) {
+    if (!data || data.success !== true || !data.data) {
         throw new Error("Respuesta SRI sin datos")
     }
 
     return normalizarRespuestaCedula(params, {
-        ...data.datos,
-        name: data.datos.nombre,
-        direccion: data.datos.lugarNacimiento,
-        fecha_nacimiento: null,
-        edad: "",
-        email: "null",
-        genero: "Masculino",
-        sexo: "Masculino"
+        ...data.data,
+        cedula: params
     })
 }
 
 async function getCedulaDesdeManta(params) {
     const { data } = await axios.get(`https://api.t-ickets.com/ms_login/api/v1/consultar_cedula_turnos/${params}`, {
-        timeout: CEDULA_REQUEST_TIMEOUT_MS
+        timeout: CEDULA_REQUEST_TIMEOUT_MS,
+        headers: {
+            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+        }
     })
 
     if (!data || data.success !== true || !data.data) {

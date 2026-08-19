@@ -7,31 +7,25 @@ import axios from "axios"
  * mensage:"Mensaje enviado con exito"
  */
 export const Whatsappsend= async(parms)=>{
-    /**
-     * {
-    "phone": "593984040380@s.whatsapp.net",
-    "message": "prueba",
-    "link": ""
-}
-     */
-    let movil = "593" + parms.movil +"@s.whatsapp.net"
+    // Antes llamaba directo a whatsapp_qr con la x-api-key embebida aca; ahora pasa por
+    // nuestro backend, que guarda esa key en el servidor.
     try {
-        let { data } = await axios.post("https://api.t-ickets.com/whatsapp_qr/api/v1/send", {
-            "phone": movil,
-            "message": "prueba",
+        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/whatsapp/enviar", {
+            "telefono": parms.movil,
+            "mensaje": "prueba",
             "link": ""
         },
              {
                 headers: {
-
-                     'x-api-key': 'qlwgcylehdn134x.ybfugexuhjnwedchvqkdcqu-rgfqbedjcqcxnejcbvqhrcjqrchberjc'
+                     'Content-Type': 'application/json',
+                     'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
                 }
             }
         )
         return data
-        
+
     } catch (error) {
         return error
-        
+
     }
 }

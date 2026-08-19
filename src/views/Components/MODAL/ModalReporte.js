@@ -20,7 +20,7 @@ let { GUAYAQUIL, numero,
 const TRACKING_ID = "G-LJN507B5NX";
 const Reporte = (props) => {
 
-  ReactGA.initialize(TRACKING_ID);
+  useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
   const {
     setDatoToas, setrepShow, detener, comprar, intervalo,
   } = props

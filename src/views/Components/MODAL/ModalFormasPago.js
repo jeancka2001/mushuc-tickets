@@ -14,7 +14,7 @@ import { logWithCallback } from "utilsstile.js/style"
 const TRACKING_ID = "G-LJN507B5NX";
 export default function FormasPagoMopadal() {
 
-    ReactGA.initialize(TRACKING_ID);
+    useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
     let modal = useSelector((state) => state.SuscritorSlice.modal)
     const [listarCarritoDetalle, setListarCarritoDetalle] = useState([])
     let usedispatch = useDispatch()
@@ -237,6 +237,12 @@ export default function FormasPagoMopadal() {
                                                 {
                                                     "random": randon,
                                                     "cedula": data.data.data.cedula
+                                                },
+                                                {
+                                                    headers: {
+                                                        'Content-Type': 'application/json',
+                                                        'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                                                    }
                                                 }
                                             ).then(e => {
                                                 spinercarga.classList.add("d-none");

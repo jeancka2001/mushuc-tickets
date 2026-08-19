@@ -310,13 +310,15 @@ export default function ConsiliarView() {
             })
         })*/
     }, [props.nombre == "consiliacion" ? true : false || props.nombre == "actconsiliacion" ? true : false])
-    $(document).ready(function () {
-        $(".numero").keypress(function (e) {
+    useEffect(() => {
+        const handler = function (e) {
             var n = (e = e || window.event).keyCode || e.which,
                 t = -1 != "0123456789x".indexOf(String.fromCharCode(n));
             (t = 8 == n || n >= 35 && n <= 40 || 46 == n || t) || (e.returnValue = !1, e.preventDefault && e.preventDefault())
-        })
-    });
+        }
+        $(".numero").on("keypress", handler)
+        return () => $(".numero").off("keypress", handler)
+    }, []);
     return (
         <Modal
             show={(props.nombre == "consiliacion" || props.nombre == "actconsiliacion" ? true : false)}

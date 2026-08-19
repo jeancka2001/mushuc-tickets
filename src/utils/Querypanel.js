@@ -76,7 +76,7 @@ export const ListarConcierto = async (parms) => {
 }
 export const localidaandespacio = async (parms, id) => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/listar_localidades_id_espacio/" + parms + "/" + id, {
-        header: {
+        headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
 
@@ -86,7 +86,7 @@ export const localidaandespacio = async (parms, id) => {
 }
 export const Listarlocalidadid = async (parms) => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/listar_localidades_id_espacio/" + parms, {
-        header: {
+        headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
 

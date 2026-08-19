@@ -78,7 +78,7 @@ import { logWithCallback } from "utilsstile.js/style.js";
 import { AxioBoleteria } from "utils/index.js";
 const TRACKING_ID = "G-LJN507B5NX";
 const IndexFlas = () => {
-  ReactGA.initialize(TRACKING_ID,);
+  useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
   let usedispatch = useDispatch();
   const userauthi = useSelector((state) => state.SuscritorSlice)
   let modal = useSelector((state) => state.SuscritorSlice.modal)
@@ -110,6 +110,9 @@ const IndexFlas = () => {
   const [estafun, setfunc] = useState(false)
   const [final, setEventosCancelados] = useState([])
   function velocidad() {
+    // PERF: si ya habia un intervalo corriendo (ej. el usuario reselecciono evento/localidad
+    // sin pasar por detenervelocidad/para), se limpia antes de crear uno nuevo para no acumular.
+    clearInterval(datatime.current)
     let timer = 0
     var tiempo = 60 * 10
     timer = tiempo

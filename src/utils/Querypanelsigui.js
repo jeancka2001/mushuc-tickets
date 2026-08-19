@@ -9,7 +9,7 @@ export const ActualizaEstadoLocalidad = async (id, parms) => {
         "id_operador": parseInt(ids),
     }
     const { data } = await axios.put("https://api.t-ickets.com/ms_login/actualizarevento_estado/" + id, { ...parms, ...parmspro }, {
-        header: {
+        headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
         }
@@ -249,7 +249,7 @@ export const sumarcorrelativo = async (datos) => {
     try {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
             datos, {
-            header: {
+            headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
@@ -264,7 +264,7 @@ export const sumarcorrelativo = async (datos) => {
 export const noticiasEvento = async (datos) => {
     try {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/crear_evento_publicidad", datos, {
-            header: {
+            headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
@@ -299,7 +299,7 @@ export const AsignarAsientosManualAPI = async (parms) => {
 export const agregarNoticia = async (datos) => {
     try {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/crear_publicidad", datos, {
-            header: {
+            headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }

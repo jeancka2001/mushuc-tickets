@@ -83,7 +83,12 @@ function RegisterPage() {
     try {
       setSpiner("");
       setCedulaapi("d-none");
-      const res = await axios.get("https://api.t-ickets.com/ms_login//cedula/" + consulta)
+      const res = await axios.get("https://api.t-ickets.com/ms_login//cedula/" + consulta, {
+        headers: {
+          'Content-Type': 'application/json',
+          'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+        }
+      })
 
       const { data } = res
       const { message } = data

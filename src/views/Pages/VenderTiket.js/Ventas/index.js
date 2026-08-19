@@ -491,7 +491,6 @@ console.log("fin")
             Deposito: "",
             Transferencia: "Transferencia"
         })
-        ListaPrecioset(GetValores())
         setSelecte(metodo)
         ListaPrecioset(GetValores())
         ObtenerEventos()
@@ -797,6 +796,9 @@ console.log("fin")
         })
 
     }
+    // PERF: getVerTienda() parsea sessionStorage; se calculaba hasta 3 veces por fila dentro
+    // de los .map() de abajo. Se calcula 1 sola vez por render y se reutiliza.
+    const tiendaActual = getVerTienda()
     return (
         <>
             <div className=" container-fluid">
@@ -1044,7 +1046,7 @@ console.log("fin")
                                 ((check ? eventocoret : evento)).map((item, index) => {
 
                                     let tipo = String(item.mesas_array).replace('""', "");
-                                    const tiendaItem = getVerTienda().find(ele => ele.id === item.id_localidad) || {};
+                                    const tiendaItem = tiendaActual.find(ele => ele.id === item.id_localidad) || {};
                                     const cantidad = tiendaItem.cantidad || 0;
                                     const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
                                     const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
@@ -1054,7 +1056,7 @@ console.log("fin")
                                         : parseFloat(item.precio_normal)
                                     const comisionBoleto = parseFloat(item.comision_boleto || 0)
 
-                                    const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
+                                    const cantis = tiendaActual.length == 0 ? 0 : tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
                                     const valor = "" + (precioUnitarioVisual - comisionBoleto).toFixed(2) + "+$" + comisionBoleto.toFixed(2)
                                     const totales = parseFloat(cantidadCobro * (precioUnitarioVisual - comisionBoleto))
                                     return (
@@ -1096,7 +1098,7 @@ console.log("fin")
                         {
                             (evento.length > 0 ? (check ? eventocoret : evento) : []).map((item, index) => {
 
-                                const tiendaItem = getVerTienda().find(ele => ele.id === item.id_localidad) || {};
+                                const tiendaItem = tiendaActual.find(ele => ele.id === item.id_localidad) || {};
                                 const cantidad = tiendaItem.cantidad || 0;
                                 const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
                                 const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
@@ -1108,7 +1110,7 @@ console.log("fin")
                                 const precioBase = precioUnitarioVisual - comisionBoleto;
                                 const totalPrecio = parseFloat(cantidadCobro * precioBase);
                                 let tipo = String(item.mesas_array).replace('""', "")
-                                const cantis = getVerTienda().length == 0 ? 0 : getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? getVerTienda().find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
+                                const cantis = tiendaActual.length == 0 ? 0 : tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
                                 const valor = "" + precioBase.toFixed(2) + "+$" + comisionBoleto.toFixed(2)
                                 const totales = totalPrecio
 

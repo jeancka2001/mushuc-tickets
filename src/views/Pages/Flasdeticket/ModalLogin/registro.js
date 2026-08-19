@@ -303,59 +303,42 @@ const ResgistroView = (prop) => {
         // sessionStorage.setItem(Metodos, value)
         // setCheck(false)
     }
-    $(document).ready(function () {
-        $(".numero").keypress(function (e) {
+    useEffect(() => {
+        const handlerNumero = function (e) {
             var n = (e = e || window.event).keyCode || e.which,
                 t = -1 != "0123456789".indexOf(String.fromCharCode(n));
             (t = 8 == n || n >= 35 && n <= 40 || 46 == n || t) || (e.returnValue = !1, e.preventDefault && e.preventDefault())
-        })
-        $(".nombres").keypress(function (e) {
+        }
+        const handlerNombres = function (e) {
             var n = (e = e || window.event).keyCode || e.which,
                 t = -1 === "0123456789".indexOf(String.fromCharCode(n));
             (t = 8 == n || n >= 35 && n <= 40 || 46 == n || t) || (e.returnValue = !1, e.preventDefault && e.preventDefault())
-        })
+        }
+        $(".numero").on("keypress", handlerNumero)
+        $(".nombres").on("keypress", handlerNombres)
+
         // document.getElementById("movil");
-        $("#movil").intlTelInput({
+        const input = document.querySelector("#movil");
+        const iti = input ? window.intlTelInput(input, {
             initialCountry: "ec",
             separateDialCode: true,
             nationalMode: true,
             utilsScript:
                 "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js",
 
-        })
+        }) : null
 
-    });
-
-    useEffect(() => {
-
-        $(document).ready(function () {
-            $(".numero").keypress(function (e) {
-                var n = (e = e || window.event).keyCode || e.which,
-                    t = -1 != "0123456789".indexOf(String.fromCharCode(n));
-                (t = 8 == n || n >= 35 && n <= 40 || 46 == n || t) || (e.returnValue = !1, e.preventDefault && e.preventDefault())
-            })
-            $(".nombres").keypress(function (e) {
-                var n = (e = e || window.event).keyCode || e.which,
-                    t = -1 === "0123456789".indexOf(String.fromCharCode(n));
-                (t = 8 == n || n >= 35 && n <= 40 || 46 == n || t) || (e.returnValue = !1, e.preventDefault && e.preventDefault())
-            })
-            // document.getElementById("movil");
-            var input = document.querySelector("#movil");
-            window.intlTelInput(input, {
-                initialCountry: "ec",
-                separateDialCode: true,
-                nationalMode: true,
-                utilsScript:
-                    "https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/17.0.8/js/utils.js",
-
-            })
-
-        });
         if (modal.estado == "e") {
             setPerson({
                 ...datosPerson,
                 email: modal.estado
             })
+        }
+
+        return () => {
+            $(".numero").off("keypress", handlerNumero)
+            $(".nombres").off("keypress", handlerNombres)
+            iti?.destroy?.()
         }
     }, [modal.nombre == "registro" ? true : false])
 

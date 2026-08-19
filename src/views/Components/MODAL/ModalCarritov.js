@@ -1,7 +1,9 @@
-import React, { useEffect, useState, useRef } from "react"
+import React, { useEffect, useState, useRef, Suspense, lazy } from "react"
 import { Modal } from "react-bootstrap"
 import { Metodos } from 'utils/constantes'
-import SvgselectView from "views/Pages/Svgviewa/svgseleccion.js"
+// PERF: svgseleccion.js pesa ~2.8MB (todos los mapas de venues); se carga solo cuando este
+// modal realmente se abre, en vez de ir en el bundle inicial de la tienda publica.
+const SvgselectView = lazy(() => import("views/Pages/Svgviewa/svgseleccion.js"));
 import { GetMetodo, GetValores, getVerTienda, EliminarByStora, EliminarSillaLocal } from "utils/CarritoLocalStorang"
 import { useDispatch, useSelector } from "react-redux"
 import { cargarmapa, settypo, filtrarlocali } from "StoreRedux/Slice/mapaLocalSlice"
@@ -846,8 +848,10 @@ const ModalCarritoView = (prop) => {
                                                 precios.precios.filter(e => e.habilitar_cortesia != 0).sort((a, b) => (a.precio_normal < b.precio_normal ? 1 : -1) && (a.id > b.id ? 1 : -1)).map((elm, i) => {
                                                     return (
                                                         <div className="" onClick={() => Abririlocalfirt(elm)} key={i}  >
-                                                            <SvgselectView
-                                                                text={precios.mapa} />
+                                                            <Suspense fallback={null}>
+                                                                <SvgselectView
+                                                                    text={precios.mapa} />
+                                                            </Suspense>
                                                         </div>
                                                     )
                                                 })
@@ -855,8 +859,10 @@ const ModalCarritoView = (prop) => {
                                                 <div style={{
 
                                                 }}>
-                                                    <SvgselectView
-                                                        text={precios.mapa} />
+                                                    <Suspense fallback={null}>
+                                                        <SvgselectView
+                                                            text={precios.mapa} />
+                                                    </Suspense>
                                                 </div>
                                             : ''}
                                     </div>
