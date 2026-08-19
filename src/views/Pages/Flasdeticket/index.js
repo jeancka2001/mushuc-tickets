@@ -1140,34 +1140,24 @@ const IndexFlas = () => {
         </div> : ""}
       {/* eventos */}
       {seleccion == "" ?
-        <div className="container-fluid ">
+        <div className="container-fluid buscador-hero-wrap">
           <div className="row px-3 d-flex justify-content-center  align-items-center " >
 
-            <div className="col-12 col-lg-9  d-flex justify-content-center">
-              <div className=" col-9 col-md-6 col-lg-6 d-flex  justify-content-center ">
-                <form className="form" action="">
-                  <input className="input" type="search"
-                    onChange={(e) => Cambiarbusqueda(e.target.value)}
-                    placeholder="Buscar eventos ..." />
-                  <i className="fass fa fa-search "></i>
-                </form>
-                <div className="input-group d-none">
-                  <input className=" form-control "
-                    type="search" name="buscar"
-                    placeholder="Buscar por nombre de Evento"
-                    onChange={(e) => Cambiarbusqueda(e.target.value)}
-                    value={searchValue}
-                  />
-                  <div className="input-group-prepend">
-                    <button className="input-group-text btn-primary text-white "
-                      onClick={() => Cambiarbusqueda("")}
-                    >
-                      {searchValue.length > 1 ? <i className="bi bi-x-lg"></i> :
-                        <i className="bi bi-search"></i>
-                      }</button>
-                  </div>
-                </div>
-              </div>
+            <div className="col-12 col-lg-7  d-flex flex-column justify-content-center align-items-center">
+              <span className="buscador-titulo">¿Qué evento buscas hoy?</span>
+              <form className="buscador-pill" action="" onSubmit={(e) => e.preventDefault()}>
+                <i className="fa fa-search buscador-icono-lupa" aria-hidden="true"></i>
+                <input className="buscador-input" type="search"
+                  onChange={(e) => Cambiarbusqueda(e.target.value)}
+                  value={searchValue}
+                  placeholder="Buscar por nombre de evento, artista o lugar..." />
+                {searchValue.length > 0 &&
+                  <button type="button" className="buscador-limpiar" aria-label="Limpiar búsqueda"
+                    onClick={() => Cambiarbusqueda("")}>
+                    <i className="fa fa-times" aria-hidden="true"></i>
+                  </button>
+                }
+              </form>
             </div>
           </div>
 
