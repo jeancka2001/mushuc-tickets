@@ -562,14 +562,38 @@ function ModalPago(props) {
                                     onClick={CrearPagoMedio}
                                 >
                                     {/**
-                             * 
+                             *
                              * https://codigomarret.online/img/whatsapp image 2022-09-18 at 15.12.28.jpeg
                              */}
-                                    <img className=' image-fluid'
-                                        src={metodo == "Duna" ? "https://www.deuna.uanataca.ec/assets/images/deunalogo.png" : Pagos}
-                                        width={420}
-                                        alt="Pagos medios"
-                                    />
+                                    {metodo == "PagoPlux" ? (
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #e3d9f5',
+                                            background: '#fff',
+                                            padding: '18px 10px',
+                                            boxShadow: '0 2px 6px rgba(107,47,181,0.15)',
+                                        }}>
+                                            <div style={{
+                                                fontSize: '1.8em',
+                                                fontWeight: 800,
+                                                color: '#6C2EB5',
+                                                letterSpacing: '-0.5px',
+                                            }}>
+                                                Pago<span style={{ color: '#F97316' }}>Plux</span>
+                                            </div>
+                                            <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
+                                                Pago seguro con tarjeta
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <img className=' image-fluid'
+                                            src={metodo == "Duna" ? "https://www.deuna.uanataca.ec/assets/images/deunalogo.png" : Pagos}
+                                            width={420}
+                                            alt="Pagos medios"
+                                        />
+                                    )}
                                 </div>
                             </div>
                             <div className='m-3 d-none'>
