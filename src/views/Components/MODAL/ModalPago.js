@@ -350,7 +350,16 @@ function ModalPago(props) {
                         });
 
                     }
-                    if (metodo != "Duna") {
+                    if (metodo == "PagoPlux") {
+                        // El checkout de PagoPlux no se ve bien embebido en el iframe del
+                        // modal (queda con mucho espacio en blanco), asi que se abre en una
+                        // pestaña nueva en vez de usar el modal de pago.
+                        usedispatch(setModal({ nombre: '', estado: "" }))
+                        setSpiner("d-none")
+                        LimpiarLocalStore()
+                        Limpiarseleccion()
+                        window.open(ouput.url, '_blank')
+                    } else if (metodo != "Duna") {
                         usedispatch(setModal({ nombre: 'pago', estado: ouput.url }))
 
                         setSpiner("d-none")
