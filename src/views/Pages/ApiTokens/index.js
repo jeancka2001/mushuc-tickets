@@ -5,9 +5,59 @@ import { CrearApiToken, ListarApiTokens, RevocarApiToken } from "utils/ApiTokenQ
 import { logWithCallback } from "utilsstile.js/style";
 import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
-import { Box, Button, Chip, TextField, Typography, Alert, IconButton, Tooltip } from "@mui/material";
+import {
+    Box, Button, Chip, TextField, Typography, Alert, IconButton, Tooltip,
+    Accordion, AccordionSummary, AccordionDetails,
+} from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
+
+const TICKET_AUTH = "Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==";
+
+const EJEMPLO_CURL = `curl -X GET "https://api.t-ickets.com/ms_login/api/v1/listar_publicidad" \\
+  -H "authorization-ticket: ${TICKET_AUTH}" \\
+  -H "Authorization: Bearer TU_TOKEN_AQUI"`;
+
+const EJEMPLO_FETCH = `const respuesta = await fetch("https://api.t-ickets.com/ms_login/api/v1/listar_publicidad", {
+  headers: {
+    "authorization-ticket": "${TICKET_AUTH}",
+    "Authorization": "Bearer TU_TOKEN_AQUI",
+  },
+});
+const data = await respuesta.json();`;
+
+function BloqueCodigo({ codigo, onCopiar }) {
+    return (
+        <Box position="relative" mt={1} mb={2}>
+            <Box
+                component="pre"
+                sx={{
+                    bgcolor: "#1e1e1e",
+                    color: "#d4d4d4",
+                    p: 2,
+                    pr: 5,
+                    borderRadius: 1,
+                    overflowX: "auto",
+                    fontSize: "0.8em",
+                    fontFamily: "monospace",
+                    m: 0,
+                }}
+            >
+                {codigo}
+            </Box>
+            <Tooltip title="Copiar">
+                <IconButton
+                    size="small"
+                    onClick={() => onCopiar(codigo)}
+                    sx={{ position: "absolute", top: 4, right: 4, color: "#d4d4d4" }}
+                >
+                    <ContentCopyIcon fontSize="small" />
+                </IconButton>
+            </Tooltip>
+        </Box>
+    );
+}
 
 const COLUMNAS = [
     { accessorKey: "nombre", header: "Nombre", size: 160 },
@@ -91,6 +141,11 @@ export default function ApiTokensView() {
         dispatch(setToastes({ show: true, message: "Token copiado al portapapeles", color: "bg-success", estado: "Copiado" }));
     };
 
+    const copiarTexto = (texto) => {
+        navigator.clipboard?.writeText(texto);
+        dispatch(setToastes({ show: true, message: "Copiado al portapapeles", color: "bg-success", estado: "Copiado" }));
+    };
+
     return (
         <Box p={2}>
             <Typography variant="h5" mb={2}>Tokens de API</Typography>
@@ -98,6 +153,31 @@ export default function ApiTokensView() {
                 Para que integraciones externas (bots, scripts) consulten el API sin tener que loguearse.
                 El token se muestra una sola vez al crearlo.
             </Typography>
+
+            <Accordion sx={{ mb: 3 }}>
+                <AccordionSummary expandIcon={<ExpandMoreIcon />}>
+                    <Typography fontWeight="bold">Cómo consultar la API con un token</Typography>
+                </AccordionSummary>
+                <AccordionDetails>
+                    <Typography variant="body2" mb={2}>
+                        Cada llamada necesita <strong>dos</strong> headers: el <code>authorization-ticket</code> fijo de abajo
+                        (siempre el mismo, identifica a la app) y el <code>Authorization: Bearer</code> con el token que generaste
+                        arriba (identifica quién hace la llamada). Con perfil <code>admin</code>, el token puede usarse en
+                        cualquier endpoint del API, no solo en el del ejemplo.
+                    </Typography>
+
+                    <Typography variant="subtitle2" mb={0}>curl</Typography>
+                    <BloqueCodigo codigo={EJEMPLO_CURL} onCopiar={copiarTexto} />
+
+                    <Typography variant="subtitle2" mb={0}>JavaScript (fetch)</Typography>
+                    <BloqueCodigo codigo={EJEMPLO_FETCH} onCopiar={copiarTexto} />
+
+                    <Typography variant="body2" color="text.secondary">
+                        Reemplazá <code>TU_TOKEN_AQUI</code> por el token completo que copiaste al crearlo (solo se muestra una
+                        vez). Si lo perdiste, revocá ese token y generá uno nuevo.
+                    </Typography>
+                </AccordionDetails>
+            </Accordion>
 
             {tokenNuevo ? (
                 <Alert severity="success" sx={{ mb: 3 }} onClose={() => setTokenNuevo(null)}>
