@@ -266,7 +266,7 @@ function ModalDetalle(props) {
             })
         }
         let mostrarcomision = GetMetodo()
-        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(mostrarcomision)) ? "d-none" : ""
+        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Payphone", "Efectivo"].includes(mostrarcomision)) ? "d-none" : ""
         sethideComision(mostrar)
     }, [modalshow.nombre == "ModalDetalle" ? true : false, actualState])
     function CodigoValido() {
@@ -781,7 +781,7 @@ function ModalDetalle(props) {
                                 </div>
                             </div>
                             {
-                                !clienteauth && datosPerson.metodoPago == "Tarjeta" ?
+                                !clienteauth && (datosPerson.metodoPago == "Tarjeta" || datosPerson.metodoPago == "PagoPlux" || datosPerson.metodoPago == "Payphone" || datosPerson.metodoPago == "Duna") ?
                                     <button id="pagarcuenta" className="btn btn-primary"
                                         onClick={() => (userauthi.login) ? handlePago() : usedispatch(setModal({ nombre: 'loginpage', estado: "e" }))}
                                     >
@@ -818,7 +818,7 @@ function ModalDetalle(props) {
                                         <i className="fa fa-credit-card "> </i>PAGAR</button> : ""
                             }
                             {
-                                clienteauth && (datosPerson.metodoPago == "Tarjeta" || datosPerson.metodoPago == "Duna" || datosPerson.metodoPago == "PagoPlux") ?
+                                clienteauth && (datosPerson.metodoPago == "Tarjeta" || datosPerson.metodoPago == "Duna" || datosPerson.metodoPago == "PagoPlux" || datosPerson.metodoPago == "Payphone") ?
                                     <button id="pagarcuenta" className="btn btn-primary"
 
                                         onClick={() => (userauthi.login) ? abrirPago() : usedispatch(setModal({ nombre: 'loginpage', estado: "e" }))}

@@ -950,6 +950,9 @@ const ModalCarritoView = (prop) => {
                                         <option value={"Payphone"}>
                                             Payphone
                                         </option>
+                                        <option value={"Duna"}>
+                                            Duna
+                                        </option>
                                         <option value={"Transferencia"}>
                                             Transferencia
                                         </option>
