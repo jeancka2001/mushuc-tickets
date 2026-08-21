@@ -557,28 +557,27 @@ const EventoEspecifico = () => {
         })
     }
     async function Obtener_valores() {
-        let { data: boletos_camjeados } = await boleteriaAxios.get("Boleteria/canje/" + id)
-        let { data: boletos_boleto } = await boleteriaAxios.get("Boleteria/boletos/" + id)
-        let { data: boletos_eventos } = await boleteriaAxios.post("Boleteria/evento_valor", { "nombre": id })
-        let { data: boletos_user } = await boleteriaAxios.post("Boleteria/evento_user", { "nombre": id })
-        let { data: datos } = await Axiosmikroserdos.get("api/registros_porEvento/" + id)
-        let { data: boletos } = await boleteriaAxios.post("Boleteria/evento_forma", { "nombre": id })
-        let boletos_localidad_v3 = []
-        try {
-            const { data } = await boleteriaAxios.post("Boleteria/factura_localidades_v3", { "nombre": id })
-            boletos_localidad_v3 = data
-        } catch (error) {
-            boletos_localidad_v3 = []
-        }
-        let boletos_localidad_v2 = []
-        try {
-            const { data } = await boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id })
-            boletos_localidad_v2 = data
-        } catch (error) {
-            boletos_localidad_v2 = []
-        }
-
-        let { data: boletos_localidad } = await boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id })
+        const [
+            { data: boletos_camjeados },
+            { data: boletos_boleto },
+            { data: boletos_eventos },
+            { data: boletos_user },
+            { data: datos },
+            { data: boletos },
+            boletos_localidad_v3,
+            boletos_localidad_v2,
+            { data: boletos_localidad },
+        ] = await Promise.all([
+            boleteriaAxios.get("Boleteria/canje/" + id),
+            boleteriaAxios.get("Boleteria/boletos/" + id),
+            boleteriaAxios.post("Boleteria/evento_valor", { "nombre": id }),
+            boleteriaAxios.post("Boleteria/evento_user", { "nombre": id }),
+            Axiosmikroserdos.get("api/registros_porEvento/" + id),
+            boleteriaAxios.post("Boleteria/evento_forma", { "nombre": id }),
+            boleteriaAxios.post("Boleteria/factura_localidades_v3", { "nombre": id }).then(r => r.data).catch(() => []),
+            boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id }).then(r => r.data).catch(() => []),
+            boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id }),
+        ])
 
         // factura_localidades may arrive as array or nested object depending on proxy/service wrapper.
         const facturaRowsV2 = Array.isArray(boletos_localidad_v2)
