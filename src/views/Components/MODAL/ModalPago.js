@@ -407,8 +407,17 @@ function ModalPago(props) {
                 }
             }
             else {
-                popUp(ouput.url)
-                usedispatch(setModal({ nombre: '', estado: "" }))
+                if (ouput.success && ouput.url) {
+                    popUp(ouput.url)
+                    usedispatch(setModal({ nombre: '', estado: "" }))
+                } else {
+                    usedispatch(setToastes({
+                        show: true,
+                        message: "Lo sentimos la plataforma no género el link  intente más tarde",
+                        color: 'bg-danger',
+                        estado: "Hubo un error departe de Pagomedio"
+                    }))
+                }
                 setSpiner("d-none")
             }
             // setModalPago(false)
@@ -505,9 +514,17 @@ function ModalPago(props) {
                     }
                 }
                 else {
-                    popUp(ouput.url)
-
-                    usedispatch(setModal({ nombre: '', estado: "" }))
+                    if (ouput.success && ouput.url) {
+                        popUp(ouput.url)
+                        usedispatch(setModal({ nombre: '', estado: "" }))
+                    } else {
+                        usedispatch(setToastes({
+                            show: true,
+                            message: "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
+                            color: 'bg-danger',
+                            estado: "Hubo un error departe de Pagomedio"
+                        }))
+                    }
                     setSpiner("d-none")
                 }
                 // setModalPago(false)
@@ -531,12 +548,44 @@ function ModalPago(props) {
     }
     function popUp(URL) {
         if (metodo == "Duna") {
-            window.open(URL, 'Pagos Medios', "toolbar=0,scrollbars=0,location=0,statusbar=0,menubar=0,resizable=1,width=1000,height=800,left = 390,top = 50");
+            // Duna (canal Web) devuelve un QR (imagen base64), no un link navegable.
+            // window.open con una data: URL lo bloquea el navegador (pestaña en blanco),
+            // asi que se muestra el QR embebido para escanear, igual que en el flujo publico.
+            const qrContentHTML = `
+    <div style="text-align: center; padding: 10px;">
+        <p style="color: #555; font-size: 1.1em; margin-bottom: 20px; font-weight: 400;">
+            Escanea para pagar al instante
+        </p>
+        <img
+            src="${URL}"
+            alt="Código de Pago QR"
+            style="max-width: 90%; height: auto; display: block; margin: 0 auto;"
+        />
+    </div>
+`;
+            $.confirm({
+                title: 'Pago con Duna',
+                content: qrContentHTML,
+                type: 'blue',
+                icon: 'fas fa-qrcode',
+                closeIcon: true,
+                animation: 'zoom',
+                closeAnimation: 'scale',
+                buttons: {
+                    cerrar: {
+                        text: 'Cerrar',
+                        btnClass: 'btn-primary',
+                        action: function () { }
+                    }
+                },
+                backgroundDismiss: true,
+            });
+            usedispatch(setModal({ nombre: '', estado: "" }))
             LimpiarLocalStore()
             Limpiarseleccion()
             usedispatch(clearMapa())
             detenervelocidad()
-            usedispatch(setModal({ nombre: '', estado: "" }))
+            return
         }
         window.open(URL, 'Pagos Medios', "toolbar=0,scrollbars=0,location=0,statusbar=0,menubar=0,resizable=1,width=1000,height=800,left = 390,top = 50");
         LimpiarLocalStore()
