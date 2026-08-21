@@ -572,7 +572,7 @@ function ModalPago(props) {
                                         padding: '5px',
                                         cursor: 'pointer'
                                     }}
-                                    onClick={metodo == "Payphone" ? CrearPyhome : CrearPagoMedio}
+                                    onClick={metodo == "Payphone" ? CrearPyhome : (metodo == "PagoPlux" || metodo == "Duna") ? CrearPagoMedio : undefined}
                                 >
                                     {/**
                              *
@@ -660,12 +660,36 @@ function ModalPago(props) {
                                                 <span style={{ fontSize: '0.68em', fontWeight: 800, color: '#005BAC' }}>UnionPay</span>
                                             </div>
                                         </div>
+                                    ) : metodo == "Duna" ? (
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #cfe0d8',
+                                            background: '#fff',
+                                            padding: '18px 10px',
+                                        }}>
+                                            <img
+                                                src="https://www.deuna.uanataca.ec/assets/images/deunalogo.png"
+                                                alt="Deuna"
+                                                style={{ maxWidth: 160, height: 'auto' }}
+                                            />
+                                            <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
+                                                Pago seguro con Deuna
+                                            </div>
+                                        </div>
                                     ) : (
-                                        <img className=' image-fluid'
-                                            src={metodo == "Duna" ? "https://www.deuna.uanataca.ec/assets/images/deunalogo.png" : Pagos}
-                                            width={420}
-                                            alt="Pagos medios"
-                                        />
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #f1c0c0',
+                                            background: '#fff8f8',
+                                            padding: '18px 10px',
+                                            color: '#a33',
+                                        }}>
+                                            Selecciona un método de pago válido para continuar.
+                                        </div>
                                     )}
                                 </div>
                             </div>

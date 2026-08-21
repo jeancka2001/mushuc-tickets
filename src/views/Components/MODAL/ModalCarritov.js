@@ -938,8 +938,17 @@ const ModalCarritoView = (prop) => {
                                     <select className=" form-select form-select-lg" name="selctmet" value={select}
                                         onChange={(e) => handelMetodopago(e.target)}
                                     >
+                                        {/* Tarjeta de credito (Abitmedia/pagomedios) - ya no se usa, se deja comentado nada mas */}
+                                        {/*
                                         <option value={"Tarjeta"}>
                                             Tarjeta credito
+                                        </option>
+                                        */}
+                                        <option value={"PagoPlux"}>
+                                            PagoPlux
+                                        </option>
+                                        <option value={"Payphone"}>
+                                            Payphone
                                         </option>
                                         <option value={"Transferencia"}>
                                             Transferencia

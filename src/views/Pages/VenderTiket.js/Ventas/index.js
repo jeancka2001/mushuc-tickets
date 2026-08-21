@@ -996,8 +996,17 @@ console.log("fin")
                             <option value={""}>
 
                             </option>
+                            {/* Tarjeta de credito (Abitmedia/pagomedios) - ya no se usa, se deja comentado nada mas */}
+                            {/*
                             <option value={"Tarjeta"}>
                                 Tarjeta credito
+                            </option>
+                            */}
+                            {<option value={"PagoPlux"}>
+                                PagoPlux
+                            </option>}
+                            <option value={"Payphone"}>
+                                Payphone
                             </option>
                             <option value={"Transferencia"}>
                                 Transferencia
@@ -1013,9 +1022,6 @@ console.log("fin")
                             </option>}
                             {<option value={"Duna"}>
                                 Duna
-                            </option>}
-                            {<option value={"PagoPlux"}>
-                                PagoPlux
                             </option>}
                             <option className=" d-none" value={"Recaidacion Terceros"}>
                                 Recaidacion Terceros
