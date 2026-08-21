@@ -606,9 +606,9 @@ const EventoEspecifico = () => {
                     : []
 
         setReport({
-            canje: boletos_camjeados.data,
-            boleto: boletos_boleto.data,
-            valores: boletos_eventos.data.map(elem => {
+            canje: Array.isArray(boletos_camjeados?.data) ? boletos_camjeados.data : [],
+            boleto: Array.isArray(boletos_boleto?.data) ? boletos_boleto.data : [],
+            valores: (Array.isArray(boletos_eventos?.data) ? boletos_eventos.data : []).map(elem => {
                 return {
                     estado: elem.estado_pago,
                     forma_pago: elem.forma_pago,
@@ -621,7 +621,7 @@ const EventoEspecifico = () => {
                     total: elem.total
                 }
             }),
-            uservalor: boletos_user.data.map(elem => {
+            uservalor: (Array.isArray(boletos_user?.data) ? boletos_user.data : []).map(elem => {
                 return {
                     operador: elem.operador,
                     estado: elem.estado_pago,
@@ -635,12 +635,12 @@ const EventoEspecifico = () => {
                     total: elem.total
                 }
             }),
-            FormaPago: datos.data,
-            pagos: datos.pagos,
+            FormaPago: Array.isArray(datos?.data) ? datos.data : [],
+            pagos: Array.isArray(datos?.pagos) ? datos.pagos : [],
             facturaV3: facturaRowsV3,
             facturaV2: facturaRowsV2,
             factura: facturaRows,
-            localidades: boletos.data.map(elem => {
+            localidades: (Array.isArray(boletos?.data) ? boletos.data : []).map(elem => {
                 return {
                     localidad: elem.localidad,
                     forma_pago: elem.forma_pago,
