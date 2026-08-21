@@ -19,6 +19,7 @@ import { bancos } from 'utils/Imgenesutils';
 import { setToastes } from 'StoreRedux/Slice/ToastSlice';
 import { Metodos } from 'utils/constantes';
 import { logWithCallback } from 'utilsstile.js/style';
+import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery';
 let { atencion, diners, visas, paypal } = bancos
 
 const TRACKING_ID = "G-LJN507B5NX";
@@ -26,7 +27,21 @@ function ModalPago(props) {
     useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
     const { setModalPago, modalPago, detenervelocidad, intervalo } = props
     let usedispatch = useDispatch();
-    let metodo = GetMetodo()
+    const [gatewayElegido, setGatewayElegido] = useState(null)
+    const [gatewaysActivos, setGatewaysActivos] = useState(null)
+    let metodo = gatewayElegido || GetMetodo()
+    useEffect(() => {
+        if (metodo === "Tarjeta" && gatewaysActivos === null) {
+            ListarMetodosPagoActivos().then((resp) => {
+                const activos = Array.isArray(resp?.data) ? resp.data.filter((g) => g.activo).map((g) => g.metodo) : []
+                setGatewaysActivos(activos)
+            }).catch(() => setGatewaysActivos([]))
+        }
+    }, [metodo])
+    function elegirGateway(m) {
+        sessionStorage.setItem(Metodos, m)
+        setGatewayElegido(m)
+    }
     const [spinerst, setSpiner] = useState("d-none")
     const [alert, setAlert] = useState(null)
     const [cargar, setCargar] = useState(false)
@@ -677,6 +692,33 @@ function ModalPago(props) {
                                             <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
                                                 Pago seguro con Deuna
                                             </div>
+                                        </div>
+                                    ) : metodo == "Tarjeta" ? (
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #cfd9ff',
+                                            background: '#fff',
+                                            padding: '18px 14px',
+                                        }}>
+                                            <div style={{ fontWeight: 700, marginBottom: 10 }}>
+                                                Elige con qué plataforma pagar
+                                            </div>
+                                            {gatewaysActivos === null ? (
+                                                <span style={{ color: '#666' }}>Cargando métodos disponibles...</span>
+                                            ) : gatewaysActivos.length === 0 ? (
+                                                <span style={{ color: '#a33' }}>No hay ninguna plataforma de pago activa. Contacta al administrador.</span>
+                                            ) : (
+                                                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
+                                                    {gatewaysActivos.includes("PagoPlux") ?
+                                                        <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("PagoPlux")}>PagoPlux</button> : ""}
+                                                    {gatewaysActivos.includes("Payphone") ?
+                                                        <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Payphone")}>Payphone</button> : ""}
+                                                    {gatewaysActivos.includes("Duna") ?
+                                                        <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Duna")}>Duna</button> : ""}
+                                                </div>
+                                            )}
                                         </div>
                                     ) : (
                                         <div style={{

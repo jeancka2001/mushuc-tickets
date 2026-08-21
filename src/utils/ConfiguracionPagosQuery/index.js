@@ -9,6 +9,13 @@ const getHeadersWithUserContext = () => {
     };
 }
 
+export const ListarMetodosPagoActivos = async () => {
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/metodos_pago_activos", {
+        headers: getHeadersWithUserContext()
+    })
+    return data
+}
+
 export const ListarConfiguracionPagos = async () => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/configuracion_pagos", {
         headers: getHeadersWithUserContext()

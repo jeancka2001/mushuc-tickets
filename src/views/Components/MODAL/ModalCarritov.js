@@ -181,7 +181,7 @@ const ModalCarritoView = (prop) => {
             checkds.current.checked = (user.discapacidad == 'Si')
         }
         let metodoPago = GetMetodo()
-        if (metodoPago != null && metodoPago != "Tarjeta") {
+        if (metodoPago != null) {
             setChecked({
                 Fisico: metodoPago == "Efectivo-Local" ? "Efectivo-Local" : "",
                 Efectivo: metodoPago == "Efectivo" ? "Efectivo" : "",
@@ -191,7 +191,7 @@ const ModalCarritoView = (prop) => {
             })
             setSelecte(metodoPago)
         } else {
-            handelMetodopago({ name: 'PagoPlux' }, "PagoPlux")
+            handelMetodopago({ name: 'Tarjeta' }, "Tarjeta")
         }
         setCheck(false)
 
@@ -944,20 +944,8 @@ const ModalCarritoView = (prop) => {
                                     <select className=" form-select form-select-lg" name="selctmet" value={select}
                                         onChange={(e) => handelMetodopago(e.target)}
                                     >
-                                        {/* Tarjeta de credito (Abitmedia/pagomedios) - ya no se usa, se deja comentado nada mas */}
-                                        {/*
                                         <option value={"Tarjeta"}>
                                             Tarjeta credito
-                                        </option>
-                                        */}
-                                        <option value={"PagoPlux"}>
-                                            PagoPlux
-                                        </option>
-                                        <option value={"Payphone"}>
-                                            Payphone
-                                        </option>
-                                        <option value={"Duna"}>
-                                            Duna
                                         </option>
                                         <option value={"Transferencia"}>
                                             Transferencia
