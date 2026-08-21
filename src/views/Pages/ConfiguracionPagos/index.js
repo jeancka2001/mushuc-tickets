@@ -1,0 +1,204 @@
+import { useEffect, useState } from "react";
+import { useDispatch } from "react-redux";
+import { setToastes } from "StoreRedux/Slice/ToastSlice";
+import { ListarConfiguracionPagos, ActualizarConfiguracionPago, ToggleConfiguracionPago } from "utils/ConfiguracionPagosQuery";
+import { logWithCallback } from "utilsstile.js/style";
+import {
+    Box, Button, Card, CardContent, TextField, Typography, Switch,
+    FormControlLabel, IconButton, Tooltip, Chip, Checkbox,
+} from "@mui/material";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import VisibilityIcon from "@mui/icons-material/Visibility";
+import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
+
+const ES_SECRETO = (clave) => /secreto|secreta|token|clave|password/i.test(clave);
+
+function CampoCredencial({ clave, valor, onChange }) {
+    const [verSecreto, setVerSecreto] = useState(false);
+    if (typeof valor === "boolean") {
+        return (
+            <FormControlLabel
+                key={clave}
+                control={<Checkbox checked={valor} onChange={(e) => onChange(clave, e.target.checked)} />}
+                label={clave}
+            />
+        );
+    }
+    const secreto = ES_SECRETO(clave);
+    return (
+        <TextField
+            key={clave}
+            label={clave}
+            size="small"
+            fullWidth
+            margin="dense"
+            type={secreto && !verSecreto ? "password" : "text"}
+            value={valor ?? ""}
+            onChange={(e) => onChange(clave, e.target.value)}
+            InputProps={secreto ? {
+                endAdornment: (
+                    <IconButton size="small" onClick={() => setVerSecreto(!verSecreto)}>
+                        {verSecreto ? <VisibilityOffIcon fontSize="small" /> : <VisibilityIcon fontSize="small" />}
+                    </IconButton>
+                ),
+            } : undefined}
+        />
+    );
+}
+
+function TarjetaMetodo({ config, onGuardar, onToggle, onCopiar }) {
+    const [credenciales, setCredenciales] = useState(config.credenciales);
+    const [webhookUrl, setWebhookUrl] = useState(config.webhook_url || "");
+    const [guardando, setGuardando] = useState(false);
+
+    const cambiarCampo = (clave, valor) => {
+        setCredenciales((prev) => ({ ...prev, [clave]: valor }));
+    };
+
+    const guardar = async () => {
+        setGuardando(true);
+        try {
+            await onGuardar(config.metodo, { credenciales, webhook_url: webhookUrl });
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    return (
+        <Card sx={{ mb: 3 }}>
+            <CardContent>
+                <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
+                    <Box display="flex" alignItems="center" gap={1}>
+                        <Typography variant="h6">{config.metodo}</Typography>
+                        <Chip
+                            label={config.activo ? "Activo" : "Desactivado"}
+                            size="small"
+                            color={config.activo ? "success" : "default"}
+                        />
+                    </Box>
+                    <FormControlLabel
+                        control={
+                            <Switch
+                                checked={config.activo}
+                                onChange={(e) => onToggle(config.metodo, e.target.checked)}
+                            />
+                        }
+                        label={config.activo ? "Activado" : "Desactivado"}
+                    />
+                </Box>
+
+                <Typography variant="subtitle2" color="text.secondary" mb={0.5}>Credenciales</Typography>
+                <Box display="flex" flexDirection="column" gap={0}>
+                    {Object.keys(credenciales).length === 0 ? (
+                        <Typography variant="body2" color="text.secondary">Sin credenciales configuradas.</Typography>
+                    ) : (
+                        Object.entries(credenciales).map(([clave, valor]) => (
+                            <CampoCredencial key={clave} clave={clave} valor={valor} onChange={cambiarCampo} />
+                        ))
+                    )}
+                </Box>
+
+                <Typography variant="subtitle2" color="text.secondary" mt={2} mb={0.5}>Webhook</Typography>
+                <Box display="flex" alignItems="center" gap={1}>
+                    <TextField
+                        size="small"
+                        fullWidth
+                        value={webhookUrl}
+                        onChange={(e) => setWebhookUrl(e.target.value)}
+                        placeholder="URL del webhook (si aplica)"
+                    />
+                    <Tooltip title="Copiar">
+                        <span>
+                            <IconButton size="small" disabled={!webhookUrl} onClick={() => onCopiar(webhookUrl)}>
+                                <ContentCopyIcon fontSize="small" />
+                            </IconButton>
+                        </span>
+                    </Tooltip>
+                </Box>
+
+                <Box mt={2}>
+                    <Button variant="contained" size="small" onClick={guardar} disabled={guardando}>
+                        {guardando ? "Guardando..." : "Guardar cambios"}
+                    </Button>
+                </Box>
+            </CardContent>
+        </Card>
+    );
+}
+
+export default function ConfiguracionPagosView() {
+    const dispatch = useDispatch();
+    const [configs, setConfigs] = useState([]);
+    const [cargando, setCargando] = useState(true);
+
+    const cargar = async () => {
+        try {
+            const resp = await ListarConfiguracionPagos();
+            setConfigs(Array.isArray(resp?.data) ? resp.data : []);
+        } catch (err) {
+            logWithCallback(err);
+        } finally {
+            setCargando(false);
+        }
+    };
+
+    useEffect(() => {
+        cargar();
+    }, []);
+
+    const guardarConfig = async (metodo, parms) => {
+        try {
+            const resp = await ActualizarConfiguracionPago(metodo, parms);
+            if (resp?.success) {
+                dispatch(setToastes({ show: true, message: `${metodo} actualizado`, color: "bg-success", estado: "Listo" }));
+                await cargar();
+            } else {
+                dispatch(setToastes({ show: true, message: resp?.message || "No se pudo guardar", color: "bg-danger", estado: "Error" }));
+            }
+        } catch (err) {
+            logWithCallback(err);
+            dispatch(setToastes({ show: true, message: "No se pudo guardar", color: "bg-danger", estado: "Error" }));
+        }
+    };
+
+    const toggleConfig = async (metodo, activo) => {
+        try {
+            const resp = await ToggleConfiguracionPago(metodo, activo);
+            if (resp?.success) {
+                dispatch(setToastes({ show: true, message: activo ? `${metodo} activado` : `${metodo} desactivado`, color: "bg-success", estado: "Listo" }));
+                await cargar();
+            }
+        } catch (err) {
+            logWithCallback(err);
+        }
+    };
+
+    const copiar = (texto) => {
+        navigator.clipboard?.writeText(texto);
+        dispatch(setToastes({ show: true, message: "Copiado al portapapeles", color: "bg-success", estado: "Copiado" }));
+    };
+
+    return (
+        <Box p={2}>
+            <Typography variant="h5" mb={1}>Métodos de Pago</Typography>
+            <Typography variant="body2" color="text.secondary" mb={3}>
+                Credenciales, webhook y activación/desactivación de cada pasarela. Los cambios acá tienen efecto
+                real en las compras (se leen desde la base de datos, con un cache corto de 15 segundos).
+            </Typography>
+
+            {cargando ? (
+                <Typography color="text.secondary">Cargando...</Typography>
+            ) : (
+                configs.map((config) => (
+                    <TarjetaMetodo
+                        key={config.metodo}
+                        config={config}
+                        onGuardar={guardarConfig}
+                        onToggle={toggleConfig}
+                        onCopiar={copiar}
+                    />
+                ))
+            )}
+        </Box>
+    );
+}
