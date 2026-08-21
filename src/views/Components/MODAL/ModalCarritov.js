@@ -181,6 +181,9 @@ const ModalCarritoView = (prop) => {
             checkds.current.checked = (user.discapacidad == 'Si')
         }
         let metodoPago = GetMetodo()
+        if (["PagoPlux", "Payphone", "Duna"].includes(metodoPago)) {
+            metodoPago = null
+        }
         if (metodoPago != null) {
             setChecked({
                 Fisico: metodoPago == "Efectivo-Local" ? "Efectivo-Local" : "",
