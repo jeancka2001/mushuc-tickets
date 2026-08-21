@@ -30,6 +30,7 @@ const QrViewer = Loadable(lazy(() => import("views/Pages/QrViewer")));
 const PreregistrosView = Loadable(lazy(() => import("views/Pages/Preregistros")));
 const ApiTokensView = Loadable(lazy(() => import("views/Pages/ApiTokens")));
 const ConfiguracionPagosView = Loadable(lazy(() => import("views/Pages/ConfiguracionPagos")));
+const WebhookLogsView = Loadable(lazy(() => import("views/Pages/WebhookLogs")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -409,6 +410,14 @@ var routes = [
         name: "Métodos de Pago",
         mini: "*",
         component: ConfiguracionPagosView,
+        permiso: ["admin", "super_admin"]
+      },
+      {
+        path: "/Webhook-Logs",
+        layout: "/admin",
+        name: "Log Webhooks",
+        mini: "*",
+        component: WebhookLogsView,
         permiso: ["admin", "super_admin"]
       }
     ]
