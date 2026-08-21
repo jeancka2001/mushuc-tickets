@@ -365,10 +365,10 @@ function ModalPago(props) {
                         });
 
                     }
-                    if (metodo == "PagoPlux") {
-                        // El checkout de PagoPlux no se ve bien embebido en el iframe del
-                        // modal (queda con mucho espacio en blanco), asi que se abre en una
-                        // pestaña nueva en vez de usar el modal de pago.
+                    if (metodo == "PagoPlux" || metodo == "Stripe" || metodo == "PayPal") {
+                        // El checkout de estas plataformas no se ve bien embebido en el
+                        // iframe del modal (o directamente lo bloquean con X-Frame-Options),
+                        // asi que se abre en una pestaña nueva en vez de usar el modal de pago.
                         usedispatch(setModal({ nombre: '', estado: "" }))
                         setSpiner("d-none")
                         LimpiarLocalStore()
@@ -638,7 +638,7 @@ function ModalPago(props) {
                                         padding: '5px',
                                         cursor: 'pointer'
                                     }}
-                                    onClick={metodo == "Payphone" ? CrearPyhome : (metodo == "PagoPlux" || metodo == "Duna") ? CrearPagoMedio : undefined}
+                                    onClick={metodo == "Payphone" ? CrearPyhome : (metodo == "PagoPlux" || metodo == "Duna" || metodo == "Stripe" || metodo == "PayPal") ? CrearPagoMedio : undefined}
                                 >
                                     {/**
                              *
@@ -744,6 +744,48 @@ function ModalPago(props) {
                                                 Pago seguro con Deuna
                                             </div>
                                         </div>
+                                    ) : metodo == "Stripe" ? (
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #cfd9ff',
+                                            background: '#fff',
+                                            padding: '18px 10px',
+                                        }}>
+                                            <div style={{
+                                                fontSize: '1.6em',
+                                                fontWeight: 800,
+                                                letterSpacing: '-0.5px',
+                                                color: '#635BFF',
+                                            }}>
+                                                stripe
+                                            </div>
+                                            <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
+                                                Pago seguro con tarjeta
+                                            </div>
+                                        </div>
+                                    ) : metodo == "PayPal" ? (
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #cfd9ff',
+                                            background: '#fff',
+                                            padding: '18px 10px',
+                                        }}>
+                                            <div style={{
+                                                fontSize: '1.6em',
+                                                fontWeight: 800,
+                                                letterSpacing: '-0.5px',
+                                            }}>
+                                                <span style={{ color: '#003087' }}>Pay</span>
+                                                <span style={{ color: '#0070BA' }}>Pal</span>
+                                            </div>
+                                            <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
+                                                Pago seguro con PayPal
+                                            </div>
+                                        </div>
                                     ) : metodo == "Tarjeta" ? (
                                         <div style={{
                                             width: 420,
@@ -768,6 +810,10 @@ function ModalPago(props) {
                                                         <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Payphone")}>Payphone</button> : ""}
                                                     {gatewaysActivos.includes("Duna") ?
                                                         <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Duna")}>Duna</button> : ""}
+                                                    {gatewaysActivos.includes("Stripe") ?
+                                                        <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Stripe")}>Stripe</button> : ""}
+                                                    {gatewaysActivos.includes("PayPal") ?
+                                                        <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("PayPal")}>PayPal</button> : ""}
                                                     {gatewaysActivos.includes("Abitmedia") ?
                                                         <button type='button' className='btn btn-outline-primary' onClick={CrearPagoMedio}>Tarjeta de crédito</button> : ""}
                                                 </div>
