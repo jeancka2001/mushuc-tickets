@@ -547,10 +547,12 @@ function ModalPago(props) {
 
     }
     function popUp(URL) {
-        if (metodo == "Duna") {
-            // Duna (canal Web) devuelve un QR (imagen base64), no un link navegable.
-            // window.open con una data: URL lo bloquea el navegador (pestaña en blanco),
-            // asi que se muestra el QR embebido para escanear, igual que en el flujo publico.
+        if (metodo == "Duna" && !esMovil()) {
+            // Duna en escritorio (canal "Web") devuelve un QR (imagen base64), no un link
+            // navegable. window.open con una data: URL lo bloquea el navegador (pestaña en
+            // blanco), asi que se muestra el QR embebido para escanear, igual que en el
+            // flujo publico. En movil el backend ya manda un deeplink real (canal "Web Movil"),
+            // asi que ese caso sigue el camino normal de window.open mas abajo.
             const qrContentHTML = `
     <div style="text-align: center; padding: 10px;">
         <p style="color: #555; font-size: 1.1em; margin-bottom: 20px; font-weight: 400;">
@@ -766,6 +768,8 @@ function ModalPago(props) {
                                                         <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Payphone")}>Payphone</button> : ""}
                                                     {gatewaysActivos.includes("Duna") ?
                                                         <button type='button' className='btn btn-outline-primary' onClick={() => elegirGateway("Duna")}>Duna</button> : ""}
+                                                    {gatewaysActivos.includes("Abitmedia") ?
+                                                        <button type='button' className='btn btn-outline-primary' onClick={CrearPagoMedio}>Tarjeta de crédito</button> : ""}
                                                 </div>
                                             )}
                                         </div>
