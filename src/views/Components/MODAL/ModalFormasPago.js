@@ -25,7 +25,8 @@ export default function FormasPagoMopadal() {
         Deposito: "",
         Transferencia: "",
         Duna: "",
-        PagoPlux: ""
+        PagoPlux: "",
+        Payphone: ""
     })
     const userauthi = useSelector((state) => state.SuscritorSlice)
     const [check, setCheck] = useState(true)
@@ -294,9 +295,10 @@ export default function FormasPagoMopadal() {
             Deposito: metodoPago == "Deposito" ? "Deposito" : "",
             Transferencia: metodoPago == "Transferencia" ? "Transferencia" : "",
             Duna: metodoPago == "Duna" ? "Duna" : "",
-            PagoPlux: metodoPago == "PagoPlux" ? "PagoPlux" : ""
-        }) : handelMetodopago({ name: 'Tarjeta' }, "Tarjeta"), setCheck(false)
-        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(metodoPago) ? "" : "d-none")
+            PagoPlux: metodoPago == "PagoPlux" ? "PagoPlux" : "",
+            Payphone: metodoPago == "Payphone" ? "Payphone" : ""
+        }) : handelMetodopago({ name: 'PagoPlux' }, "PagoPlux"), setCheck(false)
+        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Payphone", "Efectivo"].includes(metodoPago) ? "" : "d-none")
         ListaPrecioset(GetValores())
         setListarCarritoDetalle(getVerTienda())
     }, [(modal.nombre == "formasPago"), select])
@@ -320,6 +322,8 @@ export default function FormasPagoMopadal() {
                         >
                             <strong> Método de pago</strong>
 
+                            {/* Tarjeta de credito (Abitmedia/pagomedios) - ya no se usa, se deja comentado nada mas */}
+                            {/*
                             <div className="form-check">
                                 <input className="v-check form-check-input" type="radio"
                                     checked={checked.Tarjeta == "Tarjeta" ? true : false}
@@ -329,15 +333,7 @@ export default function FormasPagoMopadal() {
                                     Tarjeta de credito
                                 </label>
                             </div>
-                         <div className="form-check ">
-                                <input className="v-check form-check-input " type="radio"
-                                    checked={checked.Duna == "Duna" ? true : false}
-                                    onChange={(e) => handelMetodopago({ name: e.target.name }, "Duna")}
-                                    name="Duna" id="Duna" />
-                                <label className="form-check-label" htmlFor="Duna">
-                                    Banco pichincha /Deuna
-                                </label>
-                            </div>
+                            */}
                             <div className="form-check ">
                                 <input className="v-check form-check-input " type="radio"
                                     checked={checked.PagoPlux == "PagoPlux" ? true : false}
@@ -345,6 +341,24 @@ export default function FormasPagoMopadal() {
                                     name="PagoPlux" id="PagoPlux" />
                                 <label className="form-check-label" htmlFor="PagoPlux">
                                     PagoPlux
+                                </label>
+                            </div>
+                            <div className="form-check ">
+                                <input className="v-check form-check-input " type="radio"
+                                    checked={checked.Payphone == "Payphone" ? true : false}
+                                    onChange={(e) => handelMetodopago({ name: e.target.name }, "Payphone")}
+                                    name="Payphone" id="Payphone" />
+                                <label className="form-check-label" htmlFor="Payphone">
+                                    Payphone
+                                </label>
+                            </div>
+                         <div className="form-check ">
+                                <input className="v-check form-check-input " type="radio"
+                                    checked={checked.Duna == "Duna" ? true : false}
+                                    onChange={(e) => handelMetodopago({ name: e.target.name }, "Duna")}
+                                    name="Duna" id="Duna" />
+                                <label className="form-check-label" htmlFor="Duna">
+                                    Banco pichincha /Deuna
                                 </label>
                             </div>
                             {clienteInfo() == null && fechava ?

@@ -458,7 +458,11 @@ function ModalPago(props) {
                                 item_category: "COMNET"
                             }))
                         });
-                        usedispatch(setModal({ nombre: 'pago', estado: ouput.url }))
+                        // El checkout de Payphone manda X-Frame-Options: DENY, no se
+                        // puede embeber en el iframe del modal 'pago' (se queda en blanco).
+                        // Se abre en pestaña nueva, igual que se hizo para PagoPlux.
+                        usedispatch(setModal({ nombre: '', estado: "" }))
+                        window.open(ouput.url, '_blank')
 
                         setSpiner("d-none")
                         LimpiarLocalStore()
@@ -568,13 +572,35 @@ function ModalPago(props) {
                                         padding: '5px',
                                         cursor: 'pointer'
                                     }}
-                                    onClick={CrearPagoMedio}
+                                    onClick={metodo == "Payphone" ? CrearPyhome : CrearPagoMedio}
                                 >
                                     {/**
                              *
                              * https://codigomarret.online/img/whatsapp image 2022-09-18 at 15.12.28.jpeg
                              */}
-                                    {metodo == "PagoPlux" ? (
+                                    {metodo == "Payphone" ? (
+                                        <div style={{
+                                            width: 420,
+                                            maxWidth: '100%',
+                                            borderRadius: 12,
+                                            border: '1px solid #cfd9ff',
+                                            background: '#fff',
+                                            padding: '18px 10px',
+                                            boxShadow: '0 2px 6px rgba(20,60,220,0.12)',
+                                        }}>
+                                            <div style={{
+                                                fontSize: '1.8em',
+                                                fontWeight: 800,
+                                                letterSpacing: '-0.5px',
+                                            }}>
+                                                <span style={{ color: '#1436DC' }}>Pay</span>
+                                                <span style={{ color: '#00C2A0' }}>phone</span>
+                                            </div>
+                                            <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
+                                                Pago seguro con tarjeta
+                                            </div>
+                                        </div>
+                                    ) : metodo == "PagoPlux" ? (
                                         <div style={{
                                             width: 420,
                                             maxWidth: '100%',
