@@ -340,7 +340,7 @@ export default function FormasPagoMopadal() {
                                     onChange={(e) => handelMetodopago({ name: e.target.name }, "PagoPlux")}
                                     name="PagoPlux" id="PagoPlux" />
                                 <label className="form-check-label" htmlFor="PagoPlux">
-                                    PagoPlux
+                                    Tarjeta de Crédito
                                 </label>
                             </div>
                             <div className="form-check ">
