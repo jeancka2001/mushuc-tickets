@@ -181,13 +181,19 @@ const ModalCarritoView = (prop) => {
             checkds.current.checked = (user.discapacidad == 'Si')
         }
         let metodoPago = GetMetodo()
-        metodoPago != null ? setChecked({
-            Fisico: metodoPago == "Efectivo-Local" ? "Efectivo-Local" : "",
-            Efectivo: metodoPago == "Efectivo" ? "Efectivo" : "",
-            Tarjeta: metodoPago == "Tarjeta" ? "Tarjeta" : "",
-            Deposito: metodoPago == "Deposito" ? "Deposito" : "",
-            Transferencia: metodoPago == "Transferencia" ? "Transferencia" : ""
-        }) : handelMetodopago({ name: 'Tarjeta' }, "Tarjeta"), setCheck(false)
+        if (metodoPago != null && metodoPago != "Tarjeta") {
+            setChecked({
+                Fisico: metodoPago == "Efectivo-Local" ? "Efectivo-Local" : "",
+                Efectivo: metodoPago == "Efectivo" ? "Efectivo" : "",
+                Tarjeta: metodoPago == "Tarjeta" ? "Tarjeta" : "",
+                Deposito: metodoPago == "Deposito" ? "Deposito" : "",
+                Transferencia: metodoPago == "Transferencia" ? "Transferencia" : ""
+            })
+            setSelecte(metodoPago)
+        } else {
+            handelMetodopago({ name: 'PagoPlux' }, "PagoPlux")
+        }
+        setCheck(false)
 
         ListaPrecioset(GetValores())
         let asientos = JSON.parse(sessionStorage.getItem("asientosList"))
