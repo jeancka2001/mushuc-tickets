@@ -7,6 +7,7 @@ import { GetMetodo, GetValores, getVerTienda } from "utils/CarritoLocalStorang"
 import { DatosUsuariocliente, DatosUsuarioLocalStorang, Metodos } from "utils/constantes"
 import { clienteInfo, getCedula, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { buscarcliente } from "utils/Querypanelsigui"
+import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery"
 import axios from "../../../../node_modules/axios/index"
 
 import ReactGA from 'react-ga4';
@@ -31,6 +32,7 @@ export default function FormasPagoMopadal() {
     const userauthi = useSelector((state) => state.SuscritorSlice)
     const [check, setCheck] = useState(true)
     const [select, setSelecte] = useState("")
+    const [gatewaysActivos, setGatewaysActivos] = useState(null)
     function handelMetodopago(target, value) {
         if (target.name == "selctmet") {
             setSelecte(target.value)
@@ -287,6 +289,15 @@ export default function FormasPagoMopadal() {
     }
 
     useEffect(() => {
+        if (modal.nombre == "formasPago" && gatewaysActivos === null) {
+            ListarMetodosPagoActivos().then((resp) => {
+                const activos = Array.isArray(resp?.data) ? resp.data.filter((g) => g.activo).map((g) => g.metodo) : null
+                setGatewaysActivos(activos)
+            }).catch(() => setGatewaysActivos(null))
+        }
+    }, [modal.nombre])
+
+    useEffect(() => {
         let metodoPago = GetMetodo()
         metodoPago != null ? setChecked({
             Fisico: metodoPago == "Efectivo-Local" ? "Efectivo-Local" : "",
@@ -334,7 +345,7 @@ export default function FormasPagoMopadal() {
                                 </label>
                             </div>
                             */}
-                            <div className="form-check ">
+                            {gatewaysActivos === null || gatewaysActivos.includes("PagoPlux") ? <div className="form-check ">
                                 <input className="v-check form-check-input " type="radio"
                                     checked={checked.PagoPlux == "PagoPlux" ? true : false}
                                     onChange={(e) => handelMetodopago({ name: e.target.name }, "PagoPlux")}
@@ -342,8 +353,8 @@ export default function FormasPagoMopadal() {
                                 <label className="form-check-label" htmlFor="PagoPlux">
                                     Tarjeta de Crédito
                                 </label>
-                            </div>
-                            <div className="form-check ">
+                            </div> : ""}
+                            {gatewaysActivos === null || gatewaysActivos.includes("Payphone") ? <div className="form-check ">
                                 <input className="v-check form-check-input " type="radio"
                                     checked={checked.Payphone == "Payphone" ? true : false}
                                     onChange={(e) => handelMetodopago({ name: e.target.name }, "Payphone")}
@@ -351,8 +362,8 @@ export default function FormasPagoMopadal() {
                                 <label className="form-check-label" htmlFor="Payphone">
                                     Payphone
                                 </label>
-                            </div>
-                         <div className="form-check ">
+                            </div> : ""}
+                            {gatewaysActivos === null || gatewaysActivos.includes("Duna") ? <div className="form-check ">
                                 <input className="v-check form-check-input " type="radio"
                                     checked={checked.Duna == "Duna" ? true : false}
                                     onChange={(e) => handelMetodopago({ name: e.target.name }, "Duna")}
@@ -360,7 +371,7 @@ export default function FormasPagoMopadal() {
                                 <label className="form-check-label" htmlFor="Duna">
                                     Banco pichincha /Deuna
                                 </label>
-                            </div>
+                            </div> : ""}
                             {clienteInfo() == null && fechava ?
                                 <div className="form-check">
                                     <input className="form-check-input " type="radio"
