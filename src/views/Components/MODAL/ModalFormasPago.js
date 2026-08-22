@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { addususcritor, setModal, setSpinersli } from "StoreRedux/Slice/SuscritorSlice"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
 import { GetMetodo, GetValores, getVerTienda } from "utils/CarritoLocalStorang"
-import { DatosUsuariocliente, DatosUsuarioLocalStorang, Metodos } from "utils/constantes"
+import { DatosUsuariocliente, DatosUsuarioLocalStorang, Metodos, ComisionesPago } from "utils/constantes"
 import { clienteInfo, getCedula, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { buscarcliente } from "utils/Querypanelsigui"
 import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery"
@@ -293,6 +293,7 @@ export default function FormasPagoMopadal() {
             ListarMetodosPagoActivos().then((resp) => {
                 const activos = Array.isArray(resp?.data) ? resp.data.filter((g) => g.activo).map((g) => g.metodo) : null
                 setGatewaysActivos(activos)
+                if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
             }).catch(() => setGatewaysActivos(null))
         }
     }, [modal.nombre])

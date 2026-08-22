@@ -1,6 +1,6 @@
 import { IVA } from "utilsstile.js/instanciaaxios"
 import {
-    CarritoTicket, Metodos,
+    CarritoTicket, Metodos, ComisionesPago,
     DatosUsuarioLocalStorang,
     Valorcarrito, listaasiento,
     sillaspalco, seleccionmapa, Eventoid, concierto
@@ -288,6 +288,27 @@ export function GetEstadousu() {
 }
 
 
+// Mapea el "metodo" del carrito al nombre de fila en configuracion_pagos,
+// igual que CONFIG_METODO_MAP del lado del backend.
+const CONFIG_METODO_MAP = { Tarjeta: "Abitmedia", Duna: "Duna", PagoPlux: "PagoPlux", Payphone: "Payphone", Stripe: "Stripe", PayPal: "PayPal" }
+
+// El porcentaje de comision bancaria de cada pasarela se configura desde
+// Ajustes > Metodos de Pago; ModalFormasPago.js/ModalPago.js guardan la
+// respuesta de /api/v1/metodos_pago_activos (que incluye comision_porcentaje)
+// en sessionStorage al cargar, para que GetValores() lo pueda leer de forma
+// sincrona sin volverse una funcion async.
+function obtenerPorcentajeComisionConfigurado(metodo) {
+    const filaConfig = CONFIG_METODO_MAP[metodo]
+    if (!filaConfig) return null
+    try {
+        const comisiones = JSON.parse(sessionStorage.getItem(ComisionesPago) || "[]")
+        const encontrado = Array.isArray(comisiones) ? comisiones.find((c) => c.metodo === filaConfig) : null
+        return encontrado ? (parseFloat(encontrado.comision_porcentaje) || 0) : null
+    } catch (_error) {
+        return null
+    }
+}
+
 export function GetValores() {
 
     let tag = JSON.parse(sessionStorage.getItem(CarritoTicket));
@@ -298,7 +319,10 @@ export function GetValores() {
     if (metodo == "Transferencia") porcentajeBancario = 0.08
     if (metodo == "Duna") porcentajeBancario = 0.11
     if (metodo == "PagoPlux") porcentajeBancario = 0.11
+    if (metodo == "Payphone") porcentajeBancario = 0.11
     if (metodo == "Efectivo") porcentajeBancario = 0.08
+    const porcentajeConfigurado = obtenerPorcentajeComisionConfigurado(metodo)
+    if (porcentajeConfigurado != null) porcentajeBancario = porcentajeConfigurado
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
     // Excepcion: solo el evento 4K93VK cobra comision en Efectivo-Local (7%).

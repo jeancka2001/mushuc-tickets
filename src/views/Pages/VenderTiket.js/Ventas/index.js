@@ -6,7 +6,8 @@ import { AxioBoleteria, Axiosmikroserdos, mikroAxios } from "utils/index.js";
 import { buscarcliente, correlativosadd, quitarsilla } from "utils/Querypanelsigui";
 import { useDispatch, useSelector } from "react-redux"
 import { clienteInfo, DatosUsuariosLocalStorag, getCedula, getDatosUsuariosLocalStorag, setDatosUser, UpdateDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
-import { DatosUsuariocliente, Eventolocalidad, Metodos } from "utils/constantes";
+import { DatosUsuariocliente, Eventolocalidad, Metodos, ComisionesPago } from "utils/constantes";
+import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery";
 import ModalPago from "views/Components/MODAL/ModalPago";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import { borrarseleccion } from "StoreRedux/Slice/sillasSlice";
@@ -481,6 +482,9 @@ console.log("fin")
 
     }
     useEffect(() => {
+        ListarMetodosPagoActivos().then((resp) => {
+            if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
+        }).catch(() => {})
 
         let metodo = sessionStorage.getItem(Metodos)
         sessionStorage.setItem(Metodos, "Transferencia")

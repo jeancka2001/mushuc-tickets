@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, Suspense, lazy } from "react"
 import { Modal } from "react-bootstrap"
-import { Metodos } from 'utils/constantes'
+import { Metodos, ComisionesPago } from 'utils/constantes'
+import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery'
 // PERF: svgseleccion.js pesa ~2.8MB (todos los mapas de venues); se carga solo cuando este
 // modal realmente se abre, en vez de ir en el bundle inicial de la tienda publica.
 const SvgselectView = lazy(() => import("views/Pages/Svgviewa/svgseleccion.js"));
@@ -172,6 +173,12 @@ const ModalCarritoView = (prop) => {
         usedispatch(setModal({ nombre: "Modallocalida", estado: '' }))
         return
     }
+    useEffect(() => {
+        ListarMetodosPagoActivos().then((resp) => {
+            if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
+        }).catch(() => {})
+    }, [])
+
     useEffect(() => {
         let user = getDatosUsuariosLocalStorag()
         setDetalle(getVerTienda())

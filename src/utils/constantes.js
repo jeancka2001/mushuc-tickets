@@ -19,6 +19,7 @@ export const Host = "https://api.t-ickets.com/ms_login/";
 export const token = "RXQ0eGpqSnpodGRNRnNvdktBYUNCQT09"
 export const Valores = "Costos"
 export const Metodos = "Metodo-pago"
+export const ComisionesPago = "Comisiones-pago"
 export function Salircliente() {
     sessionStorage.removeItem(Valorcarrito)
     sessionStorage.removeItem(CarritoTicket)

@@ -17,7 +17,7 @@ import ReactGA from 'react-ga4';
 import { clienteInfo } from 'utils/DatosUsuarioLocalStorag';
 import { bancos } from 'utils/Imgenesutils';
 import { setToastes } from 'StoreRedux/Slice/ToastSlice';
-import { Metodos } from 'utils/constantes';
+import { Metodos, ComisionesPago } from 'utils/constantes';
 import { logWithCallback } from 'utilsstile.js/style';
 import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery';
 let { atencion, diners, visas, paypal } = bancos
@@ -35,6 +35,7 @@ function ModalPago(props) {
             ListarMetodosPagoActivos().then((resp) => {
                 const activos = Array.isArray(resp?.data) ? resp.data.filter((g) => g.activo).map((g) => g.metodo) : []
                 setGatewaysActivos(activos)
+                if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
             }).catch(() => setGatewaysActivos([]))
         }
     }, [metodo])
