@@ -84,13 +84,16 @@ export default function ApiTokensView() {
     const [descripcion, setDescripcion] = useState("");
     const [creando, setCreando] = useState(false);
     const [tokenNuevo, setTokenNuevo] = useState(null);
+    const [sesionExpirada, setSesionExpirada] = useState(false);
 
     const cargarTokens = async () => {
         try {
             const resp = await ListarApiTokens();
             setTokens(Array.isArray(resp?.data) ? resp.data : []);
+            setSesionExpirada(false);
         } catch (err) {
             logWithCallback(err);
+            setSesionExpirada(err?.response?.status === 401 || err?.response?.status === 403);
         } finally {
             setCargando(false);
         }
@@ -214,7 +217,9 @@ export default function ApiTokensView() {
                 </Button>
             </Box>
 
-            {cargando ? (
+            {sesionExpirada ? (
+                <Alert severity="warning">Tu sesión expiró. Cerrá sesión y volvé a iniciar sesión para ver esta página.</Alert>
+            ) : cargando ? (
                 <Typography color="text.secondary">Cargando tokens...</Typography>
             ) : (
                 <MaterialReactTable

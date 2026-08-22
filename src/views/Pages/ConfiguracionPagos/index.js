@@ -5,7 +5,7 @@ import { ListarConfiguracionPagos, ActualizarConfiguracionPago, ToggleConfigurac
 import { logWithCallback } from "utilsstile.js/style";
 import {
     Box, Button, Card, CardContent, TextField, Typography, Switch,
-    FormControlLabel, IconButton, Tooltip, Chip, Checkbox,
+    FormControlLabel, IconButton, Tooltip, Chip, Checkbox, Alert,
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -130,13 +130,16 @@ export default function ConfiguracionPagosView() {
     const dispatch = useDispatch();
     const [configs, setConfigs] = useState([]);
     const [cargando, setCargando] = useState(true);
+    const [sesionExpirada, setSesionExpirada] = useState(false);
 
     const cargar = async () => {
         try {
             const resp = await ListarConfiguracionPagos();
             setConfigs(Array.isArray(resp?.data) ? resp.data : []);
+            setSesionExpirada(false);
         } catch (err) {
             logWithCallback(err);
+            setSesionExpirada(err?.response?.status === 401 || err?.response?.status === 403);
         } finally {
             setCargando(false);
         }
@@ -186,7 +189,9 @@ export default function ConfiguracionPagosView() {
                 real en las compras (se leen desde la base de datos, con un cache corto de 15 segundos).
             </Typography>
 
-            {cargando ? (
+            {sesionExpirada ? (
+                <Alert severity="warning">Tu sesión expiró. Cerrá sesión y volvé a iniciar sesión para ver esta página.</Alert>
+            ) : cargando ? (
                 <Typography color="text.secondary">Cargando...</Typography>
             ) : (
                 configs.map((config) => (

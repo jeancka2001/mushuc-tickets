@@ -5,7 +5,7 @@ import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import {
     Box, Typography, Chip, MenuItem, Select, FormControl, InputLabel,
-    Dialog, DialogTitle, DialogContent, IconButton, Button,
+    Dialog, DialogTitle, DialogContent, IconButton, Button, Alert,
 } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
@@ -69,14 +69,17 @@ export default function WebhookLogsView() {
     const [cargando, setCargando] = useState(true);
     const [proveedor, setProveedor] = useState("");
     const [detalle, setDetalle] = useState(null);
+    const [sesionExpirada, setSesionExpirada] = useState(false);
 
     const cargar = async () => {
         setCargando(true);
         try {
             const resp = await ListarWebhookLogs({ proveedor: proveedor || undefined, limit: 200 });
             setLogs(Array.isArray(resp?.data) ? resp.data : []);
+            setSesionExpirada(false);
         } catch (err) {
             logWithCallback(err);
+            setSesionExpirada(err?.response?.status === 401 || err?.response?.status === 403);
         } finally {
             setCargando(false);
         }
@@ -105,7 +108,9 @@ export default function WebhookLogsView() {
                 <Button variant="outlined" startIcon={<RefreshIcon />} onClick={cargar}>Actualizar</Button>
             </Box>
 
-            {cargando ? (
+            {sesionExpirada ? (
+                <Alert severity="warning">Tu sesión expiró. Cerrá sesión y volvé a iniciar sesión para ver esta página.</Alert>
+            ) : cargando ? (
                 <Typography color="text.secondary">Cargando...</Typography>
             ) : (
                 <MaterialReactTable
