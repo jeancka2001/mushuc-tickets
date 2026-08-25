@@ -1003,6 +1003,9 @@ console.log("fin")
                             <option value={"Tarjeta"}>
                                 Tarjeta credito
                             </option>
+                            <option value={"Duna"}>
+                                Banco pichincha /Deuna
+                            </option>
                             <option value={"Transferencia"}>
                                 Transferencia
                             </option>

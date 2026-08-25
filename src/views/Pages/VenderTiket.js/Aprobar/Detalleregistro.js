@@ -3,6 +3,7 @@ import "moment"
 import 'moment/locale/es';
 import { useState } from "react"
 import { useEffect } from "react"
+import { Modal } from "react-bootstrap"
 import { PhotoProvider, PhotoView } from "react-photo-view"
 import "react-photo-view/dist/react-photo-view.css"
 import { useNavigate, useParams } from "react-router-dom"
@@ -24,6 +25,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { GEnerarBoletos } from "utils/userQuery";
 import ModalConfirma from "views/Components/MODAL/ModalConfirma";
 import { registraPagos } from "utils/pagos/Queripagos";
+import { anularCompra } from "utils/pagos/Queripagos";
 import { Liverarasiento } from "utils/userQuery";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { CanjearBoletoRegistro } from "utils/boletos/Queryboleto";
@@ -34,6 +36,7 @@ import SweetAlert from "react-bootstrap-sweetalert";
 import { infoTarjeta } from "utils/pagos/Queripagos";
 import Iframe from "views/Components/IFrame/Iframe";
 import { infoabimedia } from "utils/pagos/Queripagos";
+import { infoPagoPlux } from "utils/pagos/Queripagos";
 import { agregarComprobanteAdicional, listarComprobantesAdicionales } from "utils/pagos/Queripagos";
 import { ComentarioRegistro } from "utils/pagos/Queripagos";
 import { updateRegistro } from "utils/pagos/Queripagos";
@@ -214,6 +217,13 @@ export default function DetalleCompraView() {
     }
     const [boletos, setlocalida] = useState([])
     const [repetidos, setRepetido] = useState([])
+    // Info de la transaccion de PagoPlux (equivalente a "tarjetadata" pero para
+    // PagoPlux). Se llena via infoPagoPlux() -- ver useEffect mas abajo. No se
+    // conocen todavia los nombres exactos de campos que devuelve PagoPlux en
+    // produccion, asi que se guarda crudo y se intenta leer varias claves
+    // candidatas al pintarlo (ver pickCampoPagoPlux).
+    const [pagopluxdata, setPagopluxdata] = useState(null)
+    const [showVoucherPagoPlux, setShowVoucherPagoPlux] = useState(false)
     const [tarjetadata, setDataTarjeta] = useState({
         acquirer: "",
         cardholder: "",
@@ -601,9 +611,12 @@ export default function DetalleCompraView() {
     }
     const AnularCompra = async (ids) => {
         if (useradmin.perfil == 'suscriptores') return
+        const tieneAsientos = Array.isArray(nombres.ticket_usuarios) && nombres.ticket_usuarios.length > 0
         $.confirm({
             title: 'Confirmación',
-            content: '¿Estás seguro de que deseas Anular ?',
+            content: tieneAsientos
+                ? 'Esta compra tiene asientos asignados. Al anularla, sus asientos se liberarán y quedarán disponibles para la venta. ¿Desea continuar?'
+                : '¿Estás seguro de que deseas Anular ?',
             buttons: {
                 aceptar: {
                     text: 'Aceptar',
@@ -615,13 +628,14 @@ export default function DetalleCompraView() {
                                 //return
                                 var self = this;
                                 try {
-                                    let { data } = await Axiosmikroserdos.put("api/anularRegistro/" + ids)
-                                    if (data.estado) {
+                                    const output = await anularCompra({ id: ids })
+                                    if (output.success) {
                                         self.close();
                                         history(-1)
                                         return
                                     }
-                                    $.alert("Hubo un error en el proceso")
+                                    self.close();
+                                    $.alert(output.message || "Hubo un error en el proceso")
 
                                 } catch (error) {
                                     self.close();
@@ -728,6 +742,51 @@ export default function DetalleCompraView() {
             })
         }
     }, [nombres.id])
+
+    useEffect(() => {
+        if (nombres.id && nombres.forma_pago === "PagoPlux" && nombres.token_pago) {
+            infoPagoPlux(nombres.token_pago).then(res => {
+                const crudo = res?.data?.data || res?.data || null
+                setPagopluxdata(crudo)
+            }).catch(err => logWithCallback(err))
+        }
+    }, [nombres.id])
+
+    // Intenta varias claves posibles porque no se conoce todavia la forma exacta
+    // de la respuesta real de PagoPlux (ver comentario en el useState de arriba).
+    const pickCampoPagoPlux = (obj, claves) => {
+        if (!obj) return ""
+        for (const clave of claves) {
+            const valor = obj[clave] ?? obj?.detail?.[clave]
+            if (valor !== undefined && valor !== null && valor !== "") return valor
+        }
+        return ""
+    }
+
+    // Contenido del voucher de PagoPlux, reusado tanto en la tarjeta inline
+    // como en el modal que abre el boton "Link de pago".
+    const voucherPagoPluxContent = () => (
+        <>
+            <small className="text-inverse">
+                {pickCampoPagoPlux(pagopluxdata, ["clientName", "cardholder", "holder"])}
+            </small><br></br>
+            <div className=" ">
+                {pickCampoPagoPlux(pagopluxdata, ["cardIssuer", "issuer"])} <br></br>
+                <span>
+                    {pickCampoPagoPlux(pagopluxdata, ["cardType", "cardInfo", "card_brand"])}
+                </span>
+                <br></br>
+                {pickCampoPagoPlux(pagopluxdata, ["amount", "monto"]) ? "Monto: " + pickCampoPagoPlux(pagopluxdata, ["amount", "monto"]) : ""} <br></br>
+                {pickCampoPagoPlux(pagopluxdata, ["fecha", "date"]) ? "Fecha: " + pickCampoPagoPlux(pagopluxdata, ["fecha", "date"]) : ""} <br></br>
+                {pickCampoPagoPlux(pagopluxdata, ["state", "estado"]) ? "Estado: " + pickCampoPagoPlux(pagopluxdata, ["state", "estado"]) : ""} <br></br>
+                {!pagopluxdata ? <p className="text-muted small">Sin datos de PagoPlux todavia</p> : ""}
+                {/* {pagopluxdata ? <details className="small text-muted">
+                    <summary>Ver respuesta completa</summary>
+                    <pre style={{ whiteSpace: "pre-wrap", fontSize: "0.75em" }}>{JSON.stringify(pagopluxdata, null, 2)}</pre>
+                </details> : ""} */}
+            </div>
+        </>
+    )
 
     async function subirComprobanteExtra(e) {
         const file = e.target.files[0]
@@ -1471,8 +1530,13 @@ export default function DetalleCompraView() {
         if (useradmin.perfil == 'suscriptores') return
         if (nombres.estado_pago == "Pagado") {
             if (nombres.link_pago != null) {
-                setUrl(e.replace("k/", "k/voucher/"))
-                usedispatch(setModal({ nombre: "pago", estado: e.replace("k/", "k/voucher/") }))
+                // El "k/" -> "k/voucher/" es especifico del link de Abitmedia (Tarjeta), que
+                // sí tiene una vista de comprobante en esa ruta. Otras pasarelas (PagoPlux,
+                // Duna, Payphone, Stripe, PayPal) no tienen esa vista y ese reemplazo les
+                // rompe la URL -- para esas se abre el link tal cual se guardó.
+                const urlAMostrar = nombres.forma_pago == "Tarjeta" ? e.replace("k/", "k/voucher/") : e
+                setUrl(urlAMostrar)
+                usedispatch(setModal({ nombre: "pago", estado: urlAMostrar }))
             }
             if (nombres.link_comprobante != null) {
                 setUrl(nombres.link_comprobante)
@@ -1841,7 +1905,7 @@ export default function DetalleCompraView() {
                                         <div className="col-12 col-md-6 p-3" >
                                             <div className="invoice-from">
                                                 <small>Informacion de Pago</small>
-                                                {nombres.forma_pago != "Tarjeta" ?
+                                                {!["Tarjeta", "PagoPlux", "Duna", "Payphone", "Stripe", "PayPal"].includes(nombres.forma_pago) ?
                                                     useradmin.perfil == "suscriptores" ? "" : <div className="m-t-5 m-b-5">
                                                         <strong className="text-inverse">{nombres.banco == null ? "No hay Deposito reportado" : nombres.banco}</strong><br></br>
                                                         <small>
@@ -1880,13 +1944,13 @@ export default function DetalleCompraView() {
 
 
                                                     useradmin.perfil == "suscriptores" ? "" : <div className="m-t-5 m-b-5">
-                                                        <strong className="text-inverse">Pago con Tarjeta</strong><br></br>
+                                                        <strong className="text-inverse">Pago con {nombres.forma_pago}</strong><br></br>
                                                         <div className="btn-group-vertical ">
                                                             {nombres.token_pago != null || nombres.link_comprobante != null ?
 
 
                                                                 <a className=" btn btn-default btn-sm"
-                                                                    onClick={() => abririnframe(nombres.link_pago, nombres.link_comprobante)}>
+                                                                    onClick={() => nombres.forma_pago === "PagoPlux" ? setShowVoucherPagoPlux(true) : abririnframe(nombres.link_pago, nombres.link_comprobante)}>
                                                                     <i className="fa fa-credit-card"></i> Link de pago
                                                                 </a>
                                                                 : <a className=" btn btn-default btn-sm"><i className="fa fa-credit-card"></i> Sin Link</a>}
@@ -1972,6 +2036,12 @@ export default function DetalleCompraView() {
                                                         </PhotoView>
                                                     ))}
                                                     </div>
+                                                </div>
+                                            </div> :
+                                            nombres.forma_pago === "PagoPlux" ?
+                                            <div className="col-12 col-md-6 text-end  ">
+                                                <div className="invoice-date">
+                                                    {voucherPagoPluxContent()}
                                                 </div>
                                             </div> :
                                             <div className="col-12 col-md-6 text-end  ">
@@ -2235,7 +2305,16 @@ export default function DetalleCompraView() {
                                         <Iframe
                                             url={url}
                                             detener={() => logWithCallback("")}
+                                            cierreDirecto={true}
                                         />
+                                        <Modal show={showVoucherPagoPlux} onHide={() => setShowVoucherPagoPlux(false)} centered>
+                                            <Modal.Header closeButton>
+                                                <Modal.Title style={{ fontSize: "1.1em" }}>Voucher PagoPlux</Modal.Title>
+                                            </Modal.Header>
+                                            <Modal.Body>
+                                                {voucherPagoPluxContent()}
+                                            </Modal.Body>
+                                        </Modal>
 
 
                                         <MaterialReactTable

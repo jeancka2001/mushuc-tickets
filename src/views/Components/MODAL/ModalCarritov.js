@@ -26,12 +26,15 @@ import { Triangle } from "react-loader-spinner"
 import { bancos } from "utils/Imgenesutils"
 import moment from "moment"
 import { logWithCallback } from "utilsstile.js/style"
+import { AxioBoleteria } from "utils/index"
 let { atencion } = bancos
 // Imagen de division por bloques del mapa, solo para eventos puntuales donde
 // el SVG no muestra bien la division de localidades (ej. ANUEL BOX BLOQUE A/B/C/D).
-// Si un evento no esta en este mapa, el boton "Ver bloques en el mapa" no aparece.
+// Ahora se guarda por evento en la BD (ver imagenBloquesDB / api/v1/imagenBloques
+// en el admin, Evetoespecifico.js). Este mapa queda solo de respaldo para
+// eventos viejos que se cargaron antes de que existiera esa pantalla.
 const EVENTOS_IMAGEN_BLOQUES = {
-    "4K93VK": "https://inbox.send.ec/api/upload?file=image/whatsapp-image-1786744836597.jpg" 
+    "4K93VK": "https://inbox.send.ec/api/upload?file=image/whatsapp-image-1786744836597.jpg"
 }
 const ModalCarritoView = (prop) => {
     var usuario = getDatosUsuariosLocalStorag()
@@ -47,6 +50,7 @@ const ModalCarritoView = (prop) => {
     const [alert, setAlert] = useState(null)
     const [spinervi, setSpiner] = useState("d-none")
     const [showImagenBloques, setShowImagenBloques] = useState(false)
+    const [imagenBloquesDB, setImagenBloquesDB] = useState(null)
     const [checked, setChecked] = useState({
         Efectivo: "",
         Fisico: "",
@@ -178,6 +182,13 @@ const ModalCarritoView = (prop) => {
             if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
         }).catch(() => {})
     }, [])
+
+    useEffect(() => {
+        if (!CODIGO) return
+        AxioBoleteria.get("api/v1/imagenBloques/" + CODIGO).then(({ data }) => {
+            if (data?.success && data?.imagen_bloques) setImagenBloquesDB(data.imagen_bloques)
+        }).catch(() => {})
+    }, [CODIGO])
 
     useEffect(() => {
         let user = getDatosUsuariosLocalStorag()
@@ -883,7 +894,7 @@ const ModalCarritoView = (prop) => {
                                             : ''}
                                     </div>
                                 </div>
-                                {EVENTOS_IMAGEN_BLOQUES[CODIGO] ? (
+                                {(imagenBloquesDB || EVENTOS_IMAGEN_BLOQUES[CODIGO]) ? (
                                     <div className="col-12 text-center mb-2">
                                         <button type="button" className="btn btn-outline-primary btn-sm"
                                             onClick={() => setShowImagenBloques(true)}>
@@ -894,7 +905,7 @@ const ModalCarritoView = (prop) => {
                                                 <Modal.Title>Division por bloques</Modal.Title>
                                             </Modal.Header>
                                             <Modal.Body className="text-center">
-                                                <img src={EVENTOS_IMAGEN_BLOQUES[CODIGO]} alt="Division por bloques"
+                                                <img src={imagenBloquesDB || EVENTOS_IMAGEN_BLOQUES[CODIGO]} alt="Division por bloques"
                                                     className="img-fluid" />
                                             </Modal.Body>
                                         </Modal>

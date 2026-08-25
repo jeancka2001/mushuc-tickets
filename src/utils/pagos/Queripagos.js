@@ -196,6 +196,30 @@ export const anularCompraPendiente = async (parms) => {
     }
 }
 
+// A diferencia de anularCompraPendiente, esta anula la compra sin importar
+// su estado_pago (Pagado, Comprobar, etc). La usa el boton "Anular Compra"
+// de la vista de detalle (buscar cedula -> abrir orden).
+export const anularCompra = async (parms) => {
+    let id = clienteInfo() != null ? clienteInfo().id : 0
+    let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
+    let parmspro = {
+        "id_usuario": parseInt(idop),
+        "id_operador": parseInt(id),
+    }
+    try {
+        let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/anularCompra",
+            { ...parms, ...parmspro }, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return error
+    }
+}
+
 export const eliminartiket = async (parms) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
@@ -414,6 +438,22 @@ export const infoTarjeta = async (parms) => {
 export const infoabimedia = async (parms) => {
     try {
         let { data } = await axios.get("https://cloud.abitmedia.com/api/payments/status-transaction?access-token=2y-13-gi8r0tx2uwfjj4inqxfc2oyyivnx9wuz1-mt3n2ownqitrb6isc8elfmmdz7rirsh7z94xf2-&token=" + parms)
+        return data
+    } catch (error) {
+        return error
+    }
+}
+
+// Info de la transaccion en PagoPlux (equivalente a infoabimedia/infoTarjeta pero
+// para PagoPlux). "parms" es el id_transaccion, guardado como token_pago en la compra.
+export const infoPagoPlux = async (parms) => {
+    try {
+        let { data } = await axios.get("https://api.t-ickets.com/ms_login/pagoplux/payment/info/" + parms, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
         return data
     } catch (error) {
         return error

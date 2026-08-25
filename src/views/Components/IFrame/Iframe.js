@@ -11,7 +11,7 @@ function Iframe(props) {
     const modal = useSelector((state) => state.SuscritorSlice.modal)
     const usedispatch = useDispatch()
 
-    const { url, setEstadoFrame, intervalo, detener } = props
+    const { url, setEstadoFrame, intervalo, detener, cierreDirecto } = props
     const [height, setHeight] = useState(0)
     const [width, setWidth] = useState(1024)
     const [alert, setAlert] = useState(null)
@@ -25,7 +25,12 @@ function Iframe(props) {
         hideAlert()
     }
     const successAlert = () => {
-        if (url.includes("voucher")){
+        // "voucher" es el caso de Tarjeta (link reescrito a la vista de comprobante).
+        // cierreDirecto lo manda quien ya sabe que es solo un comprobante de una
+        // compra pagada (ej. Detalleregistro.js), para las demas pasarelas que no
+        // tienen esa vista de voucher pero tampoco tienen un pago en curso que
+        // proteger con la advertencia de abajo.
+        if (url.includes("voucher") || cierreDirecto){
             cerrarPago()
             return
         }

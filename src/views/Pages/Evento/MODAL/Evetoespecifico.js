@@ -76,6 +76,40 @@ const EventoEspecifico = () => {
     const [showImagenRef, setShowImagenRef] = useState(false)
     const [subiendoImagenRef, setSubiendoImagenRef] = useState(false)
     const [urlImagenRef, setUrlImagenRef] = useState("")
+    const [guardandoImagenRef, setGuardandoImagenRef] = useState(false)
+
+    // Trae la imagen de bloques ya guardada para este evento (si tiene) apenas
+    // se abre el panel, para no mostrar el formulario siempre en blanco.
+    useEffect(() => {
+        if (!showImagenRef || !id) return
+        AxioBoleteria.get("api/v1/imagenBloques/" + id).then(({ data }) => {
+            if (data?.success && data?.imagen_bloques) {
+                setUrlImagenRef(data.imagen_bloques)
+            }
+        }).catch(err => logWithCallback(err))
+    }, [showImagenRef, id])
+
+    const guardarImagenBloques = async (url) => {
+        if (!url) return
+        setGuardandoImagenRef(true)
+        try {
+            const { data } = await AxioBoleteria.post("api/v1/imagenBloques", {
+                codigoEvento: id,
+                imagen_bloques: url
+            })
+            if (data?.success) {
+                dispatch(setToastes({ show: true, message: 'Imagen de bloques guardada para este evento', color: 'bg-success', estado: 'Guardado' }))
+            } else {
+                dispatch(setToastes({ show: true, message: data?.message || 'No se pudo guardar la imagen', color: 'bg-danger', estado: 'Error' }))
+            }
+        } catch (error) {
+            logWithCallback(error)
+            dispatch(setToastes({ show: true, message: 'No se pudo guardar la imagen', color: 'bg-danger', estado: 'Error' }))
+        } finally {
+            setGuardandoImagenRef(false)
+        }
+    }
+
     const handleUploadImagenReferencial = async (file) => {
         if (!file) return
         setSubiendoImagenRef(true)
@@ -83,6 +117,7 @@ const EventoEspecifico = () => {
             const url = await Obtenerlinkimagen(file)
             if (url) {
                 setUrlImagenRef(url)
+                await guardarImagenBloques(url)
             } else {
                 dispatch(setToastes({ show: true, message: 'No se pudo subir la imagen', color: 'bg-danger', estado: 'Error' }))
             }
@@ -93,6 +128,19 @@ const EventoEspecifico = () => {
             setSubiendoImagenRef(false)
         }
     }
+
+    // Reusa la imagen principal del evento (evento.imagenConcierto) como imagen
+    // de bloques, en vez de subir una nueva.
+    const usarImagenDelEvento = async () => {
+        const urlEvento = evento?.imagenConcierto
+        if (!urlEvento) {
+            dispatch(setToastes({ show: true, message: 'Este evento no tiene una imagen cargada', color: 'bg-danger', estado: 'Error' }))
+            return
+        }
+        setUrlImagenRef(urlEvento)
+        await guardarImagenBloques(urlEvento)
+    }
+
     const copiarUrlImagenRef = () => {
         navigator.clipboard.writeText(urlImagenRef)
         dispatch(setToastes({ show: true, message: 'Link copiado al portapapeles', color: 'bg-success', estado: 'Copiado' }))
@@ -1523,12 +1571,34 @@ console.log("descargando", id);
                                         <label className="form-label">
                                             Imagen referencial (ej. division por bloques del mapa)
                                         </label>
-                                        <input type="file" accept="image/*" className="form-control mb-2"
-                                            onChange={(e) => handleUploadImagenReferencial(e.target.files[0])} />
-                                        {subiendoImagenRef && <small className="text-muted">Subiendo imagen...</small>}
+                                        <div className="d-flex flex-wrap gap-2 mb-2">
+                                            <button type="button" className="btn btn-outline-primary btn-sm"
+                                                onClick={usarImagenDelEvento}
+                                                disabled={guardandoImagenRef || !evento?.imagenConcierto}>
+                                                Usar la imagen del evento
+                                            </button>
+                                            <label className="btn btn-outline-secondary btn-sm mb-0">
+                                                Subir una nueva imagen
+                                                <input type="file" accept="image/*" className="d-none"
+                                                    onChange={(e) => handleUploadImagenReferencial(e.target.files[0])} />
+                                            </label>
+                                        </div>
+                                        {!evento?.imagenConcierto && (
+                                            <small className="text-muted d-block mb-2">
+                                                Este evento no tiene imagen propia cargada, asi que "Usar la imagen del evento" no esta disponible.
+                                            </small>
+                                        )}
+                                        {(subiendoImagenRef || guardandoImagenRef) && (
+                                            <small className="text-muted">
+                                                {subiendoImagenRef ? "Subiendo imagen..." : "Guardando..."}
+                                            </small>
+                                        )}
                                         {urlImagenRef && (
                                             <div className="mt-2">
-                                                <label className="form-label">Link de la imagen subida</label>
+                                                <label className="form-label">Imagen de bloques activa para este evento</label>
+                                                <div className="mb-2">
+                                                    <img src={urlImagenRef} alt="Imagen de bloques" className="img-fluid rounded" style={{ maxHeight: 180 }} />
+                                                </div>
                                                 <div className="input-group">
                                                     <input type="text" className="form-control" readOnly
                                                         value={urlImagenRef} onFocus={(e) => e.target.select()} />
@@ -1537,7 +1607,7 @@ console.log("descargando", id);
                                                     </button>
                                                 </div>
                                                 <small className="text-muted">
-                                                    Copia este link y envialo para activarlo en el boton "Ver bloques en el mapa" de la pagina publica de este evento.
+                                                    Ya se guardo para este evento -- el boton "Ver bloques en el mapa" de la pagina publica la va a mostrar automaticamente.
                                                 </small>
                                             </div>
                                         )}
