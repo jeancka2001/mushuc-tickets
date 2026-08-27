@@ -290,7 +290,8 @@ export default function FormasPagoMopadal() {
 
     useEffect(() => {
         if (modal.nombre == "formasPago" && gatewaysActivos === null) {
-            ListarMetodosPagoActivos().then((resp) => {
+            const codigoEvento = JSON.parse(sessionStorage.getItem("infoevento") || "{}")?.codigoEvento
+            ListarMetodosPagoActivos(codigoEvento).then((resp) => {
                 const activos = Array.isArray(resp?.data) ? resp.data.filter((g) => g.activo).map((g) => g.metodo) : null
                 setGatewaysActivos(activos)
                 if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))

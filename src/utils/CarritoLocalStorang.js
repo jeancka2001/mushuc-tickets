@@ -331,13 +331,16 @@ export function GetValores() {
     if (metodo == "PagoPlux") porcentajeBancario = 0.11
     if (metodo == "Payphone") porcentajeBancario = 0.11
     if (metodo == "Efectivo") porcentajeBancario = 0.08
+    // El % configurado ya viene por evento: ListarMetodosPagoActivos(codigoEvento)
+    // (ver ModalFormasPago.js/ModalPago.js/Ventas/index.js) le pasa el evento actual
+    // al backend, que aplica el override de configuracion_pagos_evento si existe
+    // para ese metodo+evento (si no, usa el % global). Antes esto se resolvia con
+    // una excepcion fija en codigo (solo Efectivo-Local en el evento 4K93VK);
+    // ahora es un dato editable desde Ajustes para cualquier metodo/evento.
     const porcentajeConfigurado = obtenerPorcentajeComisionConfigurado(metodo)
     if (porcentajeConfigurado != null) porcentajeBancario = porcentajeConfigurado
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
-    // Excepcion: solo el evento 4K93VK cobra comision en Efectivo-Local (7%).
-    // En el resto de eventos Efectivo-Local sigue sin comision (comportamiento normal).
-    if (metodo == "Efectivo-Local" && evento?.codigoEvento === "4K93VK") porcentajeBancario = 0.08
 
     let eventoiva = evento != null && evento.hasOwnProperty(iva) ? "1.00" : evento.iva
 

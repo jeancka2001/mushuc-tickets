@@ -9,9 +9,35 @@ const getHeadersWithUserContext = () => {
     };
 }
 
-export const ListarMetodosPagoActivos = async () => {
+// codigoEvento es opcional: si se pasa, el backend aplica el override de
+// configuracion_pagos_evento para ese evento (si existe) en vez del %
+// global de cada metodo.
+export const ListarMetodosPagoActivos = async (codigoEvento) => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/metodos_pago_activos", {
+        headers: getHeadersWithUserContext(),
+        params: codigoEvento ? { codigoEvento } : {}
+    })
+    return data
+}
+
+export const ListarComisionesEvento = async (metodo) => {
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/comisionesEvento/" + metodo, {
         headers: getHeadersWithUserContext()
+    })
+    return data
+}
+
+export const GuardarComisionEvento = async (parms) => {
+    const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/comisionesEvento", parms, {
+        headers: getHeadersWithUserContext()
+    })
+    return data
+}
+
+export const EliminarComisionEvento = async (parms) => {
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/comisionesEvento", {
+        headers: getHeadersWithUserContext(),
+        data: parms
     })
     return data
 }

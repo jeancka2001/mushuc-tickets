@@ -482,7 +482,7 @@ console.log("fin")
 
     }
     useEffect(() => {
-        ListarMetodosPagoActivos().then((resp) => {
+        ListarMetodosPagoActivos(id).then((resp) => {
             if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
         }).catch(() => {})
 

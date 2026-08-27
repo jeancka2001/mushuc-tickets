@@ -37,14 +37,22 @@ function ModalPago(props) {
     const [dunaModo, setDunaModo] = useState(esMovil() ? 'link' : 'qr')
     let metodo = gatewayElegido || GetMetodo()
     useEffect(() => {
-        if (metodo === "Tarjeta" && gatewaysActivos === null) {
-            ListarMetodosPagoActivos().then((resp) => {
+        // Antes solo se pedia esto cuando metodo === "Tarjeta", asi que si el
+        // usuario entraba con otro metodo (Efectivo-Local, Duna, etc.) nunca se
+        // refrescaba sessionStorage[ComisionesPago] en este componente, y
+        // GetValores() se quedaba con lo que hubiera de una carga anterior (o
+        // nada). Ahora se pide una sola vez apenas se abre el modal, sin
+        // importar el metodo, para que el % configurado (global o por evento)
+        // siempre este disponible.
+        if (gatewaysActivos === null) {
+            const codigoEvento = JSON.parse(sessionStorage.getItem("infoevento") || "{}")?.codigoEvento
+            ListarMetodosPagoActivos(codigoEvento).then((resp) => {
                 const activos = Array.isArray(resp?.data) ? resp.data.filter((g) => g.activo).map((g) => g.metodo) : []
                 setGatewaysActivos(activos)
                 if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
             }).catch(() => setGatewaysActivos([]))
         }
-    }, [metodo])
+    }, [])
     function elegirGateway(m) {
         sessionStorage.setItem(Metodos, m)
         setGatewayElegido(m)
