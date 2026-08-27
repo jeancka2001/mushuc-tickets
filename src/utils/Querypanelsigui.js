@@ -245,6 +245,20 @@ export const buscarcliente = async (datos) => {
 
     }
 }
+// Guarda o quita (img_suscriptor: null) la foto de perfil del usuario.
+export const actualizarImgSuscriptor = async (datos) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/imgSuscriptor", datos, {
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return error
+    }
+}
 export const sumarcorrelativo = async (datos) => {
     try {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",

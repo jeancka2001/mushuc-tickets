@@ -29,6 +29,12 @@ function ModalPago(props) {
     let usedispatch = useDispatch();
     const [gatewayElegido, setGatewayElegido] = useState(null)
     const [gatewaysActivos, setGatewaysActivos] = useState(null)
+    // Duna solo devuelve una cosa por pago: o un QR (imagen, para escanear) o un
+    // link (para compartir/copiar), nunca los dos. Antes se elegia solo, en base
+    // al dispositivo (esMovil()); ahora en el panel admin (vender entrada) se le
+    // deja elegir a quien vende, para poder copiar el link en vez de quedar
+    // atado a un QR. Arranca con el mismo valor que antes por defecto.
+    const [dunaModo, setDunaModo] = useState(esMovil() ? 'link' : 'qr')
     let metodo = gatewayElegido || GetMetodo()
     useEffect(() => {
         if (metodo === "Tarjeta" && gatewaysActivos === null) {
@@ -196,7 +202,8 @@ function ModalPago(props) {
         }
         let user = clienteInfo()
         setSpiner("")
-        PagoRapido("").then(ouput => {
+        const opcionesPago = metodo === "Duna" ? { canalOverride: dunaModo === 'qr' ? 'Web' : 'Web Movil' } : {}
+        PagoRapido("", opcionesPago).then(ouput => {
             if (user == null) {
                 if (ouput.success) {
 
@@ -548,12 +555,10 @@ function ModalPago(props) {
 
     }
     function popUp(URL) {
-        if (metodo == "Duna" && !esMovil()) {
-            // Duna en escritorio (canal "Web") devuelve un QR (imagen base64), no un link
+        if (metodo == "Duna" && dunaModo === 'qr') {
+            // Elegido "Código QR": el backend devuelve un QR (imagen base64), no un link
             // navegable. window.open con una data: URL lo bloquea el navegador (pestaña en
-            // blanco), asi que se muestra el QR embebido para escanear, igual que en el
-            // flujo publico. En movil el backend ya manda un deeplink real (canal "Web Movil"),
-            // asi que ese caso sigue el camino normal de window.open mas abajo.
+            // blanco), asi que se muestra el QR embebido para escanear.
             const qrContentHTML = `
     <div style="text-align: center; padding: 10px;">
         <p style="color: #555; font-size: 1.1em; margin-bottom: 20px; font-weight: 400;">
@@ -578,6 +583,60 @@ function ModalPago(props) {
                     cerrar: {
                         text: 'Cerrar',
                         btnClass: 'btn-primary',
+                        action: function () { }
+                    }
+                },
+                backgroundDismiss: true,
+            });
+            usedispatch(setModal({ nombre: '', estado: "" }))
+            LimpiarLocalStore()
+            Limpiarseleccion()
+            usedispatch(clearMapa())
+            detenervelocidad()
+            return
+        }
+        if (metodo == "Duna" && dunaModo === 'link') {
+            // Elegido "Link para copiar": el backend devuelve un deeplink real (no un QR),
+            // asi que en vez de abrirlo en una ventana nueva se muestra con un boton de
+            // copiar, igual que el link de pago de Tarjeta/PagoPlux.
+            const linkContentHTML = `
+    <div style="text-align: center; padding: 10px;">
+        <p style="color: #555; font-size: 1.1em; margin-bottom: 15px; font-weight: 400;">
+            Link de pago Deuna
+        </p>
+        <input id="dunaLinkInput" type="text" readonly value="${URL}"
+            style="width: 100%; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-size: 0.85em; text-align: center;"
+            onclick="this.select()" />
+    </div>
+`;
+            $.confirm({
+                title: 'Pago con Duna',
+                content: linkContentHTML,
+                type: 'blue',
+                icon: 'fas fa-link',
+                closeIcon: true,
+                animation: 'zoom',
+                closeAnimation: 'scale',
+                buttons: {
+                    copiar: {
+                        text: 'Copiar link',
+                        btnClass: 'btn-primary',
+                        action: function () {
+                            navigator.clipboard.writeText(URL)
+                            usedispatch(setToastes({ show: true, message: 'Link copiado al portapapeles', color: 'bg-success', estado: 'Copiado' }))
+                            return false
+                        }
+                    },
+                    abrir: {
+                        text: 'Abrir link',
+                        btnClass: 'btn-default',
+                        action: function () {
+                            window.open(URL, '_blank')
+                        }
+                    },
+                    cerrar: {
+                        text: 'Cerrar',
+                        btnClass: 'btn-default',
                         action: function () { }
                     }
                 },
@@ -744,6 +803,26 @@ function ModalPago(props) {
                                             <div style={{ fontSize: '0.85em', color: '#666', marginTop: 4 }}>
                                                 Pago seguro con Deuna
                                             </div>
+                                            {clienteInfo() != null ? (
+                                                <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid #eee' }}
+                                                    onClick={(e) => e.stopPropagation()}>
+                                                    <div style={{ fontSize: '0.78em', color: '#666', marginBottom: 6 }}>
+                                                        Deuna solo genera QR o link, no los dos -- elegí cuál generar:
+                                                    </div>
+                                                    <div style={{ display: 'flex', justifyContent: 'center', gap: 16 }}>
+                                                        <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85em', cursor: 'pointer' }}>
+                                                            <input type="radio" name="dunaModo" checked={dunaModo === 'qr'}
+                                                                onChange={() => setDunaModo('qr')} />
+                                                            Código QR
+                                                        </label>
+                                                        <label style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: '0.85em', cursor: 'pointer' }}>
+                                                            <input type="radio" name="dunaModo" checked={dunaModo === 'link'}
+                                                                onChange={() => setDunaModo('link')} />
+                                                            Link para copiar
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            ) : ""}
                                         </div>
                                     ) : metodo == "Stripe" ? (
                                         <div style={{

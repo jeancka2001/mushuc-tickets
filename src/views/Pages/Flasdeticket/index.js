@@ -57,7 +57,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice.js";
 import SubscrtitoViews from "./ModalLogin/Modalsubscrito.js";
 import { Seleccionaruserlista } from "utils/userQuery.js";
 import ReactGA from 'react-ga4';
-import { eliminarRegistro } from "utils/pagos/Queripagos.js";
+import { anularCompraPendiente } from "utils/pagos/Queripagos.js";
 import { bancos } from "utils/Imgenesutils";
 let { atencion } = bancos
 import Noticiamodal from "views/Components/MODAL/Modalnoti.js";
@@ -308,10 +308,22 @@ const IndexFlas = () => {
     }))
   }
   async function eliminaCompra(pams, e) {
-
+    // "Eliminar y continuar" antes borraba la compra de verdad (registraCompra +
+    // ticket_usuarios). Ahora la anula en vez de borrarla: anularCompraPendiente
+    // solo actua si la compra sigue en estado Pendiente, y libera unicamente los
+    // asientos reservados con ese mismo id_registraCompra (no toca nada de otra
+    // compra). Se espera a que termine antes de seguir para que los asientos ya
+    // esten libres cuando el usuario elija de nuevo.
     setAlert(null)
+    try {
+      const ouput = await anularCompraPendiente({ "id": pams })
+      if (!ouput?.success) {
+        logWithCallback(ouput)
+      }
+    } catch (error) {
+      logWithCallback(error)
+    }
     abrir(e)
-    eliminarRegistro({ "id": pams })
   }
   const abrir = async (e) => {
     sessionStorage.setItem("random", Math.random().toString(36).slice(-10))

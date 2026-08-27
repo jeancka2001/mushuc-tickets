@@ -29,6 +29,13 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
     if (esMovil()) {
         canal = "Web Movil";
     }
+    // Deuna solo devuelve QR (canal "Web") o link (cualquier otro canal), nunca los
+    // dos -- permite que quien llama elija explicitamente cual pedir (ver el
+    // selector de "Código QR" / "Link para copiar" en ModalPago.js), en vez de
+    // depender siempre de la deteccion de dispositivo de arriba.
+    if (opciones.canalOverride) {
+        canal = opciones.canalOverride
+    }
     let cantidadTotal = getVerTienda().reduce((total, concierto) => {
         return total + concierto.cantidad;
     }, 0);
