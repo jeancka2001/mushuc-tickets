@@ -289,8 +289,18 @@ export function GetEstadousu() {
 
 
 // Mapea el "metodo" del carrito al nombre de fila en configuracion_pagos,
-// igual que CONFIG_METODO_MAP del lado del backend.
-const CONFIG_METODO_MAP = { Tarjeta: "Abitmedia", Duna: "Duna", PagoPlux: "PagoPlux", Payphone: "Payphone", Stripe: "Stripe", PayPal: "PayPal" }
+// igual que CONFIG_METODO_MAP del lado del backend. Transferencia/Deposito/
+// Efectivo-Local se agregan aca para que su % configurado en Ajustes pise el
+// valor fijo de mas abajo (que queda solo como respaldo si todavia no cargo
+// la config o el metodo no tiene fila propia).
+// "Canje" queda afuera a proposito: es para boletos de cortesia/canje sin
+// costo real, y no debe quedar bloqueable desde Ajustes.
+const CONFIG_METODO_MAP = {
+    Tarjeta: "Abitmedia", Duna: "Duna", PagoPlux: "PagoPlux", Payphone: "Payphone", Stripe: "Stripe", PayPal: "PayPal",
+    Transferencia: "Transferencia", Deposito: "Deposito", "Efectivo-Local": "Efectivo-Local",
+    Efectivo: "Efectivo", "Tarjeta-Local": "Tarjeta-Local", "Efectivo-Fisico": "Efectivo-Fisico",
+    "Efectivo-QR": "Efectivo-QR", "Tarjeta-QR": "Tarjeta-QR",
+}
 
 // El porcentaje de comision bancaria de cada pasarela se configura desde
 // Ajustes > Metodos de Pago; ModalFormasPago.js/ModalPago.js guardan la

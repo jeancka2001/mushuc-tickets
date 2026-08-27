@@ -35,8 +35,11 @@ import { display } from "@mui/system";
 import { Button } from "@mui/material";
 import { cargarEventoActivo } from "utils/Querypanelsigui";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
-import { buscarcliente } from "utils/Querypanelsigui";
+import { buscarcliente, actualizarImgSuscriptor } from "utils/Querypanelsigui";
 import { logWithCallback } from "utilsstile.js/style";
+import { Obtenerlinkimagen } from "utils/Querypanel";
+
+const DEFAULT_IMG_SUSCRIPTOR = "https://inbox.send.ec/api/upload?file=image/whatsapp-image-1787769888056.jpg"
 
 function PerfilPage(props) {
   const { setDatoToas } = props
@@ -58,6 +61,51 @@ function PerfilPage(props) {
     id: 0,
     new_password: ''
   })
+  const [imgSuscriptor, setImgSuscriptor] = useState(null)
+  const [showMenuFoto, setShowMenuFoto] = useState(false)
+  const [subiendoFoto, setSubiendoFoto] = useState(false)
+
+  const subirFotoPerfil = async (file) => {
+    if (!file || !datosPersons.cedula) return
+    setShowMenuFoto(false)
+    setSubiendoFoto(true)
+    try {
+      const url = await Obtenerlinkimagen(file)
+      if (!url) {
+        setDatoToas({ show: true, message: 'No se pudo subir la imagen', color: 'bg-danger', estado: 'Error' })
+        return
+      }
+      const resp = await actualizarImgSuscriptor({ cedula: datosPersons.cedula, img_suscriptor: url })
+      if (resp?.success) {
+        setImgSuscriptor(url)
+      } else {
+        setDatoToas({ show: true, message: resp?.message || 'No se pudo guardar la imagen', color: 'bg-danger', estado: 'Error' })
+      }
+    } catch (error) {
+      logWithCallback(error)
+      setDatoToas({ show: true, message: 'No se pudo subir la imagen', color: 'bg-danger', estado: 'Error' })
+    } finally {
+      setSubiendoFoto(false)
+    }
+  }
+
+  const quitarFotoPerfil = async () => {
+    if (!datosPersons.cedula) return
+    setShowMenuFoto(false)
+    setSubiendoFoto(true)
+    try {
+      const resp = await actualizarImgSuscriptor({ cedula: datosPersons.cedula, img_suscriptor: null })
+      if (resp?.success) {
+        setImgSuscriptor(null)
+      } else {
+        setDatoToas({ show: true, message: resp?.message || 'No se pudo quitar la imagen', color: 'bg-danger', estado: 'Error' })
+      }
+    } catch (error) {
+      logWithCallback(error)
+    } finally {
+      setSubiendoFoto(false)
+    }
+  }
 
   function handelchange(e) {
     setPerson({
@@ -205,6 +253,7 @@ function PerfilPage(props) {
     buscarcliente({ ...informacion }).then(output => {
       if (output.success) {
         setPerson({ ...output.data, whatsapp: output.data.movil, direccion: output.data.ciudad ? output.data.ciudad : "", name: output.data.nombreCompleto, new_password: '' })
+        setImgSuscriptor(output.data.img_suscriptor || null)
       }
     }).catch(err => {
       logWithCallback(err)
@@ -433,6 +482,46 @@ function PerfilPage(props) {
                     </Card.Header>
                   </Card.Header>
                   <Card.Body>
+                    <div className="d-flex align-items-center gap-3 mb-3">
+                      <div style={{ position: 'relative', width: 72, height: 72 }}>
+                        <img
+                          src={imgSuscriptor || DEFAULT_IMG_SUSCRIPTOR}
+                          alt="Foto de perfil"
+                          style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', border: '1px solid #ddd' }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowMenuFoto(v => !v)}
+                          style={{
+                            position: 'absolute', bottom: -2, right: -2, width: 26, height: 26,
+                            borderRadius: '50%', border: '1px solid #ccc', background: '#fff',
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                            cursor: 'pointer', padding: 0
+                          }}
+                          title="Cambiar foto de perfil"
+                        >
+                          <i className="fa fa-pencil" style={{ fontSize: '0.7em' }}></i>
+                        </button>
+                        {showMenuFoto && (
+                          <div style={{
+                            position: 'absolute', top: 78, left: 0, zIndex: 20,
+                            background: '#fff', border: '1px solid #ddd', borderRadius: 8,
+                            boxShadow: '0 2px 8px rgba(0,0,0,0.15)', minWidth: 160, padding: 4
+                          }}>
+                            <label className="d-block px-2 py-1 mb-0" style={{ cursor: 'pointer', fontSize: '0.85em' }}>
+                              Subir imagen
+                              <input type="file" accept="image/*" className="d-none"
+                                onChange={(e) => subirFotoPerfil(e.target.files[0])} />
+                            </label>
+                            <div className="px-2 py-1" style={{ cursor: 'pointer', fontSize: '0.85em' }}
+                              onClick={quitarFotoPerfil}>
+                              Quitar imagen
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      {subiendoFoto && <small className="text-muted">Guardando foto...</small>}
+                    </div>
                     <form className={validate}>
                       <Row>
                         <Col className="p-2" md="12">

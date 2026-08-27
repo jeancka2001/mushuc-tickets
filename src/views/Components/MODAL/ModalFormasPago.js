@@ -373,7 +373,7 @@ export default function FormasPagoMopadal() {
                                     Banco pichincha /Deuna
                                 </label>
                             </div> : ""}
-                            {clienteInfo() == null && fechava ?
+                            {clienteInfo() == null && fechava && (gatewaysActivos === null || gatewaysActivos.includes("Transferencia")) ?
                                 <div className="form-check">
                                     <input className="form-check-input " type="radio"
                                         checked={checked.Transferencia == "Transferencia" ? true : false}
@@ -396,7 +396,7 @@ export default function FormasPagoMopadal() {
                                 </div> : ""}
 
 
-                            {clienteInfo() == null ? <div className="form-check ">
+                            {clienteInfo() == null && (gatewaysActivos === null || gatewaysActivos.includes("Efectivo")) ? <div className="form-check ">
                                 <input className="v-check form-check-input" type="radio"
                                     name="Efectivo" id="Efectivo"
                                     checked={checked.Efectivo == "Efectivo" ? true : false}
@@ -407,7 +407,7 @@ export default function FormasPagoMopadal() {
                                 </label>
                             </div> : ""}
 
-                            {clienteInfo() != null ? <div className="form-check">
+                            {clienteInfo() != null && (gatewaysActivos === null || gatewaysActivos.includes("Efectivo-Local")) ? <div className="form-check">
                                 <input className="v-check form-check-input" type="radio"
                                     name="Fisico" id="Fisico"
                                     checked={checked.Fisico == "Efectivo-Local" ? true : false}
@@ -428,7 +428,7 @@ export default function FormasPagoMopadal() {
                                     </label>
                                 </div> : ""
                             */}
-                            {clienteInfo() != null ?
+                            {clienteInfo() != null && (gatewaysActivos === null || gatewaysActivos.includes("Transferencia")) ?
                                 <div className="form-check">
                                     <input className="form-check-input" type="radio"
                                         checked={checked.Transferencia == "Transferencia" ? true : false}

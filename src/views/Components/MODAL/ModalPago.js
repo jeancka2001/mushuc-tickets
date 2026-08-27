@@ -1048,7 +1048,8 @@ function ModalPago(props) {
                                 }}>
                                     <Spinner animation="border" variant="light" size='120'></Spinner>
                                     <h4 className='text-light'>Generando Link de Pago</h4>
-
+                                    <h4 className='text-light'>...</h4>
+                                    <h4 className='text-light'>Esto puede tardar algunos minutos</h4>
 
                                 </div>
                             </div>
@@ -1223,6 +1224,8 @@ function ModalPago(props) {
                         }}>
                             <Spinner animation="border" variant="light" size='120'></Spinner>
                             <h4 className='text-light'>Generando Link de Pago</h4>
+                            <h4 className='text-light'>...</h4>
+                            <h4 className='text-light'>Esto puede tardar algunos minutos</h4>
 
 
                         </div>
