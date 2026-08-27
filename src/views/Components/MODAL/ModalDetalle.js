@@ -266,7 +266,7 @@ function ModalDetalle(props) {
             })
         }
         let mostrarcomision = GetMetodo()
-        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Payphone", "Efectivo"].includes(mostrarcomision)) ? "d-none" : ""
+        const mostrar = (!["Tarjeta", "Tarjeta-Local", "Transferencia", "Deposito", "Duna", "PagoPlux", "Payphone", "Stripe", "PayPal", "Efectivo", "Efectivo-Local", "Efectivo-Fisico", "Efectivo-QR", "Tarjeta-QR"].includes(mostrarcomision)) ? "d-none" : ""
         sethideComision(mostrar)
     }, [modalshow.nombre == "ModalDetalle" ? true : false, actualState])
     function CodigoValido() {

@@ -1170,7 +1170,7 @@ console.log("fin")
                             <tr className=''>
                                 <th scope="row"></th>
                                 <td className='text-end' >Comision Bancaria:</td>
-                                <td className='text-end'>${["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Payphone", "Efectivo"].includes(String(GetMetodo())) ? parseFloat(listaPrecio.comision_bancaria).toFixed(2) : "0.00"}</td>
+                                <td className='text-end'>${["Tarjeta", "Tarjeta-Local", "Transferencia", "Deposito", "Duna", "PagoPlux", "Payphone", "Stripe", "PayPal", "Efectivo", "Efectivo-Local", "Efectivo-Fisico", "Efectivo-QR", "Tarjeta-QR"].includes(String(GetMetodo())) ? parseFloat(listaPrecio.comision_bancaria).toFixed(2) : "0.00"}</td>
                             </tr>
                             <tr>
 

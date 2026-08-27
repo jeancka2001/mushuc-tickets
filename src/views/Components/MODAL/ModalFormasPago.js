@@ -311,7 +311,7 @@ export default function FormasPagoMopadal() {
             PagoPlux: metodoPago == "PagoPlux" ? "PagoPlux" : "",
             Payphone: metodoPago == "Payphone" ? "Payphone" : ""
         }) : handelMetodopago({ name: 'PagoPlux' }, "PagoPlux"), setCheck(false)
-        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Payphone", "Efectivo"].includes(metodoPago) ? "" : "d-none")
+        sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Deposito", "Duna", "PagoPlux", "Payphone", "Stripe", "PayPal", "Efectivo", "Efectivo-Local", "Efectivo-Fisico", "Efectivo-QR", "Tarjeta-QR"].includes(metodoPago) ? "" : "d-none")
         ListaPrecioset(GetValores())
         setListarCarritoDetalle(getVerTienda())
     }, [(modal.nombre == "formasPago"), select])
@@ -505,7 +505,7 @@ export default function FormasPagoMopadal() {
                                         <td className='text-end' >Iva %:</td>
                                         <td className='text-center'>${parseFloat(listaPrecio.iva).toFixed(2)}</td>
                                     </tr>
-                                    <tr className={["Tarjeta", "Tarjeta-Local", "Transferencia", "Duna", "PagoPlux", "Efectivo"].includes(String(select || GetMetodo())) ? '' : 'd-none'}>
+                                    <tr className={["Tarjeta", "Tarjeta-Local", "Transferencia", "Deposito", "Duna", "PagoPlux", "Payphone", "Stripe", "PayPal", "Efectivo", "Efectivo-Local", "Efectivo-Fisico", "Efectivo-QR", "Tarjeta-QR"].includes(String(select || GetMetodo())) ? '' : 'd-none'}>
                                         <th scope="row"></th>
                                         {<td className={" text-end"} >Comisión Bancaria:</td>}
                                         {<td className={" text-center"}>${parseFloat(listaPrecio.comision_bancaria).toFixed(2)}</td>}
