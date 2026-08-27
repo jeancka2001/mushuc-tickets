@@ -1006,6 +1006,9 @@ console.log("fin")
                             <option value={"Duna"}>
                                 Banco pichincha /Deuna
                             </option>
+                            <option value={"Payphone"}>
+                                Payphone
+                            </option>
                             <option value={"Transferencia"}>
                                 Transferencia
                             </option>
