@@ -154,9 +154,12 @@ const MapadelocalidadViews = (props) => {
         const GuardarMapa = async () => {
                 try {
                         if (localidadmap.id == '') {
-                                usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Guardadas correctamente', color: 'bg-success', estado: 'Datos Guardado' }))
+                                // Antes esto mostraba "Guardado correctamente" y recargaba la pagina
+                                // SIN llamar a ningun servicio -- si por alguna razon no se detecto
+                                // el mapa asignado a este espacio, el click en "Guardar" fingia exito
+                                // y descartaba todo lo clickeado en el mapa sin persistir nada.
+                                usedispatch(setToastes({ show: true, message: 'No se detecto un mapa asignado a este espacio. Ve a la pestaña "Seleccionar locación" y asignalo antes de diseñar el mapa.', color: 'bg-danger', estado: 'No se pudo guardar' }))
                                 hideAlert()
-                                window.location.reload()
                         } else if (isCustomMap) {
                                 await editarMapaCustom({
                                         "id": String(localidadmap.id),
@@ -200,26 +203,31 @@ const MapadelocalidadViews = (props) => {
 
 
         function listadecolores() {
-                let nuevo = getLocalidadmapa()
+                // Antes esta funcion exigia que "nuevo" (sessionStorage.localidad) ya tuviera
+                // datos para poder agregar algo nuevo -- imposible la primera vez, porque
+                // "Seleccionar locacion" siempre guarda localidad en "[]". Eso hacia que
+                // pathmap se llenara al clickear zonas pero "localidad" jamas saliera de "[]".
+                // Ahora se arma directamente desde "colores" (pathmap, que si se acumula bien)
+                // y el nombre real de cada localidad sale del estado "mapa" (las localidades
+                // del espacio), no de la propia lista vieja.
                 let colores = getMapacolor()
                 const valorDuplicadas = [];
-                nuevo.length > 0 && colores.length > 0 ? colores.forEach(p => {
-                        if (valorDuplicadas.findIndex(pd => pd.id === p.id) === -1) {
-                                let index = nuevo.findIndex((e) => parseInt(e.id) === parseInt(p.id))
-                                valorDuplicadas.push({ id: p.id, nombre: nuevo[index] ? nuevo[index].nombre : '', color: p.fill, espacio: localidaname.id });
+                colores.length > 0 ? colores.forEach(p => {
+                        if (p.id !== '' && p.id != null && valorDuplicadas.findIndex(pd => pd.id === p.id) === -1) {
+                                let localidadReal = mapa.find((e) => parseInt(e.id) === parseInt(p.id))
+                                valorDuplicadas.push({ id: p.id, nombre: localidadReal ? localidadReal.nombre : '', color: p.fill, espacio: localidaname.id });
                         }
                 }) : ''
-                nuevo.length > 0 && colores.length > 0 ? nuevo.map((L) => {
-                        if (valorDuplicadas.findIndex((e) => parseInt(e.id) === parseInt(L.id)) != -1) {
-                                $("#precios" + L.id).css('background', valorDuplicadas[valorDuplicadas.findIndex((e) => parseInt(e.id) === parseInt(L.id))].color);
-                                L.color = valorDuplicadas[valorDuplicadas.findIndex((e) => parseInt(e.id) === parseInt(L.id))].color;
-                                L.espacio = localidaname.id
-                                return L
+                let nuevo = mapa.map((L) => {
+                        let encontrado = valorDuplicadas.find((e) => parseInt(e.id) === parseInt(L.id))
+                        if (encontrado) {
+                                $("#precios" + L.id).css('background', encontrado.color);
+                                return { ...L, color: encontrado.color, espacio: localidaname.id }
                         } else {
                                 $("#" + L.id).attr("background-color", '')
                                 return L
                         }
-                }) : ''
+                })
                 sessionStorage.localidad = JSON.stringify(nuevo)
                 setTimeout(function () {
                         setmapa(nuevo)
@@ -238,38 +246,57 @@ const MapadelocalidadViews = (props) => {
                 }) : ''
                 colores.length > 0 ? listadecolores() : ''
         }
-        $(document).on("click", ".none", function () {
-                let co = document.getElementById("color").value;
-                let id = document.getElementById("names").value;
+        // Antes estos handlers se registraban directo en el cuerpo del componente
+        // (fuera de un useEffect). Cada click llama a agergaraALarray, que hace
+        // settimer(!timer) para forzar un re-render -- y ese re-render volvia a
+        // registrar OTRO handler encima del anterior sin sacar el viejo (nunca
+        // habia un $(document).off()). Con varios clicks se apilaban varios
+        // handlers sobre el mismo elemento, y como agergaraALarray hace
+        // "agregar si no esta / quitar si ya esta", dispararse 2+ veces por el
+        // mismo click terminaba cancelandose a si mismo -- zonas que parecian
+        // clickeadas pero nunca quedaban realmente guardadas en el pathmap.
+        // Se usa un namespace de evento ("click.disenarMapa") para poder
+        // sacar exactamente estos handlers sin tocar otros que usen document.
+        useEffect(() => {
+                function handleNoneClick() {
+                        let co = document.getElementById("color").value;
+                        let id = document.getElementById("names").value;
 
-                if (this.classList.contains('none')) {
-                        if (id.trim() === "") {
-                                usedispatch(setToastes({ show: true, message: 'Para asignar debe Seleccionar una localidad', color: 'bg-warning', estado: 'Advertencia' }))
-                                return
+                        if (this.classList.contains('none')) {
+                                if (id.trim() === "") {
+                                        usedispatch(setToastes({ show: true, message: 'Para asignar debe Seleccionar una localidad', color: 'bg-warning', estado: 'Advertencia' }))
+                                        return
+                                }
+                                else {
+                                        agergaraALarray(this.getAttribute('id'), id, co)
+                                        this.removeAttribute("class", "none")
+                                        this.setAttribute("class", "seleccion")
+                                        var t = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                                        t.setAttribute("id", "titel" + id)
+                                        //t.setAttribute("class","card tooltip")
+                                        t.textContent = document.getElementById("names").text;
+                                        this.append(t);
+                                }
                         }
-                        else {
-                                agergaraALarray(this.getAttribute('id'), id, co)
-                                this.removeAttribute("class", "none")
-                                this.setAttribute("class", "seleccion")
-                                var t = document.createElementNS("http://www.w3.org/2000/svg", "title");
-                                t.setAttribute("id", "titel" + id)
-                                //t.setAttribute("class","card tooltip")                 
-                                t.textContent = document.getElementById("names").text;
-                                this.append(t);
+                        return
+                }
+                function handleSeleccionClick() {
+                        if (this.classList.contains('seleccion')) {
+                                this.removeAttribute("fill")
+                                $(this).css("fill", "")
+                                agergaraALarray(this.getAttribute('id'), '', '')
+                                this.removeAttribute("class", "seleccion")
+                                this.setAttribute("class", "none")
+                                $("#titel" + this.getAttribute('id')).remove();
                         }
                 }
-                return
-        })
-        $(document).on("click", ".seleccion", function () {
-                if (this.classList.contains('seleccion')) {
-                        this.removeAttribute("fill")
-                        $(this).css("fill", "")
-                        agergaraALarray(this.getAttribute('id'), '', '')
-                        this.removeAttribute("class", "seleccion")
-                        this.setAttribute("class", "none")
-                        $("#titel" + this.getAttribute('id')).remove();
+                $(document).off("click.disenarMapa", ".none").on("click.disenarMapa", ".none", handleNoneClick)
+                $(document).off("click.disenarMapa", ".seleccion").on("click.disenarMapa", ".seleccion", handleSeleccionClick)
+                return () => {
+                        $(document).off("click.disenarMapa", ".none", handleNoneClick)
+                        $(document).off("click.disenarMapa", ".seleccion", handleSeleccionClick)
                 }
-        })
+        }, [localidaname, mapa])
         useEffect(() => {
 
                 (async () => {

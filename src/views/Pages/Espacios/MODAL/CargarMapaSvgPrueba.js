@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react"
 import { Modal } from "react-bootstrap"
-import { guardarMapaCustom } from "utils/MapaQuery"
+import { guardarMapaCustom, cargarMapaCustom } from "utils/MapaQuery"
 
 const SHAPE_SELECTOR = 'path, polygon, rect, circle, ellipse, polyline, line'
 
@@ -20,10 +20,24 @@ const buildProcessedSvg = (svgText, mapName) => {
 
     const shapeNodes = Array.from(svgElement.querySelectorAll(SHAPE_SELECTOR))
     let zoneCounter = 1
+    // Muchos SVG exportados de Illustrator/Figma/Inkscape traen ids con puntos,
+    // dos puntos, espacios o que arrancan con un numero (ej. "1.2", "path:3").
+    // Todo el sistema de pintado usa jQuery $("#" + id) para ubicar el shape --
+    // eso es un selector CSS, y esos caracteres lo rompen en silencio (no tira
+    // error, simplemente no encuentra nada). El resultado es que la zona pierde
+    // su clase pero nunca recibe el fill nuevo, y el SVG la pinta negra por
+    // default. Por eso la convencion manual de los mapas hardcodeados siempre
+    // usa ids con letra adelante (m1, Mon2, etc). Aca se fuerza lo mismo:
+    // se conserva el id original solo si ya es seguro para "#id" Y no esta
+    // repetido (un SVG mal armado puede tener ids duplicados).
+    const idSeguro = (id) => /^[A-Za-z_][A-Za-z0-9_-]*$/.test(id)
+    const idsUsados = new Set()
 
     shapeNodes.forEach((node) => {
         const currentId = String(node.getAttribute('id') || '').trim()
-        const generatedId = currentId || `${mapName}_zona_${zoneCounter++}`
+        const puedeReusar = currentId && idSeguro(currentId) && !idsUsados.has(currentId)
+        const generatedId = puedeReusar ? currentId : `${mapName}_zona_${zoneCounter++}`
+        idsUsados.add(generatedId)
         node.setAttribute('id', generatedId)
         node.setAttribute('data-zone-id', generatedId)
         // Guardar clase original para restaurarla en shapes no seleccionados
@@ -118,6 +132,10 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
     const fileInputRef = useRef(null)
     const [mapName, setMapName] = useState('mapa_prueba')
     const [svgMarkup, setSvgMarkup] = useState('')
+    // SVG tal cual se subio, sin la clase "none" ni los estilos de edicion --
+    // se guarda aparte para poder mostrar una miniatura con los colores reales
+    // del mapa (svg_content ya no sirve para eso, ver handleGuardar).
+    const [svgOriginal, setSvgOriginal] = useState('')
     const [selectedZones, setSelectedZones] = useState([])
     const [detectedZones, setDetectedZones] = useState([])
     const [errorMessage, setErrorMessage] = useState('')
@@ -126,6 +144,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
 
     const resetState = () => {
         setSvgMarkup('')
+        setSvgOriginal('')
         setSelectedZones([])
         setDetectedZones([])
         setErrorMessage('')
@@ -178,12 +197,14 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                 const safeName = String(mapName || 'mapa_prueba').trim().replace(/\s+/g, '_').toLowerCase()
                 const processed = buildProcessedSvg(rawSvg, safeName || 'mapa_prueba')
                 setSvgMarkup(processed.svgMarkup)
+                setSvgOriginal(rawSvg)
                 setDetectedZones(processed.detectedZones)
                 setSelectedZones([])
                 setErrorMessage('')
                 setSaveResult(null)
             } catch (error) {
                 setSvgMarkup('')
+                setSvgOriginal('')
                 setDetectedZones([])
                 setSelectedZones([])
                 setErrorMessage(error.message || 'No se pudo procesar el SVG')
@@ -204,11 +225,33 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
         setSaving(true)
         setSaveResult(null)
         try {
+            const nombreLimpio = String(mapName || 'mapa_custom').trim()
+            // Antes esto insertaba sin chequear si ya existia un mapa con el mismo
+            // nombre -- guardar dos veces el mismo mapa (o un doble click) creaba
+            // filas duplicadas en mapas_custom en vez de avisar o actualizar.
+            // Solo se compara contra plantillas SIN asignar (nombre_espacio vacio):
+            // una vez que una plantilla se clona a un espacio (Seleccionar locacion),
+            // esa fila clonada se queda con el mismo nombre_mapa a proposito -- no
+            // es un duplicado real, es la copia de ESE espacio.
+            const existentes = await cargarMapaCustom()
+            const yaExiste = Array.isArray(existentes?.data) && existentes.data.some(
+                (m) => !m.nombre_espacio
+                    && String(m.nombre_mapa || '').trim().toLowerCase() === nombreLimpio.toLowerCase()
+            )
+            if (yaExiste) {
+                setSaveResult({ ok: false, message: `Ya existe un mapa guardado con el nombre "${nombreLimpio}". Cambia el nombre antes de guardar.` })
+                setSaving(false)
+                return
+            }
             const svgParaSave = prepareSvgForSave(svgMarkup, selectedZones)
             const result = await guardarMapaCustom({
-                mapasvg: String(mapName || 'mapa_custom').trim(),
+                mapasvg: nombreLimpio,
                 nombre_espacio: '',
                 svg_content: svgParaSave,
+                // Copia intacta del SVG tal cual se subio (colores reales), para
+                // que la miniatura en "Mapas subidos" no se vea gris por la
+                // clase "none" que svg_content si necesita para ser clickeable.
+                svg_original: svgOriginal || svgParaSave,
                 pathmap: '[]',
                 localidad: '[]',
             })

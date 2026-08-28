@@ -103,6 +103,11 @@ const OpctionLocalidadView = (props) => {
                                 mapasvg: selectedCustomTemplate.nombre_mapa,
                                 nombre_espacio: localidaname.nombre,
                                 svg_content: selectedCustomTemplate.svg_content,
+                                // Se propaga tambien a la copia del espacio -- asi cada fila
+                                // queda autocontenida (no depende de que la plantilla original
+                                // siga existiendo) y puede mostrar una miniatura con colores
+                                // reales mas adelante si hiciera falta.
+                                svg_original: selectedCustomTemplate.svg_original || selectedCustomTemplate.svg_content,
                                 pathmap: JSON.stringify([]),
                                 localidad: JSON.stringify([]),
                         }
@@ -384,7 +389,11 @@ const OpctionLocalidadView = (props) => {
                                                                                 <span style={{ fontSize: '0.75em', color: '#666' }}>Personalizado</span>
                                                                         </div>
                                                                         <div style={{ width: '100%', height: '185px', overflow: 'hidden' }}
-                                                                                dangerouslySetInnerHTML={{ __html: tpl.svg_content }} />
+                                                                                // svg_content ya tiene la clase "none" (isvg.css la fuerza a
+                                                                                // gris, pensado para la pantalla de diseño). Para la miniatura
+                                                                                // se usa svg_original (colores reales); si el mapa se guardo
+                                                                                // antes de que existiera esta columna, cae a svg_content.
+                                                                                dangerouslySetInnerHTML={{ __html: tpl.svg_original || tpl.svg_content }} />
                                                                 </div>
                                                         ))}
                                                 </div>
