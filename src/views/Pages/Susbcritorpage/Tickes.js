@@ -37,6 +37,41 @@ import axios from "axios";
 import { listarRegistropanel } from "utils/pagos/Queripagos.js";
 import { logWithCallback } from "utilsstile.js/style.js";
 let { cedericon } = bancos
+
+// TabPanel y a11yProps se definen a nivel de modulo a proposito: antes vivian
+// dentro de Example() y se recreaban en cada render, asi que React los trataba
+// como componentes nuevos y desmontaba/re-montaba TODO el contenido de las
+// pestanas en cada render del padre (el contador de la pagina de compra hace
+// re-render cada segundo). Eso disparaba de nuevo el fetch de "Reportar Compras"
+// una y otra vez ("se recargan muy seguido") y reiniciaba el DataTable de
+// Tickets sin que terminara de cargar nunca.
+function TabPanel(props) {
+    const { children, value, index, ...other } = props;
+
+    return (
+        <div
+            role="tabpanel"
+            hidden={value !== index}
+            id={`simple-tabpanel-${index}`}
+            aria-labelledby={`simple-tab-${index}`}
+            {...other}
+        >
+            {value === index && (
+                <div>
+                    <span>{children}</span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+function a11yProps(index) {
+    return {
+        id: `simple-tab-${index}`,
+        'aria-controls': `simple-tabpanel-${index}`,
+    };
+}
+
 function Example() {
     let usedispatch = useDispatch()
     const [tiketslist, setTikes] = useState([])
@@ -50,33 +85,6 @@ function Example() {
     const handleChange = (event, newValue) => {
         setValue(newValue);
     };
-
-    function TabPanel(props) {
-        const { children, value, index, ...other } = props;
-
-        return (
-            <div
-                role="tabpanel"
-                hidden={value !== index}
-                id={`simple-tabpanel-${index}`}
-                aria-labelledby={`simple-tab-${index}`}
-                {...other}
-            >
-                {value === index && (
-                    <div>
-                        <span>{children}</span>
-                    </div>
-                )}
-            </div>
-        );
-    }
-
-    function a11yProps(index) {
-        return {
-            id: `simple-tab-${index}`,
-            'aria-controls': `simple-tabpanel-${index}`,
-        };
-    }
 
     function generaPDF(datos) {
         
@@ -448,25 +456,29 @@ function Example() {
             sessionStorage.removeItem("tickets_tab_destino")
         }
         let user = getDatosUsuariosLocalStorag()
-        listarRegistropanel({ "cedula": user.cedula }).then(
-            salida => {
-                if (!salida.success) {
-                    return
-                }
-                Listarticketporestado(user.cedula).then(ouput => {
-                    if (!ouput.success) {
-                        return
-                    }
-                    let tikets = ouput.data.map(e => {
-                        const estadoPago = salida.data.filter(f => f.id == e.id_registraCompra).length > 0 ? salida.data.filter(f => f.id == e.id_registraCompra)[0].estado_pago : "NO Registro"
-                        return { ...e, estado_pago: estadoPago }
-                    })
-                    setTikes(tikets)
-                }).catch(err => logWithCallback(err))
+
+        // Los tickets y los registros de compra se piden EN PARALELO. Antes el
+        // fetch de tickets (Listarticketporestado) estaba anidado dentro del
+        // .then de listarRegistropanel, asi que: (1) los tickets no empezaban a
+        // cargar hasta que respondiera el otro request (cascada = lento) y
+        // (2) si listarRegistropanel fallaba o devolvia success:false, setTikes
+        // no se llamaba nunca y los tickets no aparecian jamas.
+        const registrosProm = listarRegistropanel({ "cedula": user.cedula })
+            .then(salida => (salida && salida.success ? salida.data : []))
+            .catch(err => { logWithCallback(err); return [] })
+
+        Listarticketporestado(user.cedula).then(async ouput => {
+            if (!ouput || !ouput.success) {
+                return
             }
-        ).catch(err =>
-            logWithCallback(err)
-        )
+            const registros = await registrosProm
+            let tikets = ouput.data.map(e => {
+                const reg = registros.find(f => f.id == e.id_registraCompra)
+                return { ...e, estado_pago: reg ? reg.estado_pago : "NO Registro" }
+            })
+            setTikes(tikets)
+        }).catch(err => logWithCallback(err))
+
         Listarfaci({ "cedula": user.cedula }).then(ouput => {
             if (ouput.success) {
                 setTicket([...ouput.data])
@@ -510,6 +522,7 @@ function Example() {
                             thead={thead}
                             showDatos={showDatos}
                             Titel={"nuevo"}
+                            nombre={"tabla_tickets_comprados"}
                         />
                     </TabPanel>
                     <TabPanel value={value} index={1} >
@@ -608,6 +621,7 @@ function Example() {
                             thead={theads}
                             showDatos={ShowFoder}
                             Titel={"OTROS TICKTES"}
+                            nombre={"tabla_otras_compras"}
                         />
 
                     </TabPanel>
@@ -672,4 +686,7 @@ function Example() {
     );
 }
 
-export default Example;
+// React.memo: Example no recibe props, asi que memoizarlo evita que los
+// re-render del padre (IndexFlas hace setState cada segundo por el contador de
+// compra) se propaguen aca y reinicien las tablas/fetches de las pestanas.
+export default React.memo(Example);

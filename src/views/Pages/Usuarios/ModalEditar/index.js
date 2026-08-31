@@ -7,6 +7,7 @@ import InputGroup from 'react-bootstrap/InputGroup';
 
 import Select from "react-select";
 import { EditUser, CrearUser, GetEventosDisponiblesUsuario } from "utils/QueryUser/index";
+import { getUsuario } from "utils/DatosUsuarioLocalStorag";
 const EditaruserView = (props) => {
   const options = ['Option 1', 'Option 2'];
   let history = useNavigate()
@@ -22,6 +23,7 @@ const EditaruserView = (props) => {
   const [message, setmessage] = useState("");
   const [showtoas, setShowToas] = useState(false);
   const [eventosDisponibles, setEventosDisponibles] = useState([])
+  const [errorEventos, setErrorEventos] = useState("")
   const [datos, setDatos] = useState({
     name: '',
     perfil: '',
@@ -142,23 +144,54 @@ const EditaruserView = (props) => {
     }
 
   }
-  // Efecto 1: Cargar eventos disponibles una sola vez
-  useEffect(() => {
-    const cargarEventosDisponibles = async () => {
-      try {
-        const response = await GetEventosDisponiblesUsuario()
-        if (response?.success && Array.isArray(response.data)) {
-          setEventosDisponibles(response.data)
-        } else {
-          setEventosDisponibles([])
-        }
-      } catch (_error) {
-        setEventosDisponibles([])
-      }
-    }
+  // Trae la lista de eventos que el admin logueado puede asignar.
+  // OJO: GetEventosDisponiblesUsuario() manda Authorization: Bearer <token>.
+  // Si el token no esta / expiro, o el backend responde otra forma, antes
+  // esto se quedaba en [] SIN avisar -> el combo "Eventos permitidos" sale vacio.
+  const cargarEventosDisponibles = async () => {
+    try {
+      const tieneToken = !!getUsuario()
+      console.log("[ModalUsuario] cargando eventos disponibles. token presente:", tieneToken)
+      const response = await GetEventosDisponiblesUsuario()
+      console.log("[ModalUsuario] respuesta eventos_disponibles_usuario:", response)
 
+      // Se aceptan varias formas de respuesta por si el backend cambio el shape.
+      const lista = Array.isArray(response) ? response
+        : Array.isArray(response?.data) ? response.data
+        : Array.isArray(response?.data?.eventos) ? response.data.eventos
+        : Array.isArray(response?.eventos) ? response.eventos
+        : null
+
+      if (lista) {
+        console.log("[ModalUsuario] eventos disponibles:", lista.length)
+        setEventosDisponibles(lista)
+        setErrorEventos(lista.length === 0 ? "El backend no devolvio eventos para asignar." : "")
+      } else {
+        console.warn("[ModalUsuario] respuesta sin lista de eventos:", response)
+        setEventosDisponibles([])
+        setErrorEventos(response?.message || "No se pudo leer la lista de eventos.")
+      }
+    } catch (error) {
+      console.error("[ModalUsuario] error cargando eventos disponibles:", error?.response?.status, error?.response?.data || error?.message)
+      setEventosDisponibles([])
+      setErrorEventos(
+        (error?.response?.status === 401 || error?.response?.status === 403)
+          ? "Tu sesion no tiene permiso para listar eventos (token invalido o expirado). Vuelve a iniciar sesion."
+          : "Error al cargar los eventos disponibles."
+      )
+    }
+  }
+
+  // Efecto 1: Cargar eventos disponibles al montar
+  useEffect(() => {
     cargarEventosDisponibles()
-  }, []) // Solo una vez, cuando monta el componente
+  }, [])
+
+  // Efecto 1b: reintentar cada vez que se ABRE el modal, por si la primera
+  // carga fallo o el token todavia no estaba listo al cargar la pagina.
+  useEffect(() => {
+    if (editShow) cargarEventosDisponibles()
+  }, [editShow])
 
   // Efecto 2: Cargar datos del usuario cuando cambia editShow
   useEffect(() => {
@@ -402,11 +435,14 @@ const EditaruserView = (props) => {
                       isClearable={!isPerfilGlobal}
                     />
                     <small className="text-muted d-block mt-2">
-                      {isPerfilGlobal 
+                      {isPerfilGlobal
                         ? "✓ Admin obtiene todos los eventos automaticamente."
                         : `${datos.eventos_asignados.length} evento(s) seleccionado(s)`
                       }
                     </small>
+                    {!isPerfilGlobal && errorEventos ? (
+                      <small className="text-danger d-block mt-1">{errorEventos}</small>
+                    ) : null}
                   </div>
                 </div>
                 <div className="row">

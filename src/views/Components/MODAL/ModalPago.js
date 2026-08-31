@@ -180,6 +180,77 @@ function ModalPago(props) {
     function esMovil() {
         return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     }
+    // Abre el checkout de una pasarela que NO se puede embeber en el iframe del
+    // modal 'pago' (PagoPlux, Stripe, PayPal mandan X-Frame-Options). Antes se
+    // hacia solo `window.open(url, '_blank')` dentro del .then de PagoRapido:
+    // como no viene de un tap directo del usuario, los navegadores moviles
+    // bloquean ese popup y el comprador se quedaba sin nada (modal cerrado y
+    // carrito limpiado). Ahora se intenta abrir la pestana y, pase lo que pase,
+    // se deja un dialogo con un enlace real para tocar (eso si cuenta como gesto
+    // de usuario) y opciones de reintentar / copiar el link.
+    function abrirLinkPasarela(url, nombrePasarela) {
+        if (!url) {
+            usedispatch(setToastes({
+                show: true,
+                message: "No se recibió el link de pago, intenta de nuevo",
+                color: 'bg-danger',
+                estado: "Hubo un error"
+            }))
+            return
+        }
+        let ventana = null
+        try { ventana = window.open(url, '_blank') } catch (e) { ventana = null }
+        const seAbrio = !!ventana && !ventana.closed
+
+        const contenido = `
+    <div style="text-align:center;padding:10px;">
+        <p style="color:#333;font-size:1.05em;margin-bottom:15px;font-weight:500;">
+            ${seAbrio
+                ? 'Abrimos el pago de ' + nombrePasarela + ' en otra pesta&ntilde;a. Si no la ves, toca el bot&oacute;n:'
+                : 'Toca el bot&oacute;n para pagar con ' + nombrePasarela + ':'}
+        </p>
+        <a href="${url}" target="_blank" rel="noopener"
+            style="display:inline-block;text-decoration:none;padding:14px 28px;border:2px solid #007bff;border-radius:12px;background-color:#f0f8ff;font-weight:bold;color:#0056b3;box-shadow:0 4px 8px rgba(0,0,0,0.1);">
+            Ir a pagar con ${nombrePasarela}
+        </a>
+        <p style="font-size:0.85em;color:#888;margin-top:18px;">
+            Tu compra queda <b>pendiente</b>: tambi&eacute;n puedes completarla luego desde
+            <b>Tickets &rarr; Reportar Compras</b>.
+        </p>
+    </div>`
+
+        $.confirm({
+            title: 'Pagar con ' + nombrePasarela,
+            content: contenido,
+            type: 'blue',
+            icon: 'fas fa-credit-card',
+            closeIcon: true,
+            animation: 'zoom',
+            closeAnimation: 'scale',
+            buttons: {
+                abrir: {
+                    text: 'Abrir de nuevo',
+                    btnClass: 'btn-primary',
+                    action: function () { window.open(url, '_blank') }
+                },
+                copiar: {
+                    text: 'Copiar link',
+                    btnClass: 'btn-default',
+                    action: function () {
+                        try { navigator.clipboard.writeText(url) } catch (e) { }
+                        usedispatch(setToastes({ show: true, message: 'Link copiado', color: 'bg-success', estado: 'Copiado' }))
+                        return false
+                    }
+                },
+                cerrar: {
+                    text: 'Cerrar',
+                    btnClass: 'btn-default',
+                    action: function () { }
+                }
+            },
+            backgroundDismiss: true,
+        })
+    }
     const hideAlert = () => {
         setAlert(null)
     }
@@ -382,14 +453,17 @@ function ModalPago(props) {
 
                     }
                     if (metodo == "PagoPlux" || metodo == "Stripe" || metodo == "PayPal") {
-                        // El checkout de estas plataformas no se ve bien embebido en el
-                        // iframe del modal (o directamente lo bloquean con X-Frame-Options),
-                        // asi que se abre en una pestaña nueva en vez de usar el modal de pago.
+                        // El checkout de estas plataformas no se puede embeber en el
+                        // iframe del modal 'pago' (X-Frame-Options), asi que se abre
+                        // aparte. abrirLinkPasarela intenta el window.open y ademas
+                        // muestra un dialogo con un enlace tocable + copiar link, para
+                        // que en moviles (donde el popup async se bloquea) el usuario
+                        // igual tenga como llegar al pago.
                         usedispatch(setModal({ nombre: '', estado: "" }))
                         setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
-                        window.open(ouput.url, '_blank')
+                        abrirLinkPasarela(ouput.url, metodo)
                     } else if (metodo != "Duna") {
                         usedispatch(setModal({ nombre: 'pago', estado: ouput.url }))
 
@@ -499,14 +573,16 @@ function ModalPago(props) {
                             }))
                         });
                         // El checkout de Payphone manda X-Frame-Options: DENY, no se
-                        // puede embeber en el iframe del modal 'pago' (se queda en blanco).
-                        // Se abre en pestaña nueva, igual que se hizo para PagoPlux.
+                        // puede embeber en el iframe del modal 'pago' (se queda en
+                        // blanco). abrirLinkPasarela intenta el window.open y ademas
+                        // deja un dialogo con enlace tocable + copiar link, para que
+                        // en moviles (donde el popup async se bloquea) el usuario
+                        // igual pueda llegar al pago.
                         usedispatch(setModal({ nombre: '', estado: "" }))
-                        window.open(ouput.url, '_blank')
-
                         setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
+                        abrirLinkPasarela(ouput.url, "Payphone")
 
                     }
                     else {
@@ -523,6 +599,7 @@ function ModalPago(props) {
                             label: "Pendiente-TC",
                         })
                         usedispatch(setModal({ nombre: '', estado: "" }))
+                        setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
                         usedispatch(clearMapa())

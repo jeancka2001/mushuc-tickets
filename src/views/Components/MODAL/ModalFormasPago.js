@@ -317,7 +317,6 @@ export default function FormasPagoMopadal() {
     }, [(modal.nombre == "formasPago"), select])
     const [hidecomision, sethideComision] = useState("d-none")
 
-    let fechava = (new Date().getDay() != 6 && new Date().getDay() != 0)
     return (
         <>
             <Modal
@@ -374,7 +373,7 @@ export default function FormasPagoMopadal() {
                                     Banco pichincha /Deuna
                                 </label>
                             </div> : ""}
-                            {clienteInfo() == null && fechava && (gatewaysActivos === null || gatewaysActivos.includes("Transferencia")) ?
+                            {clienteInfo() == null && (gatewaysActivos === null || gatewaysActivos.includes("Transferencia")) ?
                                 <div className="form-check">
                                     <input className="form-check-input " type="radio"
                                         checked={checked.Transferencia == "Transferencia" ? true : false}
@@ -386,7 +385,7 @@ export default function FormasPagoMopadal() {
                                 </div> : ""}
 
                             {
-                                clienteInfo() == null && fechava ? <div className="form-check d-none ">
+                                clienteInfo() == null ? <div className="form-check d-none ">
                                     <input className="form-check-input" type="radio"
                                         checked={checked.Deposito == "Deposito" ? true : false}
                                         onChange={(e) => handelMetodopago({ name: e.target.name }, "Deposito")}

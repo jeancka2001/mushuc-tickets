@@ -384,21 +384,33 @@ const IndexFlas = () => {
   }
   async function Abrirelevento(e) {
     try {
+      // MAPA: paso 1 - abrir evento
+      console.log("[MAPA] Abrirelevento ->", e.codigoEvento, e.lugarConcierto)
+      // Precarga el chunk del svg del mapa (lazy, ~2.8MB) mientras se piden los
+      // demas datos, para que ya este descargado cuando se abra ModalCarritov y
+      // el pintado de localidades encuentre los #path al primer intento.
+      import("views/Pages/Svgviewa/svgseleccion.js").catch(() => {})
       setspinervi("")
       //usedispatch(setSpinersli({ spiner: false }))
       let obten = await listarpreciolocalidad(e.codigoEvento)
       const listalocal = await ListarLocalidad("")
       let localidades = await cargarMapa()
       sessionStorage.consierto = e.nombreConcierto
+      // MAPA: paso 2 - respuestas de precios / localidades / mapas
+      console.log("[MAPA] precios:", obten?.data?.length, "localidades:", listalocal?.data?.length, "mapas:", localidades?.data?.length)
 
       if (obten.data.length > 0) {
         let mapa = localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)
         let isCustomMapa = false
         if (mapa.length === 0) {
+          // MAPA: no hubo mapa normal para este espacio, se busca mapa custom
+          console.log("[MAPA] sin mapa normal, buscando mapa custom para:", e.lugarConcierto)
           const customResp = await cargarMapaCustom()
           mapa = (customResp?.data || []).filter((L) => L.nombre_espacio == e.lugarConcierto)
           isCustomMapa = true
         }
+        // MAPA: si esto queda vacio, el svg no va a tener con que pintarse
+        console.log("[MAPA] mapa encontrado:", mapa.length, "custom:", isCustomMapa)
         let mapalocal = listalocal.data.filter((K) => K.espacio == e.lugarConcierto)
 
         let localidad = JSON.parse(mapa[0]?.localidad || '[]')
@@ -449,6 +461,8 @@ const IndexFlas = () => {
           pathmapa: pathnuevo.filter((e) => e != undefined),
           mapa: isCustomMapa ? mapa[0].svg_content : mapa[0].nombre_mapa
         }
+        // MAPA: paso 3 - datos listos. pathmapa es lo que usa el modal para pintar
+        console.log("[MAPA] newprecios:", newprecios.length, "pathmapa:", nuevosdatos.pathmapa.length, "colornuevo:", colornuevo.filter((e) => e != undefined).length)
         sessionStorage.eventoid = e.codigoEvento
         setPrecios(nuevosdatos)
         setDatoscon(e)
@@ -456,6 +470,8 @@ const IndexFlas = () => {
           setspinervi("d-none")
           velocidad()
           usedispatch(cargarsilla(outp))
+          // MAPA: paso 4 - se abre el modal del mapa (el svg se carga aparte y puede tardar)
+          console.log("[MAPA] abriendo ModalCarritov")
           usedispatch(setModal({ nombre: 'ModalCarritov', estado: '' }))
 
           //usedispatch(setSpinersli({ spiner: true }))
@@ -473,10 +489,17 @@ const IndexFlas = () => {
           }
 
         }).catch(err => {
+          // MAPA: fallo Cargarsillas
+          console.error("[MAPA] error en Cargarsillas:", err)
           logWithCallback(err)
         })
+      } else {
+        // MAPA: el evento no devolvio precios de localidad
+        console.warn("[MAPA] obten.data vacio: el evento no tiene precios de localidad")
       }
     } catch (err) {
+      // MAPA: se corto el flujo antes de abrir el mapa
+      console.error("[MAPA] error en Abrirelevento:", err)
       logWithCallback(err)
       //usedispatch(setSpinersli({ spiner: false }))
       setspinervi("d-none")

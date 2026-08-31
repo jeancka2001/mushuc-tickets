@@ -23,7 +23,11 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style";
 import { displayMesaNombre } from "utils/constantes";
-function MesasView({ text, status, list }) {
+function MesasView({ text, status, list = [] }) {
+  // list llega undefined cuando se usa MesasView solo para la etiqueta de la fila
+  // (<MesasView text={fila.fila} />). Sin este default, MesaEstado y los
+  // list.find/map/filter de abajo tiran "Cannot read properties of undefined
+  // (reading 'length')" y se cae el modal de la localidad numerada.
   let nombre = JSON.parse(sessionStorage.getItem("seleccionmapa"))
   let usedispatch = useDispatch();
   const [alert, setAlert] = useState(null)

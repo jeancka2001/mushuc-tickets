@@ -219,12 +219,53 @@ const ModalCarritoView = (prop) => {
         ListaPrecioset(GetValores())
         let asientos = JSON.parse(sessionStorage.getItem("asientosList"))
         asientos != null ? usedispatch(cargarsilla(asientos)) : ''
-        precios.pathmapa.length > 0 ? precios.pathmapa.map((e, i) => {
-            $("#" + e.path).attr("class", e.id + "  disponible ")
-            $("#" + e.path).attr("fill", e.fill)
-            // .css sobrescribe fill inline para SVGs custom que tienen fill en style attribute
-            $("#" + e.path).css("fill", e.fill)
-        }) : ''
+        // MAPA: pinta cada localidad del svg con su color.
+        // El svg (svgseleccion.js ~2.8MB) es lazy: la 1ra vez que se abre un
+        // evento todavia se esta descargando cuando corre este efecto, asi que
+        // los #path aun no existen y no se pintaba nada -> "localidades sin
+        // color" (y la 2da vez ya andaba porque el chunk quedaba cacheado).
+        // Ahora en vez de pintar una sola vez se reintenta hasta que el svg
+        // este montado, o se corta a los ~6s.
+        const pintarLocalidades = () => {
+            if (!precios.pathmapa || precios.pathmapa.length === 0) {
+                console.warn("[MAPA] precios.pathmapa vacio: aun no llegan los datos del mapa")
+                return true // nada que pintar, no tiene sentido reintentar
+            }
+            let pintadas = 0
+            precios.pathmapa.forEach((e) => {
+                const el = $("#" + e.path)
+                if (el.length === 0) return // el svg todavia no monto ese path
+                el.attr("class", e.id + "  disponible ")
+                el.attr("fill", e.fill)
+                // .css sobrescribe fill inline para SVGs custom que tienen fill en style attribute
+                el.css("fill", e.fill)
+                pintadas++
+            })
+            console.log("[MAPA] localidades pintadas:", pintadas, "de", precios.pathmapa.length)
+            return pintadas === precios.pathmapa.length
+        }
+        // Pinta el mapa Y engancha los listeners (hover/click) del svg. Los dos
+        // dependen de que el svg lazy ya este montado, por eso van juntos y se
+        // reintentan: antes los listeners se enganchaban una sola vez, cuando el
+        // svg todavia no existia, y las localidades quedaban pintadas pero sin
+        // poder seleccionarse.
+        let listenersSvgPuestos = false
+        const aplicarMapa = () => {
+            const pintado = pintarLocalidades()
+            if (pintado) engancharListenersSvg()
+            return pintado
+        }
+        console.log("[MAPA] pintar localidades -> pathmapa:", precios.pathmapa.length)
+        if (!aplicarMapa()) {
+            let intentos = 0
+            const reintentoMapa = setInterval(() => {
+                intentos++
+                if (aplicarMapa() || intentos >= 30) {
+                    if (intentos >= 30) console.warn("[MAPA] no se pudo preparar el mapa: el svg no monto tras ~6s")
+                    clearInterval(reintentoMapa)
+                }
+            }, 200)
+        }
         Listarticketporestado(user.cedula).then(oupt => {
             usedispatch(updateboletos({
                 disponibles: sleccionlocalidad.disponibles,
@@ -236,7 +277,11 @@ const ModalCarritoView = (prop) => {
         }).catch(err => {
             logWithCallback(err)
         })
+        function engancharListenersSvg() {
+        if (listenersSvgPuestos) return
         const path = document.querySelectorAll('path.disponible,polygon.disponible,rect.disponible,ellipse.disponible,polyline.disponible')
+        if (path.length === 0) return // el svg todavia no monto: se reintenta luego
+        listenersSvgPuestos = true
         modalshow.nombre == "ModalCarritov" ? path.forEach(E => {
             E.addEventListener("mouseover", function () {
                 let consulta = precios.precios.find((F) => F.idcolor == this.classList[0])
@@ -364,6 +409,10 @@ const ModalCarritoView = (prop) => {
                                 return
 
                             }
+                            // MAPA: no entro a ningun tipo (fila / mesa / correlativo).
+                            // Aca se queda el spinner girando y no abre nada.
+                            console.warn("[MAPA] localidad numerada sin tipo reconocido -> no abre. tipos:", [...new Set((ouput?.data || []).map((x) => x.typo))])
+                            setSpiner("d-none")
                             return
                         }
                         ).catch(err =>
@@ -385,6 +434,7 @@ const ModalCarritoView = (prop) => {
             })
 
         }) : ''
+        }
     }, [modalshow.nombre == "ModalCarritov" ? true : false])
     function Abririlocalfirt(e) {
         if (e.idcolor == 4) {
@@ -669,7 +719,6 @@ const ModalCarritoView = (prop) => {
     const hideAlert = () => {
         setAlert(null);
     };
-    let fechava = (new Date().getDay() != 6 && new Date().getDay() != 0)
     return (
         <>
             {alert}
@@ -1001,7 +1050,7 @@ const ModalCarritoView = (prop) => {
                                                 Tarjeta-credito
                                             </label>
                                         </div>
-                                        {clienteInfo() == null && fechava ?
+                                        {clienteInfo() == null ?
                                             <div className="form-check">
                                                 <input className="form-check-input" type="radio"
                                                     checked={checked.Transferencia == "Transferencia" ? true : false}
@@ -1013,7 +1062,7 @@ const ModalCarritoView = (prop) => {
                                             </div> : ""}
 
                                         {
-                                            clienteInfo() == null && fechava ? <div className="form-check ">
+                                            clienteInfo() == null ? <div className="form-check ">
                                                 <input className="form-check-input" type="radio"
                                                     checked={checked.Deposito == "Deposito" ? true : false}
                                                     onChange={(e) => handelMetodopago({ name: e.target.name }, "Deposito")}
