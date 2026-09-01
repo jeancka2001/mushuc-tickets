@@ -165,11 +165,21 @@ const TabunoView = (props) => {
         }
         else {
             try {
-                console.log('[DEBUG] Enviando check nombre:', { nombre: nmobretabuno.nombre.trim(), id_espacio: localidaname.id })
-                const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nmobretabuno.nombre.trim(), id_espacio: localidaname.id })
-                console.log('[DEBUG] Respuesta check nombre:', nombre.data)
-                if (nombre.data.estado) {
-                    usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe en ' + nombre.data[0].espacio | '', color: 'bg-danger', estado: 'Nombre existente' }))
+                // FIX NOMBRE LOCALIDAD: el nombre de una localidad solo debe ser unico DENTRO
+                // del mismo espacio. Repetirlo en otro espacio/evento es valido.
+                // nombre  -> el que se esta creando (form)
+                // idEspacioActual -> id del espacio (prop), NO el id del form
+                const nombreLimpio = nmobretabuno.nombre.trim()
+                const idEspacioActual = localidaname.id
+                const chequeo = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLimpio, id_espacio: idEspacioActual })
+                // El backend puede devolver coincidencias de OTROS espacios (si no le llega
+                // id_espacio). Solo se bloquea si choca dentro de ESTE espacio.
+                const coincidencias = Array.isArray(chequeo.data?.data) ? chequeo.data.data : []
+                const yaExiste = idEspacioActual
+                    ? coincidencias.some((l) => String(l.id_espacio) === String(idEspacioActual))
+                    : !!chequeo.data?.estado
+                if (yaExiste) {
+                    usedispatch(setToastes({ show: true, message: 'Ya existe una localidad con ese nombre en este espacio', color: 'bg-danger', estado: 'Nombre existente' }))
                     return
                 }
                 logWithCallback({ Typo: 'fila', datos: ListaFilas })

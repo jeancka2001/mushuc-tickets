@@ -265,11 +265,20 @@ const TabdosView = (props) => {
         else {
             try {
                 
-                console.log('[DEBUG] Enviando check nombre:', { nombre: localidanames.nombre.trim(), id_espacio: localidaname.id })
-                const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: localidanames.nombre.trim(), id_espacio: localidaname.id })
-                console.log('[DEBUG] Respuesta check nombre:', nombre.data)
-                if (nombre.data.estado) {
-                    usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
+                // FIX NOMBRE LOCALIDAD: antes se chequeaba localidanames.nombre (el nombre del
+                // ESPACIO) con id_espacio: localidaname.id (id del form, vacio al crear) -> el
+                // backend hacia una busqueda global y bloqueaba nombres de otros espacios.
+                // Ahora: nombre del form + id del espacio (prop), y solo bloquea si choca en
+                // este mismo espacio.
+                const nombreLimpio = localidaname.nombre.trim()
+                const idEspacioActual = localidanames.id
+                const chequeo = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLimpio, id_espacio: idEspacioActual })
+                const coincidencias = Array.isArray(chequeo.data?.data) ? chequeo.data.data : []
+                const yaExiste = idEspacioActual
+                    ? coincidencias.some((l) => String(l.id_espacio) === String(idEspacioActual))
+                    : !!chequeo.data?.estado
+                if (yaExiste) {
+                    usedispatch(setToastes({ show: true, message: 'Ya existe una localidad con ese nombre en este espacio', color: 'bg-danger', estado: 'Nombre existente' }))
                     return
                 }
                 setdisable(true)

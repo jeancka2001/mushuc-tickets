@@ -275,8 +275,18 @@ const Modalupdate = (props) => {
                 tarjeta: ""
             })
             
-        setLocalidad(evento.LocalodadPrecios)
-        
+        // [DIAG LOCALIDADES] La lista de localidades de este modal NO se consulta aca: llega
+        // ya masticada en la prop 'evento.LocalodadPrecios', que el padre (Evetoespecifico.js)
+        // arma con AxioBoleteria.get("ListaPreciosLocalidades/" + id) (backend ms_login).
+        // Si aca sale [] o undefined -> ese endpoint no devolvio filas para este evento.
+        // Nota: la pantalla de VENTA si muestra localidades porque las saca del mapa del
+        // espacio (listar_localidades filtrado por lugarConcierto), no de este endpoint.
+        console.log("[DIAG LOCALIDADES][ModalUpdate] evento.id:", evento?.id, "| LocalodadPrecios:", Array.isArray(evento?.LocalodadPrecios) ? evento.LocalodadPrecios.length : evento?.LocalodadPrecios, evento?.LocalodadPrecios)
+        if (!Array.isArray(evento?.LocalodadPrecios) || evento.LocalodadPrecios.length === 0) {
+            console.warn("[DIAG LOCALIDADES][ModalUpdate] LocalodadPrecios vacio/invalido: el modal de edicion mostrara el select de localidades vacio. Revisar en consola los logs [DIAG LOCALIDADES] de Evento() para ver cual de los 2 backends no respondio.")
+        }
+        setLocalidad(Array.isArray(evento?.LocalodadPrecios) ? evento.LocalodadPrecios : [])
+
     }, [show])
     return (
         <Modal

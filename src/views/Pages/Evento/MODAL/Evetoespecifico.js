@@ -304,10 +304,35 @@ const EventoEspecifico = () => {
     }
     async function Evento(event) {
         try {
+            // [DIAG LOCALIDADES] La cabecera del evento (nombre, lugar, id_espacio...) sale de
+            // mikroti (boleteriaAxios), pero la lista de localidades de la pantalla de edicion
+            // sale de ms_login (AxioBoleteria). Son 2 backends distintos: si uno responde y el
+            // otro no, el evento se ve pero las localidades no (o al reves).
             let { data } = await boleteriaAxios.get("Boleteria/ListaPreciosLocalidades/" + id)
 
             const cargar = data.data
             const { data: precio } = await AxioBoleteria.get("ListaPreciosLocalidades/" + id)
+
+            // [DIAG LOCALIDADES] Revisar estas 2 lineas en consola al abrir un evento que NO
+            // muestra localidades:
+            //  - cargar.length === 0  -> mikroti no tiene precios/localidades para este evento
+            //  - precio.data vacio/undefined/no-array -> ms_login no devolvio localidades
+            //    (esto es lo que alimenta el modal "Editar datos del Evento" via LocalodadPrecios)
+            console.log("[DIAG LOCALIDADES] codigoEvento:", id)
+            console.log("[DIAG LOCALIDADES] mikroti ListaPreciosLocalidades (cargar):", Array.isArray(cargar) ? cargar.length : cargar, cargar)
+            console.log("[DIAG LOCALIDADES] ms_login ListaPreciosLocalidades (precio.data):", Array.isArray(precio?.data) ? precio.data.length : precio?.data, precio?.data)
+
+            // [DIAG LOCALIDADES] BUG: if([]) es truthy, asi que aunque 'cargar' venga vacio
+            // se entra igual. Entonces datos[0] es undefined, SetEvento pierde id/lugarConcierto/
+            // id_espacio y cargarlocalidad() revienta en 'datos[0].lugarConcierto' -> el catch
+            // vacio de mas abajo se lo traga y la lista queda en blanco SIN ningun error visible.
+            if (!Array.isArray(cargar) || cargar.length === 0) {
+                console.warn("[DIAG LOCALIDADES] 'cargar' vacio: el evento se mostrara sin datos y cargarlocalidad() fallara silenciosamente. Origen probable: mikroti no tiene filas en ListaPreciosLocalidades para este codigoEvento (precios no asignados / espacio cambiado / sync mikroti atrasado).")
+            }
+            if (!precio || !Array.isArray(precio.data) || precio.data.length === 0) {
+                console.warn("[DIAG LOCALIDADES] 'precio.data' vacio/invalido: el modal de edicion recibira LocalodadPrecios vacio y NO listara localidades, aunque la venta si las muestre (la venta las saca del mapa del espacio, no de aca).")
+            }
+
             if (cargar) {
                 let datos = [...cargar]
                 SetEvento({
@@ -317,6 +342,10 @@ const EventoEspecifico = () => {
 
             }
         } catch (error) {
+            // [DIAG LOCALIDADES] Este catch estaba totalmente mudo. Si algo falla aca
+            // (endpoint caido, datos[0] undefined, JSON.parse del mapa, etc.) la pantalla
+            // simplemente no muestra localidades y nadie se entera. Log agregado para verlo.
+            console.error("[DIAG LOCALIDADES] Evento() fallo, por eso no se listan las localidades:", error)
             //dispatch(setToastes({ show: true, message: 'Hubo un error en el procceso', color: 'bg-danger', estado: 'Error' }))
         }
     }
@@ -394,20 +423,56 @@ const EventoEspecifico = () => {
     
     async function cargarlocalidad(datos, precio) {
         try {
+            // [DIAG LOCALIDADES] Puntos de fallo tipicos de esta funcion (todos terminan en
+            // "no se ven localidades" porque el catch de abajo esta vacio):
+            //  1. datos[0] undefined  -> 'datos[0].lugarConcierto' lanza TypeError
+            //  2. datos[0].id_espacio null/0/undefined -> listar_localidades_id_espacio_descripcion
+            //     devuelve vacio y 'listo' queda en []
+            //  3. infoes[0] undefined -> el nombre del lugar del evento no coincide EXACTO con
+            //     ningun espacio (espacio renombrado / con espacios en blanco / mayusculas)
+            //  4. filtros[0] undefined -> no hay sillas/asientos generados para ese espacio
+            console.log("[DIAG LOCALIDADES] cargarlocalidad -> datos[0]:", datos && datos[0])
+            if (!datos || !datos[0]) {
+                console.error("[DIAG LOCALIDADES] datos[0] es undefined: mikroti no devolvio la cabecera del evento. No se puede armar la lista de localidades.")
+                return
+            }
+            if (!datos[0].id_espacio) {
+                console.error("[DIAG LOCALIDADES] datos[0].id_espacio vacio (", datos[0].id_espacio, "): el evento no tiene espacio asociado, 'listo' quedara vacio y no habra localidades.")
+            }
+
             const { data: espacios } = await AxioBoleteria.get("/api/v1/listar_espacios")
 
-            let infoes = espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto)
+            // FIX LOCALIDADES: antes se resolvia el espacio SOLO por nombre
+            // (e.nombre == lugarConcierto). Cuando hay 2 espacios con el mismo nombre en la
+            // BD, infoes[0] podia ser el duplicado equivocado (id distinto al del evento) y
+            // el filtro de abajo quedaba en [], reventando en filtros[0].id_espacio.
+            // Ahora se resuelve por id_espacio (la FK real del evento) y el nombre queda
+            // solo como respaldo si el evento no trajera id_espacio.
+            let infoes = espacios.data.filter((e) => String(e.id) === String(datos[0].id_espacio))
+            if (infoes.length === 0) {
+                infoes = espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto)
+            }
+            // Valores de espacio ya resueltos, con respaldo a lo que trae el evento.
+            const espacioId = infoes[0]?.id ?? datos[0].id_espacio
+            const espacioNombre = infoes[0]?.nombre ?? datos[0].lugarConcierto
+            console.log("[DIAG LOCALIDADES] lugarConcierto:", JSON.stringify(datos[0].lugarConcierto), "| id_espacio evento:", datos[0].id_espacio, "-> espacios por nombre:", espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto).length, "| espacio usado:", espacioId, JSON.stringify(espacioNombre))
 
             SetPrecios(precio.data)
             const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + datos[0].id_espacio)
 
             const { data: dat } = await AxioBoleteria.get("api/v1/listar_localidades/")
             let listo = dat.data.filter(e => e.id_espacio == datos[0].id_espacio)
+            // [DIAG LOCALIDADES] 'listo' = localidades reales del espacio. Si es 0, el espacio
+            // no tiene localidades creadas (o el id_espacio no coincide) -> nada que listar.
+            console.log("[DIAG LOCALIDADES] localidades del espacio id_espacio=", datos[0].id_espacio, "->", listo.length, listo.map(l => l.nombre))
             setLocalidades(listo)
 
-            let filtros = disponibles.data.filter(e => e.id_espacio == infoes[0].id && e.espacio == infoes[0].nombre).map(el => {
+            let filtros = disponibles.data.filter(e => e.id_espacio == espacioId && e.espacio == espacioNombre).map(el => {
 
-                const nombre = listo.filter(e => e.id == el.id_localidades)[0].nombre || ''
+                // FIX LOCALIDADES: si una silla apunta a una localidad que no esta en 'listo'
+                // (id_localidades huerfano), antes reventaba con "reading 'nombre'". Ahora
+                // devuelve '' y sigue.
+                const nombre = listo.filter(e => e.id == el.id_localidades)[0]?.nombre || ''
                 return { ...el, nombreLocalidad: nombre }
             })
             const agrupadoPorLocalidadess = filtros.reduce((acc, item) => {
@@ -424,9 +489,12 @@ const EventoEspecifico = () => {
                 acc[item.id_localidades].cantidad += 1;
                 return acc;
             }, {});
+            // FIX LOCALIDADES: antes usaba filtros[0].id_espacio, que reventaba si 'filtros'
+            // venia vacio (evento sin sillas generadas todavia o espacio mal resuelto).
+            // Se usa espacioId (ya resuelto por FK del evento), que es el mismo valor.
             const mesasComentadas = await mikroAxios.post("Boleteria/itemlocalidad", {
                 "id_localidades": "",
-                "espacio": filtros[0].id_espacio
+                "espacio": espacioId
             })
              
             SetCometarios(mesasComentadas.data.localidades || [])
@@ -506,7 +574,13 @@ const EventoEspecifico = () => {
             })
             setEspacio(localidas)
         } catch (error) {
-
+            // [DIAG LOCALIDADES] Catch que estaba vacio: aqui muere el armado de la lista de
+            // localidades de la pantalla de edicion sin dejar rastro. Mensajes tipicos:
+            //  - "Cannot read properties of undefined (reading 'lugarConcierto')" -> datos[0] undefined
+            //  - "Cannot read properties of undefined (reading 'nombre')"          -> listo no tiene la localidad referida por una silla
+            //  - "Cannot read properties of undefined (reading 'id')"              -> infoes[0] undefined (lugarConcierto no matchea espacio)
+            //  - "Cannot read properties of undefined (reading 'id_espacio')"      -> filtros vacio (sin sillas generadas)
+            console.error("[DIAG LOCALIDADES] cargarlocalidad() fallo -> la pantalla de edicion no listara localidades:", error)
         }
     }
     const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {
