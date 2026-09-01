@@ -13,7 +13,7 @@ import "views/Pages/Svgviewa/isvg.css"
 import "views/Pages/Svgviewa/class.css"
 import "views/Pages/Svgviewa/svg.css"
 import "views/Pages/Svgviewa/cultura.css"
-import Indexflas from "../src/views/Pages/Flasdeticket"
+import Indexflas from "../src/views/Pages/Flasdeticket" 
 import { store } from "StoreRedux/store";
 import { Provider } from 'react-redux';
 import ToastViews from "views/Components/TOAST/toast";
