@@ -87,18 +87,11 @@ const TabtresView = (props) => {
             const nombreLocalidad = String(localidaname.nombre || '').trim()
             const descripcionLocalidad = String(localidaname.description || '').trim()
             const mensajePromocion = String(localidaname.mensaje_promocion || '').trim()
-            // FIX NOMBRE LOCALIDAD: antes se enviaba id_espacio: localidaname.id, pero aca
-            // 'localidaname' es el form (su .id esta vacio al crear) -> el backend buscaba el
-            // nombre en TODA la BD y bloqueaba nombres usados en otros espacios/eventos.
-            // El id del espacio es 'espacioname.id' (el mismo que se usa al guardar mas abajo).
-            const idEspacioActual = espacioname.id
-            const chequeo = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLocalidad, id_espacio: idEspacioActual })
-            const coincidencias = Array.isArray(chequeo.data?.data) ? chequeo.data.data : []
-            const yaExiste = idEspacioActual
-                ? coincidencias.some((l) => String(l.id_espacio) === String(idEspacioActual))
-                : !!chequeo.data?.estado
-            if (yaExiste) {
-                usedispatch(setToastes({ show: true, message: 'Ya existe una localidad con ese nombre en este espacio', color: 'bg-danger', estado: 'Nombre existente' }))
+            console.log('[DEBUG] Enviando check nombre:', { nombre: nombreLocalidad, id_espacio: localidaname.id })
+            const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLocalidad, id_espacio: localidaname.id })
+            console.log('[DEBUG] Respuesta check nombre:', nombre.data)
+            if (nombre.data.estado) {
+                usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
                 return
             }
             try {

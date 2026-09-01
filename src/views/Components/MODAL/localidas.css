@@ -164,8 +164,10 @@ div.mesaocupado {
     cursor: not-allowed;
 }
 
+/* Silla reservada/tomada por OTRA persona: para el usuario normal se muestra en
+   rojo (igual que ocupada), no en amarillo. Su propia seleccion usa .seleccionado. */
 div.reservado {
-    background-color: #ffc107;
+    background-color: #dc3545;
     cursor: not-allowed;
 }
 
@@ -180,7 +182,7 @@ div.mesareserva {
 }
 
 a.reservado {
-    background-color: #ffc107;
+    background-color: #dc3545;
     cursor: not-allowed;
 }
 
