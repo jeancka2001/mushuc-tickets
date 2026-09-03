@@ -21,6 +21,7 @@ const AprobarViewid = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Apr
 const EmitirboView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Emitir")));
 const DetalleCompraView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Aprobar/Detalleregistro")));
 const InformeView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Aprobar/Informeventa")));
+const ReportePorUsuarioView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ReportePorUsuario")));
 const ConsolidacionView = Loadable(lazy(() => import("views/Pages/Consolidados/index.js")));
 const OCRApiViews = Loadable(lazy(() => import("views/Pages/Autorizacion/OCRapi")));
 const ListarLogs = Loadable(lazy(() => import("views/Pages/Infolog")));
@@ -228,6 +229,14 @@ var routes = [
         mini: "*",
         component: InformeView,
         permiso: ["suscriptores", "admin", "super_admin", "vendedores"]
+      },
+      {
+        path: "/Reporte-Usuarios",
+        layout: "/admin",
+        name: "Reporte por Usuario",
+        mini: "*",
+        component: ReportePorUsuarioView,
+        permiso: ["admin", "super_admin"]
       },
       {
         path: "/Vender-Tickets/vender/:id",

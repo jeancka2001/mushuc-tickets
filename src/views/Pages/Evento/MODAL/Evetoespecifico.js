@@ -298,6 +298,7 @@ const EventoEspecifico = () => {
         iva: "",
         LocalodadPrecios: []
     })
+    const [botLoading, setBotLoading] = useState(false)
     async function Eliminar(e) {
 
         dispatch(setModal({ nombre: "precios", estado: { ...e } }))
@@ -1538,20 +1539,51 @@ console.log("descargando", id);
 
         return acc;
     }, {});
+    // Habilita/deshabilita la venta del evento en el bot: escribe (o borra) el
+    // numero 0980008000 en eventos.botNumber via mikrotiv2/api/botevent.
+    // Antes esto actualizaba la UI de forma optimista y NO revisaba la respuesta:
+    // si el POST fallaba (mikrotiv2 caido, timeout, 500...) el boton se veia
+    // cambiado pero la BD no, y al recargar volvia atras -> "a veces funciona".
+    // Ahora: revisa la respuesta, hace rollback si falla, bloquea el boton
+    // mientras corre y avisa con toast.
     const Actualizar = async () => {
         if (useradmin.perfil == 'suscriptores') return
-        const nuevoBot = evento.botNumber === "0980008000" ? "" : "0980008000"
-        let param = {
+        if (botLoading) return
+        const habilitado = String(evento.botNumber || "").trim() === "0980008000"
+        const nuevoBot = habilitado ? "" : "0980008000"
+        const anterior = evento.botNumber
+        const param = {
             "botNumber": nuevoBot,
-            "codigoEvento": id
+            "codigoEvento": evento.codigoEvento || id
         }
-
-        SetEvento({
-            ...evento,
-            "botNumber": nuevoBot,
-        })
-        await Axiosmikroserdos.post("api/botevent", param)
-
+        setBotLoading(true)
+        SetEvento({ ...evento, "botNumber": nuevoBot })
+        try {
+            const { data } = await Axiosmikroserdos.post("api/botevent", param)
+            const ok = data === true
+                || data?.success === true
+                || data?.estado === true
+                || data?.ok === true
+                || (typeof data === "string" && /ok|exito|actualiz/i.test(data))
+            if (!ok) throw new Error(data?.message || data?.mensaje || "Respuesta no OK de mikrotiv2/api/botevent")
+            dispatch(setToastes({
+                show: true,
+                message: nuevoBot ? "Venta en bot HABILITADA" : "Venta en bot DESHABILITADA",
+                color: 'bg-success',
+                estado: 'Bot'
+            }))
+        } catch (err) {
+            SetEvento({ ...evento, "botNumber": anterior })
+            dispatch(setToastes({
+                show: true,
+                message: "No se pudo cambiar la venta en bot. Volve a intentar.",
+                color: 'bg-danger',
+                estado: 'Error'
+            }))
+            console.error("[botevent] fallo el cambio de botNumber:", err)
+        } finally {
+            setBotLoading(false)
+        }
     }
     return (
         <>{
@@ -1615,13 +1647,13 @@ console.log("descargando", id);
                                 <h5>
                                     Evento {evento.nombreConcierto}{" "}
                                     <Badge bg={color[evento.estado ? evento.estado : "danger"]}>{evento.estado}</Badge>
-                                    {evento.botNumber !== "0980008000" ? (
-                                        <button className="mx-2 btn btn-success" onClick={Actualizar}>
-                                            HABILITAR VENTA DE BOT
+                                    {String(evento.botNumber || "").trim() !== "0980008000" ? (
+                                        <button className="mx-2 btn btn-success" onClick={Actualizar} disabled={botLoading}>
+                                            {botLoading ? "GUARDANDO..." : "HABILITAR VENTA DE BOT"}
                                         </button>
                                     ) : (
-                                        <button className="mx-2 btn btn-danger" onClick={Actualizar}>
-                                            DESABILITAR VENTA EN BOT
+                                        <button className="mx-2 btn btn-danger" onClick={Actualizar} disabled={botLoading}>
+                                            {botLoading ? "GUARDANDO..." : "DESABILITAR VENTA EN BOT"}
                                         </button>
                                     )}
                                 </h5>

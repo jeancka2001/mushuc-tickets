@@ -36,12 +36,14 @@ detectDevTools();
 //document.oncontextmenu = new Function("return false");
 document.addEventListener("DOMContentLoaded", function () {
   window.addEventListener('scroll', function () {
+    var navbar = document.querySelector('.navbar');
+    if (!navbar) return;
     if (window.scrollY > 4) {
-      document.querySelector('.navbar').classList.add('fixed-top');
-      navbar_height = document.querySelector('.navbar').offsetHeight;
+      navbar.classList.add('fixed-top');
+      var navbar_height = navbar.offsetHeight;
       document.body.style.paddingTop = navbar_height + 'px';
     } else {
-      document.querySelector('.navbar').classList.remove('fixed-top')
+      navbar.classList.remove('fixed-top')
       document.body.style.paddingTop = '0';
     }
   });

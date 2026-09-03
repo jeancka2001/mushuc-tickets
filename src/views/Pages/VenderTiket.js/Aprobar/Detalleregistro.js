@@ -73,6 +73,19 @@ export default function DetalleCompraView() {
         conciliacion: Array.isArray(detalleRaw.conciliacion) ? detalleRaw.conciliacion : (detalleRaw.conciliacion ? [detalleRaw.conciliacion] : []),
     }
     let useradmin = clienteInfo()
+    // Nombre del vendedor/operador que registro la venta. Queda vacio cuando
+    // la compra la hizo el propio cliente (venta directa / autogestion): en ese
+    // caso no se muestra la linea "Vendedor" en la orden.
+    const vendedorNombre = (() => {
+        const ir = Array.isArray(nombres.info_registro) ? nombres.info_registro[0] : null
+        if (ir && ir.title === "Operador" && ir.name) {
+            return ir.name + (ir.perfil ? " (" + ir.perfil + ")" : "")
+        }
+        if (nombres.operador_registro_pago_nombre) {
+            return nombres.operador_registro_pago_nombre
+        }
+        return ""
+    })()
     const [modalAsignarAsientos, setModalAsignarAsientos] = useState(false)
     const [comprobantesExtra, setComprobantesExtra] = useState([])
     const [subiendoComprobante, setSubiendoComprobante] = useState(false)
@@ -736,7 +749,7 @@ export default function DetalleCompraView() {
         }
     )
     useEffect(() => {
-        if (nombres.id && nombres.forma_pago === "Deposito") {
+        if (nombres.id && (nombres.forma_pago === "Deposito" || nombres.forma_pago === "Transferencia")) {
             listarComprobantesAdicionales(nombres.id).then(res => {
                 if (res?.estado) setComprobantesExtra(res.data || [])
             })
@@ -1871,6 +1884,7 @@ export default function DetalleCompraView() {
                                                             {"Cédula: " + usuario.cedula}<br></br>
                                                             {"Teléfono: " + usuario.movil}<br></br>
                                                             {"Medio: " + nombres.canal}<br></br>
+                                                            {vendedorNombre ? <span>{"Vendedor: " + vendedorNombre}<br></br></span> : ""}
                                                         </small>
                                                     </div>
                                                 </div>
@@ -2004,7 +2018,7 @@ export default function DetalleCompraView() {
                                                 </button>
                                             </div>
                                         </div>
-                                        {useradmin.perfil == "suscriptores" ? "" : nombres.forma_pago == "Deposito" ?
+                                        {useradmin.perfil == "suscriptores" ? "" : (nombres.forma_pago == "Deposito" || nombres.forma_pago == "Transferencia") ?
                                             <div className="col-12  col-md-6 text-md-end p-3 text-center ">
                                                 <div className="invoice-from text-center ">
                                                     <small>Comprobante</small>

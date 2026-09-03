@@ -92,6 +92,66 @@ export const ListarRegistropaneFecha = async (ini, fin) => {
         return error
     }
 }
+// Reporte agregado de ventas por usuario (opcion B del analisis):
+// el backend procesa TODO el rango sin paginar y devuelve los totales
+// agrupados por operador que vendio y por autogestion (clientes que
+// compraron solos). Ver ReporteVentasUsuario en MS-LOGIN-BOLETERIA.
+export const ReporteVentasUsuario = async (fecha_init, fecha_fin, canal = "", detalle = false) => {
+    try {
+        const qs = new URLSearchParams({
+            fecha_init,
+            fecha_fin,
+            ...(canal ? { canal } : {}),
+            ...(detalle ? { detalle: "1" } : {})
+        }).toString()
+        let { data } = await axios.post(
+            "https://api.t-ickets.com/ms_login/api/v1/reporte_ventas_usuario?" + qs,
+            {},
+            {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                }
+            }
+        )
+        return data
+    } catch (error) {
+        return error
+    }
+}
+
+// Trae TODOS los registros de un rango recorriendo el paginado de listarRegistros
+// (que topa en size=100 por pagina). Usa hasNext/next_init que ya devuelve el backend.
+export const ListarRegistrosTodos = async (ini, fin, { size = 100, maxPaginas = 200 } = {}) => {
+    let init = 0
+    let todos = []
+    let meta = null
+    for (let i = 0; i < maxPaginas; i++) {
+        let resp
+        try {
+            const { data } = await axios.post(
+                "https://api.t-ickets.com/ms_login/api/v1/listarRegistros?fecha_init=" + ini + "&fecha_fin=" + fin + "&init=" + init + "&size=" + size,
+                { "cedula": "" },
+                {
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                    }
+                }
+            )
+            resp = data
+        } catch (error) {
+            return { success: false, message: "Error de red al paginar", data: todos, error }
+        }
+        if (!resp || resp.success === false) break
+        meta = resp
+        if (Array.isArray(resp.data)) todos = todos.concat(resp.data)
+        if (!resp.hasNext || resp.next_init == null) break
+        init = resp.next_init
+    }
+    return { success: true, data: todos, total: meta?.total ?? todos.length }
+}
+
 export const listarRegistropanelComprobar = async (parms, estado) => {
     try {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/listarRegistros?estado=" + estado +"&init=0&size=300", parms, {
