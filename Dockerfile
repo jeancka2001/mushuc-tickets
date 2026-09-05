@@ -1,4 +1,8 @@
-FROM node:alpine
+# Node 20 LTS fijo. Con "node:alpine" (sin version) se toma Node 26, donde se
+# elimino Buffer.SlowBuffer; eso rompe buffer-equal-constant-time (dep de
+# jsonwebtoken) durante el postinstall de @progress/kendo-licensing y npm install
+# falla. No subir de la 20 sin verificar esa cadena de dependencias.
+FROM node:20-alpine
 WORKDIR /app
 
 COPY package*.json ./
