@@ -19,8 +19,24 @@ const chipResultado = (resultado) => {
     return <Chip label="Sin clasificar" size="small" color="default" />;
 };
 
+const formatearFecha = (valor) => {
+    if (!valor) return "—";
+    const fecha = new Date(valor);
+    if (isNaN(fecha.getTime())) return valor;
+    return fecha.toLocaleString("es-EC", {
+        timeZone: "America/Guayaquil",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: false,
+    });
+};
+
 const COLUMNAS = [
-    { accessorKey: "fecha_creacion", header: "Fecha", size: 160 },
+    { accessorKey: "fecha_creacion", header: "Fecha", size: 170, Cell: ({ cell }) => formatearFecha(cell.getValue()) },
     { accessorKey: "proveedor", header: "Proveedor", size: 120 },
     { accessorKey: "metodo_http", header: "Método", size: 90 },
     { accessorKey: "endpoint", header: "Endpoint", size: 220 },
@@ -37,7 +53,7 @@ function DetalleLog({ log, onClose }) {
     return (
         <Dialog open={!!log} onClose={onClose} maxWidth="md" fullWidth>
             <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                {log ? `${log.proveedor} — ${log.fecha_creacion}` : ""}
+                {log ? `${log.proveedor} — ${formatearFecha(log.fecha_creacion)}` : ""}
                 <IconButton onClick={onClose}><CloseIcon /></IconButton>
             </DialogTitle>
             <DialogContent dividers>
