@@ -10,7 +10,7 @@ export function insertLocalidad(mapa, datos) {
         else {
             return e
         }
-    })
+    }) 
 
     sessionStorage.mapa = JSON.stringify(nuevo.filter(e => e.path != null))
 }
