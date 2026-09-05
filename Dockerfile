@@ -9,7 +9,7 @@ COPY package*.json ./
 
 RUN npm install --force
 
-COPY . .
+COPY . .  
 
 RUN npm run build
 
