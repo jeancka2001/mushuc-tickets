@@ -6,7 +6,7 @@ import axios from "../../../../node_modules/axios/index";
 import { Dropzone, FileMosaic } from "@files-ui/react";
 import { useDispatch, useSelector } from "react-redux";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
-import { Boleteria_Boletos, Boleteria_voucher } from "utils/EventosQuery/index";
+import { Boleteria_voucher } from "utils/EventosQuery/index";
 import { clienteInfo, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { boleteriaAxios } from "utils/index";
 import { useNavigate } from "react-router-dom";
