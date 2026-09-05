@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 //import { CrearLinkPagoPayPhone } from 'utils/Query';
 import Pagos from "../../../assets/imagen/pagosmedios.jpeg"
 let Dunas = "https://www.deuna.uanataca.ec/assets/images/deunalogo.png"
-import { GenerarLinkPagoMedios, EnviarEmail, EnviarmensajeWhastapp } from 'utils/Query';
+import { GenerarLinkPagoMedios, EnviarmensajeWhastapp } from 'utils/Query';
 import { LimpiarLocalStore, Limpiarseleccion } from '../../../utils/CarritoLocalStorang';
 import { getDatosUsuariosLocalStorag } from 'utils/DatosUsuarioLocalStorag';
 import { GetMetodo } from '../../../utils/CarritoLocalStorang';
