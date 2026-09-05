@@ -10,7 +10,7 @@ import { useNavigate, useParams } from "react-router-dom"
 import { buscarcliente } from "utils/Querypanelsigui"
 import { useDispatch, useSelector } from "react-redux";
 import { Tooltip } from "@mui/material";
-import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
+import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
 import { Box } from '@mui/material';
 import { Generar_Boleto_nuevos, Listarticketporestado } from "utils/userQuery";

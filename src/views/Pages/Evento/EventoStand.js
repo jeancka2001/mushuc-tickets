@@ -3,7 +3,7 @@ import { useDispatch } from "react-redux";
 import { useNavigate, useParams } from "react-router-dom"
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 
-import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
+import MaterialReactTable from 'material-react-table';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { useSocket } from '../../../hook/socket'
 import { AxioBoleteria, boleteriaAxios, mikroAxios } from "utils/index";

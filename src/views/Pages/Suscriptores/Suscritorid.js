@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
+import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
 import { Box, Typography, Tabs, Tooltip, Tab, } from '@mui/material';
 import IconButton from '@mui/material/IconButton';

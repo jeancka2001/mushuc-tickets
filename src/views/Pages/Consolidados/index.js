@@ -1,7 +1,7 @@
 
 import { useEffect } from "react"
 
-import MaterialReactTable, { MRT_ColumnDef } from 'material-react-table';
+import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
 import { ticketsboletos } from "utils/columnasub";
 import { Consiliaregistro } from "utils/columnasub";
