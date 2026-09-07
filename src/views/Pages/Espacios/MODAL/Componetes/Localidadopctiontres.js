@@ -69,11 +69,17 @@ const TabtresView = (props) => {
                     })
                     setdisable(false)
                     usedispatch(setToastes({ show: true, message: `Localidad actualizada correctamente. Factor aplicado: x${factorSeguro}`, color: 'bg-success', estado: 'Datos Actualizados' }))
+                } else {
+                    // BUG FIX: si actualiza.success era false (sin lanzar excepcion) no
+                    // pasaba nada visible y el boton quedaba deshabilitado para siempre.
+                    console.error('[Actualiza correlativo] AptualizarLocalida fallo:', actualiza)
+                    setdisable(false)
+                    usedispatch(setToastes({ show: true, message: actualiza?.message || 'No se pudo actualizar la localidad. Revisa la consola para mas detalle.', color: 'bg-danger', estado: 'Error' }))
                 }
             } catch (error) {
+                console.error('[Actualiza correlativo] error inesperado:', error)
                 usedispatch(setToastes({ show: true, message: 'Hubo un error intente de nuevo', color: 'bg-danger', estado: 'Error' }))
                 setdisable(false)
-                
             }
 
         } else {
@@ -87,8 +93,14 @@ const TabtresView = (props) => {
             const nombreLocalidad = String(localidaname.nombre || '').trim()
             const descripcionLocalidad = String(localidaname.description || '').trim()
             const mensajePromocion = String(localidaname.mensaje_promocion || '').trim()
-            console.log('[DEBUG] Enviando check nombre:', { nombre: nombreLocalidad, id_espacio: localidaname.id })
-            const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLocalidad, id_espacio: localidaname.id })
+            // BUG FIX: `localidaname` es el estado local del formulario (la localidad NUEVA
+            // que se esta creando), no el espacio -- su `id` siempre es ''. El chequeo de
+            // nombre repetido debe ir scoped al espacio real, que llega en `espacioname`.
+            // Con id_espacio='' el backend caia al chequeo GLOBAL (todas las localidades
+            // de todos los espacios) y bloqueaba nombres comunes (General, VIP, etc.) que
+            // ya existian en OTRO espacio, aunque no existieran en este.
+            console.log('[DEBUG] Enviando check nombre:', { nombre: nombreLocalidad, id_espacio: espacioname.id })
+            const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nombreLocalidad, id_espacio: espacioname.id })
             console.log('[DEBUG] Respuesta check nombre:', nombre.data)
             if (nombre.data.estado) {
                 usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
@@ -127,13 +139,18 @@ const TabtresView = (props) => {
                     })
                     setdisable(false)
                     usedispatch(setToastes({ show: true, message: `Localidad creada correctamente. Factor aplicado: x${factorSeguro}`, color: 'bg-success', estado: 'Datos guadados' }))
+                } else {
+                    // BUG FIX: si guardar.success era false (sin lanzar excepcion), no
+                    // pasaba nada visible y el boton quedaba deshabilitado para siempre.
+                    console.error('[Guardar correlativo] GuardarLocalidad fallo:', guardar)
+                    setdisable(false)
+                    usedispatch(setToastes({ show: true, message: guardar?.message || guardar?.error?.message || 'No se pudo guardar la localidad. Revisa la consola para mas detalle.', color: 'bg-danger', estado: 'Error' }))
                 }
 
             } catch (error) {
                 setdisable(false)
-                usedispatch(setToastes({ show: true, message: 'Hubo un error intente de nuevoa mas tarde', color: 'bg-success', estado: 'Datos guadados' }))
-              
-                
+                console.error('[Guardar correlativo] error inesperado:', error)
+                usedispatch(setToastes({ show: true, message: 'Hubo un error intente de nuevo mas tarde', color: 'bg-danger', estado: 'Error' }))
             }
         } else {
             usedispatch(setToastes({ show: true, message: 'complete todos los campos requeridos', color: 'bg-warning', estado: 'Advertencia' }))

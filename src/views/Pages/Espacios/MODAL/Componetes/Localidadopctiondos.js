@@ -265,8 +265,13 @@ const TabdosView = (props) => {
         else {
             try {
                 
-                console.log('[DEBUG] Enviando check nombre:', { nombre: localidanames.nombre.trim(), id_espacio: localidaname.id })
-                const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: localidanames.nombre.trim(), id_espacio: localidaname.id })
+                // BUG FIX: estaba invertido -- `localidanames` es el ESPACIO (prop) y
+                // `localidaname` es el estado local del formulario (la localidad NUEVA).
+                // Se mandaba el nombre del espacio (nunca choca con nada -> chequeo inutil)
+                // y el id_espacio del formulario local (siempre '' -> chequeo global en vez
+                // de scoped, bloqueando nombres repetidos de OTROS espacios).
+                console.log('[DEBUG] Enviando check nombre:', { nombre: localidaname.nombre.trim(), id_espacio: localidanames.id })
+                const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: localidaname.nombre.trim(), id_espacio: localidanames.id })
                 console.log('[DEBUG] Respuesta check nombre:', nombre.data)
                 if (nombre.data.estado) {
                     usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe', color: 'bg-danger', estado: 'Nombre existente' }))
@@ -275,8 +280,8 @@ const TabdosView = (props) => {
                 setdisable(true)
                 
                 const guarda = await GuardarLocalidad({ "espacio": localidanames.nombre.trim(), "id_espacio": localidanames.id, "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'mesa', datos: FilasLocalidad }) })
-   
-                
+
+                setdisable(false)
                 if (guarda.success) {
                     SetDataloca({
                         typo: '',
@@ -285,7 +290,6 @@ const TabdosView = (props) => {
                         id: '',
                         array: ''
                     })
-                    setdisable(false)
                     usedispatch(setToastes({ show: true, message: 'Localidad guardada correctamente', color: 'bg-success', estado: 'Datos Correctos' }))
                     SetFilaLocalidad([])
                     setLocalidad({
@@ -293,11 +297,19 @@ const TabdosView = (props) => {
                         description: '',
                         id: ''
                     })
+                } else {
+                    // BUG FIX: antes, si guarda.success era false (o GuardarLocalidad
+                    // atrapaba un error de red/servidor y lo devolvia como si fuera data
+                    // normal), no pasaba NADA visible -- ni toast ni el boton se
+                    // reactivaba. Ahora se muestra el motivo real que devuelve el backend.
+                    console.error('[agregaLocaliad] GuardarLocalidad fallo:', guarda)
+                    usedispatch(setToastes({ show: true, message: guarda?.message || guarda?.error?.message || 'No se pudo guardar la localidad. Revisa la consola para mas detalle.', color: 'bg-danger', estado: 'Error' }))
                 }
 
             } catch (error) {
                 setdisable(false)
-                
+                console.error('[agregaLocaliad] error inesperado:', error)
+                usedispatch(setToastes({ show: true, message: 'Hubo un error inesperado al guardar la localidad', color: 'bg-danger', estado: 'Error' }))
             }
         }
     }
@@ -318,6 +330,7 @@ const TabdosView = (props) => {
             try {
                 setdisable(true)
                 const actualiza = await AptualizarLocalida({ "id": localidaname.id, "id_espacio": localidanames.id, "espacio": localidanames.nombre.trim(), "descripcion": localidaname.description, "nombre": localidaname.nombre, "mesas_array": JSON.stringify({ Typo: 'mesa', datos: FilasLocalidad }) })
+                setdisable(false)
                 if (actualiza.success) {
                     SetDataloca({
                         typo: '',
@@ -332,12 +345,18 @@ const TabdosView = (props) => {
                         description: '',
                         id: ''
                     })
-                    setdisable(false)
                     usedispatch(setToastes({ show: true, message: 'Localidad actualizada correctamente', color: 'bg-success', estado: 'Actializado' }))
+                } else {
+                    // BUG FIX: igual que en agregaLocaliad -- si actualiza.success era
+                    // false (sin lanzar excepcion) no pasaba nada visible y el boton
+                    // quedaba deshabilitado para siempre.
+                    console.error('[actualizalocalidad] AptualizarLocalida fallo:', actualiza)
+                    usedispatch(setToastes({ show: true, message: actualiza?.message || 'No se pudo actualizar la localidad. Revisa la consola para mas detalle.', color: 'bg-danger', estado: 'Error' }))
                 }
             } catch (error) {
                 setdisable(false)
-                
+                console.error('[actualizalocalidad] error inesperado:', error)
+                usedispatch(setToastes({ show: true, message: 'Hubo un error inesperado al actualizar la localidad', color: 'bg-danger', estado: 'Error' }))
             }
         }
 

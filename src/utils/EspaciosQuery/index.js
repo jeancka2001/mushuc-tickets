@@ -37,12 +37,14 @@ export const EliminarEspacios = async (parms) => {
         "id_usuario": parseInt(idop),
         "id_operador": parseInt(ids),
     }
-    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_espacio/" +parms, {parmspro}, {
+    // BUG FIX: axios.delete(url, config) solo toma 2 args -- el 3er arg (headers,
+    // con el authorization-ticket) se ignoraba y el backend rechazaba con 401.
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_espacio/" + parms, {
         headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-        }
+        },
+        data: parmspro
     })
     return data
 }

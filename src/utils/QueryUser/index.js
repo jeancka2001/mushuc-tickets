@@ -64,8 +64,12 @@ export const EliminaUser = async (id) => {
         "id_usuario": parseInt(idop),
         "id_operador": parseInt(ids),
     }
-    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar/" + id,parmspro,{
-        headers: getHeadersWithUserContext()
+    // BUG FIX: axios.delete(url, config) solo toma 2 args -- pasar parmspro como
+    // 2do arg desplazaba el config real (headers de auth) al 3er arg, que axios
+    // ignora, provocando un 401 silencioso en cada intento de eliminar usuario.
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar/" + id, {
+        headers: getHeadersWithUserContext(),
+        data: parmspro
     })
     return data
 }

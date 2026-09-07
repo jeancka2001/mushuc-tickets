@@ -169,7 +169,12 @@ const TabunoView = (props) => {
                 const nombre = await boleteriaAxios.post("Boleteria/localidades", { nombre: nmobretabuno.nombre.trim(), id_espacio: localidaname.id })
                 console.log('[DEBUG] Respuesta check nombre:', nombre.data)
                 if (nombre.data.estado) {
-                    usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe en ' + nombre.data[0].espacio | '', color: 'bg-danger', estado: 'Nombre existente' }))
+                    // BUG FIX: nombre.data es {estado, data:[...]} -- "nombre.data[0]" no
+                    // existe (undefined), asi que esto tiraba TypeError y el catch de
+                    // abajo lo tragaba en silencio, sin mostrar NINGUN toast justo en el
+                    // caso en que si habia algo que avisar (nombre repetido).
+                    const espacioRepetido = nombre.data?.data?.[0]?.espacio || ''
+                    usedispatch(setToastes({ show: true, message: 'El nombre de la localidad ya existe en ' + espacioRepetido, color: 'bg-danger', estado: 'Nombre existente' }))
                     return
                 }
                 logWithCallback({ Typo: 'fila', datos: ListaFilas })
@@ -185,9 +190,16 @@ const TabunoView = (props) => {
 
                     setFilas([])
                     usedispatch(setToastes({ show: true, message: 'Localidad creada correctamente', color: 'bg-success', estado: 'Datos guardados' }))
+                } else {
+                    // BUG FIX: mismo problema que en las otras pestañas -- si GuardarLocalidad
+                    // fallaba (red, validacion del backend, etc.) no se mostraba nada.
+                    console.error('[AgregaLocalidad] GuardarLocalidad fallo:', guardad)
+                    usedispatch(setToastes({ show: true, message: guardad?.message || guardad?.error?.message || 'No se pudo guardar la localidad. Revisa la consola para mas detalle.', color: 'bg-danger', estado: 'Error' }))
                 }
             } catch (error) {
                 logWithCallback(error)
+                console.error('[AgregaLocalidad] error inesperado:', error)
+                usedispatch(setToastes({ show: true, message: 'Hubo un error inesperado al guardar la localidad', color: 'bg-danger', estado: 'Error' }))
             }
         }
 
@@ -213,9 +225,15 @@ const TabunoView = (props) => {
                     })
                     setFilas([])
                     usedispatch(setToastes({ show: true, message: 'Localidad actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
+                } else {
+                    // BUG FIX: si actualiza.success era false (sin lanzar excepcion) no
+                    // se mostraba nada.
+                    console.error('[actualizalocalidad] AptualizarLocalida fallo:', actualiza)
+                    usedispatch(setToastes({ show: true, message: actualiza?.message || 'No se pudo actualizar la localidad. Revisa la consola para mas detalle.', color: 'bg-danger', estado: 'Error' }))
                 }
 
             } catch (error) {
+                console.error('[actualizalocalidad] error inesperado:', error)
                 usedispatch(setToastes({ show: true, message: 'Hubo un error, Complete todos los datos y verifique no sobrepasar el limite de  sillas', color: 'bg-danger', estado: 'Datos incompletos' }))
             }
         }

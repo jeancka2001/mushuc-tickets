@@ -119,12 +119,16 @@ export const EliminarLocalidad = async (parms) => {
         "id_operador": parseInt(ids),
     }
 
-    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_localidad/" + parms ,{...parmspro}, {
+    // BUG FIX: mismo error que en las demas EliminarX de este archivo -- axios.delete
+    // solo acepta (url, config); el 3er arg con los headers (authorization-ticket)
+    // se ignoraba, el backend respondia 401 y el catch de mas arriba lo devolvia
+    // como si fuera exito. El body va en config.data.
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_localidad/" + parms, {
         headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-
-        }
+        },
+        data: parmspro
     })
     return data
 }
@@ -254,11 +258,13 @@ export const EliminareventoLocalidad = async (parm, id) => {
         "id_usuario": parseInt(idop),
         "id_operador": parseInt(ids),
     }
-    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/eliminarevento/" + parm + "/" + id,parmspro, {
+    // BUG FIX: ver EliminarLocalidad mas arriba -- mismo error de firma de axios.delete.
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/eliminarevento/" + parm + "/" + id, {
         headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-        }
+        },
+        data: parmspro
     })
     return data
 }

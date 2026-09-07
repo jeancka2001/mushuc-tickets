@@ -5,12 +5,13 @@ import { Box, Button, Typography } from '@mui/material';
 import IconButton from '@mui/material/IconButton';
 import { Edit, Delete } from '@mui/icons-material';
 import { Listarlocalidadid, localidaandespacio } from '../../../../../utils/Querypanel';
-import { ListarLocalidad } from 'utils/LocalidadesQuery';
+import { ListarLocalidad, ListarLocalidadPorEspacio } from 'utils/LocalidadesQuery';
 import { columnespacio } from 'utils/ColumnTabla';
 import { EliminarLocalidad } from '../../../../../utils/Querypanel';
 import { useSelector, useDispatch } from 'react-redux';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { logWithCallback } from 'utilsstile.js/style';
+import { setToastes } from 'StoreRedux/Slice/ToastSlice';
 
 const LocalidadesagreViews = (props) => {
   let usedispatch = useDispatch()
@@ -19,16 +20,20 @@ const LocalidadesagreViews = (props) => {
   const [datas, setData] = useState([])
   async function ObtenLocalidad() {
     try {
-      const datos = await ListarLocalidad("")
+      // BUG FIX (rendimiento): antes se llamaba ListarLocalidad("") -> trae TODA
+      // la tabla localidades (de todos los espacios/eventos de la plataforma) y
+      // filtraba id_espacio en el navegador. Con el sistema creciendo, abrir
+      // CUALQUIER espacio se ponia cada vez mas lento. Ahora el filtro por
+      // espacio lo hace el servidor (listar_localidades_por_espacio/:id_espacio).
+      const datos = await ListarLocalidadPorEspacio(localidaname.id)
       const { success, data } = datos
       if (success) {
-        const filtrado = datos.data.filter(e => e.id_espacio == localidaname.id)
-        const obten = filtrado.map((e, i) => {
+        const obten = (data || []).map((e, i) => {
           let dato = JSON.parse(e.mesas_array)
           return { ...e, tipo: dato.Typo }
         })
         setData(obten)
-        if (filtrado.length > 0) $('[href*="seleclocalidad"]').removeClass("d-none"), $('[href*="listas"]').removeClass("d-none")
+        if (obten.length > 0) $('[href*="seleclocalidad"]').removeClass("d-none"), $('[href*="listas"]').removeClass("d-none")
         else $('[href*="seleclocalidad"').addClass("d-none"), $('[href*="listas"').addClass("d-none"), $("#listas").removeClass("active")
       }
     } catch (error) {
@@ -49,6 +54,22 @@ const LocalidadesagreViews = (props) => {
   }
   function Editar(parms) {
     localidaandespacio(localidaname.id, parms.id).then(ouput => {
+      // BUG FIX: si el backend respondia success:false, `ouput.data` venia undefined
+      // y `ouput.data.find(...)` tiraba un TypeError que el .catch de mas abajo
+      // tragaba en silencio (solo logWithCallback) -- clic en "Editar" y no pasaba
+      // nada visible. Idem si la localidad no tiene ningun asiento guardado en
+      // localidades_items (ej. una localidad de mesa que quedo sin items por el bug
+      // de ER_DATA_TOO_LONG): no hay fila/mesa/correlativo que matchee y tampoco
+      // se avisaba nada.
+      if (!ouput || ouput.success === false) {
+        usedispatch(setToastes({ show: true, message: ouput?.message || 'No se pudo cargar la localidad para editar', color: 'bg-danger', estado: 'Error' }))
+        return
+      }
+      const items = Array.isArray(ouput.data) ? ouput.data : []
+      if (items.length === 0) {
+        usedispatch(setToastes({ show: true, message: 'Esta localidad no tiene asientos/mesas registrados (posiblemente quedo incompleta al crearla). No se puede editar asi.', color: 'bg-danger', estado: 'Sin datos' }))
+        return
+      }
       let nuevoObjeto = []
       if (ouput.data.find(e => e.typo == "fila")) {
         ouput.data.forEach(x => {
@@ -101,9 +122,15 @@ const LocalidadesagreViews = (props) => {
         $('[href*="correlativos"]').addClass('active');
         $('[href*="listas"]').removeClass('active');
       }
+      else {
+        // Tiene items pero ninguno con un `typo` reconocido -- dato corrupto/legado.
+        usedispatch(setToastes({ show: true, message: 'No se pudo determinar el tipo de esta localidad (dato inconsistente)', color: 'bg-danger', estado: 'Error' }))
+      }
     }
-    ).catch(err =>
-      logWithCallback(err))
+    ).catch(err => {
+      logWithCallback(err)
+      usedispatch(setToastes({ show: true, message: 'Hubo un error al cargar la localidad para editar', color: 'bg-danger', estado: 'Error' }))
+    })
   }
 
   useEffect(() => {

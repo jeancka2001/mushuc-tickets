@@ -90,11 +90,14 @@ export const eliminaMapa = async (parm) => {
         "id_operador": parseInt(ids),
     }
     try {
-        const { data } = await axios.delete("https://api.t-ickets.com/ms_login/eliminarMapa/" + parm,parmspro, {
+        // BUG FIX: axios.delete solo acepta (url, config); el 3er arg con los
+        // headers se ignoraba silenciosamente (sin authorization-ticket -> 401).
+        const { data } = await axios.delete("https://api.t-ickets.com/ms_login/eliminarMapa/" + parm, {
             headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-            }
+            },
+            data: parmspro
         })
         return data
     } catch (error) {

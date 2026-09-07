@@ -40,11 +40,15 @@ export const EliminarSuscrito = async (id) => {
         "id_usuario": parseInt(idop),
         "id_operador": parseInt(ids),
     }
-    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_suscriptor/" + id, parmspro, {
+    // BUG FIX: mismo error de firma de axios.delete que en las demas EliminarX --
+    // el 3er argumento (headers con authorization-ticket) se ignoraba y el
+    // backend rechazaba la eliminacion con 401, atrapado silenciosamente arriba.
+    const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_suscriptor/" + id, {
         headers: {
             'Content-Type': 'application/json',
             'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-        }
+        },
+        data: parmspro
     })
     return data
 

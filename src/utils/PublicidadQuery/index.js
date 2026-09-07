@@ -63,11 +63,16 @@ export const Eliminarpublici = async (parms) => {
         "id_operador": parseInt(ids),
     }
     try {
-        const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_publicidad/" + parms,parmspro, {
+        // BUG FIX: axios.delete(url, config) solo toma 2 args -- pasar parmspro como
+        // 2do arg y los headers como 3ro hacia que axios ignorara los headers (sin
+        // authorization-ticket el backend respondia 401, atrapado abajo y devuelto
+        // como si fuera data normal: el boton de eliminar no hacia nada, sin error visible).
+        const { data } = await axios.delete("https://api.t-ickets.com/ms_login/api/v1/eliminar_publicidad/" + parms, {
             headers: {
                 'Content-Type': 'application/json',
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-            }
+            },
+            data: parmspro
         })
         return data
     } catch (error) {
