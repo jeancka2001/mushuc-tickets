@@ -219,7 +219,7 @@ export const eliminarRegistro = async (parms) => {
     //                                      getDatosUsuariosLocalStorag
     let parmspro = {
         "id_usuario": parseInt(idop),
-        "id_operador": parseInt(id),
+        "id_operador": parseInt(id), 
     }
     try {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/eliminarRegistro",
