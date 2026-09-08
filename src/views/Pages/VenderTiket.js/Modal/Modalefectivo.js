@@ -64,7 +64,61 @@ const ModalEfectivo = (param) => {
         setInputValue(event.target.value);
     };
 
-    const buscarBoletoFisico = async (codigo) => {
+    const normalizarTexto = (s) => String(s || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/\p{Diacritic}/gu, '')
+        .trim();
+
+    /* Compara lo que trae el boleto impreso (fila_asiento, texto libre)
+       contra el asiento real que le corresponde segun el orden en que se
+       escaneo (fila/silla ya separados). Best-effort por texto. */
+    const coincideConAsiento = (filaAsiento, asiento) => {
+        if (!asiento) return true // sin dato del asiento (correlativo) -- no hay con que comparar
+        const texto = normalizarTexto(filaAsiento)
+        if (!texto) return false
+        const okSilla = !asiento.silla || texto.includes(normalizarTexto(asiento.silla))
+        const okFila = !asiento.fila || texto.includes(normalizarTexto(asiento.fila))
+        return okSilla && okFila
+    };
+
+    const cantidadFisicaMax = () => {
+        const n = obtenerAsientosReservados().length
+        return n > 0 ? n : 1
+    };
+
+    /* Boleto encontrado pero que NO coincide con el asiento que le toca --
+       se pide confirmacion explicita (SweetAlert con 2 botones) antes de
+       agregarlo. Reusa el mismo slot "alert" que succesAlert(). */
+    const confirmarAsientoNoCoincide = (codigo, seccion, filaAsiento) => {
+        setAlert(
+            <SweetAlert
+                warning
+                style={{ display: "block", marginTop: "-100px" }}
+                title="El boleto no coincide con el asiento"
+                closeOnClickOutside={false}
+                onConfirm={() => {
+                    setSeccionPorCodigo(prev => ({ ...prev, [codigo]: seccion }))
+                    usedispatch(setToastes({ show: true, message: 'Boleto agregado igual -- revisa que sea el correcto.', color: 'bg-warning', estado: 'Boleto físico' }))
+                    hideAlert()
+                }}
+                onCancel={() => {
+                    setTickets(prev => prev.filter(c => c !== codigo))
+                    hideAlert()
+                }}
+                confirmBtnBsStyle="warning"
+                cancelBtnBsStyle="danger"
+                confirmBtnText="Está bien"
+                cancelBtnText="Salir"
+                showCancel
+                closeAnim={{ name: 'hideSweetAlert', duration: 500 }}
+            >
+                Este boleto es de {seccion}{filaAsiento ? ` · ${filaAsiento}` : ''}, pero no coincide con el asiento que le corresponde. ¿Continuar de todas formas?
+            </SweetAlert>
+        );
+    };
+
+    const buscarBoletoFisico = async (codigo, indiceAsiento) => {
         const codigoEvento = sessionStorage.getItem('eventoid')
         if (!codigoEvento) return
         setBuscandoCodigo(true)
@@ -72,6 +126,11 @@ const ModalEfectivo = (param) => {
             const { data } = await AxioBoleteria.get('api/v1/boletos_fisicos/buscar', { params: { codigoEvento, codigo_barras: codigo } })
             if (data?.success && Array.isArray(data.data) && data.data.length === 1) {
                 const f = data.data[0]
+                const asiento = obtenerAsientosReservados()[indiceAsiento]
+                if (asiento && !coincideConAsiento(f.fila_asiento, asiento)) {
+                    confirmarAsientoNoCoincide(codigo, f.seccion, f.fila_asiento)
+                    return
+                }
                 setSeccionPorCodigo(prev => ({ ...prev, [codigo]: f.seccion }))
                 usedispatch(setToastes({ show: true, message: `Boleto encontrado: ${f.seccion}${f.fila_asiento ? ' · ' + f.fila_asiento : ''}`, color: 'bg-success', estado: 'Boleto físico' }))
             } else if (data?.success && Array.isArray(data.data) && data.data.length > 1) {
@@ -90,8 +149,13 @@ const ModalEfectivo = (param) => {
         if (!codigo) return
         setInputValue("")
         if (ticktes.includes(codigo)) return
+        if (ticktes.length >= cantidadFisicaMax()) {
+            usedispatch(setToastes({ show: true, message: `Ya escaneaste los ${cantidadFisicaMax()} boletos de esta venta`, color: 'bg-warning', estado: 'Boleto físico' }))
+            return
+        }
+        const indice = ticktes.length
         setTickets(prev => [...prev, codigo])
-        if (tipoBoleto === 'fisico') buscarBoletoFisico(codigo)
+        if (tipoBoleto === 'fisico') buscarBoletoFisico(codigo, indice)
     };
 
     /* Auto-envío al dejar de escribir -- respaldo para lectores de codigo
@@ -187,21 +251,46 @@ const ModalEfectivo = (param) => {
     }
 
     /** Ejecuta la compra con las opciones elegidas */
+    /* Mismo criterio que PagoRapido() en utils/Querycomnet.js para armar
+       los ids de asiento (localidades_items.id) de la venta -- se lee
+       directo de sessionStorage porque PagoRapido no devuelve esta lista
+       en su respuesta. Vacio para localidades correlativas sin mapa. */
+    function obtenerAsientosReservados() {
+        const asientos = sessionStorage.getItem("asientosList") != null
+            ? JSON.parse(sessionStorage.getItem("asientosList"))
+                .map(e => e.ids ?? e.idsilla ?? e.id_silla ?? null)
+                .filter(e => e != null)
+            : []
+        const correlativos = sessionStorage.getItem("sillascorre") != null
+            ? JSON.parse(sessionStorage.getItem("sillascorre"))
+            : []
+        return [...asientos, ...correlativos]
+    }
+
     /* Marca en el inventario los codigos que matchearon una sola seccion, y
        canjea la compra completa -- el boleto impreso ya es la prueba de
-       entrada, no hace falta otro escaneo en la puerta. Se hace best-effort
-       DESPUES de que la compra ya quedo registrada: si algo de esto falla no
-       se revierte la venta, solo queda sin marcar en el inventario (se puede
-       corregir a mano desde Admin > Evento). */
+       entrada, no hace falta otro escaneo en la puerta. Ademas, si se
+       conoce el asiento (id_localidades_items), reemplaza el QR REAL de
+       ese asiento por el codigo impreso (ver AsignarBoletoFisico en el
+       backend) -- asi la app de canje de la puerta reconoce el boleto
+       fisico directamente. Se hace best-effort DESPUES de que la compra
+       ya quedo registrada: si algo de esto falla no se revierte la venta,
+       solo queda sin marcar en el inventario (se puede corregir a mano
+       desde Admin > Evento). */
     async function asignarBoletosFisicosYCanjear(idRegistraCompra) {
         const codigoEvento = sessionStorage.getItem('eventoid')
         const idOperador = clienteInfo() != null ? clienteInfo().id : 0
-        const codigosConSeccion = ticktes.filter(c => seccionPorCodigo[c])
-        for (const codigo of codigosConSeccion) {
+        const asientos = obtenerAsientosReservados()
+        for (let i = 0; i < ticktes.length; i++) {
+            const codigo = ticktes[i]
+            const seccion = seccionPorCodigo[codigo]
+            if (!seccion) continue
+            const idAsiento = asientos[i]
             try {
                 await AxioBoleteria.post('api/v1/boletos_fisicos/asignar', {
-                    codigoEvento, seccion: seccionPorCodigo[codigo], codigo_barras: codigo,
+                    codigoEvento, seccion, codigo_barras: codigo,
                     id_registraCompra: idRegistraCompra, id_operador: idOperador,
+                    ...(idAsiento ? { id_localidades_items: idAsiento } : {}),
                 })
             } catch (error) { logWithCallback(error) }
         }
@@ -412,6 +501,7 @@ const ModalEfectivo = (param) => {
                                         <strong>{tipoBoleto === 'fisico' ? 'Escanear/ingresar boleto(s) físico(s)' : 'Agregar Boletos'}</strong>
                                         {tipoBoleto === 'fisico' && (
                                             <small className="text-muted mb-1">
+                                                <strong>{ticktes.length} de {cantidadFisicaMax()}</strong> boletos escaneados.{' '}
                                                 Escanea el código con el lector (o cámara) o tecléalo y presiona Enter.
                                                 {buscandoCodigo ? ' Buscando…' : ''}
                                             </small>
@@ -420,6 +510,7 @@ const ModalEfectivo = (param) => {
                                             <input ref={inputTicketsRef} className='numero form-control'
                                                 type="text"
                                                 value={inputValue}
+                                                disabled={tipoBoleto === 'fisico' && ticktes.length >= cantidadFisicaMax()}
                                                 onChange={handleInputChange}
                                                 onKeyPress={handleKeyPress}
                                                 placeholder={tipoBoleto === 'fisico' ? 'código de barras' : 'ticktes'}
@@ -427,6 +518,7 @@ const ModalEfectivo = (param) => {
                                             </input>
                                             {tipoBoleto === 'fisico' && (
                                                 <button type="button" className="btn btn-outline-primary"
+                                                    disabled={ticktes.length >= cantidadFisicaMax()}
                                                     onClick={() => setMostrarCamara(v => !v)}>
                                                     <i className="fa fa-camera" />
                                                 </button>
