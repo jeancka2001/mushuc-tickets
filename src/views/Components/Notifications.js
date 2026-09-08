@@ -16,7 +16,7 @@ import {
   Container,
   Row,
   Col,
-} from "react-bootstrap";
+} from "react-bootstrap"; 
 
 function Notifications() {
   const [modal, setModal] = React.useState(false);
