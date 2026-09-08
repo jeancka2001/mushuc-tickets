@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Container } from 'react-bootstrap';
 import { Salircliente } from 'utils/constantes';
 import metodos from "../../../assets/Banco_Internacional_Ecuador.png";
@@ -14,6 +14,8 @@ import { setToastes } from 'StoreRedux/Slice/ToastSlice';
 import { clienteInfo, getDatosUsuariosLocalStorag } from 'utils/DatosUsuarioLocalStorag';
 import ReactGA from 'react-ga4';
 import { logWithCallback } from 'utilsstile.js/style';
+import { AxioBoleteria } from 'utils/index';
+import { Html5Qrcode } from 'html5-qrcode';
 let { GUAYAQUIL, numero,
   pacifico, pichincha,
   produbanco, atencion } = bancos
@@ -161,17 +163,112 @@ const Reporte = (props) => {
   const handleInputChange = (event) => {
     setInputValue(event.target.value);
   };
+
+  // 'digital' = como siempre. 'fisico' = boleto impreso de antemano: cada
+  // codigo tecleado/escaneado se busca contra el inventario de
+  // boletos_fisicos. Deposito/Transferencia NUNCA canjean de una (el pago
+  // todavia no esta confirmado en este punto) -- el boleto fisico igual
+  // queda reservado/asignado, y se canjea despues de aprobar el pago.
+  const [tipoBoleto, setTipoBoleto] = useState('digital')
+  const [seccionPorCodigo, setSeccionPorCodigo] = useState({})
+  const [buscandoCodigo, setBuscandoCodigo] = useState(false)
+  const [mostrarCamara, setMostrarCamara] = useState(false)
+  const scannerRef = useRef(null)
+  const inputTicketsRef = useRef(null)
+
+  const buscarBoletoFisico = async (codigo) => {
+    const codigoEvento = sessionStorage.getItem('eventoid')
+    if (!codigoEvento) return
+    setBuscandoCodigo(true)
+    try {
+      const { data } = await AxioBoleteria.get('api/v1/boletos_fisicos/buscar', { params: { codigoEvento, codigo_barras: codigo } })
+      if (data?.success && Array.isArray(data.data) && data.data.length === 1) {
+        const f = data.data[0]
+        setSeccionPorCodigo(prev => ({ ...prev, [codigo]: f.seccion }))
+        usedispatch(setToastes({ show: true, message: `Boleto encontrado: ${f.seccion}${f.fila_asiento ? ' · ' + f.fila_asiento : ''}`, color: 'bg-success', estado: 'Boleto físico' }))
+      } else if (data?.success && Array.isArray(data.data) && data.data.length > 1) {
+        usedispatch(setToastes({ show: true, message: `Ese código existe en ${data.data.length} secciones distintas -- se agrega igual, pero no se descuenta del inventario`, color: 'bg-warning', estado: 'Boleto físico' }))
+      } else {
+        usedispatch(setToastes({ show: true, message: 'No se encontró ese código en el inventario de boletos físicos -- se agrega igual', color: 'bg-warning', estado: 'Boleto físico' }))
+      }
+    } catch (error) {
+      logWithCallback(error)
+    } finally {
+      setBuscandoCodigo(false)
+    }
+  };
+
+  const agregarCodigo = (codigo) => {
+    if (!codigo) return
+    setInputValue("")
+    if (ticktes.includes(codigo)) return
+    setTickets(prev => [...prev, codigo])
+    if (tipoBoleto === 'fisico') buscarBoletoFisico(codigo)
+  };
+
+  /* Auto-envío al dejar de escribir -- respaldo para lectores de codigo de
+     barras que no mandan Enter (el handleKeyPress de abajo ya cubre a los
+     que si). Solo aplica en modo "fisico". */
+  useEffect(() => {
+    if (tipoBoleto !== 'fisico' || !inputValue.trim()) return
+    const temporizador = setTimeout(() => agregarCodigo(inputValue), 600)
+    return () => clearTimeout(temporizador)
+  }, [inputValue, tipoBoleto]);
+
+  /* Autoenfoca el campo apenas se elige "Boleto físico". */
+  useEffect(() => {
+    if (tipoBoleto !== 'fisico') return
+    const t = setTimeout(() => inputTicketsRef.current?.focus(), 50)
+    return () => clearTimeout(t)
+  }, [tipoBoleto]);
+
+  /* Abre/cierra el lector de camara. El <div id="reader-fisico-deposito">
+     vive siempre en el DOM (oculto con d-none) para que Html5Qrcode tenga
+     donde montarse apenas se pide abrir la camara. */
+  useEffect(() => {
+    if (!mostrarCamara) return
+    const scanner = new Html5Qrcode('reader-fisico-deposito')
+    scannerRef.current = scanner
+    scanner.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: 250 },
+      (decodedText) => {
+        agregarCodigo(decodedText)
+        setMostrarCamara(false)
+      },
+      () => { /* frame sin codigo -- ignorar, sigue intentando */ }
+    ).catch((err) => {
+      logWithCallback(err)
+      usedispatch(setToastes({ show: true, message: 'No se pudo abrir la cámara', color: 'bg-danger', estado: 'Error' }))
+      setMostrarCamara(false)
+    })
+    return () => {
+      scannerRef.current?.stop().then(() => scannerRef.current?.clear()).catch(() => {})
+      scannerRef.current = null
+    }
+  }, [mostrarCamara]);
+
+  /* Marca en el inventario los codigos que matchearon una sola seccion --
+     NUNCA canjea aqui (Deposito/Transferencia requieren aprobacion manual
+     del comprobante antes de considerarse pagados). El canje real se hace
+     despues, ya aprobado, con el boton "Canjear boletos" que ya existe. */
+  const asignarBoletosFisicosSinCanjear = async (idRegistraCompra) => {
+    const codigoEvento = sessionStorage.getItem('eventoid')
+    const idOperador = clienteInfo() != null ? clienteInfo().id : 0
+    const codigosConSeccion = ticktes.filter(c => seccionPorCodigo[c])
+    for (const codigo of codigosConSeccion) {
+      try {
+        await AxioBoleteria.post('api/v1/boletos_fisicos/asignar', {
+          codigoEvento, seccion: seccionPorCodigo[codigo], codigo_barras: codigo,
+          id_registraCompra: idRegistraCompra, id_operador: idOperador,
+        })
+      } catch (error) { logWithCallback(error) }
+    }
+  };
   const handleKeyPress = (event) => {
-    let arrgelo = ticktes
     if (event.key === 'Enter') {
       if (inputValue != "") {
-        if (arrgelo.includes(inputValue)) {
-
-        } else {
-          arrgelo.push(inputValue)
-          setInputValue("")
-          setTickets(arrgelo)
-        }
+        agregarCodigo(inputValue)
       }
     }
   };
@@ -227,6 +324,7 @@ const Reporte = (props) => {
           });
 
           comprar()
+          if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
 
           usedispatch(setModal({
             nombre: e, estado: { ...valores, id: oupt.idRegistro }
@@ -266,6 +364,7 @@ const Reporte = (props) => {
       PagoRapido("").then(oupt => {
         if (oupt.success) {
           comprar()
+          if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
           window.gtag('event', 'begin_checkout', {
             transaction_id: "T_" + oupt.idRegistro,  // ID único de la transacción
             value: oupt.valores.subtotal, // Valor total
@@ -349,6 +448,7 @@ const Reporte = (props) => {
       PagoRapido("").then(oupt => {
         if (oupt.success) {
           comprar()
+          if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
           /*evento != "9EGM42" && evento != "ANNKV7" ? usedispatch(setModal({
             nombre: e, estado: valores
           })) : usedispatch(setModal({
@@ -393,6 +493,7 @@ const Reporte = (props) => {
       PagoRapido("").then(oupt => {
         if (oupt.success) {
           comprar()
+          if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
           usedispatch(setModal({
             nombre: e, estado: valores
           }))
@@ -433,6 +534,7 @@ const Reporte = (props) => {
       PagoRapido("").then(oupt => {
         if (oupt.success) {
           comprar()
+          if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
           window.gtag('event', 'begin_checkout', {
             transaction_id: "T_" + oupt.idRegistro,  // ID único de la transacción
             value: oupt.valores.subtotal, // Valor total
@@ -529,6 +631,56 @@ const Reporte = (props) => {
         <Modal.Body>
 
           <div className="container-fluid px-0">
+            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+              <strong style={{ fontSize: '0.8em' }}>Tipo de boleto:</strong>
+              <div className="btn-group btn-group-sm" role="group">
+                <button type="button"
+                  className={`btn ${tipoBoleto === 'digital' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => setTipoBoleto('digital')}
+                >Digital</button>
+                <button type="button"
+                  className={`btn ${tipoBoleto === 'fisico' ? 'btn-primary' : 'btn-outline-primary'}`}
+                  onClick={() => setTipoBoleto('fisico')}
+                >Boleto físico</button>
+              </div>
+            </div>
+            {tipoBoleto === 'fisico' && (
+              <div className="mb-3">
+                <small className="text-muted d-block mb-1">
+                  Escanea el código con el lector (o cámara) o tecléalo y presiona Enter.
+                  {buscandoCodigo ? ' Buscando…' : ''} Se canjeará recién cuando se apruebe el pago.
+                </small>
+                <div className="d-flex gap-2 align-items-center">
+                  <input ref={inputTicketsRef} className="numero form-control"
+                    type="text"
+                    value={inputValue}
+                    onChange={handleInputChange}
+                    onKeyPress={handleKeyPress}
+                    placeholder="código de barras"
+                  />
+                  <button type="button" className="btn btn-outline-primary"
+                    onClick={() => setMostrarCamara(v => !v)}>
+                    <i className="fa fa-camera" />
+                  </button>
+                </div>
+                <div className={mostrarCamara ? 'mt-2' : 'd-none'}>
+                  <div id="reader-fisico-deposito" style={{ width: '100%', maxWidth: 320 }} />
+                  {mostrarCamara && (
+                    <button type="button" className="btn btn-sm btn-outline-secondary mt-2"
+                      onClick={() => setMostrarCamara(false)}>Cancelar escaneo</button>
+                  )}
+                </div>
+                {ticktes.length > 0 && (
+                  <div className="d-flex flex-wrap gap-2 mt-2">
+                    {ticktes.map((c, i) => (
+                      <span key={i} className="btn btn-secondary btn-sm rounded-pill px-3">
+                        {c}{seccionPorCodigo[c] ? ` · ${seccionPorCodigo[c]}` : ''}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
             {GetMetodo() != "Transferencia" ?
               <div className='row  flex-wrap-reverse'>
                 <div className='col-12 col-md-6 d-flex flex-column align-items-center'>
@@ -633,35 +785,10 @@ const Reporte = (props) => {
                   </div>
 
                 </div>
-                {clienteInfo() != null ? <div className='row '>
-
-                  <strong>Agregar Boletos</strong>
-                  <div className='container'>
-                    <input className='numero form-control'
-                      type="text"
-                      value={inputValue}
-                      onChange={handleInputChange}
-                      onKeyPress={handleKeyPress}
-                      placeholder='ticktes'
-                    >
-                    </input>
-                  </div>
-                  <div className='d-flex flex-row-reverse col-12'
-                    style={{
-                      maxHeight: "100px"
-                    }}
-                  >
-                    {ticktes?.map((elem, ind) => {
-                      return (
-                        <div key={ind}>
-                          <span className=' btn btn-secondary rounded-pill px-3'>{elem} </span>
-                        </div>
-                      )
-                    })}
-
-
-                  </div>
-                </div> : ""}
+                {/* La captura de boletos físicos ahora vive arriba (toggle
+                    "Tipo de boleto"), compartida entre Depósito y
+                    Transferencia -- se quitó el campo duplicado que había
+                    solo aquí. */}
                 <div className=' container d-flex   px-0 mx-0 justify-content-between ' style={{ width: '90%' }}>
                   <div className=''>
                     <button className='btn btn-success m-2 ' style={{ fontSize: '0.7em' }} onClick={() => Confirmar("transferencia")} > CONFIMAR TRANSFERENCIA </button>

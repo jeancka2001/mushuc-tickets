@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Html5Qrcode } from 'html5-qrcode';
 import { Modal } from "react-bootstrap";
 import { GetValores, GetMetodo } from 'utils/CarritoLocalStorang';
 import { LimpiarLocalStore, Limpiarseleccion } from 'utils/CarritoLocalStorang';
@@ -9,8 +10,24 @@ import { useDispatch, useSelector } from 'react-redux';
 import { setModal } from 'StoreRedux/Slice/SuscritorSlice';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { PagoRapido } from 'utils/Querycomnet';
+import { AxioBoleteria } from 'utils/index';
+import { clienteInfo } from 'utils/DatosUsuarioLocalStorag';
+import { logWithCallback } from 'utilsstile.js/style';
 
 const METODOS_LOCALES = ['Efectivo-Local', 'Tarjeta-Local'];
+
+/* ── Boletos físicos (impresos de antemano) ──
+   El campo "Agregar Boletos" de este modal ya existia y ya manda cada
+   codigo tecleado como `codigo_boletos` en el propio registraCompra
+   (ver PagoRapido en utils/Querycomnet.js) -- eso no cambia. Lo que se
+   agrega aqui es: (1) un selector Digital/Fisico, (2) cuando es Fisico,
+   cada codigo se busca contra el inventario de /api/v1/boletos_fisicos
+   (subido desde Admin > Evento) para mostrar que seccion/fila-asiento
+   trae, y (3) tras la compra, los codigos que matchearon una sola
+   seccion se marcan "Vendido" en ese inventario y se canjea la compra
+   automaticamente (el papel ya es la prueba de entrada). Un codigo que
+   no matchea ninguna seccion (o matchea varias) igual se agrega a
+   codigo_boletos como siempre, solo que no se descuenta del inventario. */
 
 const ModalEfectivo = (param) => {
     let { comprar } = param
@@ -27,22 +44,108 @@ const ModalEfectivo = (param) => {
     const [opcionCanjear, setOpcionCanjear] = useState(false)
     const [opcionEnviarCorreo, setOpcionEnviarCorreo] = useState(false)
 
+    // 'digital' = como siempre. 'fisico' = boleto impreso de antemano:
+    // cada codigo tecleado se busca contra el inventario de boletos_fisicos.
+    const [tipoBoleto, setTipoBoleto] = useState('digital')
+    // codigo -> seccion, solo para los codigos que matchearon UNA sola
+    // seccion en el inventario (los que no matchean, o matchean mas de
+    // una, no se guardan aqui y por lo tanto no se descuentan del
+    // inventario al confirmar -- igual quedan en codigo_boletos).
+    const [seccionPorCodigo, setSeccionPorCodigo] = useState({})
+    const [buscandoCodigo, setBuscandoCodigo] = useState(false)
+    // Escaneo con la camara (html5-qrcode) -- complementa al lector de
+    // codigo de barras por teclado y al tecleo manual, que ya funcionan
+    // sin esto.
+    const [mostrarCamara, setMostrarCamara] = useState(false)
+    const scannerRef = useRef(null)
+    const inputTicketsRef = useRef(null)
+
     const handleInputChange = (event) => {
         setInputValue(event.target.value);
     };
+
+    const buscarBoletoFisico = async (codigo) => {
+        const codigoEvento = sessionStorage.getItem('eventoid')
+        if (!codigoEvento) return
+        setBuscandoCodigo(true)
+        try {
+            const { data } = await AxioBoleteria.get('api/v1/boletos_fisicos/buscar', { params: { codigoEvento, codigo_barras: codigo } })
+            if (data?.success && Array.isArray(data.data) && data.data.length === 1) {
+                const f = data.data[0]
+                setSeccionPorCodigo(prev => ({ ...prev, [codigo]: f.seccion }))
+                usedispatch(setToastes({ show: true, message: `Boleto encontrado: ${f.seccion}${f.fila_asiento ? ' · ' + f.fila_asiento : ''}`, color: 'bg-success', estado: 'Boleto físico' }))
+            } else if (data?.success && Array.isArray(data.data) && data.data.length > 1) {
+                usedispatch(setToastes({ show: true, message: `Ese código existe en ${data.data.length} secciones distintas -- se agrega igual, pero no se descuenta del inventario`, color: 'bg-warning', estado: 'Boleto físico' }))
+            } else {
+                usedispatch(setToastes({ show: true, message: 'No se encontró ese código en el inventario de boletos físicos -- se agrega igual', color: 'bg-warning', estado: 'Boleto físico' }))
+            }
+        } catch (error) {
+            logWithCallback(error)
+        } finally {
+            setBuscandoCodigo(false)
+        }
+    };
+
+    const agregarCodigo = (codigo) => {
+        if (!codigo) return
+        setInputValue("")
+        if (ticktes.includes(codigo)) return
+        setTickets(prev => [...prev, codigo])
+        if (tipoBoleto === 'fisico') buscarBoletoFisico(codigo)
+    };
+
+    /* Auto-envío al dejar de escribir -- respaldo para lectores de codigo
+       de barras que no mandan Enter (el handleKeyPress de abajo ya cubre
+       a los que si). Solo aplica en modo "fisico": en digital se deja el
+       comportamiento de siempre (solo Enter), para no sorprender a quien
+       ya esta acostumbrado a ese campo. */
+    useEffect(() => {
+        if (tipoBoleto !== 'fisico' || !inputValue.trim()) return
+        const temporizador = setTimeout(() => agregarCodigo(inputValue), 600)
+        return () => clearTimeout(temporizador)
+    }, [inputValue, tipoBoleto]);
+
+    /* Autoenfoca el campo apenas se elige "Boleto físico", para poder
+       escanear de inmediato. */
+    useEffect(() => {
+        if (tipoBoleto !== 'fisico') return
+        const t = setTimeout(() => inputTicketsRef.current?.focus(), 50)
+        return () => clearTimeout(t)
+    }, [tipoBoleto]);
+
     const handleKeyPress = (event) => {
-        let arrgelo = ticktes
         if (event.key === 'Enter') {
             if (inputValue != "") {
-                if (arrgelo.includes(inputValue)) {
-                } else {
-                    arrgelo.push(inputValue)
-                    setInputValue("")
-                    setTickets(arrgelo)
-                }
+                agregarCodigo(inputValue)
             }
         }
     };
+
+    /* Abre/cierra el lector de camara. El <div id="reader-fisico"> vive
+       siempre en el DOM (oculto con d-none) para que Html5Qrcode tenga
+       donde montarse apenas se pide abrir la camara. */
+    useEffect(() => {
+        if (!mostrarCamara) return
+        const scanner = new Html5Qrcode('reader-fisico')
+        scannerRef.current = scanner
+        scanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: 250 },
+            (decodedText) => {
+                agregarCodigo(decodedText)
+                setMostrarCamara(false)
+            },
+            () => { /* frame sin codigo -- ignorar, sigue intentando */ }
+        ).catch((err) => {
+            logWithCallback(err)
+            usedispatch(setToastes({ show: true, message: 'No se pudo abrir la cámara', color: 'bg-danger', estado: 'Error' }))
+            setMostrarCamara(false)
+        })
+        return () => {
+            scannerRef.current?.stop().then(() => scannerRef.current?.clear()).catch(() => {})
+            scannerRef.current = null
+        }
+    }, [mostrarCamara]);
     function borrar() {
         Limpiarseleccion()
         LimpiarLocalStore()
@@ -51,6 +154,8 @@ const ModalEfectivo = (param) => {
         usedispatch(borrarseleccion({ estado: "seleccionado" }))
         hideAlert()
         setMostrarConfirm(false)
+        setTipoBoleto('digital')
+        setSeccionPorCodigo({})
     }
     const succesAlert = () => {
         setAlert(
@@ -82,15 +187,42 @@ const ModalEfectivo = (param) => {
     }
 
     /** Ejecuta la compra con las opciones elegidas */
+    /* Marca en el inventario los codigos que matchearon una sola seccion, y
+       canjea la compra completa -- el boleto impreso ya es la prueba de
+       entrada, no hace falta otro escaneo en la puerta. Se hace best-effort
+       DESPUES de que la compra ya quedo registrada: si algo de esto falla no
+       se revierte la venta, solo queda sin marcar en el inventario (se puede
+       corregir a mano desde Admin > Evento). */
+    async function asignarBoletosFisicosYCanjear(idRegistraCompra) {
+        const codigoEvento = sessionStorage.getItem('eventoid')
+        const idOperador = clienteInfo() != null ? clienteInfo().id : 0
+        const codigosConSeccion = ticktes.filter(c => seccionPorCodigo[c])
+        for (const codigo of codigosConSeccion) {
+            try {
+                await AxioBoleteria.post('api/v1/boletos_fisicos/asignar', {
+                    codigoEvento, seccion: seccionPorCodigo[codigo], codigo_barras: codigo,
+                    id_registraCompra: idRegistraCompra, id_operador: idOperador,
+                })
+            } catch (error) { logWithCallback(error) }
+        }
+        try {
+            await AxioBoleteria.post('api/v1/canje_boleto', {
+                id_registraCompra: idRegistraCompra, canjeado: 'CANJEADO', id_operador: idOperador, id_usuario: 0,
+            })
+        } catch (error) { logWithCallback(error) }
+    }
+
     function ejecutarCompra(canjear, enviarCorreo) {
         setMostrarConfirm(false)
         setSpiner(true)
         sessionStorage.setItem("ticktesfisio", JSON.stringify(ticktes))
-        PagoRapido("", { canjear, enviarCorreo }).then(ouput => {
+        const esFisico = tipoBoleto === 'fisico'
+        PagoRapido("", { canjear: canjear || esFisico, enviarCorreo }).then(ouput => {
             if (ouput.success) {
                 usedispatch(setModal({ nombre: "", estado: "" }))
                 usedispatch(setToastes({ show: true, message: 'Registro generado exitosamente', color: 'bg-success', estado: "compra guardada" }))
                 setSpiner(false)
+                if (esFisico && ouput.id) asignarBoletosFisicosYCanjear(ouput.id)
                 comprar()
                 borrar()
             } else {
@@ -108,6 +240,8 @@ const ModalEfectivo = (param) => {
         if (METODOS_LOCALES.includes(metodoActual)) {
             setOpcionCanjear(false)
             setOpcionEnviarCorreo(false)
+            setTipoBoleto('digital')
+            setSeccionPorCodigo({})
             setMostrarConfirm(true)
             return
         }
@@ -159,23 +293,31 @@ const ModalEfectivo = (param) => {
                                 ¿Desea realizar el canje de las entradas en este momento?
                             </p>
 
+                            {tipoBoleto === 'fisico' && (
+                                <p className="text-center text-success mb-3">
+                                    <strong>Boleto físico:</strong> se canjeará automáticamente al finalizar (el impreso ya es la entrada).
+                                </p>
+                            )}
+
                             <div className="border rounded p-3 mb-3">
-                                <div className="form-check mb-3">
-                                    <label className="form-check-label">
-                                        <input
-                                            type="checkbox"
-                                            className="form-check-input"
-                                            checked={opcionCanjear}
-                                            onChange={e => setOpcionCanjear(e.target.checked)}
-                                        />
-                                        <span className="form-check-sign"></span>
-                                        <strong>Canjear entradas inmediatamente</strong>
-                                        <br />
-                                        <small className="text-muted" style={{ paddingLeft: '4px' }}>
-                                            Marca las entradas como canjeadas al finalizar la compra.
-                                        </small>
-                                    </label>
-                                </div>
+                                {tipoBoleto !== 'fisico' && (
+                                    <div className="form-check mb-3">
+                                        <label className="form-check-label">
+                                            <input
+                                                type="checkbox"
+                                                className="form-check-input"
+                                                checked={opcionCanjear}
+                                                onChange={e => setOpcionCanjear(e.target.checked)}
+                                            />
+                                            <span className="form-check-sign"></span>
+                                            <strong>Canjear entradas inmediatamente</strong>
+                                            <br />
+                                            <small className="text-muted" style={{ paddingLeft: '4px' }}>
+                                                Marca las entradas como canjeadas al finalizar la compra.
+                                            </small>
+                                        </label>
+                                    </div>
+                                )}
 
                                 <div className="form-check">
                                     <label className="form-check-label">
@@ -252,18 +394,53 @@ const ModalEfectivo = (param) => {
                                 </table>
 
                                 <div className="container d-flex flex-column  text-between p-3">
+                                    {METODOS_LOCALES.includes(GetMetodo()) && (
+                                        <div className="row mb-2">
+                                            <div className="btn-group" role="group">
+                                                <button type="button"
+                                                    className={`btn btn-sm ${tipoBoleto === 'digital' ? 'btn-primary' : 'btn-outline-primary'}`}
+                                                    onClick={() => setTipoBoleto('digital')}
+                                                >Boleto digital</button>
+                                                <button type="button"
+                                                    className={`btn btn-sm ${tipoBoleto === 'fisico' ? 'btn-primary' : 'btn-outline-primary'}`}
+                                                    onClick={() => setTipoBoleto('fisico')}
+                                                >Boleto físico</button>
+                                            </div>
+                                        </div>
+                                    )}
                                     <div className='row '>
-                                        <strong>Agregar Boletos</strong>
-                                        <div className='container'>
-                                            <input className='numero form-control'
+                                        <strong>{tipoBoleto === 'fisico' ? 'Escanear/ingresar boleto(s) físico(s)' : 'Agregar Boletos'}</strong>
+                                        {tipoBoleto === 'fisico' && (
+                                            <small className="text-muted mb-1">
+                                                Escanea el código con el lector (o cámara) o tecléalo y presiona Enter.
+                                                {buscandoCodigo ? ' Buscando…' : ''}
+                                            </small>
+                                        )}
+                                        <div className='container d-flex gap-2 align-items-center'>
+                                            <input ref={inputTicketsRef} className='numero form-control'
                                                 type="text"
                                                 value={inputValue}
                                                 onChange={handleInputChange}
                                                 onKeyPress={handleKeyPress}
-                                                placeholder='ticktes'
+                                                placeholder={tipoBoleto === 'fisico' ? 'código de barras' : 'ticktes'}
                                             >
                                             </input>
+                                            {tipoBoleto === 'fisico' && (
+                                                <button type="button" className="btn btn-outline-primary"
+                                                    onClick={() => setMostrarCamara(v => !v)}>
+                                                    <i className="fa fa-camera" />
+                                                </button>
+                                            )}
                                         </div>
+                                        {tipoBoleto === 'fisico' && (
+                                            <div className={mostrarCamara ? 'container mt-2' : 'd-none'}>
+                                                <div id="reader-fisico" style={{ width: '100%', maxWidth: 320 }} />
+                                                {mostrarCamara && (
+                                                    <button type="button" className="btn btn-sm btn-outline-secondary mt-2"
+                                                        onClick={() => setMostrarCamara(false)}>Cancelar escaneo</button>
+                                                )}
+                                            </div>
+                                        )}
                                     </div>
                                     <div className="d-flex justify-content-center pt-3  p-1">
                                         <button className="btn btn-primary col-12"

@@ -8,6 +8,7 @@ import { QRCodeCanvas } from 'qrcode.react';
 import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { ExportToCsv } from 'export-to-csv';
 import Modalupdate from "./ModalupdateEvento"
+import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -1769,6 +1770,9 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#localidades">Localidades</a>
                                     </li>
                                     <li className="nav-item">
+                                        <a className="nav-link" data-toggle="tab" href="#boletos-fisicos">Boletos físicos</a>
+                                    </li>
+                                    <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#info">Info</a>
                                     </li>
                                 </ul>
@@ -2295,6 +2299,10 @@ console.log("descargando", id);
                                                 </div>
                                             </div>
                                         </div>
+                                    </div>
+                                    {/* Boletos fisicos */}
+                                    <div className="tab-pane fade" id="boletos-fisicos">
+                                        <BoletosFisicosPanel codigoEvento={id} />
                                     </div>
                                     {/* Info */}
                                     <div className="tab-pane fade" id="info">
