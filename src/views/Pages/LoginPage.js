@@ -14,7 +14,7 @@ function LoginPage({ setUSers }) {
   const [show, setShow] = useState(false);
   const [message, setmessage] = useState("");
   const [credenciales, setnombre] = useState({
-    username: '',
+    username: '', 
     password: '',
   });
   React.useEffect(() => {
