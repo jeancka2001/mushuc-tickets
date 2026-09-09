@@ -111,6 +111,17 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         "enviar_correo": opciones.enviarCorreo === true,
     }
 
+    // Descuento (%) de ESTA venta. Se deja en sessionStorage porque
+    // PagoRapido arma TODO el payload desde ahi. El backend revalida y
+    // recalcula total_pago.
+    //   { id }     -> descuento que marco un vendedor en ModalPago
+    //   { codigo } -> descuento por link publico (?desc=CODIGO en la tienda)
+    try {
+        const descSel = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null")
+        if (descSel && descSel.codigo) datos.descuento = { codigo: String(descSel.codigo) }
+        else if (descSel && descSel.id) datos.descuento = { id: descSel.id }
+    } catch (_e) { /* sin descuento */ }
+
     if (requiereAprobacionManual) {
         datos.estado = "Comprobar"
         datos.estado_pago = "Comprobar"

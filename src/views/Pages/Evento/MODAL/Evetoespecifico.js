@@ -9,6 +9,8 @@ import FileDownloadIcon from '@mui/icons-material/FileDownload';
 import { ExportToCsv } from 'export-to-csv';
 import Modalupdate from "./ModalupdateEvento"
 import BoletosFisicosPanel from "./BoletosFisicosPanel"
+import DescuentosPanel from "./DescuentosPanel"
+import DescuentosResumenVentas from "./DescuentosResumenVentas"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -1773,6 +1775,9 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#boletos-fisicos">Boletos físicos</a>
                                     </li>
                                     <li className="nav-item">
+                                        <a className="nav-link" data-toggle="tab" href="#descuentos">Descuentos</a>
+                                    </li>
+                                    <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#info">Info</a>
                                     </li>
                                 </ul>
@@ -2304,6 +2309,10 @@ console.log("descargando", id);
                                     <div className="tab-pane fade" id="boletos-fisicos">
                                         <BoletosFisicosPanel codigoEvento={id} />
                                     </div>
+                                    {/* Descuentos */}
+                                    <div className="tab-pane fade" id="descuentos">
+                                        <DescuentosPanel codigoEvento={id} />
+                                    </div>
                                     {/* Info */}
                                     <div className="tab-pane fade" id="info">
                                         <div className="row justify-content-center my-5">
@@ -2400,6 +2409,9 @@ console.log("descargando", id);
                     {canViewReportes && <div className="tab-pane " id="reportes">
                         <div className="ht-theme-main-dark-auto"></div>
                         <div className="row">
+                            <div className="col-12 p-2">
+                                <DescuentosResumenVentas codigoEvento={id} />
+                            </div>
                             <div className="col-12 p-2">
                                 <ExtendedForms data={report.valores} />
                             </div>

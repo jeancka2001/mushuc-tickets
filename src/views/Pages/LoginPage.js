@@ -17,7 +17,7 @@ function LoginPage({ setUSers }) {
     username: '', 
     password: '',
   });
-  React.useEffect(() => {
+  React.useEffect(() => { 
     setTimeout(function () { 
       setCardClasses("");
     }, 500);

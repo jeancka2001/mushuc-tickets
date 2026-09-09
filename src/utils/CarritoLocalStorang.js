@@ -439,6 +439,9 @@ export function LimpiarLocalStore() {
     sessionStorage.removeItem(CarritoTicket)
     // sessionStorage.removeItem(Metodos)
     sessionStorage.removeItem("codicontry")
+    // Descuento elegido para ESTA venta -- no debe arrastrarse a la siguiente.
+    sessionStorage.removeItem("descuentoVentaSel")
+    sessionStorage.removeItem("descuentoLinkPublico")
 }
 export function Limpiarseleccion() {
     sessionStorage.removeItem(sillaspalco)

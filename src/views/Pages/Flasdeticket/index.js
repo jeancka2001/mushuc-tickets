@@ -76,6 +76,7 @@ import { isAfter, parse } from "date-fns";
 import { setSpinersli, setPagination } from "StoreRedux/Slice/SuscritorSlice.js";
 import { logWithCallback } from "utilsstile.js/style.js";
 import { AxioBoleteria } from "utils/index.js";
+import { InfoDescuentoLink } from "utils/DescuentosEventoQuery";
 const TRACKING_ID = "G-LJN507B5NX";
 const IndexFlas = () => {
   useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
@@ -109,6 +110,8 @@ const IndexFlas = () => {
   const [mostrar, setMostrar] = useState(true)
   const [estafun, setfunc] = useState(false)
   const [final, setEventosCancelados] = useState([])
+  // Descuento por link publico (?desc=CODIGO), ya validado contra el backend.
+  const [descuentoLink, setDescuentoLink] = useState(null)
   function velocidad() {
     // PERF: si ya habia un intervalo corriendo (ej. el usuario reselecciono evento/localidad
     // sin pasar por detenervelocidad/para), se limpia antes de crear uno nuevo para no acumular.
@@ -929,6 +932,52 @@ const IndexFlas = () => {
     }).catch((error) => logWithCallback(error))
   }, [])
 
+  // Descuento por link/QR publico: ?desc=CODIGO. Se valida contra el
+  // backend (vigencia + tope global; el tope por cedula se revisa recien
+  // al comprar). Si es valido, se guarda en sessionStorage para que
+  // PagoRapido lo mande como { codigo } y se muestra un aviso al cliente.
+  useEffect(() => {
+    const codigoDesc = new URLSearchParams(window.location.search).get("desc")
+    if (!codigoDesc) return
+    InfoDescuentoLink(codigoDesc).then((resp) => {
+      const info = resp?.data
+      if (resp?.success && info?.valido) {
+        setDescuentoLink({ ...info, codigo: codigoDesc })
+        sessionStorage.setItem("descuentoVentaSel", JSON.stringify({ codigo: codigoDesc }))
+        sessionStorage.setItem("descuentoLinkPublico", JSON.stringify({
+          codigo: codigoDesc,
+          nombre: info.nombre,
+          mensaje_motivo: info.mensaje_motivo || null,
+          porcentaje: Number(info.porcentaje),
+          codigoEvento: info.codigoEvento,
+        }))
+        setAlert(
+          <SweetAlert
+            success
+            style={{ display: "block", marginTop: "-100px" }}
+            title="¡Tienes un descuento!"
+            onConfirm={() => hideAlert()}
+            confirmBtnBsStyle="success"
+            confirmBtnText="Genial"
+          >
+            {info.mensaje_motivo
+              ? info.mensaje_motivo
+              : `Obtuviste un ${Number(info.porcentaje)}% de descuento. Se aplicará automáticamente al finalizar tu compra.`}
+          </SweetAlert>
+        )
+      } else {
+        sessionStorage.removeItem("descuentoVentaSel")
+        sessionStorage.removeItem("descuentoLinkPublico")
+        usedispatch(setToastes({
+          show: true,
+          message: info?.motivo || 'El descuento del link no es válido',
+          color: 'bg-warning',
+          estado: 'Descuento no aplicado'
+        }))
+      }
+    }).catch((error) => logWithCallback(error))
+  }, [])
+
   // Fallback del link "amigable" #CODIGO: si el codigo del hash no aparece en
   // el listado publico (eventoslist, que solo trae ACTIVO), se busca igual por
   // codigo y se inserta en eventoslist. No toca el useEffect de scroll/expand
@@ -986,6 +1035,14 @@ const IndexFlas = () => {
         SetSeleccion={SetSeleccion}
         salir={salir}
       />
+      {descuentoLink && (
+        <div className="alert alert-success text-center mb-0 rounded-0 py-2" style={{ fontSize: "0.95em" }}>
+          🎉 {descuentoLink.mensaje_motivo
+            ? descuentoLink.mensaje_motivo
+            : `Tienes un ${Number(descuentoLink.porcentaje)}% de descuento`}
+          {" "}<strong>(se aplica al finalizar la compra)</strong>
+        </div>
+      )}
       {modal.nombre == "formasPago" ? <FormasPagoMopadal /> : ""}
       {/* header */}
       {publicidad != undefined && publicidad.length > 0 && seleccion !== "Tickets" ?

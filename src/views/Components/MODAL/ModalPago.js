@@ -5,7 +5,7 @@ let Dunas = "https://www.deuna.uanataca.ec/assets/images/deunalogo.png"
 import { GenerarLinkPagoMedios, EnviarmensajeWhastapp } from 'utils/Query';
 import { LimpiarLocalStore, Limpiarseleccion } from '../../../utils/CarritoLocalStorang';
 import { getDatosUsuariosLocalStorag } from 'utils/DatosUsuarioLocalStorag';
-import { GetMetodo } from '../../../utils/CarritoLocalStorang';
+import { GetMetodo, GetValores } from '../../../utils/CarritoLocalStorang';
 import { Modal, Spinner } from 'react-bootstrap';
 import { clearMapa } from 'StoreRedux/Slice/mapaLocalSlice';
 import { borrarseleccion } from 'StoreRedux/Slice/sillasSlice';
@@ -20,6 +20,7 @@ import { setToastes } from 'StoreRedux/Slice/ToastSlice';
 import { Metodos, ComisionesPago } from 'utils/constantes';
 import { logWithCallback } from 'utilsstile.js/style';
 import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery';
+import { ListarDescuentosVendedor } from 'utils/DescuentosEventoQuery';
 let { atencion, diners, visas, paypal } = bancos
 
 const TRACKING_ID = "G-LJN507B5NX";
@@ -57,6 +58,51 @@ function ModalPago(props) {
         sessionStorage.setItem(Metodos, m)
         setGatewayElegido(m)
     }
+
+    /* Descuentos (%) que ESTE vendedor puede aplicar a esta venta (uno por
+       venta). Solo aplica cuando hay un operador logueado (panel interno);
+       en la tienda publica clienteInfo() es null y no se muestra nada.
+       El id elegido se deja en sessionStorage: PagoRapido arma el payload
+       desde ahi y el backend revalida/recalcula. */
+    const [descuentosVend, setDescuentosVend] = useState([])
+    const [descuentoSelId, setDescuentoSelId] = useState(null)
+    // Descuento por link publico (?desc=CODIGO en la tienda) ya validado y
+    // guardado por Flasdeticket en sessionStorage. Aca solo se muestra.
+    const descLinkPublico = (() => {
+        try { return JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null") } catch (_e) { return null }
+    })()
+    useEffect(() => {
+        const user = clienteInfo()
+        if (!user || !user.id) { setDescuentosVend([]); return }
+        // Limpia una seleccion de vendedor que quedo de una venta anterior
+        // (NO toca un descuento por link publico, que es {codigo}).
+        try {
+            const prev = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null")
+            if (prev && prev.id && !prev.codigo) sessionStorage.removeItem("descuentoVentaSel")
+        } catch (_e) { /* noop */ }
+        const codigoEvento = JSON.parse(sessionStorage.getItem("infoevento") || "{}")?.codigoEvento
+        if (!codigoEvento) return
+        ListarDescuentosVendedor(codigoEvento, user.id)
+            .then((resp) => setDescuentosVend(Array.isArray(resp?.data) ? resp.data : []))
+            .catch(() => setDescuentosVend([]))
+    }, [])
+    function elegirDescuento(id) {
+        setDescuentoSelId(id)
+        if (id) sessionStorage.setItem("descuentoVentaSel", JSON.stringify({ id }))
+        else sessionStorage.removeItem("descuentoVentaSel")
+    }
+    const descuentoVendSel = descuentosVend.find((d) => d.id === descuentoSelId) || null
+    // Porcentaje efectivo a mostrar: el del vendedor si eligio uno, si no el del link.
+    const pctDescuentoActivo = descuentoVendSel
+        ? Number(descuentoVendSel.porcentaje)
+        : (descLinkPublico ? Number(descLinkPublico.porcentaje) : 0)
+    const totalConDescuentoTxt = (() => {
+        if (!pctDescuentoActivo) return null
+        const base = parseFloat(GetValores()?.total || 0)
+        if (!base) return null
+        const neto = Math.round(base * (1 - pctDescuentoActivo / 100) * 100) / 100
+        return neto.toFixed(2)
+    })()
     const [spinerst, setSpiner] = useState("d-none")
     const [alert, setAlert] = useState(null)
     const [cargar, setCargar] = useState(false)
@@ -768,6 +814,45 @@ function ModalPago(props) {
                                 {datosPerson.envio != "whatsapp" ? "Correo: " : "Whastapp: "}     <span>{datosPerson.envio != "whatsapp" ? datosPerson.email : datosPerson.whatsapp}</span>
                             </span>
                         </div>
+
+                        {descuentosVend.length > 0 && (
+                            <div className='pb-3'>
+                                <h6 className='mb-2' style={{ fontSize: '1em', fontWeight: 700 }}>Descuento</h6>
+                                <div className='form-check'>
+                                    <input className='form-check-input' type='radio' name='descuentoVenta'
+                                        id='descVenta-none' checked={descuentoSelId === null}
+                                        onChange={() => elegirDescuento(null)} />
+                                    <label className='form-check-label' htmlFor='descVenta-none'>Sin descuento</label>
+                                </div>
+                                {descuentosVend.map((d) => (
+                                    <div className='form-check' key={d.id}>
+                                        <input className='form-check-input' type='radio' name='descuentoVenta'
+                                            id={`descVenta-${d.id}`} checked={descuentoSelId === d.id}
+                                            onChange={() => elegirDescuento(d.id)} />
+                                        <label className='form-check-label' htmlFor={`descVenta-${d.id}`}>
+                                            {d.nombre} <strong>&minus;{Number(d.porcentaje)}%</strong>
+                                        </label>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+
+                        {descuentosVend.length === 0 && descLinkPublico && (
+                            <div className='pb-3'>
+                                <div className='alert alert-success py-2 mb-0' style={{ fontSize: '0.95em' }}>
+                                    🎉 {descLinkPublico.mensaje_motivo
+                                        ? descLinkPublico.mensaje_motivo
+                                        : `Descuento del ${Number(descLinkPublico.porcentaje)}% aplicado`}
+                                </div>
+                            </div>
+                        )}
+
+                        {totalConDescuentoTxt && (
+                            <div className='pb-3' style={{ fontSize: '0.95em' }}>
+                                Con el descuento el total será <strong>${totalConDescuentoTxt}</strong>.
+                            </div>
+                        )}
+
                         <label className='' htmlFor="pagoMedio"
                             style={{
                                 textAlign: 'center',

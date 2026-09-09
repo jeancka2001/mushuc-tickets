@@ -2173,6 +2173,16 @@ export default function DetalleCompraView() {
                                                     <td className='text-end' >Total neto :</td>
                                                     <td width="15%" className='text-center'>$ {(parseFloat(nombres.subtotal) + parseFloat(nombres.iva)).toFixed(2)}</td>
                                                 </tr>
+                                                {nombres.descuento_monto != null && parseFloat(nombres.descuento_monto) > 0 && (
+                                                    <tr>
+                                                        <th scope="row"></th>
+                                                        <td className='text-end text-success'>
+                                                            Descuento{nombres.descuento_nombre ? ` (${nombres.descuento_nombre})` : ""}
+                                                            {nombres.descuento_pct ? ` -${parseFloat(nombres.descuento_pct)}%` : ""}:
+                                                        </td>
+                                                        <td width="15%" className='text-center text-success'>- $ {parseFloat(nombres.descuento_monto).toFixed(2)}</td>
+                                                    </tr>
+                                                )}
                                                 <tr >
                                                     <th scope="row"></th>
                                                     {nombres.forma_pago != "Tarjeta" ? <td className={" text-end"} >Total</td> : <td className='text-end' >Total tarjeta:</td>}
