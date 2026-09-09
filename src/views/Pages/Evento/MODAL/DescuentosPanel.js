@@ -12,7 +12,6 @@ import {
   linkPublicoDescuento,
 } from "utils/DescuentosEventoQuery";
 import { GetUserList } from "utils/QueryUser";
-import DescuentosResumenVentas from "./DescuentosResumenVentas";
 
 /* Tipos de descuento (%) configurables por evento -- ver
    MS-LOGIN-BOLETERIA/src/function/descuentos.js.
@@ -621,9 +620,6 @@ function DescuentosPanel({ codigoEvento }) {
 
         {reporteAbierto && (
           <div className="mt-2">
-            <div className="mb-3">
-              <DescuentosResumenVentas codigoEvento={codigoEvento} />
-            </div>
             {cargandoReporte && <Typography variant="body2">Cargando reporte...</Typography>}
             {!cargandoReporte && reporte && (
               <>

@@ -11,7 +11,7 @@ const Evento =()=>{
                 Mis Datos
             </div>
             <div className="card-body">
-                <form >
+                <form > 
                     <div className="row">
                     <div className="col-md-12">        
                             <div className="input-group mb-3">

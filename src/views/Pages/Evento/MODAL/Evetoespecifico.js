@@ -10,7 +10,6 @@ import { ExportToCsv } from 'export-to-csv';
 import Modalupdate from "./ModalupdateEvento"
 import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
-import DescuentosResumenVentas from "./DescuentosResumenVentas"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -70,6 +69,8 @@ const EventoEspecifico = () => {
         facturaV3: [],
         facturaV2: [],
         factura: [],
+        facturaDescuentos: [],
+        facturaDescuentosResumen: null,
     })
     
     const [espacio, setEspacio] = useState([])
@@ -693,6 +694,7 @@ const EventoEspecifico = () => {
             boletos_localidad_v3,
             boletos_localidad_v2,
             { data: boletos_localidad },
+            factura_descuentos,
         ] = await Promise.all([
             boleteriaAxios.get("Boleteria/canje/" + id),
             boleteriaAxios.get("Boleteria/boletos/" + id),
@@ -703,6 +705,7 @@ const EventoEspecifico = () => {
             boleteriaAxios.post("Boleteria/factura_localidades_v3", { "nombre": id }).then(r => r.data).catch(() => []),
             boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id }).then(r => r.data).catch(() => []),
             boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id }),
+            boleteriaAxios.post("Boleteria/factura_localidades_descuentos", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null })),
         ])
 
         // factura_localidades may arrive as array or nested object depending on proxy/service wrapper.
@@ -765,6 +768,8 @@ const EventoEspecifico = () => {
             facturaV3: facturaRowsV3,
             facturaV2: facturaRowsV2,
             factura: facturaRows,
+            facturaDescuentos: Array.isArray(factura_descuentos?.data) ? factura_descuentos.data : [],
+            facturaDescuentosResumen: factura_descuentos?.resumen || null,
             localidades: (Array.isArray(boletos?.data) ? boletos.data : []).map(elem => {
                 return {
                     localidad: elem.localidad,
@@ -2410,9 +2415,6 @@ console.log("descargando", id);
                         <div className="ht-theme-main-dark-auto"></div>
                         <div className="row">
                             <div className="col-12 p-2">
-                                <DescuentosResumenVentas codigoEvento={id} />
-                            </div>
-                            <div className="col-12 p-2">
                                 <ExtendedForms data={report.valores} />
                             </div>
                             <div className="col-12 p-2">
@@ -2550,6 +2552,51 @@ console.log("descargando", id);
                                                         <th className="text-center">$ {totalV3Historico.toFixed(2)}</th>
                                                     </tr>
                                                 </tfoot>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="row">
+                            <div className="col-12 mb-3">
+                                <div className="card h-100">
+                                    <div className="card-body">
+                                        <h5 className="mb-2">BOLETOS VENDIDOS CON DESCUENTO</h5>
+                                        {report.facturaDescuentosResumen && (
+                                            <div className="d-flex flex-wrap gap-3 mb-2" style={{ fontSize: '0.9em' }}>
+                                                <span>Sin descuento: <strong>{report.facturaDescuentosResumen.boletos_sin_descuento || 0}</strong> boletos</span>
+                                                <span>Con descuento: <strong>{report.facturaDescuentosResumen.boletos_con_descuento || 0}</strong> boletos</span>
+                                                <span className="text-success">Descontado: <strong>$ {Number(report.facturaDescuentosResumen.monto_descontado_total || 0).toFixed(2)}</strong></span>
+                                            </div>
+                                        )}
+                                        <div className="table-responsive">
+                                            <table className="table table-bordered table-striped mb-0">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Localidad</th>
+                                                        <th>Descuento</th>
+                                                        <th className="text-center">%</th>
+                                                        <th className="text-center">Boletos</th>
+                                                        <th className="text-center">Compras</th>
+                                                        <th className="text-center">Descontado</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                    {(report.facturaDescuentos || []).length > 0 ? report.facturaDescuentos.map((r, idx) => (
+                                                        <tr key={`fd||${r.localidad}||${r.descuento_nombre || 'sin'}||${idx}`}>
+                                                            <td>{r.localidad}</td>
+                                                            <td>{r.descuento_nombre || <span className="text-muted">Sin descuento</span>}</td>
+                                                            <td className="text-center">{r.descuento_nombre ? `${Number(r.porcentaje)}%` : '—'}</td>
+                                                            <td className="text-center">{r.boletos}</td>
+                                                            <td className="text-center">{r.compras}</td>
+                                                            <td className="text-center text-success">{r.descuento_nombre ? `- $ ${Number(r.monto_descontado).toFixed(2)}` : '—'}</td>
+                                                        </tr>
+                                                    )) : <tr>
+                                                        <td colSpan={6} className="text-center text-muted">Sin ventas para este evento</td>
+                                                    </tr>}
+                                                </tbody>
                                             </table>
                                         </div>
                                     </div>

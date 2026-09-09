@@ -60,16 +60,6 @@ export const ReporteDescuentosEvento = async (codigoEvento) => {
     return data
 }
 
-/* Resumen del reporte de ventas: separa compras sin descuento vs con
-   descuento (cantidad, $ cobrado, $ descontado) + desglose por tipo. */
-export const ResumenVentasDescuentos = async (codigoEvento) => {
-    const { data } = await axios.get(`${BASE}/evento_descuentos/resumen_ventas`, {
-        headers: headersConUsuario(),
-        params: { codigoEvento },
-    })
-    return data
-}
-
 export const InfoDescuentoLink = async (codigo) => {
     const { data } = await axios.get(`${BASE}/descuento_link/${encodeURIComponent(codigo)}`, {
         headers: headersConUsuario(),
