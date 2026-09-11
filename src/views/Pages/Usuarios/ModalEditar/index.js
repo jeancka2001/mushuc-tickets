@@ -6,7 +6,7 @@ import { GetRoles } from "utils/Querypanel";
 import InputGroup from 'react-bootstrap/InputGroup';
 
 import Select from "react-select";
-import { EditUser, CrearUser, GetEventosDisponiblesUsuario } from "utils/QueryUser/index";
+import { EditUser, CrearUser, GetEventosDisponiblesUsuario, GetUserList } from "utils/QueryUser/index";
 import { getUsuario } from "utils/DatosUsuarioLocalStorag";
 const EditaruserView = (props) => {
   const options = ['Option 1', 'Option 2'];
@@ -24,6 +24,9 @@ const EditaruserView = (props) => {
   const [showtoas, setShowToas] = useState(false);
   const [eventosDisponibles, setEventosDisponibles] = useState([])
   const [errorEventos, setErrorEventos] = useState("")
+  // Vendedores existentes para elegir "padre" (comision jerarquica). Se
+  // excluye al propio usuario en edicion mas abajo, al armar las opciones.
+  const [vendedoresDisponibles, setVendedoresDisponibles] = useState([])
   const [datos, setDatos] = useState({
     name: '',
     perfil: '',
@@ -31,7 +34,10 @@ const EditaruserView = (props) => {
     email: '',
     password: '',
     id: '',
-    eventos_asignados: []
+    eventos_asignados: [],
+    id_padre: null,
+    comision_porcentaje: '',
+    comision_padre_porcentaje: ''
   })
 
   const isPerfilGlobal = String(datos.perfil || '').toLowerCase() === 'admin'
@@ -76,7 +82,10 @@ const EditaruserView = (props) => {
       "username": datos.username,
       "perfil": datos.perfil,
       "new_password": datos.password,
-      "eventos_asignados": datos.eventos_asignados
+      "eventos_asignados": datos.eventos_asignados,
+      "id_padre": datos.id_padre || null,
+      "comision_porcentaje": datos.comision_porcentaje === '' ? null : Number(datos.comision_porcentaje),
+      "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje)
     }
 
     // Validación: nombre, email, username, perfil son obligatorios
@@ -129,7 +138,16 @@ const EditaruserView = (props) => {
     else {
       try {
         setValidate("")
-        const useradd = await CrearUser(params)
+        // Campos de comision/padre son opcionales -- se agregan aparte para
+        // no romper la validacion de arriba (Object.values(params).every),
+        // que exige que TODO valor sea truthy y null/'' no lo son.
+        const paramsConComision = {
+          ...params,
+          "id_padre": datos.id_padre || null,
+          "comision_porcentaje": datos.comision_porcentaje === '' ? null : Number(datos.comision_porcentaje),
+          "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje)
+        }
+        const useradd = await CrearUser(paramsConComision)
         const { success, message } = useradd
         if (success) {
           safeReload()
@@ -182,15 +200,32 @@ const EditaruserView = (props) => {
     }
   }
 
+  // Trae la lista de usuarios existentes para el combo "Vendedor padre"
+  // (comision jerarquica). Best-effort: si falla, el combo queda vacio pero
+  // no bloquea crear/editar el usuario (el padre es opcional).
+  const cargarVendedoresDisponibles = async () => {
+    try {
+      const data = await GetUserList()
+      setVendedoresDisponibles(Array.isArray(data?.users) ? data.users : [])
+    } catch (error) {
+      console.error("[ModalUsuario] error cargando vendedores para 'padre':", error)
+      setVendedoresDisponibles([])
+    }
+  }
+
   // Efecto 1: Cargar eventos disponibles al montar
   useEffect(() => {
     cargarEventosDisponibles()
+    cargarVendedoresDisponibles()
   }, [])
 
   // Efecto 1b: reintentar cada vez que se ABRE el modal, por si la primera
   // carga fallo o el token todavia no estaba listo al cargar la pagina.
   useEffect(() => {
-    if (editShow) cargarEventosDisponibles()
+    if (editShow) {
+      cargarEventosDisponibles()
+      cargarVendedoresDisponibles()
+    }
   }, [editShow])
 
   // Efecto 2: Cargar datos del usuario cuando cambia editShow
@@ -202,10 +237,13 @@ const EditaruserView = (props) => {
       email: '',
       password: '',
       id: '',
-      eventos_asignados: []
+      eventos_asignados: [],
+      id_padre: null,
+      comision_porcentaje: '',
+      comision_padre_porcentaje: ''
     })
     setValidate("")
-    
+
     if (estado == "update" && datosuser && datosuser.id) {
       const eventosAsignadosDelUsuario = Array.isArray(datosuser.eventos_asignados)
         ? datosuser.eventos_asignados.map((item) => ({
@@ -213,7 +251,7 @@ const EditaruserView = (props) => {
             acceso_nivel: item.acceso_nivel || "edicion"
           }))
         : []
-      
+
       setDatos({
         name: datosuser.name,
         perfil: datosuser.perfil,
@@ -221,7 +259,10 @@ const EditaruserView = (props) => {
         username: datosuser.username,
         password: '',
         id: datosuser.id,
-        eventos_asignados: eventosAsignadosDelUsuario
+        eventos_asignados: eventosAsignadosDelUsuario,
+        id_padre: datosuser.id_padre || null,
+        comision_porcentaje: datosuser.comision_porcentaje == null ? '' : String(datosuser.comision_porcentaje),
+        comision_padre_porcentaje: datosuser.comision_padre_porcentaje == null ? '' : String(datosuser.comision_padre_porcentaje)
       })
     }
     else if (estado !== "update") {
@@ -232,7 +273,10 @@ const EditaruserView = (props) => {
         email: '',
         password: '',
         id: '',
-        eventos_asignados: []
+        eventos_asignados: [],
+        id_padre: null,
+        comision_porcentaje: '',
+        comision_padre_porcentaje: ''
       })
     }
   }, [editShow, datosuser, estado, rolesDisponibles])
@@ -374,6 +418,51 @@ const EditaruserView = (props) => {
 
                   </div>
 
+                </div>
+                <div className="row">
+                  <div className="col-md-6 mb-2">
+                    <label className="form-label">
+                      <b>Vendedor padre</b> <small className="text-muted">(opcional, comisión jerárquica)</small>
+                    </label>
+                    <Select
+                      isClearable
+                      placeholder="Sin padre"
+                      options={vendedoresDisponibles
+                        .filter((v) => String(v.id) !== String(datos.id))
+                        .map((v) => ({ value: v.id, label: v.name || v.username || `#${v.id}` }))}
+                      value={(() => {
+                        const encontrado = vendedoresDisponibles.find((v) => String(v.id) === String(datos.id_padre))
+                        return encontrado ? { value: encontrado.id, label: encontrado.name || encontrado.username } : null
+                      })()}
+                      onChange={(opt) => setDatos({ ...datos, id_padre: opt ? opt.value : null })}
+                    />
+                  </div>
+                  <div className="col-md-3 mb-2">
+                    <label className="form-label"><b>% Comisión propia</b></label>
+                    <div className="input-group">
+                      <input
+                        type="number" min="0" max="100" step="0.01"
+                        className="form-control"
+                        value={datos.comision_porcentaje}
+                        onChange={(e) => setDatos({ ...datos, comision_porcentaje: e.target.value })}
+                      />
+                      <span className="input-group-text">%</span>
+                    </div>
+                  </div>
+                  <div className="col-md-3 mb-2">
+                    <label className="form-label"><b>% Para el padre</b></label>
+                    <div className="input-group">
+                      <input
+                        type="number" min="0" max="100" step="0.01"
+                        className="form-control"
+                        disabled={!datos.id_padre}
+                        value={datos.comision_padre_porcentaje}
+                        onChange={(e) => setDatos({ ...datos, comision_padre_porcentaje: e.target.value })}
+                        placeholder={!datos.id_padre ? "Requiere padre" : ""}
+                      />
+                      <span className="input-group-text">%</span>
+                    </div>
+                  </div>
                 </div>
                 <div className="row">
                   <div className="col-md-12 mb-2">

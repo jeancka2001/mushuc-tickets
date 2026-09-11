@@ -27,6 +27,29 @@ export const GetUserList = async () => {
     return data;
 }
 
+/**Actualiza SOLO el padre y los % de comision de un usuario (endpoint
+ * minimo, no toca username/perfil/eventos -- ver ActualizarComisionUsuario
+ * en User.controller.js). Pensado para el editor rapido de "hijos" en la
+ * ficha del padre (Usuarioid.js), donde no conviene reusar EditUser porque
+ * ese si reescribe username/perfil/eventos_asignados por completo. */
+export const ActualizarComisionUsuario = async (id, parms) => {
+    const { data } = await axios.put("https://api.t-ickets.com/ms_login/api/v1/actualizar_comision_usuario/" + id, parms, {
+        headers: getHeadersWithUserContext()
+    })
+    return data
+}
+
+/**Reporte de comisiones (jerarquia padre/hijo) -- ver User.controller.js
+ * ReporteComisionesVendedores. fecha_init/fecha_fin son opcionales
+ * ('YYYY-MM-DD'); sin ellas trae todo el historico. */
+export const ReporteComisionesVendedores = async (fecha_init, fecha_fin) => {
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/reporte_comisiones_vendedores", {
+        headers: getHeadersWithUserContext(),
+        params: { fecha_init, fecha_fin }
+    })
+    return data;
+}
+
 export const GetEventosDisponiblesUsuario = async () => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/eventos_disponibles_usuario", {
         headers: getHeadersWithUserContext()
