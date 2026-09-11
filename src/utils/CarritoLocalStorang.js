@@ -319,6 +319,34 @@ function obtenerPorcentajeComisionConfigurado(metodo) {
     }
 }
 
+// % de descuento por link publico (?desc=CODIGO en la tienda), ya validado
+// por Flasdeticket/index.js contra el backend y guardado con su porcentaje
+// en sessionStorage. Antes esto solo se mostraba como nota aparte en
+// ModalPago.js -- el "Total" de ModalCarritov/ModalFormasPago seguia sin
+// descuento hasta ahi, que es el precio que de verdad ve el cliente al
+// comprar. Ahora GetValores() expone `total_con_descuento` para que esas
+// pantallas puedan pintar el precio real. Se exige que coincida el
+// codigoEvento del link con el evento actual (`infoevento` en sessionStorage)
+// para no arrastrar el descuento si el cliente navega a otro evento sin
+// completar la compra.
+// El descuento que elige un vendedor a mano (descuentoVentaSel:{id}) no trae
+// porcentaje aca; ModalPago ya lo resuelve por su cuenta con la lista de
+// ListarDescuentosVendedor.
+function obtenerPorcentajeDescuentoLink() {
+    try {
+        const link = JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null")
+        if (!link) return 0
+        const evento = JSON.parse(sessionStorage.getItem("infoevento") || "null")
+        if (link.codigoEvento && evento?.codigoEvento && String(link.codigoEvento) !== String(evento.codigoEvento)) {
+            return 0
+        }
+        const pct = Number(link.porcentaje)
+        return Number.isFinite(pct) && pct > 0 ? pct : 0
+    } catch (_error) {
+        return 0
+    }
+}
+
 export function GetValores() {
 
     let tag = JSON.parse(sessionStorage.getItem(CarritoTicket));
@@ -408,6 +436,18 @@ export function GetValores() {
         const subtotalExento = subtotal - subtotalGravable
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial + subtotalExento
 
+        // OJO: `total` sigue siendo el BRUTO (sin descuento) a proposito -- es
+        // lo que se manda al backend en `valores.total` (Querycomnet.js
+        // PagoRapido), y el backend aplica el % de descuento sobre ESE bruto
+        // (RegistraCompra.controller.js: `bruto = parseFloat(total)`). Si aca
+        // ya viniera descontado, el backend lo descontaria una segunda vez.
+        // `total_con_descuento` es solo para PINTAR el precio real en
+        // pantalla (ModalFormasPago.js) antes de llegar a ModalPago.
+        const porcentajeDescuentoLink = obtenerPorcentajeDescuentoLink()
+        const totalConDescuentoLink = porcentajeDescuentoLink > 0
+            ? Math.round(total * (1 - porcentajeDescuentoLink / 100) * 100) / 100
+            : parseFloat(total.toFixed(2))
+
         let precios = {
             sumcomision: parseFloat(sumcomision).toFixed(2),
             comision_bancaria: comisionBancaria.toFixed(2),
@@ -420,7 +460,13 @@ export function GetValores() {
             desctc: parseFloat((baseComisionBancaria + comisionBancaria).toFixed(2)),
             desc: (parseFloat(subtotal) + parseFloat(comision)) / parseFloat(evento.iva),
             tallv: parseFloat(total.toFixed(2)),
-            tallva: parseFloat(sumcomision.toFixed(2))
+            tallva: parseFloat(sumcomision.toFixed(2)),
+            // Precio real a pagar si hay un descuento por link publico activo
+            // (igual a `total` si no hay ninguno). Ver comentario arriba:
+            // usar SOLO para mostrar en pantalla, nunca para armar el payload
+            // que se manda al backend.
+            descuento_porcentaje: porcentajeDescuentoLink,
+            total_con_descuento: totalConDescuentoLink,
         }
         sessionStorage.setItem(Valorcarrito, JSON.stringify(precios))
         return precios

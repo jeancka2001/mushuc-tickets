@@ -509,11 +509,18 @@ export default function FormasPagoMopadal() {
                                         {<td className={" text-end"} >Comisión Bancaria:</td>}
                                         {<td className={" text-center"}>${parseFloat(listaPrecio.comision_bancaria).toFixed(2)}</td>}
                                     </tr>
+                                    {Number(listaPrecio.descuento_porcentaje) > 0 && (
+                                        <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end'><small className="text-success">Descuento aplicado</small></td>
+                                            <td className='text-center'><small className="text-success">-{Number(listaPrecio.descuento_porcentaje)}%</small></td>
+                                        </tr>
+                                    )}
                                     <tr>
 
                                         <th scope="row"></th>
                                         <td className='text-end' >Total</td>
-                                        <td className='text-center'>${parseFloat(listaPrecio.total).toFixed(2)}</td>
+                                        <td className='text-center'>${parseFloat(listaPrecio.total_con_descuento ?? listaPrecio.total).toFixed(2)}</td>
                                     </tr >
                                 </tbody>
                             </table>

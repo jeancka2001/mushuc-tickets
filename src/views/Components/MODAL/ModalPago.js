@@ -92,16 +92,24 @@ function ModalPago(props) {
         else sessionStorage.removeItem("descuentoVentaSel")
     }
     const descuentoVendSel = descuentosVend.find((d) => d.id === descuentoSelId) || null
-    // Porcentaje efectivo a mostrar: el del vendedor si eligio uno, si no el del link.
-    const pctDescuentoActivo = descuentoVendSel
-        ? Number(descuentoVendSel.porcentaje)
-        : (descLinkPublico ? Number(descLinkPublico.porcentaje) : 0)
+    // Si el vendedor eligio un descuento se calcula aca (GetValores() no lo
+    // conoce, solo el backend lo resuelve al registrar la compra). Si en vez
+    // de eso hay un descuento por link publico activo, se reusa
+    // total_con_descuento que ya expone GetValores() -- no se vuelve a
+    // aplicar el % aca porque ya viene calculado desde el total bruto.
     const totalConDescuentoTxt = (() => {
-        if (!pctDescuentoActivo) return null
-        const base = parseFloat(GetValores()?.total || 0)
-        if (!base) return null
-        const neto = Math.round(base * (1 - pctDescuentoActivo / 100) * 100) / 100
-        return neto.toFixed(2)
+        if (descuentoVendSel) {
+            const pct = Number(descuentoVendSel.porcentaje)
+            if (!pct) return null
+            const base = parseFloat(GetValores()?.total || 0)
+            if (!base) return null
+            return (Math.round(base * (1 - pct / 100) * 100) / 100).toFixed(2)
+        }
+        if (descLinkPublico) {
+            const neto = parseFloat(GetValores()?.total_con_descuento || 0)
+            return neto ? neto.toFixed(2) : null
+        }
+        return null
     })()
     const [spinerst, setSpiner] = useState("d-none")
     const [alert, setAlert] = useState(null)

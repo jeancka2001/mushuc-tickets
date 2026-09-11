@@ -51,6 +51,16 @@ export const EliminarDescuentoEvento = async (id) => {
     return data
 }
 
+/* Guarda el link corto UNA SOLA VEZ por descuento (ver acortarLinkDescuento
+   mas abajo). El backend ignora el valor si el descuento ya tenia uno
+   guardado y devuelve ese -- nunca lo pisa. */
+export const GuardarLinkCortoDescuento = async (id, linkCorto) => {
+    const { data } = await axios.post(`${BASE}/evento_descuentos/link_corto`, { id, link_corto: linkCorto }, {
+        headers: headersConUsuario(),
+    })
+    return data
+}
+
 /* Reporte de usos de descuentos del evento (detalle por venta + totales). */
 export const ReporteDescuentosEvento = async (codigoEvento) => {
     const { data } = await axios.get(`${BASE}/evento_descuentos/reporte`, {
@@ -73,4 +83,25 @@ export const InfoDescuentoLink = async (codigo) => {
 export const linkPublicoDescuento = (codigoEvento, codigo) => {
     const origin = typeof window !== "undefined" ? window.location.origin : ""
     return `${origin}/?evento=${encodeURIComponent(codigoEvento)}&desc=${encodeURIComponent(codigo)}#${encodeURIComponent(codigoEvento)}`
+}
+
+/* Acortador de links ya existente en cron_speed_ticktes (servicio
+   "mikrotiv2", sin relacion con el "mikroti" de flasapi/Boleteria). Se usa
+   para el mismo fin en Suscritorid.js (copiar link de un ticket generado).
+   No lleva headers de auth -- la ruta /mikrotiv2/api/shorten no los exige.
+   OJO: el backend guarda 1 short_id por original_url y lo SOBRESCRIBE si se
+   vuelve a pedir el mismo link -- por eso DescuentosPanel.js llama esto SOLO
+   UNA VEZ por descuento (cuando codigo_link todavia no tiene link_corto
+   guardado en BD) y persiste el resultado con GuardarLinkCortoDescuento;
+   nunca se vuelve a pedir para el mismo descuento. */
+export const acortarLinkDescuento = async (urlLarga) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/mikrotiv2/api/shorten", {
+            originalUrl: urlLarga,
+        })
+        return data?.shortUrl || urlLarga
+    } catch (_error) {
+        // Best-effort: si el acortador falla, se sigue usando el link largo.
+        return urlLarga
+    }
 }

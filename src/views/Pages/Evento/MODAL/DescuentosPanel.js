@@ -10,6 +10,8 @@ import {
   EliminarDescuentoEvento,
   ReporteDescuentosEvento,
   linkPublicoDescuento,
+  acortarLinkDescuento,
+  GuardarLinkCortoDescuento,
 } from "utils/DescuentosEventoQuery";
 import { GetUserList } from "utils/QueryUser";
 
@@ -51,6 +53,31 @@ function DescuentosPanel({ codigoEvento }) {
   const [guardando, setGuardando] = useState(false);
   const [form, setForm] = useState(null); // null = formulario cerrado
   const [qrVisible, setQrVisible] = useState({}); // { [id]: bool }
+  // Link corto por descuento: se genera UNA sola vez, automaticamente, la
+  // primera vez que la lista trae un codigo_link sin link_corto todavia
+  // (ver GuardarLinkCortoDescuento). Una vez guardado en BD nunca se vuelve
+  // a pedir -- los botones de abajo solo copian/muestran el que ya existe.
+  // generandoLinkCorto evita disparar dos veces la misma generacion mientras
+  // la primera llamada todavia no responde (el guardado en si es idempotente
+  // del lado del backend, esto es solo para no gastar de mas el acortador).
+  const [generandoLinkCorto, setGenerandoLinkCorto] = useState({}); // { [id]: bool }
+
+  useEffect(() => {
+    const pendientes = lista.filter((d) => d.codigo_link && !d.link_corto && !generandoLinkCorto[d.id]);
+    if (!pendientes.length) return;
+    pendientes.forEach((d) => {
+      setGenerandoLinkCorto((g) => ({ ...g, [d.id]: true }));
+      acortarLinkDescuento(linkPublicoDescuento(codigoEvento, d.codigo_link))
+        .then((corto) => GuardarLinkCortoDescuento(d.id, corto))
+        .then((resp) => {
+          if (resp?.link_corto) {
+            setLista((prev) => prev.map((x) => (x.id === d.id ? { ...x, link_corto: resp.link_corto } : x)));
+          }
+        })
+        .catch((err) => logWithCallback(err))
+        .finally(() => setGenerandoLinkCorto((g) => ({ ...g, [d.id]: false })));
+    });
+  }, [lista, codigoEvento]);
 
   const [reporte, setReporte] = useState(null); // { resumen, data } | null
   const [cargandoReporte, setCargandoReporte] = useState(false);
@@ -232,8 +259,8 @@ function DescuentosPanel({ codigoEvento }) {
     }
   };
 
-  const copiarLink = (codigo) => {
-    const url = linkPublicoDescuento(codigoEvento, codigo);
+  const copiarLink = (url) => {
+    if (!url) return;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).then(
         () => toast("Link copiado"),
@@ -542,25 +569,32 @@ function DescuentosPanel({ codigoEvento }) {
                         <div className="d-flex gap-1">
                           <button
                             className="btn btn-sm btn-outline-primary"
-                            onClick={() => copiarLink(d.codigo_link)}
+                            onClick={() => copiarLink(d.link_corto)}
+                            disabled={!d.link_corto}
                           >
                             Copiar link
                           </button>
                           <button
                             className="btn btn-sm btn-outline-secondary"
-                            onClick={() =>
-                              setQrVisible((q) => ({ ...q, [d.id]: !q[d.id] }))
-                            }
+                            onClick={() => setQrVisible((q) => ({ ...q, [d.id]: !q[d.id] }))}
+                            disabled={!d.link_corto}
                           >
                             {qrVisible[d.id] ? "Ocultar QR" : "Ver QR"}
                           </button>
                         </div>
-                        {qrVisible[d.id] && (
+                        {/* Link corto ya generado (una sola vez, ver el useEffect de
+                            generandoLinkCorto) -- se muestra siempre, no hace falta
+                            volver a pedirlo para copiarlo o compartirlo a mano. */}
+                        {d.link_corto ? (
+                          <small>{d.link_corto}</small>
+                        ) : (
+                          <small className="text-muted">
+                            {generandoLinkCorto[d.id] ? "Generando link corto…" : "Link corto no disponible"}
+                          </small>
+                        )}
+                        {qrVisible[d.id] && d.link_corto && (
                           <div className="mt-1">
-                            <QRCodeCanvas
-                              value={linkPublicoDescuento(codigoEvento, d.codigo_link)}
-                              size={128}
-                            />
+                            <QRCodeCanvas value={d.link_corto} size={128} />
                           </div>
                         )}
                       </div>
