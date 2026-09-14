@@ -319,6 +319,25 @@ function obtenerPorcentajeComisionConfigurado(metodo) {
     }
 }
 
+// Si el evento restringio en que metodos se cobra la comision de la
+// ticketera (comision_boleto por evento -- ver ComisionBoletoPanel.js y
+// migracion 2026-09-14-comision-boleto-metodos-evento.sql), el backend ya
+// resuelve aplica_comision_boleto por metodo dentro de la MISMA respuesta
+// de /api/v1/metodos_pago_activos que se cachea en ComisionesPago (igual
+// que el % bancario). Default TRUE (se cobra) si no hay dato en cache --
+// asi una carga fallida nunca deja de cobrar la comision por error.
+function aplicaComisionBoletoParaMetodo(metodo) {
+    const filaConfig = CONFIG_METODO_MAP[metodo]
+    if (!filaConfig) return true
+    try {
+        const comisiones = JSON.parse(sessionStorage.getItem(ComisionesPago) || "[]")
+        const encontrado = Array.isArray(comisiones) ? comisiones.find((c) => c.metodo === filaConfig) : null
+        return encontrado ? (encontrado.aplica_comision_boleto !== false) : true
+    } catch (_error) {
+        return true
+    }
+}
+
 // % de descuento por link publico (?desc=CODIGO en la tienda), ya validado
 // por Flasdeticket/index.js contra el backend y guardado con su porcentaje
 // en sessionStorage. Antes esto solo se mostraba como nota aparte en
@@ -413,8 +432,12 @@ export function GetValores() {
 
         })
 
+        // Si el evento restringio la comision de boleteria a solo algunos
+        // metodos de pago (ComisionBoletoPanel.js), este metodo actual queda
+        // en $0 de comision_boleto aunque la localidad si la tenga configurada.
+        const cobraComisionBoleto = aplicaComisionBoletoParaMetodo(metodo)
         tag.map(tienda => {
-            let comisioreal = tienda.localidaEspacio["comision_boleto"]
+            let comisioreal = cobraComisionBoleto ? tienda.localidaEspacio["comision_boleto"] : 0
             const cantidadBoletosEmitidos = parseInt(tienda.cantidad || 0)
             let valores = tienda.valor
             subtotal += valores

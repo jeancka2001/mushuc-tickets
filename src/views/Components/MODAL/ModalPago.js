@@ -788,11 +788,20 @@ function ModalPago(props) {
             detenervelocidad()
             return
         }
-        window.open(URL, 'Pagos Medios', "toolbar=0,scrollbars=0,location=0,statusbar=0,menubar=0,resizable=1,width=1000,height=800,left = 390,top = 50");
+        // Resto de metodos (Tarjeta, PagoPlux, Stripe, PayPal) cuando quien
+        // vende es un usuario logueado (panel interno): antes solo se hacia
+        // window.open, sin ningun respaldo visible en la pagina -- si el
+        // navegador bloqueaba el popup (comun, porque se dispara async
+        // dentro de un .then, no del clic directo), no aparecia nada y no
+        // habia forma de saber si el link se genero. Se reusa el mismo
+        // modal con el link + boton de copiar/abrir que ya usa el flujo
+        // publico (abrirLinkPasarela), asi el vendedor siempre ve el link.
+        usedispatch(setModal({ nombre: '', estado: "" }))
         LimpiarLocalStore()
         Limpiarseleccion()
         usedispatch(clearMapa())
         detenervelocidad()
+        abrirLinkPasarela(URL, metodo)
     }
 
     return (

@@ -96,13 +96,14 @@ export const ListarRegistropaneFecha = async (ini, fin) => {
 // el backend procesa TODO el rango sin paginar y devuelve los totales
 // agrupados por operador que vendio y por autogestion (clientes que
 // compraron solos). Ver ReporteVentasUsuario en MS-LOGIN-BOLETERIA.
-export const ReporteVentasUsuario = async (fecha_init, fecha_fin, canal = "", detalle = false) => {
+export const ReporteVentasUsuario = async (fecha_init, fecha_fin, canal = "", detalle = false, codigoEvento = "") => {
     try {
         const qs = new URLSearchParams({
             fecha_init,
             fecha_fin,
             ...(canal ? { canal } : {}),
-            ...(detalle ? { detalle: "1" } : {})
+            ...(detalle ? { detalle: "1" } : {}),
+            ...(codigoEvento ? { codigoEvento } : {})
         }).toString()
         let { data } = await axios.post(
             "https://api.t-ickets.com/ms_login/api/v1/reporte_ventas_usuario?" + qs,
@@ -178,6 +179,24 @@ export const listarRegistroPendienteRapido = async (cedula) => {
         return data
     } catch (error) {
         return error
+    }
+}
+
+/* No generar otra orden si el cliente ya tiene una sin resolver
+   (Pendiente o Comprobar) -- se llama justo cuando se confirma el
+   cliente de la venta (cedula real, no la de sesion todavia vacia). */
+export const verificarCompraPendiente = async (cedula, codigoEvento) => {
+    try {
+        let { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/compra_pendiente", {
+            params: { cedula, ...(codigoEvento ? { codigoEvento } : {}) },
+            headers: {
+                'Content-Type': 'application/json',
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+            }
+        })
+        return data
+    } catch (error) {
+        return { success: false, pendiente: false }
     }
 }
 export const listarRegistroEvento = async (ini, fin, parms) => {

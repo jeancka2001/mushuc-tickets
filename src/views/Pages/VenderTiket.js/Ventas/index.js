@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, ListaElimnaLCompleta, TiendaIten, TotalSelecion, verAsientos } from "utils/CarritoLocalStorang";
 import { AxioBoleteria, Axiosmikroserdos, mikroAxios } from "utils/index.js";
@@ -21,8 +21,10 @@ import { localidaandespacio } from "utils/Querypanel";
 import LocalidadmapViews from "views/Components/MODAL/Modallocalida";
 import axios from "axios";
 import { logWithCallback } from "utilsstile.js/style";
+import { verificarCompraPendiente } from "utils/pagos/Queripagos";
 function ventasView() {
     let usedispatch = useDispatch()
+    let history = useNavigate()
     let modalshow = useSelector((state) => state.SuscritorSlice)
     let sillas = useSelector((state) => state.sillasSlice.sillasSelecionadas)
 
@@ -601,6 +603,23 @@ console.log("fin")
 
     async function Registrar() {
         try {
+            // No generar otra orden si este cliente ya tiene una sin
+            // resolver (Pendiente/Comprobar) -- se avisa y se manda a
+            // verla en vez de dejar seguir con una compra nueva.
+            const cedulaCliente = datos.cedula || getDatosUsuariosLocalStorag()?.cedula
+            if (cedulaCliente) {
+                const pendiente = await verificarCompraPendiente(cedulaCliente)
+                if (pendiente?.success && pendiente?.pendiente && pendiente?.data) {
+                    usedispatch(setToastes({
+                        show: true,
+                        message: `Este cliente ya tiene una compra sin resolver (${pendiente.data.estado_pago}) de "${pendiente.data.nombreConcierto || ''}" -- resuélvela antes de generar una nueva.`,
+                        color: 'bg-warning',
+                        estado: 'Compra pendiente'
+                    }))
+                    if (pendiente.data.id) history("/admin/Reporte/" + pendiente.data.id)
+                    return
+                }
+            }
 
             let informacion = {
                 "cedula": '',

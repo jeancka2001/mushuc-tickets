@@ -62,3 +62,21 @@ export const ToggleConfiguracionPago = async (metodo, activo) => {
     })
     return data
 }
+
+/* Metodos de pago en los que SI se cobra la comision de la ticketera
+ * (comision_boleto) para un evento puntual. [] = sin restriccion (se cobra
+ * en todos, comportamiento por defecto). */
+export const ListarMetodosComisionBoletoEvento = async (codigoEvento) => {
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/comision_boleto_metodos_evento", {
+        headers: getHeadersWithUserContext(),
+        params: { codigoEvento }
+    })
+    return data
+}
+
+export const GuardarMetodosComisionBoletoEvento = async (codigoEvento, metodos) => {
+    const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/comision_boleto_metodos_evento", { codigoEvento, metodos }, {
+        headers: getHeadersWithUserContext()
+    })
+    return data
+}

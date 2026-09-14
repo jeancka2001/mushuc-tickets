@@ -44,7 +44,7 @@ var routes = [
     name: "Inicio",
     icon: "nc-icon nc-layers-3",
     component: Dashboard,
-    permiso: ["admin", "super_admin", "vendedores", "suscriptores"]
+    permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"]
 
   },
   {
@@ -151,14 +151,14 @@ var routes = [
     state: "openCliente",
     layout: "/admin",
     component: SuscritoridView,
-    permiso: ["admin", "super_admin", "vendedores", "suscriptores"],
+    permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"],
   },
   {
     path: "/Reporte/:id",
     state: "openCliente",
     layout: "/admin",
 
-    component: DetalleCompraView, permiso: ["admin", "super_admin", "vendedores", "suscriptores"],
+    component: DetalleCompraView, permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"],
   },
 
 
@@ -168,7 +168,7 @@ var routes = [
     name: "Clientes",
     state: "openCliente",
     icon: "nc-icon nc-single-02", 
-    permiso: ["admin", "super_admin", "vendedores"],
+    permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario"],
     views: [
       {
         path: "/suscritor",
@@ -176,7 +176,7 @@ var routes = [
         name: "Suscriptores",
         mini: "*",
         component: SuscritorViews,
-        permiso: ["admin", "super_admin", "vendedores"],
+        permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario"],
       },
       /* {
          path: "/Whastapp",
@@ -196,7 +196,7 @@ var routes = [
     name: "Ventas",
     state: "openVentas",
     icon: "nc-icon nc-cart-simple",
-    permiso: ["admin", "super_admin", "vendedores", "suscriptores"],
+    permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"],
     views: [
       {
         path: "/Vender-Tickets",
@@ -204,7 +204,7 @@ var routes = [
         name: "Vender Tickets",
         mini: "*",
         component: Ventas,
-        permiso: ["admin", "super_admin", "vendedores", "suscriptores"]
+        permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"]
       },
 
       {
@@ -229,7 +229,7 @@ var routes = [
         name: "Informe de ventas",
         mini: "*",
         component: InformeView,
-        permiso: ["suscriptores", "admin", "super_admin", "vendedores"]
+        permiso: ["suscriptores", "admin", "super_admin", "vendedores", "vendedor_secundario"]
       },
       {
         path: "/Reporte-Usuarios",
@@ -252,7 +252,7 @@ var routes = [
         layout: "/admin",
         mini: "*",
         component: Ventasnuevas,
-        permiso: ["suscriptores", "admin", "super_admin", "vendedores"]
+        permiso: ["suscriptores", "admin", "super_admin", "vendedores", "vendedor_secundario"]
       },
       {
         path: "/Aprobar/:id",
@@ -294,7 +294,7 @@ var routes = [
         name: "Tickets",
         mini: "*",
         component: Ticket,
-        permiso: ["admin", "super_admin", "vendedores"],
+        permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario"],
       },
       {
         path: "/Facturas",
@@ -302,7 +302,7 @@ var routes = [
         name: "Facturas Electronicas",
         mini: "*",
         component: Reactabla,
-        permiso: ["admin", "super_admin", "vendedores"],
+        permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario"],
       },
       {
         path: "/Otros",
@@ -318,7 +318,7 @@ var routes = [
         name: "Estadisticas",
         mini: "*",
         component: Reactabla,
-        permiso: ["admin", "super_admin", "vendedores"],
+        permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario"],
       }
     ]
   },

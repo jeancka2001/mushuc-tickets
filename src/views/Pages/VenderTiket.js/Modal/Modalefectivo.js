@@ -47,6 +47,16 @@ const ModalEfectivo = (param) => {
     // 'digital' = como siempre. 'fisico' = boleto impreso de antemano:
     // cada codigo tecleado se busca contra el inventario de boletos_fisicos.
     const [tipoBoleto, setTipoBoleto] = useState('digital')
+
+    // Tarjeta física (POS en mano): número de lote y referencia del
+    // voucher -- obligatorios, máximo 6 dígitos cada uno. El backend
+    // también los valida (por si se llega a saltar esto).
+    const [tarjetaLote, setTarjetaLote] = useState('')
+    const [tarjetaReferencia, setTarjetaReferencia] = useState('')
+    const esTarjetaFisica = GetMetodo() === 'Tarjeta-Local'
+    const DIGITOS_TARJETA = /^\d{1,6}$/
+    const faltanDatosTarjetaFisica = esTarjetaFisica
+        && (!DIGITOS_TARJETA.test(tarjetaLote) || !DIGITOS_TARJETA.test(tarjetaReferencia))
     // codigo -> seccion, solo para los codigos que matchearon UNA sola
     // seccion en el inventario (los que no matchean, o matchean mas de
     // una, no se guardan aqui y por lo tanto no se descuentan del
@@ -220,6 +230,8 @@ const ModalEfectivo = (param) => {
         setMostrarConfirm(false)
         setTipoBoleto('digital')
         setSeccionPorCodigo({})
+        setTarjetaLote('')
+        setTarjetaReferencia('')
     }
     const succesAlert = () => {
         setAlert(
@@ -306,7 +318,7 @@ const ModalEfectivo = (param) => {
         setSpiner(true)
         sessionStorage.setItem("ticktesfisio", JSON.stringify(ticktes))
         const esFisico = tipoBoleto === 'fisico'
-        PagoRapido("", { canjear: canjear || esFisico, enviarCorreo }).then(ouput => {
+        PagoRapido("", { canjear: canjear || esFisico, enviarCorreo, tarjetaLote, tarjetaReferencia }).then(ouput => {
             if (ouput.success) {
                 usedispatch(setModal({ nombre: "", estado: "" }))
                 usedispatch(setToastes({ show: true, message: 'Registro generado exitosamente', color: 'bg-success', estado: "compra guardada" }))
@@ -426,9 +438,16 @@ const ModalEfectivo = (param) => {
                                 </div>
                             </div>
 
+                            {esTarjetaFisica && faltanDatosTarjetaFisica && (
+                                <p className="text-center text-danger mb-3">
+                                    Ingresa el número de lote y la referencia de la tarjeta (máximo 6 dígitos cada uno) para poder continuar.
+                                </p>
+                            )}
+
                             <div className="d-flex justify-content-around pt-2">
                                 <button
                                     className="btn btn-success col-5"
+                                    disabled={faltanDatosTarjetaFisica}
                                     onClick={() => ejecutarCompra(opcionCanjear, opcionEnviarCorreo)}
                                 >
                                     <i className="fa fa-check mr-1"></i> Sí, Finalizar
@@ -483,6 +502,26 @@ const ModalEfectivo = (param) => {
                                 </table>
 
                                 <div className="container d-flex flex-column  text-between p-3">
+                                    {esTarjetaFisica && (
+                                        <div className="row mb-2 g-2">
+                                            <div className="col-6">
+                                                <label className="text-muted" style={{ fontSize: '0.8em' }}>Número de lote</label>
+                                                <input type="text" inputMode="numeric" maxLength={6}
+                                                    className="form-control"
+                                                    value={tarjetaLote}
+                                                    onChange={(e) => setTarjetaLote(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                                    placeholder="Ej: 001234" />
+                                            </div>
+                                            <div className="col-6">
+                                                <label className="text-muted" style={{ fontSize: '0.8em' }}>Referencia</label>
+                                                <input type="text" inputMode="numeric" maxLength={6}
+                                                    className="form-control"
+                                                    value={tarjetaReferencia}
+                                                    onChange={(e) => setTarjetaReferencia(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                                    placeholder="Ej: 998877" />
+                                            </div>
+                                        </div>
+                                    )}
                                     {METODOS_LOCALES.includes(GetMetodo()) && (
                                         <div className="row mb-2">
                                             <div className="btn-group" role="group">
@@ -534,9 +573,14 @@ const ModalEfectivo = (param) => {
                                             </div>
                                         )}
                                     </div>
+                                    {esTarjetaFisica && faltanDatosTarjetaFisica && (
+                                        <p className="text-danger text-center mb-2" style={{ fontSize: '0.85em' }}>
+                                            Ingresa el número de lote y la referencia de la tarjeta (máximo 6 dígitos cada uno) para poder continuar.
+                                        </p>
+                                    )}
                                     <div className="d-flex justify-content-center pt-3  p-1">
                                         <button className="btn btn-primary col-12"
-                                            disabled={spiner}
+                                            disabled={spiner || faltanDatosTarjetaFisica}
                                             onClick={creaComprobante}
                                         >COBRAR</button>
                                     </div>

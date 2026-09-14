@@ -57,7 +57,8 @@ const UseridView = () => {
           eventos_asignados: Array.isArray(dato[0].eventos_asignados) ? dato[0].eventos_asignados : [],
           id_padre: dato[0].id_padre || null,
           comision_porcentaje: dato[0].comision_porcentaje,
-          comision_padre_porcentaje: dato[0].comision_padre_porcentaje
+          comision_padre_porcentaje: dato[0].comision_padre_porcentaje,
+          metodos_pago_permitidos: Array.isArray(dato[0].metodos_pago_permitidos) ? dato[0].metodos_pago_permitidos : []
         })
       }
     } catch (error) {
@@ -351,7 +352,7 @@ const UseridView = () => {
         datosuser={datauser}
         roles={roles}
         estado={"update"}
-
+        reloadpage={ListarUsuarios}
       />
 
 

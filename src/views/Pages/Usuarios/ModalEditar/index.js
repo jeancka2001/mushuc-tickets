@@ -7,6 +7,7 @@ import InputGroup from 'react-bootstrap/InputGroup';
 
 import Select from "react-select";
 import { EditUser, CrearUser, GetEventosDisponiblesUsuario, GetUserList } from "utils/QueryUser/index";
+import { ListarConfiguracionPagos } from "utils/ConfiguracionPagosQuery/index";
 import { getUsuario } from "utils/DatosUsuarioLocalStorag";
 const EditaruserView = (props) => {
   const options = ['Option 1', 'Option 2'];
@@ -27,6 +28,10 @@ const EditaruserView = (props) => {
   // Vendedores existentes para elegir "padre" (comision jerarquica). Se
   // excluye al propio usuario en edicion mas abajo, al armar las opciones.
   const [vendedoresDisponibles, setVendedoresDisponibles] = useState([])
+  // Catalogo de metodos de pago configurados (Ajustes > Metodos de Pago),
+  // para el checklist "Metodos de pago permitidos". Se lee de ahi (no un
+  // listado fijo en el frontend) para que nunca se desactualice.
+  const [metodosPagoCatalogo, setMetodosPagoCatalogo] = useState([])
   const [datos, setDatos] = useState({
     name: '',
     perfil: '',
@@ -37,7 +42,8 @@ const EditaruserView = (props) => {
     eventos_asignados: [],
     id_padre: null,
     comision_porcentaje: '',
-    comision_padre_porcentaje: ''
+    comision_padre_porcentaje: '',
+    metodos_pago_permitidos: []
   })
 
   const isPerfilGlobal = String(datos.perfil || '').toLowerCase() === 'admin'
@@ -85,7 +91,8 @@ const EditaruserView = (props) => {
       "eventos_asignados": datos.eventos_asignados,
       "id_padre": datos.id_padre || null,
       "comision_porcentaje": datos.comision_porcentaje === '' ? null : Number(datos.comision_porcentaje),
-      "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje)
+      "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje),
+      "metodos_pago_permitidos": datos.metodos_pago_permitidos
     }
 
     // Validación: nombre, email, username, perfil son obligatorios
@@ -145,7 +152,8 @@ const EditaruserView = (props) => {
           ...params,
           "id_padre": datos.id_padre || null,
           "comision_porcentaje": datos.comision_porcentaje === '' ? null : Number(datos.comision_porcentaje),
-          "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje)
+          "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje),
+          "metodos_pago_permitidos": datos.metodos_pago_permitidos
         }
         const useradd = await CrearUser(paramsConComision)
         const { success, message } = useradd
@@ -213,10 +221,24 @@ const EditaruserView = (props) => {
     }
   }
 
+  // Catalogo de metodos de pago (Ajustes > Metodos de Pago) para el
+  // checklist. Best-effort: si falla, el checklist queda vacio pero no
+  // bloquea crear/editar (equivale a "sin restriccion" del lado backend).
+  const cargarMetodosPagoCatalogo = async () => {
+    try {
+      const resp = await ListarConfiguracionPagos()
+      setMetodosPagoCatalogo(Array.isArray(resp?.data) ? resp.data : [])
+    } catch (error) {
+      console.error("[ModalUsuario] error cargando catalogo de metodos de pago:", error)
+      setMetodosPagoCatalogo([])
+    }
+  }
+
   // Efecto 1: Cargar eventos disponibles al montar
   useEffect(() => {
     cargarEventosDisponibles()
     cargarVendedoresDisponibles()
+    cargarMetodosPagoCatalogo()
   }, [])
 
   // Efecto 1b: reintentar cada vez que se ABRE el modal, por si la primera
@@ -225,6 +247,7 @@ const EditaruserView = (props) => {
     if (editShow) {
       cargarEventosDisponibles()
       cargarVendedoresDisponibles()
+      cargarMetodosPagoCatalogo()
     }
   }, [editShow])
 
@@ -240,7 +263,8 @@ const EditaruserView = (props) => {
       eventos_asignados: [],
       id_padre: null,
       comision_porcentaje: '',
-      comision_padre_porcentaje: ''
+      comision_padre_porcentaje: '',
+      metodos_pago_permitidos: []
     })
     setValidate("")
 
@@ -262,7 +286,8 @@ const EditaruserView = (props) => {
         eventos_asignados: eventosAsignadosDelUsuario,
         id_padre: datosuser.id_padre || null,
         comision_porcentaje: datosuser.comision_porcentaje == null ? '' : String(datosuser.comision_porcentaje),
-        comision_padre_porcentaje: datosuser.comision_padre_porcentaje == null ? '' : String(datosuser.comision_padre_porcentaje)
+        comision_padre_porcentaje: datosuser.comision_padre_porcentaje == null ? '' : String(datosuser.comision_padre_porcentaje),
+        metodos_pago_permitidos: Array.isArray(datosuser.metodos_pago_permitidos) ? datosuser.metodos_pago_permitidos : []
       })
     }
     else if (estado !== "update") {
@@ -276,7 +301,8 @@ const EditaruserView = (props) => {
         eventos_asignados: [],
         id_padre: null,
         comision_porcentaje: '',
-        comision_padre_porcentaje: ''
+        comision_padre_porcentaje: '',
+        metodos_pago_permitidos: []
       })
     }
   }, [editShow, datosuser, estado, rolesDisponibles])
@@ -329,7 +355,7 @@ const EditaruserView = (props) => {
         >
           <div className="row ">
             <div className="container col-12 ">
-              <form className={validate} >
+              <form className={validate} autoComplete="off">
                 <div className="row">
                   <div className="col-md-12">
                     <label className="form-label"><b>Nombres</b></label>
@@ -343,6 +369,7 @@ const EditaruserView = (props) => {
                         onChange={(e) => handelchnge(e.target)}
                         className="form-control"
                         name="name"
+                        autoComplete="off"
                         required />
                       <div className="invalid-feedback">
                         Ingeres un nombre
@@ -364,6 +391,7 @@ const EditaruserView = (props) => {
                         onChange={(e) => handelchnge(e.target)}
                         className="form-control"
                         name="email"
+                        autoComplete="off"
                         required />
                       <div className="invalid-feedback">
                         Ingrese un correo
@@ -386,6 +414,7 @@ const EditaruserView = (props) => {
                         type="text"
                         className="form-control"
                         name="username"
+                        autoComplete="off"
                         required />
                       <div className="invalid-feedback">
                         Ingrese  un usuario
@@ -462,6 +491,75 @@ const EditaruserView = (props) => {
                       />
                       <span className="input-group-text">%</span>
                     </div>
+                  </div>
+                </div>
+                <div className="row">
+                  <div className="col-md-12 mb-2">
+                    <label className="form-label">
+                      <b>Métodos de pago permitidos</b>{" "}
+                      <small className="text-muted">(controla con cuáles puede vender este usuario)</small>
+                    </label>
+
+                    {isPerfilGlobal ? (
+                      <small className="text-muted d-block">
+                        ✓ Admin/Super Admin ve todos los métodos automáticamente.
+                      </small>
+                    ) : (
+                      <>
+                        {metodosPagoCatalogo.length > 0 && (
+                          <div className="mb-2">
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-link p-0 me-2"
+                              onClick={() => setDatos({ ...datos, metodos_pago_permitidos: metodosPagoCatalogo.map((m) => m.metodo) })}
+                            >
+                              Marcar todos
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-sm btn-link p-0 text-danger"
+                              onClick={() => setDatos({ ...datos, metodos_pago_permitidos: [] })}
+                            >
+                              Quitar todos
+                            </button>
+                          </div>
+                        )}
+                        <div className="border rounded p-2 d-flex flex-wrap gap-3">
+                          {metodosPagoCatalogo.length === 0 && (
+                            <small className="text-muted">Cargando métodos de pago...</small>
+                          )}
+                          {metodosPagoCatalogo.map((m) => (
+                            <label key={m.metodo} className="d-flex align-items-center gap-1" style={{ cursor: "pointer", marginBottom: 0 }}>
+                              <input
+                                type="checkbox"
+                                checked={datos.metodos_pago_permitidos.includes(m.metodo)}
+                                onChange={(e) => {
+                                  const marcado = e.target.checked
+                                  setDatos((d) => ({
+                                    ...d,
+                                    metodos_pago_permitidos: marcado
+                                      ? [...d.metodos_pago_permitidos, m.metodo]
+                                      : d.metodos_pago_permitidos.filter((x) => x !== m.metodo)
+                                  }))
+                                }}
+                              />
+                              <span>
+                                {m.metodo}
+                                {" "}
+                                <small className="text-muted">
+                                  ({(Number(m.credenciales?.comision_porcentaje) * 100 || 0).toFixed(2)}% comisión{!m.activo ? " · inactivo" : ""})
+                                </small>
+                              </span>
+                            </label>
+                          ))}
+                        </div>
+                        <small className="text-muted">
+                          {datos.metodos_pago_permitidos.length === 0
+                            ? "Sin marcar ninguno = ve TODOS los métodos activos (sin restricción)."
+                            : `${datos.metodos_pago_permitidos.length} método(s) permitido(s) -- solo vera estos.`}
+                        </small>
+                      </>
+                    )}
                   </div>
                 </div>
                 <div className="row">
@@ -548,6 +646,7 @@ const EditaruserView = (props) => {
                         className="form-control"
                         minLength={7}
                         name="password"
+                        autoComplete="new-password"
                         required />
                       <div className="invalid-feedback">
                         La contraseña debe ser mayor de 7 caracteres

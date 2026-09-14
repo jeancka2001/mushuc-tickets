@@ -18,11 +18,14 @@ import { MagnifyingGlass } from "react-loader-spinner"
 import { buscarcliente } from "utils/Querypanelsigui"
 import { Emailcontec, formatearNumero } from "utils/Emails/index"
 import { logWithCallback } from "utilsstile.js/style"
+import { verificarCompraPendiente } from "utils/pagos/Queripagos"
+import { useNavigate } from "react-router-dom"
 //import{R}
 
 export default function ListaSuscritor(prop) {
     const { abrir } = prop
     let usedispatch = useDispatch()
+    let navigate = useNavigate()
     let modalshow = useSelector((state) => state.SuscritorSlice)
     let sleccionlocalidad = useSelector((state) => state.mapaLocalSlice)
     const [lista, setLista] = useState([])
@@ -41,6 +44,23 @@ export default function ListaSuscritor(prop) {
     const VenderTickest = async () => {
         let cedula = getDatosUsuariosLocalStorag()
         try {
+            // No generar otra orden si este cliente ya tiene una sin
+            // resolver (Pendiente/Comprobar) -- se avisa y se manda a
+            // verla en vez de dejar seguir con una compra nueva.
+            const pendiente = await verificarCompraPendiente(cedula.cedula)
+            if (pendiente?.success && pendiente?.pendiente && pendiente?.data) {
+                usedispatch(setModal({ nombre: '', estado: '' }))
+                usedispatch(setToastes({
+                    show: true,
+                    message: `Este cliente ya tiene una compra sin resolver (${pendiente.data.estado_pago}) de "${pendiente.data.nombreConcierto || ''}" -- resuélvela antes de generar una nueva.`,
+                    color: 'bg-warning',
+                    estado: 'Compra pendiente'
+                }))
+                hideAlert()
+                if (pendiente.data.id) navigate("/admin/Reporte/" + pendiente.data.id)
+                return
+            }
+
             usedispatch(setModal({ nombre: '', estado: '' }))
 
             var hoy = new Date();

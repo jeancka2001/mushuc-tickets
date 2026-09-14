@@ -10,6 +10,7 @@ import { ExportToCsv } from 'export-to-csv';
 import Modalupdate from "./ModalupdateEvento"
 import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
+import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -1783,6 +1784,9 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#descuentos">Descuentos</a>
                                     </li>
                                     <li className="nav-item">
+                                        <a className="nav-link" data-toggle="tab" href="#comision-boleto">Comisión boletería</a>
+                                    </li>
+                                    <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#info">Info</a>
                                     </li>
                                 </ul>
@@ -2317,6 +2321,10 @@ console.log("descargando", id);
                                     {/* Descuentos */}
                                     <div className="tab-pane fade" id="descuentos">
                                         <DescuentosPanel codigoEvento={id} />
+                                    </div>
+                                    {/* Comision de boleteria por metodo de pago */}
+                                    <div className="tab-pane fade" id="comision-boleto">
+                                        <ComisionBoletoPanel codigoEvento={id} />
                                     </div>
                                     {/* Info */}
                                     <div className="tab-pane fade" id="info">

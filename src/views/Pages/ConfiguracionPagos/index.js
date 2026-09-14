@@ -290,9 +290,23 @@ export default function ConfiguracionPagosView() {
             if (resp?.success) {
                 dispatch(setToastes({ show: true, message: activo ? `${metodo} activado` : `${metodo} desactivado`, color: "bg-success", estado: "Listo" }));
                 await cargar();
+            } else {
+                // Antes esto se quedaba sin aviso -- el switch volvia a su
+                // estado anterior (config.activo sin cambiar) sin que se
+                // notara POR QUE, pareciendo que el metodo seguia
+                // "desactivado" para siempre.
+                dispatch(setToastes({ show: true, message: resp?.message || "No se pudo cambiar el estado", color: "bg-danger", estado: "Error" }));
             }
         } catch (err) {
             logWithCallback(err);
+            dispatch(setToastes({
+                show: true,
+                message: err?.response?.status === 401 || err?.response?.status === 403
+                    ? "Tu sesión expiró. Cerrá sesión y volvé a iniciar sesión para poder activar/desactivar métodos."
+                    : "No se pudo cambiar el estado (error de conexión).",
+                color: "bg-danger",
+                estado: "Error",
+            }));
         }
     };
 

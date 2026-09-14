@@ -273,7 +273,7 @@ function DescuentosPanel({ codigoEvento }) {
 
   // Perfiles que venden (mismo criterio que la app de ventas). Se ponen
   // primero en la lista para que sea fácil marcarlos.
-  const PERFILES_VENTA = ["vendedores", "admin", "super_admin", "suscriptores"];
+  const PERFILES_VENTA = ["vendedores", "vendedor_secundario", "admin", "super_admin", "suscriptores"];
   const usuariosOrdenados = useMemo(() => {
     const q = filtroUsuario.trim().toLowerCase();
     return [...usuarios]

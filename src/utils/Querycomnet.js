@@ -111,6 +111,14 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         "enviar_correo": opciones.enviarCorreo === true,
     }
 
+    // Tarjeta física (POS en mano): número de lote y referencia del
+    // voucher -- obligatorios para este método, el backend también los
+    // exige/valida (máximo 6 dígitos cada uno).
+    if (metodo === "Tarjeta-Local") {
+        datos.tarjeta_lote = opciones.tarjetaLote || ""
+        datos.tarjeta_referencia = opciones.tarjetaReferencia || ""
+    }
+
     // Descuento (%) de ESTA venta. Se deja en sessionStorage porque
     // PagoRapido arma TODO el payload desde ahi. El backend revalida y
     // recalcula total_pago.

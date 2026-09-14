@@ -81,6 +81,17 @@ const ModalCarritoView = (prop) => {
         }
     }
     const [check, setCheck] = useState(true)
+    // Metodos locales (Efectivo-Local/Tarjeta-Local/Efectivo-QR/Transferencia/
+    // Efectivo) que este vendedor puede usar -- null mientras carga o si la
+    // consulta falla (se muestran todos, mismo respaldo que usa
+    // ModalFormasPago.js para las pasarelas PagoPlux/Payphone/Duna). Sale de
+    // metodos_pago_activos: si al vendedor se le restringio algo desde
+    // Editar usuario, el backend ya devuelve SOLO esos; si no tiene
+    // restriccion, devuelve el catalogo completo -- por eso se filtra por
+    // presencia en la respuesta, no por su flag `activo` (ese es un
+    // interruptor global aparte, que por ahora no se usa para ocultar nada
+    // acá -- solo la restriccion por vendedor filtra).
+    const [metodosActivos, setMetodosActivos] = useState(null)
     const esElegibleDescuentoSRI = () => {
         const user = getDatosUsuariosLocalStorag()
         const edadNum = Number(user?.edad)
@@ -179,9 +190,17 @@ const ModalCarritoView = (prop) => {
     }
     useEffect(() => {
         ListarMetodosPagoActivos().then((resp) => {
-            if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
+            if (Array.isArray(resp?.data)) {
+                sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
+                setMetodosActivos(resp.data.map((g) => g.metodo))
+            }
         }).catch(() => {})
     }, [])
+
+    // true si el metodo esta permitido para este vendedor (o si todavia no
+    // se sabe / fallo la consulta -- en ese caso no se oculta nada, para no
+    // dejar al vendedor sin ninguna opcion por un problema de red).
+    const metodoPermitido = (metodo) => metodosActivos === null || metodosActivos.includes(metodo)
 
     useEffect(() => {
         if (!CODIGO) return
@@ -1017,22 +1036,22 @@ const ModalCarritoView = (prop) => {
                                         <option value={"Tarjeta"}>
                                             Tarjeta credito
                                         </option>
-                                        <option value={"Transferencia"}>
+                                        {metodoPermitido("Transferencia") && <option value={"Transferencia"}>
                                             Transferencia
-                                        </option>
-                                        {clienteInfo().perfil == "vendedores" ? "" : <option value={"Efectivo-Local"}>
+                                        </option>}
+                                        {!["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) && metodoPermitido("Efectivo-Local") && <option value={"Efectivo-Local"}>
                                             Efectivo-Local
                                         </option>}
-                                        {clienteInfo().perfil == "vendedores" ? "" : <option value={"Tarjeta-Local"}>
+                                        {!["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) && metodoPermitido("Tarjeta-Local") && <option value={"Tarjeta-Local"}>
                                             Tarjeta-Local
                                         </option>}
-                                        {clienteInfo().perfil == "vendedores" ? "" : <option value={"Efectivo-QR"}>
+                                        {!["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) && metodoPermitido("Efectivo-QR") && <option value={"Efectivo-QR"}>
                                             Efectivo-QR
                                         </option>}
                                         <option className=" d-none" value={"Recaidacion Terceros"}>
                                             Recaidacion Terceros
                                         </option>
-                                        <option className="" value={"Efectivo"}>Efectivo Speed</option>
+                                        {metodoPermitido("Efectivo") && <option className="" value={"Efectivo"}>Efectivo Speed</option>}
                                     </select>
                                 </div>
                                 :

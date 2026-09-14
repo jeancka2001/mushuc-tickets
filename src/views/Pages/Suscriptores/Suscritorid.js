@@ -533,7 +533,7 @@ const SuscritoridView = () => {
               </span>
               Editar
             </Button>
-            {clienteInfo().perfil == "vendedores" ? "" : <Button className="btn-wd btn-outline mr-1"
+            {["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? "" : <Button className="btn-wd btn-outline mr-1"
               onClick={deleteAlert}
               type="button"
               variant="danger">
@@ -542,7 +542,7 @@ const SuscritoridView = () => {
               </span>
               Eliminar
             </Button>}
-            {clienteInfo().perfil == "vendedores" ? "" : <Button className="btn-wd btn-outline mr-1"
+            {["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? "" : <Button className="btn-wd btn-outline mr-1"
               onClick={successAlert}
               type="button"
               variant={suscritoid.enable == 0 ? "danger" : "success"}>
@@ -708,7 +708,7 @@ const SuscritoridView = () => {
                           <Visibility />
                         </IconButton>
                       </Tooltip>
-                      {clienteInfo().perfil == "vendedores" ? "" :
+                      {["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? "" :
                         <Tooltip
                           title="Eliminar"
                           placement="top"
@@ -739,7 +739,7 @@ const SuscritoridView = () => {
                   enableRowActions
                   positionActionsColumn="first"
                   renderRowActions={({ row }) => (
-                    clienteInfo().perfil == "vendedores" ? "" : <Box sx={{ display: 'flex' }}>
+                    ["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? "" : <Box sx={{ display: 'flex' }}>
 
                       <Tooltip
                         title="Comprobar" placement="top"
@@ -785,7 +785,7 @@ const SuscritoridView = () => {
                   enableRowActions
                   positionActionsColumn="first"
                   renderRowActions={({ row }) => (
-                    clienteInfo().perfil == "vendedores" ? "" : <Box sx={{ display: 'flex' }}>
+                    ["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? "" : <Box sx={{ display: 'flex' }}>
                       {row.original.estado_pago != "Pagado" && row.original.forma_pago == "Deposito" && row.original.estado_pago != "Expirado" ?
                         <Tooltip title="Reportar" placement="top">
                           <IconButton
@@ -862,7 +862,7 @@ const SuscritoridView = () => {
                   enableRowActions
                   positionActionsColumn="first"
                   renderRowActions={({ row }) => (
-                    clienteInfo().perfil == "vendedores" ? "" : <Box sx={{ display: 'flex' }}>
+                    ["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? "" : <Box sx={{ display: 'flex' }}>
 
                       <div className=" btn-group  " >
                         {row.original.estado != "reservado" ?

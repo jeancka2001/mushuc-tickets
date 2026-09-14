@@ -492,7 +492,7 @@ export default function StoreTickesViews() {
             />
             {alert}
 
-            {clienteInfo().perfil != "vendedores" ? <Row className=" d-none ">
+            {!["vendedores", "vendedor_secundario"].includes(clienteInfo().perfil) ? <Row className=" d-none ">
                 <Col lg="3" sm="6">
                     <Card className="card-stats">
                         <Card.Body>

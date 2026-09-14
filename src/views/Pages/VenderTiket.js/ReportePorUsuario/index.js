@@ -321,17 +321,18 @@ export default function ReportePorUsuario() {
 
   const [desde, setDesde] = useState(inicioMes);
   const [hasta, setHasta] = useState(hoy);
+  const [codigoEvento, setCodigoEvento] = useState("");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState("");
   const [rep, setRep] = useState(null);
 
-  const generar = async (d = desde, h = hasta) => {
+  const generar = async (d = desde, h = hasta, ev = codigoEvento) => {
     setCargando(true);
     setError("");
     try {
       // detalle=true: el backend agrega detalle[] (una fila por compra, con id)
       // que se usa solo para la hoja "Detalle Compras" del Excel.
-      const data = await ReporteVentasUsuario(d, h, "", true);
+      const data = await ReporteVentasUsuario(d, h, "", true, ev);
       if (!data || data.success !== true) {
         setError((data && data.message) || "No se pudo generar el reporte");
         setRep(null);
@@ -350,6 +351,11 @@ export default function ReportePorUsuario() {
     setDesde(d);
     setHasta(h);
     generar(d, h);
+  };
+
+  const cambiarEvento = (ev) => {
+    setCodigoEvento(ev);
+    generar(desde, hasta, ev);
   };
   const rangosRapidos = [
     {
@@ -372,6 +378,12 @@ export default function ReportePorUsuario() {
       calc: () => [inicioMes, hoy],
     },
   ];
+
+  const eventosDisponibles = rep?.eventos_disponibles || [];
+  const nombreEventoActivo = codigoEvento
+    ? eventosDisponibles.find((e) => e.codigoEvento === codigoEvento)
+        ?.nombreConcierto || codigoEvento
+    : "Todos los eventos";
 
   const totales = rep?.totales;
   const otrosTot = useMemo(() => {
@@ -510,7 +522,9 @@ export default function ReportePorUsuario() {
       new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;charset=UTF-8",
       }),
-      `reporte_ventas_usuario_${desde}_a_${hasta}.xlsx`
+      `reporte_ventas_usuario_${desde}_a_${hasta}${
+        codigoEvento ? "_" + codigoEvento : ""
+      }.xlsx`
     );
   };
 
@@ -540,7 +554,23 @@ export default function ReportePorUsuario() {
                 onChange={(e) => setHasta(e.target.value)}
               />
             </div>
-            <div className="col-12 col-md-6 d-flex gap-2">
+            <div className="col-12 col-md-3">
+              <label className="form-label mb-1">Evento</label>
+              <select
+                className="form-select"
+                value={codigoEvento}
+                disabled={cargando}
+                onChange={(e) => cambiarEvento(e.target.value)}
+              >
+                <option value="">Todos los eventos</option>
+                {eventosDisponibles.map((e) => (
+                  <option key={e.codigoEvento} value={e.codigoEvento}>
+                    {e.nombreConcierto}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-12 col-md-3 d-flex gap-2">
               <button
                 className="btn btn-primary"
                 onClick={() => generar()}
@@ -587,6 +617,14 @@ export default function ReportePorUsuario() {
 
       {rep && (
         <>
+          <div className="mb-2">
+            <Chip
+              label={`Evento: ${nombreEventoActivo}`}
+              size="small"
+              color={codigoEvento ? "primary" : "default"}
+              variant={codigoEvento ? "filled" : "outlined"}
+            />
+          </div>
           <div className="d-flex flex-wrap gap-2 mb-3">
             <Kpi
               label="Total pagado"
