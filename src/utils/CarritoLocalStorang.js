@@ -25,18 +25,18 @@ export function TiendaIten(producto) {
     const existe = PViten.some(iten => iten.localidad === producto.localidad)
     if (existe) {
         const deltaCantidad = Number(producto.cantidad) || 0
+        // BUG FIX: antes, si el item ya en el carrito tenia cantidad 0 (justo
+        // el caso de seleccionar un asiento y deseleccionarlo), esto hacia
+        // `return item` -- variable inexistente, ReferenceError que rompia
+        // el carrito. Y si no habia cambio de cantidad (deltaCantidad === 0)
+        // el .map() no retornaba nada para ese item -> quedaba `undefined`
+        // metido en el carrito, y GetValores() explotaba mas adelante al
+        // leer .localidaEspacio/.cantidad de un undefined.
         const Product = PViten.map(iten => {
-            if (iten.localidad === producto.localidad) {
-                if (iten.cantidad == 0) {
-                    return item
-                }
-                if (deltaCantidad !== 0) {
-                    iten.cantidad = iten.cantidad + deltaCantidad
-                    return iten;
-                }
-            } else {
-                return iten
+            if (iten.localidad === producto.localidad && deltaCantidad !== 0) {
+                iten.cantidad = iten.cantidad + deltaCantidad
             }
+            return iten
         })
         PViten = [...Product];
         sessionStorage.setItem(CarritoTicket, JSON.stringify(PViten))
@@ -101,9 +101,11 @@ export function verAsientos() {
     }
 }
 export function EliminarByStora(localidad) {
-    let iten = JSON.parse(sessionStorage.getItem(CarritoTicket));
-    let Cost = []
-    Cost = iten.filter(tienda => tienda.localidad !== localidad)
+    // BUG FIX: si el carrito ya estaba vacio (CarritoTicket null en
+    // sessionStorage) esto tronaba con "Cannot read properties of null
+    // (reading 'filter')".
+    let iten = JSON.parse(sessionStorage.getItem(CarritoTicket)) || [];
+    let Cost = iten.filter(tienda => tienda.localidad !== localidad)
     sessionStorage.setItem(CarritoTicket, JSON.stringify(Cost));
     return getVerTienda()
 }
@@ -196,7 +198,11 @@ function Filterduplicados() {
             valorDuplicadas[valorDuplicadas.findIndex(pd => pd.localidad === p.localidad)].valor = parseFloat(valorDuplicadas[valorDuplicadas.findIndex(pd => pd.localidad === p.localidad)].valor);
         }
     }) : ''
-    sessionStorage.sillaspalco = JSON.stringify(valorDuplicadas)
+    // BUG FIX: `sessionStorage.sillaspalco = ...` asigna una propiedad
+    // cualquiera al objeto Storage, NO escribe la clave real -- sessionStorage
+    // .getItem(sillaspalco) en otro lado del codigo nunca leia este valor.
+    // setItem() es la forma correcta de persistirlo.
+    sessionStorage.setItem(sillaspalco, JSON.stringify(valorDuplicadas))
     valorDuplicadas.length > 0 ? valorDuplicadas.forEach((e, i) => {
         if (PViten.findIndex(item => item.localidad === e.localidad) === -1) {
             PViten.push({ localidad: e.localidad, fila: e.fila, localidaEspacio: e.localidaEspacio, nombreConcierto: e.nombreConcierto, valor: e.valor, cantidad: 1, discapacidad: e.localidaEspacio.precio_discapacidad })
@@ -220,7 +226,12 @@ function VerSillas() {
         if (iten != null) {
             PVsilla = iten
         } else {
-            PViten = []
+            // BUG FIX: esto reseteaba PViten (carrito) en vez de PVsilla
+            // (asientos) -- PVsilla se quedaba con datos de la seleccion
+            // anterior aunque sessionStorage ya estuviera vacio (ej. despues
+            // de Limpiarseleccion()), arrastrando asientos viejos a la
+            // siguiente seleccion/evento.
+            PVsilla = []
         }
     } catch (error) {
     }
@@ -389,6 +400,17 @@ export function GetValores() {
     let codicontry = sessionStorage.getItem("codicontry") ? sessionStorage.getItem("codicontry") : false
     let evento = JSON.parse(sessionStorage.getItem("infoevento"))
 
+    // BUG FIX: la linea de abajo (eventoiva) y el resto de la funcion leen
+    // evento.iva/evento.codigoEvento sin chequear null -- si por lo que sea
+    // "infoevento" no esta en sessionStorage (pestaña vieja, navegacion
+    // directa a checkout, etc.) esto tronaba con TypeError y tumbaba toda la
+    // pantalla de compra (no se podia ni ver el total). Sin datos del evento
+    // no hay forma confiable de calcular IVA/exclusiones, asi que se trata
+    // como carrito vacio en vez de crashear.
+    if (evento === null) {
+        return { total: 0, comision: 0, subtotal: 0 }
+    }
+
     let eventoiva = evento != null && evento.hasOwnProperty(iva) ? "1.00" : evento.iva
 
     let user = JSON.parse(sessionStorage.getItem(DatosUsuarioLocalStorang)) ? JSON.parse(sessionStorage.getItem(DatosUsuarioLocalStorang)) : { discapacidad: "No" }
@@ -513,6 +535,15 @@ export function LimpiarLocalStore() {
     sessionStorage.removeItem("descuentoLinkPublico")
 }
 export function Limpiarseleccion() {
+    // BUG FIX: antes esto solo borraba las claves de sessionStorage, sin
+    // resetear PVsilla/PViten/valorDuplicadas (variables en memoria a nivel
+    // de modulo). Si el siguiente paso las usaba sin pasar por
+    // LimpiarLocalStore(), quedaban con datos de la seleccion/evento
+    // anterior -- ej. borrar() al "Anular Compra" solo llamaba a esta
+    // funcion, nunca a LimpiarLocalStore().
+    PVsilla = []
+    PViten = []
+    valorDuplicadas = []
     sessionStorage.removeItem(sillaspalco)
     sessionStorage.removeItem(listaasiento)
     sessionStorage.removeItem(CarritoTicket)
@@ -523,6 +554,9 @@ export function Limpiarseleccion() {
     sessionStorage.removeItem("sillascorre")
 }
 export function Limpiarselecciondos() {
+    PVsilla = []
+    PViten = []
+    valorDuplicadas = []
     sessionStorage.removeItem(sillaspalco)
     sessionStorage.removeItem(listaasiento)
     sessionStorage.removeItem(CarritoTicket)

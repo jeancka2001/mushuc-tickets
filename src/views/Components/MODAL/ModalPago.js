@@ -204,8 +204,12 @@ function ModalPago(props) {
 
 
         detenervelocidad()
-        //Limpiarseleccion()
-        //LimpiarLocalStore()
+        // BUG FIX: estaban comentadas -- el dialogo de "Anular Compra" le
+        // avisa al usuario "si abandonas perderás tus reservas", pero sin
+        // estas dos llamadas el carrito y la seleccion de asientos en
+        // sessionStorage/memoria NUNCA se limpiaban de verdad al confirmar.
+        Limpiarseleccion()
+        LimpiarLocalStore()
         usedispatch(clearMapa({}))
         usedispatch(borrarseleccion({ estado: "seleccionado" }))
         setModalPago(false)
@@ -541,11 +545,15 @@ function ModalPago(props) {
                         estado: "Hubo un error departe de Pagomedio"
                     }))
 
+                    // BUG FIX: esto limpiaba el carrito/seleccion igual que en
+                    // el camino exitoso, pero el mensaje invita a reintentar
+                    // ("intente más tarde") -- el usuario perdia sus asientos
+                    // por una falla de la pasarela/red, sin haber hecho nada
+                    // mal, y tenia que volver a elegir todo (con riesgo de que
+                    // ya no esten disponibles). El catch de red de mas abajo
+                    // ya NO limpia en este mismo caso, esto lo hace consistente.
                     usedispatch(setModal({ nombre: '', estado: "" }))
-                    LimpiarLocalStore()
-                    Limpiarseleccion()
                     usedispatch(clearMapa())
-
 
                     detenervelocidad()
                 }
@@ -652,10 +660,11 @@ function ModalPago(props) {
                             action: "Pyhome-error",
                             label: "Pendiente-TC",
                         })
+                        // BUG FIX: mismo caso que el bloque de arriba -- no
+                        // limpiar el carrito/seleccion en una falla que invita
+                        // a reintentar ("intente más tarde").
                         usedispatch(setModal({ nombre: '', estado: "" }))
                         setSpiner("d-none")
-                        LimpiarLocalStore()
-                        Limpiarseleccion()
                         usedispatch(clearMapa())
 
                     }

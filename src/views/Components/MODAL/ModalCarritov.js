@@ -189,7 +189,17 @@ const ModalCarritoView = (prop) => {
         return
     }
     useEffect(() => {
-        ListarMetodosPagoActivos().then((resp) => {
+        // BUG: esto llamaba a ListarMetodosPagoActivos() SIN codigoEvento --
+        // el backend entonces resuelve aplica_comision_boleto=true para TODOS
+        // los metodos (sin evento no hay restriccion que aplicar), y como este
+        // modal se monta ANTES/junto con ModalPago/ModalFormasPago, pisaba en
+        // sessionStorage[ComisionesPago] la respuesta SI escopeada por evento
+        // de esos otros modales -- la comision de la ticketera terminaba
+        // cobrandose en TODOS los metodos aunque el evento restringiera a solo
+        // uno (ver ComisionBoletoPanel.js). Mismo patron que ModalPago.js /
+        // ModalFormasPago.js: sacar el codigoEvento de "infoevento".
+        const codigoEvento = JSON.parse(sessionStorage.getItem("infoevento") || "{}")?.codigoEvento
+        ListarMetodosPagoActivos(codigoEvento).then((resp) => {
             if (Array.isArray(resp?.data)) {
                 sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
                 setMetodosActivos(resp.data.map((g) => g.metodo))
