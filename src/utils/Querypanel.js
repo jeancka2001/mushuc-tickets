@@ -176,6 +176,15 @@ export const GuardarEventoProximo = async (parms) => {
     return data;
 }
 
+// Antes esto dejaba que axios reventara la promesa en cualquier error (ej.
+// 401 "sesion expirada" -- el JWT dura 1-2h). Como GetEventos() en
+// Evento/index.js pide varios estados en paralelo con Promise.all, un solo
+// rechazo tumbaba TODA la carga sin avisar nada -- la pagina se quedaba
+// "cargando" para siempre, indistinguible de estar lenta. Ahora se atrapa
+// el error y se devuelve el mismo shape {success:false,...} que ya manda el
+// backend (incluye sesion_expirada:true en el 401), para que quien llama
+// pueda chequearlo sin su propio try/catch y sin que Promise.all aborte las
+// demas peticiones.
 export const ListarEventos = async (parms) => {
     const estado = parms || "ACTIVO";
     const user = clienteInfo();
@@ -188,17 +197,24 @@ export const ListarEventos = async (parms) => {
         headers,
     });
 
-    const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/" + estado + "/", {
-        headers
-    })
+    try {
+        const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/" + estado + "/", {
+            headers
+        })
 
-    console.log("[Querypanel][ListarEventos] response", {
-        success: data?.success,
-        total: Array.isArray(data?.data) ? data.data.length : 0,
-        codigos: Array.isArray(data?.data) ? data.data.map((e) => e.codigoEvento) : [],
-    });
-    
-    return data;
+        console.log("[Querypanel][ListarEventos] response", {
+            success: data?.success,
+            total: Array.isArray(data?.data) ? data.data.length : 0,
+            codigos: Array.isArray(data?.data) ? data.data.map((e) => e.codigoEvento) : [],
+        });
+
+        return data;
+    } catch (error) {
+        console.log("[Querypanel][ListarEventos] error", error?.response?.status, error?.response?.data)
+        return error?.response?.data?.sesion_expirada
+            ? error.response.data
+            : { success: false, message: "Error al listar los eventos" }
+    }
 }
 export const EventosActivos = async (parms) => {
     const user = clienteInfo();
@@ -211,17 +227,24 @@ export const EventosActivos = async (parms) => {
         headers,
     });
 
-    const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/" + parms +"/", {
-        headers
-    })
+    try {
+        const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/" + parms + "/", {
+            headers
+        })
 
-    console.log("[Querypanel][EventosActivos] response", {
-        success: data?.success,
-        total: Array.isArray(data?.data) ? data.data.length : 0,
-        codigos: Array.isArray(data?.data) ? data.data.map((e) => e.codigoEvento) : [],
-    });
+        console.log("[Querypanel][EventosActivos] response", {
+            success: data?.success,
+            total: Array.isArray(data?.data) ? data.data.length : 0,
+            codigos: Array.isArray(data?.data) ? data.data.map((e) => e.codigoEvento) : [],
+        });
 
-    return data;
+        return data;
+    } catch (error) {
+        console.log("[Querypanel][EventosActivos] error", error?.response?.status, error?.response?.data)
+        return error?.response?.data?.sesion_expirada
+            ? error.response.data
+            : { success: false, message: "Error al listar los eventos" }
+    }
 }
 export const listarpreciolocalidad = async (parms) => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/ListaPreciosLocalidades/" + parms, {

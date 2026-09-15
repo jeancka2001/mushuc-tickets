@@ -17,7 +17,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import 'moment-timezone'
 import 'moment/locale/es';
 import { ListaPreciosEvent } from "utils/EventosQuery";
-import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { clienteInfo, removeDatosUsuario } from "utils/DatosUsuarioLocalStorag";
 import { EventosActivos } from "utils/Querypanel";
 import { isAfter, parse } from "date-fns";
 import { ObtenerEveNtis } from "StoreRedux/Slice/mapaLocalSlice";
@@ -56,6 +56,21 @@ const EventosViews = () => {
     if (!canCreateEvento) return
     setShowProximo(true)
   }
+  // Si vence la sesion (JWT), ListarEventos/EventosActivos ya no revientan
+  // la promesa -- devuelven {success:false, sesion_expirada:true, ...} (ver
+  // Querypanel.js). Antes esto fallaba en silencio: la pagina se quedaba sin
+  // actualizar la lista y sin avisar nada, indistinguible de estar lenta.
+  const sesionExpiro = (...respuestas) => respuestas.some((r) => r?.sesion_expirada === true)
+  const avisarSesionExpirada = () => {
+    dispatch(setToastes({
+      show: true,
+      message: 'Tu sesión expiró. Vuelve a iniciar sesión para ver los eventos.',
+      color: 'bg-danger',
+      estado: 'Sesión expirada'
+    }))
+    removeDatosUsuario()
+    history("/")
+  }
   async function GetEventos() {
     try {
       console.log("[EventosViews][GetEventos] usuario logueado", {
@@ -64,10 +79,15 @@ const EventosViews = () => {
         username: useradmin?.username,
       })
 
-      const lista = await ListarEventos("ACTIVO")
-      const lsyt = await EventosActivos("PROCESO")
-      const proximos = await EventosActivos("PROXIMO")
-      const cancelados = await EventosActivos("CANCELADO")
+      // Las 4 consultas son independientes entre si -- antes se pedian una
+      // por una con await secuencial (4 round-trips en serie, "se demora
+      // mucho" reportado en el panel). Promise.all las dispara juntas.
+      const [lista, lsyt, proximos, cancelados] = await Promise.all([
+        ListarEventos("ACTIVO"),
+        EventosActivos("PROCESO"),
+        EventosActivos("PROXIMO"),
+        EventosActivos("CANCELADO"),
+      ])
 
       console.log("[EventosViews][GetEventos] respuestas", {
         activos: {
@@ -92,6 +112,11 @@ const EventosViews = () => {
         }
       })
 
+      if (sesionExpiro(lista, lsyt, proximos, cancelados)) {
+        avisarSesionExpirada()
+        return
+      }
+
       if (lista.success) {
         const eventosActivos = Array.isArray(lista?.data) ? lista.data : []
         const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
@@ -115,10 +140,16 @@ const EventosViews = () => {
     else
       try {
         const elimina = await EliminarEvento(codigo)
-        const lista = await ListarEventos("ACTIVO")
-        const lsyt = await EventosActivos("PROCESO")
-        const proximos = await EventosActivos("PROXIMO")
-        const cancelados = await EventosActivos("CANCELADO")
+        const [lista, lsyt, proximos, cancelados] = await Promise.all([
+          ListarEventos("ACTIVO"),
+          EventosActivos("PROCESO"),
+          EventosActivos("PROXIMO"),
+          EventosActivos("CANCELADO"),
+        ])
+        if (sesionExpiro(lista, lsyt, proximos, cancelados)) {
+          avisarSesionExpirada()
+          return
+        }
         if (elimina.success) {
           const eventosActivos = Array.isArray(lista?.data) ? lista.data : []
           const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
