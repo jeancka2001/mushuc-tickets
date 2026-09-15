@@ -25,8 +25,9 @@ const EditaruserView = (props) => {
   const [showtoas, setShowToas] = useState(false);
   const [eventosDisponibles, setEventosDisponibles] = useState([])
   const [errorEventos, setErrorEventos] = useState("")
-  // Vendedores existentes para elegir "padre" (comision jerarquica). Se
-  // excluye al propio usuario en edicion mas abajo, al armar las opciones.
+  // Vendedores existentes para elegir "usuario nivel 1" (comision
+  // jerarquica). Se excluye al propio usuario en edicion mas abajo, al
+  // armar las opciones.
   const [vendedoresDisponibles, setVendedoresDisponibles] = useState([])
   // Catalogo de metodos de pago configurados (Ajustes > Metodos de Pago),
   // para el checklist "Metodos de pago permitidos". Se lee de ahi (no un
@@ -40,13 +41,20 @@ const EditaruserView = (props) => {
     password: '',
     id: '',
     eventos_asignados: [],
-    id_padre: null,
+    id_nivel1: null,
     comision_porcentaje: '',
-    comision_padre_porcentaje: '',
+    comision_nivel1_porcentaje: '',
     metodos_pago_permitidos: []
   })
 
   const isPerfilGlobal = String(datos.perfil || '').toLowerCase() === 'admin'
+
+  // Sistema estrictamente de 2 niveles (ver resolverIdNivel1 en
+  // User.controller.js): si este usuario ya es "nivel 1" de otros, no puede
+  // a su vez tener su propio nivel 1; y solo se puede elegir como nivel 1 a
+  // alguien que hoy es "libre" (sin nivel 1 propio).
+  const esNivel1DeOtros = vendedoresDisponibles.some((v) => String(v.id_nivel1) === String(datos.id))
+  const opcionesNivel1 = vendedoresDisponibles.filter((v) => String(v.id) !== String(datos.id) && !v.id_nivel1)
 
   function handelchnge(e) {
     setDatos({
@@ -89,9 +97,9 @@ const EditaruserView = (props) => {
       "perfil": datos.perfil,
       "new_password": datos.password,
       "eventos_asignados": datos.eventos_asignados,
-      "id_padre": datos.id_padre || null,
+      "id_nivel1": datos.id_nivel1 || null,
       "comision_porcentaje": datos.comision_porcentaje === '' ? null : Number(datos.comision_porcentaje),
-      "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje),
+      "comision_nivel1_porcentaje": datos.comision_nivel1_porcentaje === '' ? null : Number(datos.comision_nivel1_porcentaje),
       "metodos_pago_permitidos": datos.metodos_pago_permitidos
     }
 
@@ -145,14 +153,14 @@ const EditaruserView = (props) => {
     else {
       try {
         setValidate("")
-        // Campos de comision/padre son opcionales -- se agregan aparte para
+        // Campos de comision/nivel 1 son opcionales -- se agregan aparte para
         // no romper la validacion de arriba (Object.values(params).every),
         // que exige que TODO valor sea truthy y null/'' no lo son.
         const paramsConComision = {
           ...params,
-          "id_padre": datos.id_padre || null,
+          "id_nivel1": datos.id_nivel1 || null,
           "comision_porcentaje": datos.comision_porcentaje === '' ? null : Number(datos.comision_porcentaje),
-          "comision_padre_porcentaje": datos.comision_padre_porcentaje === '' ? null : Number(datos.comision_padre_porcentaje),
+          "comision_nivel1_porcentaje": datos.comision_nivel1_porcentaje === '' ? null : Number(datos.comision_nivel1_porcentaje),
           "metodos_pago_permitidos": datos.metodos_pago_permitidos
         }
         const useradd = await CrearUser(paramsConComision)
@@ -208,15 +216,15 @@ const EditaruserView = (props) => {
     }
   }
 
-  // Trae la lista de usuarios existentes para el combo "Vendedor padre"
+  // Trae la lista de usuarios existentes para el combo "Usuario nivel 1"
   // (comision jerarquica). Best-effort: si falla, el combo queda vacio pero
-  // no bloquea crear/editar el usuario (el padre es opcional).
+  // no bloquea crear/editar el usuario (el nivel 1 es opcional).
   const cargarVendedoresDisponibles = async () => {
     try {
       const data = await GetUserList()
       setVendedoresDisponibles(Array.isArray(data?.users) ? data.users : [])
     } catch (error) {
-      console.error("[ModalUsuario] error cargando vendedores para 'padre':", error)
+      console.error("[ModalUsuario] error cargando vendedores para 'nivel 1':", error)
       setVendedoresDisponibles([])
     }
   }
@@ -261,9 +269,9 @@ const EditaruserView = (props) => {
       password: '',
       id: '',
       eventos_asignados: [],
-      id_padre: null,
+      id_nivel1: null,
       comision_porcentaje: '',
-      comision_padre_porcentaje: '',
+      comision_nivel1_porcentaje: '',
       metodos_pago_permitidos: []
     })
     setValidate("")
@@ -284,9 +292,9 @@ const EditaruserView = (props) => {
         password: '',
         id: datosuser.id,
         eventos_asignados: eventosAsignadosDelUsuario,
-        id_padre: datosuser.id_padre || null,
+        id_nivel1: datosuser.id_nivel1 || null,
         comision_porcentaje: datosuser.comision_porcentaje == null ? '' : String(datosuser.comision_porcentaje),
-        comision_padre_porcentaje: datosuser.comision_padre_porcentaje == null ? '' : String(datosuser.comision_padre_porcentaje),
+        comision_nivel1_porcentaje: datosuser.comision_nivel1_porcentaje == null ? '' : String(datosuser.comision_nivel1_porcentaje),
         metodos_pago_permitidos: Array.isArray(datosuser.metodos_pago_permitidos) ? datosuser.metodos_pago_permitidos : []
       })
     }
@@ -299,9 +307,9 @@ const EditaruserView = (props) => {
         password: '',
         id: '',
         eventos_asignados: [],
-        id_padre: null,
+        id_nivel1: null,
         comision_porcentaje: '',
-        comision_padre_porcentaje: '',
+        comision_nivel1_porcentaje: '',
         metodos_pago_permitidos: []
       })
     }
@@ -451,20 +459,24 @@ const EditaruserView = (props) => {
                 <div className="row">
                   <div className="col-md-6 mb-2">
                     <label className="form-label">
-                      <b>Vendedor padre</b> <small className="text-muted">(opcional, comisión jerárquica)</small>
+                      <b>Usuario nivel 1</b> <small className="text-muted">(opcional, comisión jerárquica -- este usuario pasa a ser "nivel 2" de quien elijas)</small>
                     </label>
                     <Select
                       isClearable
-                      placeholder="Sin padre"
-                      options={vendedoresDisponibles
-                        .filter((v) => String(v.id) !== String(datos.id))
-                        .map((v) => ({ value: v.id, label: v.name || v.username || `#${v.id}` }))}
+                      isDisabled={esNivel1DeOtros}
+                      placeholder={esNivel1DeOtros ? "Ya es nivel 1 de otros usuarios" : "Sin nivel 1 (este usuario es nivel 1)"}
+                      options={opcionesNivel1.map((v) => ({ value: v.id, label: v.name || v.username || `#${v.id}` }))}
                       value={(() => {
-                        const encontrado = vendedoresDisponibles.find((v) => String(v.id) === String(datos.id_padre))
+                        const encontrado = vendedoresDisponibles.find((v) => String(v.id) === String(datos.id_nivel1))
                         return encontrado ? { value: encontrado.id, label: encontrado.name || encontrado.username } : null
                       })()}
-                      onChange={(opt) => setDatos({ ...datos, id_padre: opt ? opt.value : null })}
+                      onChange={(opt) => setDatos({ ...datos, id_nivel1: opt ? opt.value : null })}
                     />
+                    {esNivel1DeOtros && (
+                      <small className="text-muted d-block mt-1">
+                        Este usuario ya tiene vendedores nivel 2 a su cargo, por eso no puede tener su propio nivel 1 (el sistema es de 2 niveles nada más).
+                      </small>
+                    )}
                   </div>
                   <div className="col-md-3 mb-2">
                     <label className="form-label"><b>% Comisión propia</b></label>
@@ -479,15 +491,15 @@ const EditaruserView = (props) => {
                     </div>
                   </div>
                   <div className="col-md-3 mb-2">
-                    <label className="form-label"><b>% Para el padre</b></label>
+                    <label className="form-label"><b>% Para nivel 1</b></label>
                     <div className="input-group">
                       <input
                         type="number" min="0" max="100" step="0.01"
                         className="form-control"
-                        disabled={!datos.id_padre}
-                        value={datos.comision_padre_porcentaje}
-                        onChange={(e) => setDatos({ ...datos, comision_padre_porcentaje: e.target.value })}
-                        placeholder={!datos.id_padre ? "Requiere padre" : ""}
+                        disabled={!datos.id_nivel1}
+                        value={datos.comision_nivel1_porcentaje}
+                        onChange={(e) => setDatos({ ...datos, comision_nivel1_porcentaje: e.target.value })}
+                        placeholder={!datos.id_nivel1 ? "Requiere nivel 1" : ""}
                       />
                       <span className="input-group-text">%</span>
                     </div>

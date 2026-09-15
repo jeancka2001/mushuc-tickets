@@ -27,11 +27,11 @@ export const GetUserList = async () => {
     return data;
 }
 
-/**Actualiza SOLO el padre y los % de comision de un usuario (endpoint
+/**Actualiza SOLO el nivel 1 y los % de comision de un usuario (endpoint
  * minimo, no toca username/perfil/eventos -- ver ActualizarComisionUsuario
- * en User.controller.js). Pensado para el editor rapido de "hijos" en la
- * ficha del padre (Usuarioid.js), donde no conviene reusar EditUser porque
- * ese si reescribe username/perfil/eventos_asignados por completo. */
+ * en User.controller.js). Pensado para el editor rapido de "nivel 2" en la
+ * ficha del nivel 1 (Usuarioid.js), donde no conviene reusar EditUser
+ * porque ese si reescribe username/perfil/eventos_asignados por completo. */
 export const ActualizarComisionUsuario = async (id, parms) => {
     const { data } = await axios.put("https://api.t-ickets.com/ms_login/api/v1/actualizar_comision_usuario/" + id, parms, {
         headers: getHeadersWithUserContext()
@@ -39,13 +39,14 @@ export const ActualizarComisionUsuario = async (id, parms) => {
     return data
 }
 
-/**Reporte de comisiones (jerarquia padre/hijo) -- ver User.controller.js
- * ReporteComisionesVendedores. fecha_init/fecha_fin son opcionales
- * ('YYYY-MM-DD'); sin ellas trae todo el historico. */
-export const ReporteComisionesVendedores = async (fecha_init, fecha_fin) => {
+/**Reporte de comisiones (jerarquia de 2 niveles) -- ver User.controller.js
+ * ReporteComisionesVendedores. fecha_init/fecha_fin y codigoEvento son
+ * opcionales (fechas en 'YYYY-MM-DD'); sin ellas trae todo el historico /
+ * todos los eventos. */
+export const ReporteComisionesVendedores = async (fecha_init, fecha_fin, codigoEvento) => {
     const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/reporte_comisiones_vendedores", {
         headers: getHeadersWithUserContext(),
-        params: { fecha_init, fecha_fin }
+        params: { fecha_init, fecha_fin, codigoEvento: codigoEvento || undefined }
     })
     return data;
 }

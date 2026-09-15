@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { logs } from "utils/userQuery";
-import { infoOrden } from "utils/index";
+import { infoOrdenesBulk } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
@@ -96,17 +96,17 @@ export default function ListarLogs() {
                         .filter(id => id != null)
                 )];
 
-                // Fetch en paralelo solo para los canjes
-                const resultados = await Promise.all(
-                    idsUnicos.map(id => infoOrden(id).catch(() => null))
-                );
+                // 1 sola consulta para todos los ids (antes: 1 request por
+                // id en paralelo -- lento con historiales grandes, y cada id
+                // de una orden ya eliminada tiraba un 404 individual).
+                const ordenesPorId = await infoOrdenesBulk(idsUnicos);
 
                 // Mapa id → info de la orden
                 const ordenMap = {};
-                idsUnicos.forEach((id, i) => {
-                    const resp = resultados[i];
-                    if (resp?.estado && resp?.data) {
-                        const { orden, total_boletos, canjeados, no_canjeados } = resp.data;
+                idsUnicos.forEach((id) => {
+                    const info = ordenesPorId?.[id];
+                    if (info) {
+                        const { orden, total_boletos, canjeados, no_canjeados } = info;
                         ordenMap[id] = {
                             cliente:       orden?.nombreCompleto             ?? "",
                             evento:        extraerEvento(orden?.info_concierto),

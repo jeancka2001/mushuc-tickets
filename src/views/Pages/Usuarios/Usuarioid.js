@@ -9,7 +9,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { GetRoles } from "utils/Querypanel";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import EditaruserView from "./ModalEditar";
-import HijosPanel from "./HijosPanel";
+import Nivel2Panel from "./Nivel2Panel";
 import { ColumnaUsuarioid } from "utils/ColumnTabla";
 import moment from "moment";
 import 'moment-timezone';
@@ -55,9 +55,9 @@ const UseridView = () => {
           perfil: dato[0].perfil,
           password: '',
           eventos_asignados: Array.isArray(dato[0].eventos_asignados) ? dato[0].eventos_asignados : [],
-          id_padre: dato[0].id_padre || null,
+          id_nivel1: dato[0].id_nivel1 || null,
           comision_porcentaje: dato[0].comision_porcentaje,
-          comision_padre_porcentaje: dato[0].comision_padre_porcentaje,
+          comision_nivel1_porcentaje: dato[0].comision_nivel1_porcentaje,
           metodos_pago_permitidos: Array.isArray(dato[0].metodos_pago_permitidos) ? dato[0].metodos_pago_permitidos : []
         })
       }
@@ -274,8 +274,8 @@ const UseridView = () => {
 
         </Row>
         {datauser.id && (
-          <HijosPanel
-            padreId={datauser.id}
+          <Nivel2Panel
+            nivel1Id={datauser.id}
             todosLosUsuarios={todosLosUsuarios}
             recargar={ListarUsuarios}
           />

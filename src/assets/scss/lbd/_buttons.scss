@@ -119,7 +119,15 @@
   opacity: 0.85;
 }
 
-button[type="button"] {
+// Reset generico del template para botones HTML lisos (ej. cerrar modal).
+// :not(.MuiButtonBase-root) es imprescindible: un atributo-selector como
+// button[type="button"] tiene mas especificidad (0,1,1) que una sola clase
+// de MUI como .MuiButton-containedPrimary (0,1,0), asi que sin esta
+// exclusion esta regla le gana a MUI y deja TODO boton "contained" con
+// background transparent -- se ve blanco/solo el borde, y "aparece" al
+// pasar el mouse porque el estado :hover de MUI (dos clases = mas
+// especificidad) si le vuelve a ganar a esta regla.
+button[type="button"]:not(.MuiButtonBase-root) {
   appearance: none;
   background: transparent;
   border: 0;
