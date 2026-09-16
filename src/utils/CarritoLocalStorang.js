@@ -530,7 +530,19 @@ export function LimpiarLocalStore() {
     sessionStorage.removeItem(CarritoTicket)
     // sessionStorage.removeItem(Metodos)
     sessionStorage.removeItem("codicontry")
-    // Descuento elegido para ESTA venta -- no debe arrastrarse a la siguiente.
+}
+
+// BUG FIX: el descuento por link publico (?desc=CODIGO) se guardaba bien al
+// entrar a la tienda, pero LimpiarLocalStore() lo borraba de nuevo apenas el
+// cliente abria un evento para empezar a comprar (Flasdeticket/index.js
+// abrir() llama a LimpiarLocalStore() como reseteo general) -- el mensaje de
+// "obtuviste un descuento" ya se habia mostrado, pero para cuando el cliente
+// llegaba a seleccionar asientos/pagar, descuentoVentaSel/descuentoLinkPublico
+// ya no existian, asi que ni el total ni la compra enviada al backend lo
+// aplicaban nunca. Ahora el descuento se limpia aparte, SOLO cuando la
+// compra realmente se envia (ModalPago.js, en los caminos donde ya se
+// registro/genero el link de pago) -- no al simplemente abrir un evento.
+export function LimpiarDescuentoVenta() {
     sessionStorage.removeItem("descuentoVentaSel")
     sessionStorage.removeItem("descuentoLinkPublico")
 }

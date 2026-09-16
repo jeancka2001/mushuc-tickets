@@ -36,7 +36,7 @@ import 'handsontable/styles/handsontable.min.css';
 import 'handsontable/styles/ht-theme-main.min.css';
 import { registerAllModules } from 'handsontable/registry';
 
-registerAllModules();
+registerAllModules(); 
 
 function ExternalRedirect(e) {
 

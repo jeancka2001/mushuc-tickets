@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import Pagos from "../../../assets/imagen/pagosmedios.jpeg"
 let Dunas = "https://www.deuna.uanataca.ec/assets/images/deunalogo.png"
 import { GenerarLinkPagoMedios, EnviarmensajeWhastapp } from 'utils/Query';
-import { LimpiarLocalStore, Limpiarseleccion } from '../../../utils/CarritoLocalStorang';
+import { LimpiarLocalStore, Limpiarseleccion, LimpiarDescuentoVenta } from '../../../utils/CarritoLocalStorang';
 import { getDatosUsuariosLocalStorag } from 'utils/DatosUsuarioLocalStorag';
 import { GetMetodo, GetValores } from '../../../utils/CarritoLocalStorang';
 import { Modal, Spinner } from 'react-bootstrap';
@@ -387,6 +387,7 @@ function ModalPago(props) {
                             setSpiner("d-none")
                             LimpiarLocalStore()
                             Limpiarseleccion()
+                            LimpiarDescuentoVenta()
                             const botonDunaHTML = `
     <div style="text-align: center; padding: 20px;">
         <p style="color: #333; font-size: 1.1em; margin-bottom: 25px; font-weight: 500;">
@@ -455,6 +456,7 @@ function ModalPago(props) {
                         setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
+                        LimpiarDescuentoVenta()
                         const qrContentHTML = `
     <div style="text-align: center; padding: 10px;">
         <img 
@@ -475,12 +477,14 @@ function ModalPago(props) {
                         setSpiner("d-none");
                         LimpiarLocalStore();
                         Limpiarseleccion();
+                        LimpiarDescuentoVenta();
                         // 1. Limpieza inicial
                         // Si estás en React, mantienes estas llamadas:
                         usedispatch(setModal({ nombre: '', estado: "" }));
                         setSpiner("d-none"); // Oculta el spinner principal
                         LimpiarLocalStore();
                         Limpiarseleccion();
+                        LimpiarDescuentoVenta();
 
                         // 2. Llamada a JQuery-Confirm.js para mostrar el QR
                         $.confirm({
@@ -521,6 +525,7 @@ function ModalPago(props) {
                         setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
+                        LimpiarDescuentoVenta()
                         abrirLinkPasarela(ouput.url, metodo)
                     } else if (metodo != "Duna") {
                         usedispatch(setModal({ nombre: 'pago', estado: ouput.url }))
@@ -528,6 +533,7 @@ function ModalPago(props) {
                         setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
+                        LimpiarDescuentoVenta()
                     }
 
                     //detenervelocidad()
@@ -644,6 +650,7 @@ function ModalPago(props) {
                         setSpiner("d-none")
                         LimpiarLocalStore()
                         Limpiarseleccion()
+                        LimpiarDescuentoVenta()
                         abrirLinkPasarela(ouput.url, "Payphone")
 
                     }
@@ -739,6 +746,7 @@ function ModalPago(props) {
             usedispatch(setModal({ nombre: '', estado: "" }))
             LimpiarLocalStore()
             Limpiarseleccion()
+            LimpiarDescuentoVenta()
             usedispatch(clearMapa())
             detenervelocidad()
             return
@@ -793,6 +801,7 @@ function ModalPago(props) {
             usedispatch(setModal({ nombre: '', estado: "" }))
             LimpiarLocalStore()
             Limpiarseleccion()
+            LimpiarDescuentoVenta()
             usedispatch(clearMapa())
             detenervelocidad()
             return
@@ -808,6 +817,7 @@ function ModalPago(props) {
         usedispatch(setModal({ nombre: '', estado: "" }))
         LimpiarLocalStore()
         Limpiarseleccion()
+        LimpiarDescuentoVenta()
         usedispatch(clearMapa())
         detenervelocidad()
         abrirLinkPasarela(URL, metodo)
