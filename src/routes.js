@@ -48,7 +48,7 @@ var routes = [
     path: "/ver_qr",
     layout: "/admin",
     name: "ver qrs",
-    icon: "nc-icon nc-image",
+    icon: "nc-icon nc-image", 
     component: QrViewer,
     permiso: ["superadmin", "super_admin", "admin"]
   },
