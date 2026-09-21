@@ -723,10 +723,10 @@ const Reporte = (props) => {
                   className={`btn ${tipoBoleto === 'digital' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setTipoBoleto('digital')}
                 >Digital</button>
-                <button type="button"
+                {/* <button type="button"
                   className={`btn ${tipoBoleto === 'fisico' ? 'btn-primary' : 'btn-outline-primary'}`}
                   onClick={() => setTipoBoleto('fisico')}
-                >Boleto físico</button>
+                >Boleto físico</button> */}
               </div>
             </div>
             {tipoBoleto === 'fisico' && (
