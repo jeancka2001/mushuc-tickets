@@ -1,6 +1,7 @@
 import axios from "axios";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { getUsuario } from "utils/DatosUsuarioLocalStorag";
 import { Host } from "utils/constantes";
 import { boleteriaAxios } from "utils/index";
 
@@ -118,6 +119,33 @@ export const ReporteVentasUsuario = async (fecha_init, fecha_fin, canal = "", de
         return data
     } catch (error) {
         return error
+    }
+}
+
+// Auditoria de comprobantes de pago (solo perfil admin -- ver
+// ListarComprobantesPago en RegistraCompra.controller.js). A diferencia del
+// resto de este archivo, este endpoint SI valida el perfil en el backend,
+// por eso manda el JWT real (Authorization: Bearer) ademas del Basic.
+export const ListarComprobantesPago = async (fecha_init = "", fecha_fin = "", codigoEvento = "") => {
+    try {
+        const qs = new URLSearchParams({
+            ...(fecha_init ? { fecha_init } : {}),
+            ...(fecha_fin ? { fecha_fin } : {}),
+            ...(codigoEvento ? { codigoEvento } : {})
+        }).toString()
+        let { data } = await axios.get(
+            "https://api.t-ickets.com/ms_login/api/v1/comprobantes_pago?" + qs,
+            {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                    'Authorization': `Bearer ${getUsuario()}`
+                }
+            }
+        )
+        return data
+    } catch (error) {
+        return { success: false, message: error?.response?.data?.message || "Error al listar los comprobantes", error }
     }
 }
 

@@ -23,6 +23,7 @@ const DetalleCompraView = Loadable(lazy(() => import("views/Pages/VenderTiket.js
 const InformeView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Aprobar/Informeventa")));
 const ReportePorUsuarioView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ReportePorUsuario")));
 const ReporteComisionesView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ReporteComisiones")));
+const ComprobantesPagoView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ComprobantesPago")));
 const ConsolidacionView = Loadable(lazy(() => import("views/Pages/Consolidados/index.js")));
 const OCRApiViews = Loadable(lazy(() => import("views/Pages/Autorizacion/OCRapi")));
 const ListarLogs = Loadable(lazy(() => import("views/Pages/Infolog")));
@@ -246,6 +247,16 @@ var routes = [
         mini: "*",
         component: ReporteComisionesView,
         permiso: ["admin", "super_admin"]
+      },
+      {
+        path: "/Comprobantes-Pago",
+        layout: "/admin",
+        name: "Comprobantes de pago",
+        mini: "*",
+        component: ComprobantesPagoView,
+        // A proposito SOLO "admin" (ni super_admin, ni vendedores, ni nadie
+        // mas) -- pedido explicito para esta pantalla de auditoria.
+        permiso: ["admin"]
       },
       {
         path: "/Vender-Tickets/vender/:id",

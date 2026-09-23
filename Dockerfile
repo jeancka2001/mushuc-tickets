@@ -2,7 +2,9 @@
 # elimino Buffer.SlowBuffer; eso rompe buffer-equal-constant-time (dep de
 # jsonwebtoken) durante el postinstall de @progress/kendo-licensing y npm install
 # falla. No subir de la 20 sin verificar esa cadena de dependencias.
-FROM node:20-alpine
+# Se descarga desde el espejo publico de AWS ECR (docker.io estaba devolviendo
+# 429 Too Many Requests incluso logueado) -- misma imagen exacta, otro registro.
+FROM public.ecr.aws/docker/library/node:20-alpine
 WORKDIR /app
 
 COPY package*.json ./
