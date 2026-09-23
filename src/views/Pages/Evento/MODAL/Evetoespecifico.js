@@ -11,6 +11,7 @@ import Modalupdate from "./ModalupdateEvento"
 import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
 import ComisionBoletoPanel from "./ComisionBoletoPanel"
+import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -1225,6 +1226,15 @@ console.log("descargando", id);
     const ivaV3Historico = IVA_MULTIPLIER > 0 ? (subtotalV3Historico * IVA_MULTIPLIER) : 0
     const totalV3Historico = subtotalV3Historico + ivaV3Historico
 
+    // TOTAL FINAL de arriba es BRUTO (subtotal+iva de registraCompra.subtotal,
+    // que nunca se toca cuando hay descuento -- ver descuentos.js). El monto
+    // realmente descontado ya se calcula aparte en Factura_Localidades_Descuentos
+    // (report.facturaDescuentosResumen), pero nunca se restaba de este total,
+    // asi que "TOTAL FINAL" no reflejaba lo que en verdad se cobro. Se resta
+    // aca para que el numero final sea el neto real.
+    const montoDescontadoV3Historico = Number(report.facturaDescuentosResumen?.monto_descontado_total || 0)
+    const totalNetoV3Historico = totalV3Historico - montoDescontadoV3Historico
+
     // const ivaV2Comparativo = ivaRate > 0 ? (subtotalV2Comparativo * ivaRate / 100) : 0
     // const totalV2Comparativo = subtotalV2Comparativo + ivaV2Comparativo
 
@@ -1439,7 +1449,7 @@ console.log("descargando", id);
             y += 7
         }
 
-        const totalRowsCount = IVA_PERCENT > 0 ? 4 : 3
+        const totalRowsCount = (IVA_PERCENT > 0 ? 4 : 3) + (montoDescontadoV3Historico > 0 ? 1 : 0) + 1
         const totalBoxHeight = totalRowsCount * 7
         doc.setDrawColor(200, 200, 200)
         doc.rect(resumenX, y - 4.5, resumenW, totalBoxHeight)
@@ -1448,7 +1458,11 @@ console.log("descargando", id);
         if (IVA_PERCENT > 0) {
             drawTotalRow(`IVA (${IVA_PERCENT}%)`, `$ ${ivaV3Historico.toFixed(2)}`)
         }
-        drawTotalRow('TOTAL FINAL', `$ ${totalV3Historico.toFixed(2)}`, true)
+        drawTotalRow('TOTAL FINAL (bruto)', `$ ${totalV3Historico.toFixed(2)}`)
+        if (montoDescontadoV3Historico > 0) {
+            drawTotalRow('Descuentos aplicados', `- $ ${montoDescontadoV3Historico.toFixed(2)}`)
+        }
+        drawTotalRow('TOTAL FINAL NETO', `$ ${totalNetoV3Historico.toFixed(2)}`, true)
 
         // ── Sección 2: TOTALES VENDIDOS POR LOCALIDAD ────────────────────────
         y += 10
@@ -2555,9 +2569,19 @@ console.log("descargando", id);
                                                         <th colSpan={4} className="text-end">IVA ({IVA_PERCENT}%)</th>
                                                         <th className="text-center">$ {ivaV3Historico.toFixed(2)}</th>
                                                     </tr>}
-                                                    <tr className="table-success">
-                                                        <th colSpan={4} className="text-end">TOTAL FINAL</th>
+                                                    <tr>
+                                                        <th colSpan={4} className="text-end">TOTAL FINAL (bruto, sin descuentos)</th>
                                                         <th className="text-center">$ {totalV3Historico.toFixed(2)}</th>
+                                                    </tr>
+                                                    {montoDescontadoV3Historico > 0 && (
+                                                        <tr className="text-success">
+                                                            <th colSpan={4} className="text-end">Descuentos aplicados</th>
+                                                            <th className="text-center">- $ {montoDescontadoV3Historico.toFixed(2)}</th>
+                                                        </tr>
+                                                    )}
+                                                    <tr className="table-success">
+                                                        <th colSpan={4} className="text-end">TOTAL FINAL NETO</th>
+                                                        <th className="text-center">$ {totalNetoV3Historico.toFixed(2)}</th>
                                                     </tr>
                                                 </tfoot>
                                             </table>
@@ -2611,6 +2635,14 @@ console.log("descargando", id);
                                 </div>
                             </div>
                         </div>
+
+                        {perfilUsuario === 'admin' && (
+                            <div className="row mt-2">
+                                <div className="col-12">
+                                    <ComisionesVendedoresEventoPanel codigoEvento={id} />
+                                </div>
+                            </div>
+                        )}
 
                         <div className="row mt-2">
                             <div className="col-12">

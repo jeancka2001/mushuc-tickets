@@ -8,7 +8,10 @@ import AdminNavbar from "components/Navbars/AdminNavbar.js";
 import AdminFooter from "components/Footers/AdminFooter.js";
 import FixedPlugin from "components/FixedPlugin/FixedPlugin.js";
 import SubcritorNavbar from "components/Navbars/SubcritoNavbar";
-import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { clienteInfo, estaSesionExpirada } from "utils/DatosUsuarioLocalStorag";
+import { useDispatch, useSelector } from "react-redux";
+import { setSesionExpirada } from "StoreRedux/Slice/SuscritorSlice";
+import SesionExpirada from "views/Components/SesionExpirada";
 import routes from "routesub.js"
 // dinamically create dashboard routes
 //import routes from "routes.js";
@@ -23,6 +26,8 @@ import { useEffect } from "react";
 function Admin() {
   let user = clienteInfo()
   const history = useNavigate()
+  const dispatch = useDispatch()
+  const sesionExpiradaFlag = useSelector((state) => state.SuscritorSlice.sesionExpirada)
   const [sidebarImage, setSidebarImage] = React.useState(image3);
   const [sidebarBackground, setSidebarBackground] = React.useState("black");
   const getRoutes = (routes) => {
@@ -55,11 +60,44 @@ function Admin() {
     superpuesto.classList.add("d-none")
     if(user==null){
       history("/auth/login", { replace: true })
+      return
+    }
+    // jwtDecode no valida nada, solo lee el payload -- un token vencido se
+    // "decodifica" normal (user queda truthy) y antes esto lo dejaba pasar
+    // como sesion valida. Con esto se detecta apenas se entra a una pantalla.
+    if (estaSesionExpirada()) {
+      dispatch(setSesionExpirada(true))
     }
 
   }, [])
+
+  // Chequeo periodico: el JWT dura 2h (LoginAdmin.controller.js) y el
+  // usuario puede quedarse trabajando con la pestaña abierta mas que eso --
+  // sin esto, recien se enteraria cuando el interceptor de axios agarrara
+  // un 401, y varios endpoints del backend ni siquiera lo mandan explicito
+  // (dejan pasar el request con datos vacios/incompletos, ver utils/index.js).
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      if (estaSesionExpirada()) {
+        dispatch(setSesionExpirada(true))
+      }
+    }, 60000)
+    return () => clearInterval(intervalo)
+  }, [dispatch])
+
+  // user!=null: token existe pero vencio (o el interceptor de axios ya vio
+  // un 401) -> pantalla de "sesion expirada". user==null ya redirige solo
+  // (efecto de arriba) sin pasar por aca -- ese caso es "nunca hubo sesion",
+  // no "se vencio", asi que no le corresponde este mensaje.
+  const sesionVencida = user != null && (sesionExpiradaFlag || estaSesionExpirada())
+
   return (
     <>
+      {/* A PROPOSITO se muestra como overlay ENCIMA del panel (no en vez de
+          el, con un return temprano) -- la ruta actual sigue montada debajo,
+          asi que "Extender sesion" devuelve al usuario exactamente a lo que
+          estaba haciendo (formulario, carrito, etc.) en vez de perderlo. */}
+      {sesionVencida && <SesionExpirada />}
       {user ? <div className="wrapper">
         <Sidebar
           routes={routes}

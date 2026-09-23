@@ -2173,6 +2173,11 @@ export default function DetalleCompraView() {
                                                     <td className='text-end' >Total neto :</td>
                                                     <td width="15%" className='text-center'>$ {(parseFloat(nombres.subtotal) + parseFloat(nombres.iva)).toFixed(2)}</td>
                                                 </tr>
+                                                <tr>
+                                                    <th scope="row"></th>
+                                                    <td className='text-end' >Comisión Bancaria:</td>
+                                                    <td width="15%" className='text-center'>$ {parseFloat(nombres.comision_bancaria || 0).toFixed(2)}</td>
+                                                </tr>
                                                 {nombres.descuento_monto != null && parseFloat(nombres.descuento_monto) > 0 && (
                                                     <tr>
                                                         <th scope="row"></th>

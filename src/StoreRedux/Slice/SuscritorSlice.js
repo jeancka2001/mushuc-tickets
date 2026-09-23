@@ -8,6 +8,14 @@ const initialState = {
     localidad: {},
     intervalo: "",
     modal: { nombre: '', estado: '' },
+    // Bandera global de "la sesion (JWT) ya no sirve" -- la puede prender
+    // tanto un chequeo proactivo del token (ver estaSesionExpirada en
+    // DatosUsuarioLocalStorag.js, usado en layouts/Admin.js) como el
+    // interceptor de axios (utils/index.js) cuando el backend responde 401
+    // o {sesion_expirada:true}. Se lee en layouts/Admin.js y Subsc.js para
+    // mostrar la pantalla de "sesion expirada" en vez de dejar la pagina
+    // silenciosamente a medias.
+    sesionExpirada: false,
     boletos: {
         disponibles: "",
         proceso: "",
@@ -92,6 +100,9 @@ const SubscritorSlice = createSlice({
         },
         setSpinersli: (state, action) => {
             state.spiner = action.payload.spiner
+        },
+        setSesionExpirada: (state, action) => {
+            state.sesionExpirada = !!action.payload
         }
     }
 
@@ -100,6 +111,7 @@ export const {
     addususcritor, setTicket, setlisticket,
     setLabels, setFecha, setSpinersli, setPagination,
     setCompras, deletesuscrito, setModal, updateboletos,
-    setItervalo, addLocalidad, setTabs, deleteloclidad, setdetalle, setComprobar
+    setItervalo, addLocalidad, setTabs, deleteloclidad, setdetalle, setComprobar,
+    setSesionExpirada
 } = SubscritorSlice.actions;
 export default SubscritorSlice.reducer

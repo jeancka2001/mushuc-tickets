@@ -206,3 +206,57 @@ export function clienteInfo() {
         return null
     }
 }
+
+// Chequeo proactivo: jwtDecode NO valida el token, solo lee el payload --
+// un JWT vencido se sigue "decodificando" normal, con un campo `exp`
+// (segundos unix) que ya quedo en el pasado. Antes nada comparaba eso
+// contra la hora actual, asi que layouts/Admin.js dejaba pasar sesiones
+// vencidas como si fueran validas: el usuario veia el panel entero
+// renderizado, pero cada llamada al backend fallaba o volvia con datos
+// vacios/incompletos SIN avisar nada. Login (expiresIn: '2h' en
+// LoginAdmin.controller.js) siempre manda `exp`, asi que esto es confiable.
+export function estaSesionExpirada() {
+    const user = clienteInfo()
+    if (!user || !user.exp) return false
+    return (Date.now() / 1000) >= user.exp
+}
+
+/* Pide un JWT nuevo con mas tiempo (ver ExtenderSesion en
+   LoginAdmin.controller.js) a partir del token actual, AUNQUE ya haya
+   vencido -- el backend valida la firma con ignoreExpiration:true, asi que
+   sigue sin poder fabricarse/alterarse, solo se deja de exigir que este
+   vigente (con un tope de 24h desde que vencio). Si sale bien, YA deja el
+   token nuevo guardado (mismo lugar que usa el login) -- quien llama esto
+   no tiene que hacer nada mas que limpiar la bandera de sesion expirada. */
+export async function extenderSesion(minutos) {
+    try {
+        const tokenActual = getUsuario()
+        if (!tokenActual) return { success: false, message: "No hay sesion para extender" }
+        const { data } = await axios.post(
+            "https://api.t-ickets.com/ms_login/api/v1/extender_sesion",
+            { minutos },
+            {
+                headers: {
+                    'Content-Type': 'application/json',
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                    'Authorization': `Bearer ${tokenActual}`,
+                }
+            }
+        )
+        if (data?.success && data?.token) {
+            // OJO: a proposito NO se usa setDatosUser aca -- esa funcion
+            // llama clearSessionEventCaches() (borra PreciosLocalidad,
+            // Suscritorid, localidadesnombres), pensado para un login nuevo.
+            // Extender la sesion es lo opuesto: el objetivo es que la pagina
+            // en la que el usuario esta trabajando (ej. vendiendo un boleto)
+            // siga exactamente igual, asi que solo se pisa el token.
+            sessionStorage.setItem(DatoTokenusuario, data.token)
+        }
+        return data
+    } catch (error) {
+        return {
+            success: false,
+            message: error?.response?.data?.message || "No se pudo extender la sesión",
+        }
+    }
+}
