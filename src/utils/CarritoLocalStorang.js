@@ -377,6 +377,22 @@ function obtenerPorcentajeDescuentoLink() {
     }
 }
 
+// 'base' = el % se resta del PRECIO BASE del boleto, y recien despues se
+// calculan IVA/comision bancaria sobre ese precio ya reducido (la comision
+// de boleteria, al ser un monto fijo por boleto, no cambia con esto).
+// 'final' (default, comportamiento de siempre) = el % se resta del total ya
+// armado (precio + iva + comisiones), sin tocar el desglose. Configurable
+// por tipo de descuento en DescuentosPanel.js -- ver migracion
+// 2026-09-descuentos-aplica-sobre.sql.
+function obtenerAplicaSobreDescuentoLink() {
+    try {
+        const link = JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null")
+        return link?.aplica_sobre === "base" ? "base" : "final"
+    } catch (_error) {
+        return "final"
+    }
+}
+
 export function GetValores() {
 
     let tag = JSON.parse(sessionStorage.getItem(CarritoTicket));
@@ -427,6 +443,13 @@ export function GetValores() {
         let cantidadTotal = tag.reduce((total, concierto) => {
             return total + concierto.cantidad;
         }, 0);
+        // Se resuelven ANTES del primer map porque, si el descuento aplica
+        // sobre el precio BASE, hay que reducir tienda2.valor ACA -- todo lo
+        // que se calcula despues (subtotal, iva, comision bancaria, total)
+        // sale solo de ese valor ya reducido, sin tocar nada mas.
+        const porcentajeDescuentoLink = obtenerPorcentajeDescuentoLink()
+        const aplicaSobreDescuentoLink = obtenerAplicaSobreDescuentoLink()
+        const descuentaPrecioBase = porcentajeDescuentoLink > 0 && aplicaSobreDescuentoLink === "base"
         tag.map(tienda2 => {
             const factorBoletos = Number(tienda2?.localidaEspacio?.factor_boletos || tienda2?.factor_boletos || 1)
             const cantidadAsientos = parseInt(tienda2.cantidad) || 0
@@ -450,6 +473,9 @@ export function GetValores() {
                     tienda2.valor = (valorUnitario * cantidadCobro)
                 }
             }
+            if (descuentaPrecioBase) {
+                tienda2.valor = tienda2.valor * (1 - porcentajeDescuentoLink / 100)
+            }
             return tienda2
 
         })
@@ -471,25 +497,37 @@ export function GetValores() {
             }
         })
         comision = parseFloat(sumcomision)
-        let ivados = (evento.iva).replace("1.", "0.")
+        // BUG FIX: evento.iva llega null cuando el evento no tiene IVA
+        // configurado en BD -- .replace() sobre null tronaba con TypeError
+        // ("Cannot read properties of null") y, al no haber ErrorBoundary,
+        // tumbaba toda la pantalla del carrito a blanco apenas se armaba el
+        // evento (ej. FESTIVAL URBANO). "1.00" = +0% IVA, mismo default que
+        // ya se usaba mas arriba (eventoiva) para este caso.
+        const ivaConfigurado = evento.iva || "1.00"
+        let ivados = ivaConfigurado.replace("1.", "0.")
         valor = parseInt((ivados).replace("0.", " ")) == 0 ? (subtotalGravable) : (subtotalGravable);
         // let ivados = (eventoiva).replace("1.","0.")
-        iva = parseInt(ivados) == 0 ? ((subtotalGravable) * parseFloat(ivados)) : (subtotalGravable) * parseFloat(evento.iva)
+        iva = parseInt(ivados) == 0 ? ((subtotalGravable) * parseFloat(ivados)) : (subtotalGravable) * parseFloat(ivaConfigurado)
         const recargoEspecial = (!eventoSinExtras && ["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].some(el => el == evento.codigoEvento) ? 0.25 : 0)
         const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
         let comisionBancaria = subtotalGravable > 0 ? baseComisionBancaria * porcentajeBancario : 0
         const subtotalExento = subtotal - subtotalGravable
         total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial + subtotalExento
 
-        // OJO: `total` sigue siendo el BRUTO (sin descuento) a proposito -- es
-        // lo que se manda al backend en `valores.total` (Querycomnet.js
-        // PagoRapido), y el backend aplica el % de descuento sobre ESE bruto
+        // OJO: si el descuento es sobre el precio FINAL (default), `total`
+        // sigue siendo el BRUTO (sin descuento) a proposito -- es lo que se
+        // manda al backend en `valores.total` (Querycomnet.js PagoRapido), y
+        // el backend aplica el % de descuento sobre ESE bruto
         // (RegistraCompra.controller.js: `bruto = parseFloat(total)`). Si aca
         // ya viniera descontado, el backend lo descontaria una segunda vez.
+        // Si en cambio es sobre el precio BASE, `total` YA sale neto (el
+        // descuento se aplico mas arriba, sobre tienda2.valor, antes de
+        // calcular iva/comision) -- no hay que restarle el % de nuevo aca, ni
+        // el backend lo vuelve a tocar (ver descuentoResuelto.aplicaSobre en
+        // RegistraCompra.controller.js).
         // `total_con_descuento` es solo para PINTAR el precio real en
         // pantalla (ModalFormasPago.js) antes de llegar a ModalPago.
-        const porcentajeDescuentoLink = obtenerPorcentajeDescuentoLink()
-        const totalConDescuentoLink = porcentajeDescuentoLink > 0
+        const totalConDescuentoLink = (porcentajeDescuentoLink > 0 && !descuentaPrecioBase)
             ? Math.round(total * (1 - porcentajeDescuentoLink / 100) * 100) / 100
             : parseFloat(total.toFixed(2))
 
@@ -503,7 +541,7 @@ export function GetValores() {
             iva: (iva).toFixed(2),
             total: parseFloat(total.toFixed(2)),
             desctc: parseFloat((baseComisionBancaria + comisionBancaria).toFixed(2)),
-            desc: (parseFloat(subtotal) + parseFloat(comision)) / parseFloat(evento.iva),
+            desc: (parseFloat(subtotal) + parseFloat(comision)) / parseFloat(ivaConfigurado),
             tallv: parseFloat(total.toFixed(2)),
             tallva: parseFloat(sumcomision.toFixed(2)),
             // Precio real a pagar si hay un descuento por link publico activo

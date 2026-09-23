@@ -950,6 +950,10 @@ const IndexFlas = () => {
           mensaje_motivo: info.mensaje_motivo || null,
           porcentaje: Number(info.porcentaje),
           codigoEvento: info.codigoEvento,
+          // 'base' o 'final' -- ver obtenerAplicaSobreDescuentoLink en
+          // CarritoLocalStorang.js (GetValores usa esto para saber si reduce
+          // el precio del boleto antes de IVA/comisiones, o el total final).
+          aplica_sobre: info.aplica_sobre === "base" ? "base" : "final",
         }))
         setAlert(
           <SweetAlert

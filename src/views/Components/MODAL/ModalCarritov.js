@@ -886,13 +886,21 @@ const ModalCarritoView = (prop) => {
 
                                                                     seleciondesillas.filter(item => item.localidad == e.localidad).length > 0 ?
                                                                         seleciondesillas.filter(item => item.localidad == e.localidad && item.estado == "seleccionado").map((elm, id) => {
+                                                                            // BUG FIX: elm.silla viene undefined para localidades sin
+                                                                            // asiento numerado (venta por cantidad, ej. "GENERAL" con
+                                                                            // stepper +/-) -- .replace() sobre undefined tronaba con
+                                                                            // TypeError y, al no haber ErrorBoundary, tumbaba TODO
+                                                                            // ModalCarritoView a pantalla en blanco (este bloque se
+                                                                            // renderiza siempre, aunque el panel "ver asientos" este
+                                                                            // colapsado/oculto por CSS).
+                                                                            const silla = elm.silla || ''
                                                                             return (
-                                                                                <div key={id} className={elm.silla + ' d-flex rounded-5  bg-success justify-content-center align-items-center '}
+                                                                                <div key={id} className={silla + ' d-flex rounded-5  bg-success justify-content-center align-items-center '}
                                                                                     style={{ height: '30px', width: '60px', margin: '1px' }} >
                                                                                     <div className={'d-flex   text-white justify-content-center  '} >
                                                                                         <div className="d-flex flex-wrap justify-content-center text-center p-2">
-                                                                                            <span className="mx-1" style={{ fontSize: '0.7em' }}>{elm.silla.replace("-", " ").split(" ")[0]}</span>
-                                                                                            <span style={{ fontSize: '0.7em' }}>{elm.silla.replace("-", " ").split(" ")[1]}</span>
+                                                                                            <span className="mx-1" style={{ fontSize: '0.7em' }}>{silla.replace("-", " ").split(" ")[0]}</span>
+                                                                                            <span style={{ fontSize: '0.7em' }}>{silla.replace("-", " ").split(" ")[1]}</span>
                                                                                         </div>
                                                                                     </div>
                                                                                 </div>

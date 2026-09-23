@@ -29,6 +29,10 @@ const FORM_VACIO = {
   porcentaje: "",
   mensaje_motivo: "",
   activo: true,
+  // 'final' (default) = el % resta del total ya armado (como siempre).
+  // 'base' = el % resta del precio del boleto, y recien ahi se calculan
+  // IVA/comision bancaria (sobre el precio ya reducido).
+  aplica_sobre: "final",
   ofrecer_link: false,
   fecha_inicio: "",
   fecha_fin: "",
@@ -138,6 +142,7 @@ function DescuentosPanel({ codigoEvento }) {
       porcentaje: String(d.porcentaje ?? ""),
       mensaje_motivo: d.mensaje_motivo || "",
       activo: !!d.activo,
+      aplica_sobre: d.aplica_sobre === "base" ? "base" : "final",
       ofrecer_link: !!d.codigo_link,
       fecha_inicio: aInputDateTime(d.fecha_inicio),
       fecha_fin: aInputDateTime(d.fecha_fin),
@@ -173,6 +178,7 @@ function DescuentosPanel({ codigoEvento }) {
       porcentaje: pct,
       mensaje_motivo: form.mensaje_motivo.trim(),
       activo: !!form.activo,
+      aplica_sobre: form.aplica_sobre === "base" ? "base" : "final",
       fecha_inicio: form.ofrecer_link && form.fecha_inicio ? form.fecha_inicio : "",
       fecha_fin: form.ofrecer_link && form.fecha_fin ? form.fecha_fin : "",
       max_usos: form.ofrecer_link && form.max_usos !== "" ? parseInt(form.max_usos, 10) : null,
@@ -233,6 +239,7 @@ function DescuentosPanel({ codigoEvento }) {
         porcentaje: Number(d.porcentaje),
         mensaje_motivo: d.mensaje_motivo || "",
         activo: !d.activo,
+        aplica_sobre: d.aplica_sobre === "base" ? "base" : "final",
         fecha_inicio: aInputDateTime(d.fecha_inicio),
         fecha_fin: aInputDateTime(d.fecha_fin),
         max_usos: d.max_usos == null ? null : Number(d.max_usos),
@@ -356,6 +363,30 @@ function DescuentosPanel({ codigoEvento }) {
                 />
                 <span>Activo <small className="text-muted">(disponible para vender)</small></span>
               </label>
+            </div>
+
+            <div className="col-12 mb-2">
+              <label className="form-label mb-1 d-block">¿Sobre qué se aplica el %?</label>
+              <div className="d-flex flex-wrap gap-3">
+                <label className="d-flex align-items-center gap-2 mb-0" style={{ cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="aplica_sobre"
+                    checked={form.aplica_sobre !== "base"}
+                    onChange={() => setCampo("aplica_sobre", "final")}
+                  />
+                  <span>Precio final <small className="text-muted">(precio + IVA + comisiones, como siempre)</small></span>
+                </label>
+                <label className="d-flex align-items-center gap-2 mb-0" style={{ cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="aplica_sobre"
+                    checked={form.aplica_sobre === "base"}
+                    onChange={() => setCampo("aplica_sobre", "base")}
+                  />
+                  <span>Precio base <small className="text-muted">(solo el precio del boleto; IVA y comisiones se calculan después, sobre el precio ya rebajado)</small></span>
+                </label>
+              </div>
             </div>
 
             <div className="col-12 mb-2">
@@ -536,6 +567,7 @@ function DescuentosPanel({ codigoEvento }) {
               <tr>
                 <th>Nombre</th>
                 <th>%</th>
+                <th>Sobre</th>
                 <th>Estado</th>
                 <th>Link / QR</th>
                 <th>Vigencia</th>
@@ -554,6 +586,11 @@ function DescuentosPanel({ codigoEvento }) {
                     )}
                   </td>
                   <td>{Number(d.porcentaje)}%</td>
+                  <td>
+                    {d.aplica_sobre === "base"
+                      ? <small className="badge bg-info text-dark">Base</small>
+                      : <small className="badge bg-secondary">Final</small>}
+                  </td>
                   <td>
                     <button
                       className={`btn btn-sm ${d.activo ? "btn-success" : "btn-outline-secondary"}`}
