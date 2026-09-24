@@ -337,7 +337,7 @@ function obtenerPorcentajeComisionConfigurado(metodo) {
 // de /api/v1/metodos_pago_activos que se cachea en ComisionesPago (igual
 // que el % bancario). Default TRUE (se cobra) si no hay dato en cache --
 // asi una carga fallida nunca deja de cobrar la comision por error.
-function aplicaComisionBoletoParaMetodo(metodo) {
+export function aplicaComisionBoletoParaMetodo(metodo) {
     const filaConfig = CONFIG_METODO_MAP[metodo]
     if (!filaConfig) return true
     try {

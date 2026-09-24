@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
-import { GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, ListaElimnaLCompleta, TiendaIten, TotalSelecion, verAsientos } from "utils/CarritoLocalStorang";
+import { aplicaComisionBoletoParaMetodo, GetMetodo, GetValores, getVerTienda, LimpiarLocalStore, Limpiarseleccion, Limpiarselecciondos, ListaElimnaLCompleta, TiendaIten, TotalSelecion, verAsientos } from "utils/CarritoLocalStorang";
 import { AxioBoleteria, Axiosmikroserdos, mikroAxios } from "utils/index.js";
 import { buscarcliente, correlativosadd, quitarsilla } from "utils/Querypanelsigui";
 import { useDispatch, useSelector } from "react-redux"
@@ -867,7 +867,18 @@ console.log("fin")
     }
     // PERF: getVerTienda() parsea sessionStorage; se calculaba hasta 3 veces por fila dentro
     // de los .map() de abajo. Se calcula 1 sola vez por render y se reutiliza.
-    const tiendaActual = getVerTienda()
+    const tiendaActual = getVerTienda() || []
+    // Item del carrito de una localidad. Correlativo guarda `id` (= idcolor),
+    // pero las sillas de filas/mesas se agregan desde Filterduplicados()
+    // (CarritoLocalStorang.js) SIN `id`, solo con localidaEspacio.idcolor --
+    // buscar solo por ele.id dejaba Cantidad/Total en 0 para esas localidades.
+    const itemTiendaDe = (idLocalidad) => tiendaActual.find(ele => {
+        const idItem = ele?.id ?? ele?.localidaEspacio?.idcolor ?? ele?.localidaEspacio?.id_localidad
+        return idItem != null && String(idItem) === String(idLocalidad)
+    }) || {}
+    // Comision de boleteria: se muestra y suma solo si el metodo actual la
+    // cobra (mismo criterio que GetValores()).
+    const cobraComisionBoletoVenta = aplicaComisionBoletoParaMetodo(GetMetodo())
     return (
         <>
             <div className=" container-fluid">
@@ -1115,7 +1126,7 @@ console.log("fin")
                                 ((check ? eventocoret : evento)).map((item, index) => {
 
                                     let tipo = String(item.mesas_array).replace('""', "");
-                                    const tiendaItem = tiendaActual.find(ele => ele.id === item.id_localidad) || {};
+                                    const tiendaItem = itemTiendaDe(item.id_localidad);
                                     const cantidad = tiendaItem.cantidad || 0;
                                     const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
                                     const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
@@ -1125,9 +1136,11 @@ console.log("fin")
                                         : parseFloat(item.precio_normal)
                                     const comisionBoleto = parseFloat(item.comision_boleto || 0)
 
-                                    const cantis = tiendaActual.length == 0 ? 0 : tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
-                                    const valor = "" + (precioUnitarioVisual - comisionBoleto).toFixed(2) + "+$" + comisionBoleto.toFixed(2)
-                                    const totales = parseFloat(cantidadCobro * (precioUnitarioVisual - comisionBoleto))
+                                    // precio_normal NO incluye la comision (GetValores la suma
+                                    // aparte): antes se mostraba $33.00+$2.00 para un boleto de $35.
+                                    const comisionVisible = cobraComisionBoletoVenta ? comisionBoleto : 0
+                                    const valor = "" + precioUnitarioVisual.toFixed(2) + "+$" + comisionVisible.toFixed(2)
+                                    const totales = (cantidadCobro * precioUnitarioVisual + (Number(cantidad) || 0) * comisionVisible).toFixed(2)
                                     return (
                                         <tr key={index}>
                                             <td className="align-self-center">{item.nombreConcierto}</td>
@@ -1135,7 +1148,7 @@ console.log("fin")
                                             <td className="align-self-center">{item.total}</td>
                                             <td className=" text-end">{cantidad}</td>
                                             <td className=" text-end">${valor}</td>
-                                            <td className=" text-end">{totales}</td>
+                                            <td className=" text-end">${totales}</td>
                                             <td className="align-self-center text-end">
                                                 {
                                                     (tipo == 'correlativo') ?
@@ -1167,7 +1180,7 @@ console.log("fin")
                         {
                             (evento.length > 0 ? (check ? eventocoret : evento) : []).map((item, index) => {
 
-                                const tiendaItem = tiendaActual.find(ele => ele.id === item.id_localidad) || {};
+                                const tiendaItem = itemTiendaDe(item.id_localidad);
                                 const cantidad = tiendaItem.cantidad || 0;
                                 const factorBoletos = Number(item?.correlativo_factor_boletos || tiendaItem?.localidaEspacio?.factor_boletos || 1)
                                 const cantidadCobro = factorBoletos > 1 ? Math.ceil((Number(cantidad) || 0) / factorBoletos) : (Number(cantidad) || 0)
@@ -1176,12 +1189,10 @@ console.log("fin")
                                     ? parseFloat(item.precio_discapacidad)
                                     : parseFloat(item.precio_normal)
                                 const comisionBoleto = parseFloat(item.comision_boleto || 0)
-                                const precioBase = precioUnitarioVisual - comisionBoleto;
-                                const totalPrecio = parseFloat(cantidadCobro * precioBase);
+                                const comisionVisible = cobraComisionBoletoVenta ? comisionBoleto : 0
                                 let tipo = String(item.mesas_array).replace('""', "")
-                                const cantis = tiendaActual.length == 0 ? 0 : tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad) ? tiendaActual.find(ele => ele.localidaEspacio.idcolor == item.id_localidad).cantidad : 0
-                                const valor = "" + precioBase.toFixed(2) + "+$" + comisionBoleto.toFixed(2)
-                                const totales = totalPrecio
+                                const valor = "" + precioUnitarioVisual.toFixed(2) + "+$" + comisionVisible.toFixed(2)
+                                const totales = (cantidadCobro * precioUnitarioVisual + (Number(cantidad) || 0) * comisionVisible).toFixed(2)
 
                                 return (
                                     <li key={index} className="list-group-item d-flex flex-column">
@@ -1189,8 +1200,8 @@ console.log("fin")
                                         <div className=" d-flex justify-content-between "><span>{item.nombre}</span> <span>Disponible: {item.total}</span></div>
                                         <span>Valor: ${valor}</span>
 
-                                        <div className=" d-flex justify-content-between "><span>Cantidad: {cantis}</span>
-                                            <span>Total Precio: {totales}</span></div>
+                                        <div className=" d-flex justify-content-between "><span>Cantidad: {cantidad}</span>
+                                            <span>Total Precio: ${totales}</span></div>
 
 
 
