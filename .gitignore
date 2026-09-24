@@ -5,4 +5,4 @@ package.json
 # Local Netlify folder
 .netlify
 .build
-.public
+.public 
