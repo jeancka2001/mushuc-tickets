@@ -97,17 +97,30 @@ function ModalPago(props) {
     useEffect(() => {
         const user = clienteInfo()
         if (!user || !user.id) { setDescuentosVend([]); return }
-        // Limpia una seleccion de vendedor que quedo de una venta anterior
-        // (NO toca un descuento por link publico, que es {codigo}).
-        try {
-            const prev = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null")
-            if (prev && prev.id && !prev.codigo) sessionStorage.removeItem("descuentoVentaSel")
-        } catch (_e) { /* noop */ }
+        // Una seleccion de vendedor previa (ej. elegida en la pagina de venta
+        // del panel, Ventas/index.js) se CONSERVA si sigue siendo uno de los
+        // descuentos de este usuario para este evento; si no, se limpia (era
+        // de otra venta/evento). NO toca un descuento por link publico ({codigo}).
+        let prev = null
+        try { prev = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null") } catch (_e) { /* noop */ }
+        const prevIdVendedor = prev && prev.id && !prev.codigo ? prev.id : null
         const codigoEvento = JSON.parse(sessionStorage.getItem("infoevento") || "{}")?.codigoEvento
-        if (!codigoEvento) return
+        if (!codigoEvento) {
+            if (prevIdVendedor) sessionStorage.removeItem("descuentoVentaSel")
+            return
+        }
         ListarDescuentosVendedor(codigoEvento, user.id)
-            .then((resp) => setDescuentosVend(Array.isArray(resp?.data) ? resp.data : []))
-            .catch(() => setDescuentosVend([]))
+            .then((resp) => {
+                const lista = Array.isArray(resp?.data) ? resp.data : []
+                setDescuentosVend(lista)
+                if (!prevIdVendedor) return
+                if (lista.some((d) => d.id === prevIdVendedor)) setDescuentoSelId(prevIdVendedor)
+                else sessionStorage.removeItem("descuentoVentaSel")
+            })
+            .catch(() => {
+                setDescuentosVend([])
+                if (prevIdVendedor) sessionStorage.removeItem("descuentoVentaSel")
+            })
     }, [])
     function elegirDescuento(id) {
         setDescuentoSelId(id)

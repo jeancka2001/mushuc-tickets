@@ -22,6 +22,7 @@ import LocalidadmapViews from "views/Components/MODAL/Modallocalida";
 import axios from "axios";
 import { logWithCallback } from "utilsstile.js/style";
 import { verificarCompraPendiente } from "utils/pagos/Queripagos";
+import { ListarDescuentosVendedor } from "utils/DescuentosEventoQuery";
 function ventasView() {
     let usedispatch = useDispatch()
     let history = useNavigate()
@@ -483,6 +484,51 @@ console.log("fin")
         }
 
     }
+    /* Descuentos (%) del evento que ESTE usuario tiene autorizados
+       (Admin > Evento > Descuentos). Antes el selector solo existia dentro
+       de ModalPago, que aca solo se abre para pasarelas (Tarjeta/Duna/
+       PagoPlux/Payphone): en Efectivo-Local, Tarjeta-Local, Transferencia,
+       etc. no habia forma de aplicarlo. Se elige aca, antes de "Pagar", y
+       queda en sessionStorage (descuentoVentaSel) igual que en ModalPago:
+       GetValores() lo usa para los totales y PagoRapido lo manda al backend,
+       que lo revalida. */
+    const [descuentosVend, setDescuentosVend] = useState([])
+    // El valor real vive en sessionStorage (PagoRapido lo limpia al registrar
+    // la compra); el state solo fuerza el re-render al cambiarlo.
+    const [, setDescuentoSelId] = useState(null)
+    const descuentoSelId = (() => {
+        try {
+            const sel = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null")
+            return sel && sel.id && !sel.codigo ? sel.id : null
+        } catch (_e) { return null }
+    })()
+    useEffect(() => {
+        // Una seleccion de otra venta/evento no debe arrastrarse.
+        sessionStorage.removeItem("descuentoVentaSel")
+        setDescuentoSelId(null)
+        const user = clienteInfo()
+        if (!id || !user || !user.id) { setDescuentosVend([]); return }
+        ListarDescuentosVendedor(id, user.id)
+            .then((resp) => setDescuentosVend(Array.isArray(resp?.data) ? resp.data : []))
+            .catch(() => setDescuentosVend([]))
+    }, [id])
+    function elegirDescuentoVenta(idDescuento) {
+        setDescuentoSelId(idDescuento)
+        const elegido = descuentosVend.find((d) => d.id === idDescuento)
+        if (elegido) {
+            sessionStorage.setItem("descuentoVentaSel", JSON.stringify({
+                id: elegido.id,
+                porcentaje: Number(elegido.porcentaje),
+                aplica_sobre: elegido.aplica_sobre === "base" ? "base" : "final",
+                codigoEvento: id,
+            }))
+        } else {
+            sessionStorage.removeItem("descuentoVentaSel")
+        }
+        ListaPrecioset(GetValores())
+    }
+    const descuentoVentaSel = descuentosVend.find((d) => d.id === descuentoSelId) || null
+
     useEffect(() => {
         ListarMetodosPagoActivos(id).then((resp) => {
             if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
@@ -1173,6 +1219,26 @@ console.log("fin")
                         lineHeight: 1
                     }}>
                         <tbody>
+                            {descuentosVend.length > 0 && (
+                                <tr>
+                                    <th scope="row"></th>
+                                    <td className='text-end' >Descuento:</td>
+                                    <td className='text-end'>
+                                        <select
+                                            className="form-select form-select-sm"
+                                            value={descuentoSelId ?? ""}
+                                            onChange={(e) => elegirDescuentoVenta(e.target.value === "" ? null : Number(e.target.value))}
+                                        >
+                                            <option value="">Sin descuento</option>
+                                            {descuentosVend.map((d) => (
+                                                <option key={d.id} value={d.id}>
+                                                    {d.nombre} (-{Number(d.porcentaje)}% {d.aplica_sobre === "base" ? "precio base" : "precio final"})
+                                                </option>
+                                            ))}
+                                        </select>
+                                    </td>
+                                </tr>
+                            )}
                             <tr>
                                 <th scope="row"></th>
                                 <td className='text-end' >Subtotal:</td>
@@ -1200,6 +1266,15 @@ console.log("fin")
                                 <td className='text-end' >Total</td>
                                 <td className='text-end'>${parseFloat(listaPrecio.total).toFixed(2)}</td>
                             </tr >
+                            {descuentoVentaSel && listaPrecio.total_con_descuento != null && (
+                                <tr>
+                                    <th scope="row"></th>
+                                    <td className='text-end text-success' >
+                                        Total con descuento ({descuentoVentaSel.nombre} -{Number(descuentoVentaSel.porcentaje)}%):
+                                    </td>
+                                    <td className='text-end text-success'><strong>${parseFloat(listaPrecio.total_con_descuento).toFixed(2)}</strong></td>
+                                </tr>
+                            )}
 
                         </tbody>
                     </table>

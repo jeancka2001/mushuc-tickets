@@ -167,6 +167,10 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
             LimpiarDescuentoVenta()
             return { ...data, id: data.idRegistro, ...datos };
         }
+        // La compra ya se registro con su descuento: se limpia para que no
+        // se arrastre a la siguiente venta (Modalefectivo/ModalReporte no lo
+        // limpiaban; ModalPago si, en cada camino exitoso).
+        if (data && data.success) LimpiarDescuentoVenta()
         clienteInfo() != null ? GeneraComprobante(datos) : ""
         return { ...data, id: data.idRegistro, ...datos };
         // await EnviarDetalleCompra(email, parm)

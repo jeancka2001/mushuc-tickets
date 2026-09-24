@@ -257,7 +257,9 @@ const ModalEfectivo = (param) => {
         setAlert(null)
     }
     function onchange(e) {
-        let total = parseFloat(GetValores().total)
+        // total_con_descuento = lo que realmente se cobra (igual a total si no
+        // hay descuento elegido en la pagina de venta).
+        let total = parseFloat(GetValores().total_con_descuento ?? GetValores().total)
         let valor = parseFloat(total) - parseFloat(e.value)
         SetSuelto(valor)
     }
@@ -491,7 +493,7 @@ const ModalEfectivo = (param) => {
                                         <tr>
                                             <th scope="row"></th>
                                             <td className='text-end' >Total:</td>
-                                            <td className='text-center'>${GetMetodo() === "Tarjeta" ? GetValores().total : (parseFloat(GetValores().total)).toFixed(2)}</td>
+                                            <td className='text-center'>${(parseFloat(GetValores().total_con_descuento ?? GetValores().total)).toFixed(2)}</td>
                                         </tr>
                                         <tr>
                                             <th scope="row"></th>

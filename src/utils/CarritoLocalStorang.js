@@ -407,7 +407,9 @@ function obtenerAplicaSobreDescuentoLink() {
 function obtenerDescuentoActivo() {
     try {
         const ventaSel = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null")
-        if (ventaSel && ventaSel.id && Number(ventaSel.porcentaje) > 0) {
+        const eventoActual = JSON.parse(sessionStorage.getItem("infoevento") || "null")?.codigoEvento
+        const deOtroEvento = ventaSel?.codigoEvento && eventoActual && String(ventaSel.codigoEvento) !== String(eventoActual)
+        if (ventaSel && ventaSel.id && Number(ventaSel.porcentaje) > 0 && !deOtroEvento) {
             return {
                 porcentaje: Number(ventaSel.porcentaje),
                 aplicaSobre: ventaSel.aplica_sobre === "base" ? "base" : "final",
