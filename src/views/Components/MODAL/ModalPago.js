@@ -20,7 +20,7 @@ import { setToastes } from 'StoreRedux/Slice/ToastSlice';
 import { Metodos, ComisionesPago } from 'utils/constantes';
 import { logWithCallback } from 'utilsstile.js/style';
 import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery';
-import { ListarDescuentosVendedor } from 'utils/DescuentosEventoQuery';
+import { ListarDescuentosVendedor, InfoDescuentoLink } from 'utils/DescuentosEventoQuery';
 let { atencion, diners, visas, paypal } = bancos
 
 const TRACKING_ID = "G-LJN507B5NX";
@@ -71,6 +71,29 @@ function ModalPago(props) {
     const descLinkPublico = (() => {
         try { return JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null") } catch (_e) { return null }
     })()
+    // Al abrir el checkout ya se conoce la cedula del comprador: se revalida
+    // el link con ella (tope por cedula + tope global, que pudo llenarse
+    // desde que se abrio la tienda). Si ya no aplica se quita, para que el
+    // total que ve el cliente sea el que realmente se le va a cobrar.
+    const [, setRevalidacionDescuento] = useState(0)
+    useEffect(() => {
+        const codigo = descLinkPublico?.codigo
+        if (!codigo) return
+        let cedula = ""
+        try { cedula = getDatosUsuariosLocalStorag()?.cedula || "" } catch (_e) { /* sin datos */ }
+        InfoDescuentoLink(codigo, cedula).then((resp) => {
+            const info = resp?.data
+            if (resp?.success && info?.valido) return
+            LimpiarDescuentoVenta()
+            setRevalidacionDescuento((n) => n + 1)
+            usedispatch(setToastes({
+                show: true,
+                message: info?.motivo || 'El descuento del link ya no es válido',
+                color: 'bg-warning',
+                estado: 'Descuento no aplicado'
+            }))
+        }).catch(() => { /* si falla la red, el backend igual valida al registrar */ })
+    }, [])
     useEffect(() => {
         const user = clienteInfo()
         if (!user || !user.id) { setDescuentosVend([]); return }
@@ -88,28 +111,37 @@ function ModalPago(props) {
     }, [])
     function elegirDescuento(id) {
         setDescuentoSelId(id)
-        if (id) sessionStorage.setItem("descuentoVentaSel", JSON.stringify({ id }))
-        else sessionStorage.removeItem("descuentoVentaSel")
+        if (id) {
+            const elegido = descuentosVend.find((d) => d.id === id)
+            // Se guarda el detalle completo (no solo el id): GetValores()
+            // necesita saber si este tipo de descuento va sobre el precio
+            // BASE o el FINAL (aplica_sobre) para reducir el precio ANTES de
+            // IVA/comision bancaria cuando corresponde -- antes esto solo se
+            // guardaba como {id}, así que un descuento "sobre precio base"
+            // elegido por un vendedor nunca reducia nada aca, y el backend
+            // (que confia en que el frontend ya lo hizo en ese modo) tampoco
+            // lo aplicaba: el cliente terminaba pagando el total bruto,
+            // sin descuento real, aunque el aviso mostrara uno.
+            sessionStorage.setItem("descuentoVentaSel", JSON.stringify({
+                id,
+                porcentaje: elegido ? Number(elegido.porcentaje) : 0,
+                aplica_sobre: elegido?.aplica_sobre === "base" ? "base" : "final",
+            }))
+        } else {
+            sessionStorage.removeItem("descuentoVentaSel")
+        }
     }
     const descuentoVendSel = descuentosVend.find((d) => d.id === descuentoSelId) || null
-    // Si el vendedor eligio un descuento se calcula aca (GetValores() no lo
-    // conoce, solo el backend lo resuelve al registrar la compra). Si en vez
-    // de eso hay un descuento por link publico activo, se reusa
-    // total_con_descuento que ya expone GetValores() -- no se vuelve a
-    // aplicar el % aca porque ya viene calculado desde el total bruto.
+    // GetValores() ya resuelve el descuento activo -- vendedor o link, y su
+    // modo base/final (ver obtenerDescuentoActivo en CarritoLocalStorang.js)
+    // -- asi que aca solo se decide SI mostrar el aviso; el numero sale
+    // siempre de ahi, para no duplicar la formula (y no volver a ignorar
+    // aplica_sobre como pasaba antes).
     const totalConDescuentoTxt = (() => {
-        if (descuentoVendSel) {
-            const pct = Number(descuentoVendSel.porcentaje)
-            if (!pct) return null
-            const base = parseFloat(GetValores()?.total || 0)
-            if (!base) return null
-            return (Math.round(base * (1 - pct / 100) * 100) / 100).toFixed(2)
-        }
-        if (descLinkPublico) {
-            const neto = parseFloat(GetValores()?.total_con_descuento || 0)
-            return neto ? neto.toFixed(2) : null
-        }
-        return null
+        const pctActivo = descuentoVendSel ? Number(descuentoVendSel.porcentaje) : (descLinkPublico ? Number(descLinkPublico.porcentaje) : 0)
+        if (!pctActivo) return null
+        const neto = parseFloat(GetValores()?.total_con_descuento || 0)
+        return neto ? neto.toFixed(2) : null
     })()
     const [spinerst, setSpiner] = useState("d-none")
     const [alert, setAlert] = useState(null)
@@ -546,7 +578,7 @@ function ModalPago(props) {
                     })
                     usedispatch(setToastes({
                         show: true,
-                        message: "Lo sentimos la plataforma no género el link  intente más tarde",
+                        message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma no género el link  intente más tarde",
                         color: 'bg-primary',
                         estado: "Hubo un error departe de Pagomedio"
                     }))
@@ -571,7 +603,7 @@ function ModalPago(props) {
                 } else {
                     usedispatch(setToastes({
                         show: true,
-                        message: "Lo sentimos la plataforma no género el link  intente más tarde",
+                        message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma no género el link  intente más tarde",
                         color: 'bg-danger',
                         estado: "Hubo un error departe de Pagomedio"
                     }))
@@ -657,7 +689,7 @@ function ModalPago(props) {
                     else {
                         usedispatch(setToastes({
                             show: true,
-                            message: "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
+                            message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
                             color: 'bg-primary',
                             estado: "Hubo un error departe de Pagomedio"
                         }))
@@ -683,7 +715,7 @@ function ModalPago(props) {
                     } else {
                         usedispatch(setToastes({
                             show: true,
-                            message: "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
+                            message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
                             color: 'bg-danger',
                             estado: "Hubo un error departe de Pagomedio"
                         }))

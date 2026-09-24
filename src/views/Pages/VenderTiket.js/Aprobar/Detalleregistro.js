@@ -602,7 +602,16 @@ export default function DetalleCompraView() {
     }
     let [estadotc, setEstadoTC] = useState(null)
 
+    // Comision de boleteria REALMENTE cobrada en esta compra: la columna
+    // registraCompra.comision_boleto (queda en 0 cuando el metodo de pago no
+    // la cobra). Antes se recalculaba con la comision ACTUAL de la localidad
+    // (ListarComision), asi que el detalle mostraba $2.00 aunque no se
+    // hubiera cobrado. nuevoPrecio() queda solo para registros sin la columna.
+    const comisionBoletoCobrada = nombres.comision_boleto != null && nombres.comision_boleto !== ""
+        ? parseFloat(nombres.comision_boleto) || 0
+        : null
     function nuevoPrecio() {
+        if (comisionBoletoCobrada != null) return comisionBoletoCobrada.toFixed(2)
         let datos = nombres.info_concierto.map((item, i) => {
             let valor = item.cantidad * ListarComision(item.idespaciolocalida, item.id_localidad)
             return valor
@@ -2140,7 +2149,7 @@ export default function DetalleCompraView() {
                                                             </td>
                                                             <td className="text-center">{item.cantidad}</td>
                                                             <td className="text-center">
-                                                                ${(item.localidad_precio) ? ((item.localidad_precio * parseInt(item.cantidad)) - parseFloat(item.comision_por_boleto)).toFixed(2) : (parseInt(item.cantidad) * parseFloat(ListarPrecio(item.idespaciolocalida, item.id_localidad))).toFixed(2)}
+                                                                ${(item.localidad_precio) ? ((item.localidad_precio * parseInt(item.cantidad)) - (comisionBoletoCobrada === 0 ? 0 : (parseFloat(item.comision_por_boleto) || 0))).toFixed(2) : (parseInt(item.cantidad) * parseFloat(ListarPrecio(item.idespaciolocalida, item.id_localidad))).toFixed(2)}
                                                             </td>
                                                         </tr>
                                                     )

@@ -359,9 +359,10 @@ function aplicaComisionBoletoParaMetodo(metodo) {
 // codigoEvento del link con el evento actual (`infoevento` en sessionStorage)
 // para no arrastrar el descuento si el cliente navega a otro evento sin
 // completar la compra.
-// El descuento que elige un vendedor a mano (descuentoVentaSel:{id}) no trae
-// porcentaje aca; ModalPago ya lo resuelve por su cuenta con la lista de
-// ListarDescuentosVendedor.
+// El descuento que elige un vendedor a mano se guarda en
+// descuentoVentaSel:{id, porcentaje, aplica_sobre} (ModalPago.js lo completa
+// con el detalle de ListarDescuentosVendedor al elegirlo) -- se resuelve mas
+// abajo en obtenerDescuentoActivo(), junto con este de link publico.
 function obtenerPorcentajeDescuentoLink() {
     try {
         const link = JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null")
@@ -391,6 +392,33 @@ function obtenerAplicaSobreDescuentoLink() {
     } catch (_error) {
         return "final"
     }
+}
+
+// Descuento REALMENTE activo para esta venta, sin importar el origen -- el
+// que un vendedor elige a mano en ModalPago (descuentoVentaSel:{id,
+// porcentaje, aplica_sobre}) tiene prioridad sobre uno por link publico,
+// mismo orden que ya usaba el preview de ModalPago.js. Antes GetValores()
+// solo miraba el de link (obtenerPorcentajeDescuentoLink/
+// obtenerAplicaSobreDescuentoLink) -- un descuento elegido a mano con
+// aplica_sobre='base' nunca reducia el precio base aca, y como el backend
+// confia en que el frontend YA lo hizo en ese modo (ver
+// RegistraCompra.controller.js), el cliente terminaba pagando el total
+// bruto completo, sin ningun descuento real.
+function obtenerDescuentoActivo() {
+    try {
+        const ventaSel = JSON.parse(sessionStorage.getItem("descuentoVentaSel") || "null")
+        if (ventaSel && ventaSel.id && Number(ventaSel.porcentaje) > 0) {
+            return {
+                porcentaje: Number(ventaSel.porcentaje),
+                aplicaSobre: ventaSel.aplica_sobre === "base" ? "base" : "final",
+            }
+        }
+    } catch (_error) { /* noop */ }
+    const pctLink = obtenerPorcentajeDescuentoLink()
+    if (pctLink > 0) {
+        return { porcentaje: pctLink, aplicaSobre: obtenerAplicaSobreDescuentoLink() }
+    }
+    return { porcentaje: 0, aplicaSobre: "final" }
 }
 
 export function GetValores() {
@@ -446,9 +474,12 @@ export function GetValores() {
         // Se resuelven ANTES del primer map porque, si el descuento aplica
         // sobre el precio BASE, hay que reducir tienda2.valor ACA -- todo lo
         // que se calcula despues (subtotal, iva, comision bancaria, total)
-        // sale solo de ese valor ya reducido, sin tocar nada mas.
-        const porcentajeDescuentoLink = obtenerPorcentajeDescuentoLink()
-        const aplicaSobreDescuentoLink = obtenerAplicaSobreDescuentoLink()
+        // sale solo de ese valor ya reducido, sin tocar nada mas. Se resuelve
+        // el descuento ACTIVO (vendedor o link, ver obtenerDescuentoActivo)
+        // para que el modo 'base' funcione igual sin importar el origen.
+        const descuentoActivo = obtenerDescuentoActivo()
+        const porcentajeDescuentoLink = descuentoActivo.porcentaje
+        const aplicaSobreDescuentoLink = descuentoActivo.aplicaSobre
         const descuentaPrecioBase = porcentajeDescuentoLink > 0 && aplicaSobreDescuentoLink === "base"
         tag.map(tienda2 => {
             const factorBoletos = Number(tienda2?.localidaEspacio?.factor_boletos || tienda2?.factor_boletos || 1)
@@ -544,10 +575,10 @@ export function GetValores() {
             desc: (parseFloat(subtotal) + parseFloat(comision)) / parseFloat(ivaConfigurado),
             tallv: parseFloat(total.toFixed(2)),
             tallva: parseFloat(sumcomision.toFixed(2)),
-            // Precio real a pagar si hay un descuento por link publico activo
-            // (igual a `total` si no hay ninguno). Ver comentario arriba:
-            // usar SOLO para mostrar en pantalla, nunca para armar el payload
-            // que se manda al backend.
+            // Precio real a pagar si hay CUALQUIER descuento activo (vendedor
+            // o link -- igual a `total` si no hay ninguno). Ver comentario
+            // arriba: usar SOLO para mostrar en pantalla, nunca para armar el
+            // payload que se manda al backend.
             descuento_porcentaje: porcentajeDescuentoLink,
             total_con_descuento: totalConDescuentoLink,
         }

@@ -70,9 +70,12 @@ export const ReporteDescuentosEvento = async (codigoEvento) => {
     return data
 }
 
-export const InfoDescuentoLink = async (codigo) => {
+// `cedula` es opcional: si se manda, el backend tambien revisa el tope de
+// usos por cedula (usos_por_cedula) ademas de vigencia/max_usos.
+export const InfoDescuentoLink = async (codigo, cedula) => {
     const { data } = await axios.get(`${BASE}/descuento_link/${encodeURIComponent(codigo)}`, {
         headers: headersConUsuario(),
+        params: cedula ? { cedula: String(cedula).trim() } : undefined,
     })
     return data
 }

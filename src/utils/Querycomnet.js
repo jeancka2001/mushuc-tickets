@@ -1,6 +1,6 @@
 import { refType } from "@mui/utils";
 import axios from "axios";
-import { GetMetodo, GetValores, getVerTienda } from "./CarritoLocalStorang";
+import { GetMetodo, GetValores, getVerTienda, LimpiarDescuentoVenta } from "./CarritoLocalStorang";
 import { Host, token } from "./constantes";
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag";
 import { BuscarTransacion } from "./pagos/Queripagos";
@@ -42,6 +42,11 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
     let sillas = [...asientos, ...array]
     //  si discrimino lo tengo que guardar  let total = GetMetodo() == "Tarjeta" ? parseFloat(GetValores().total) : parseFloat(GetValores().comision) + parseFloat(GetValores().subtotal)
     void cantidadTotal; void sillas; // Mantenido por compatibilidad con otros usos futuros
+    // Si el metodo elegido no cobra comision de boleteria (GetValores ya la
+    // deja en 0, ver aplicaComisionBoletoParaMetodo), info_concierto tampoco
+    // debe llevarla -- si no, el detalle de la compra muestra una comision
+    // que nunca se cobro.
+    const cobraComisionBoleto = parseFloat(GetValores().comision) > 0
     let concierto = getVerTienda().map((e) => {
         const factorBoletos = Number(e?.localidaEspacio?.factor_boletos || e?.factor_boletos || 1)
         const factorSeguro = Number.isFinite(factorBoletos) && factorBoletos > 1 ? factorBoletos : 1
@@ -78,7 +83,7 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
             "pointOfSale":'',
             menor: (parseInt(e.localidaEspacio["idcolor"]) == 308),
             naipes: getDatosUsuariosLocalStorag().naipes ? (getDatosUsuariosLocalStorag().naipes == 'Si') : null,
-            "comision_por_boleto": parseInt(e.cantidad) * parseFloat(e.localidaEspacio["comision_boleto"]),
+            "comision_por_boleto": cobraComisionBoleto ? parseInt(e.cantidad) * parseFloat(e.localidaEspacio["comision_boleto"]) : 0,
             "id_sillas": idSillasItem.length === cantidadAsientos ? idSillasItem : [],
             "iva": Eventoinfo.iva,
             "post": Eventoinfo.post ? Eventoinfo.post : ""
@@ -155,6 +160,13 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         )
 
         logWithCallback(data)
+        // El backend rechazo el descuento (cedula que ya lo uso, tope de usos,
+        // caducado...): se quita de la sesion para que el siguiente intento
+        // se calcule y se cobre sin descuento.
+        if (data && data.descuento_invalido) {
+            LimpiarDescuentoVenta()
+            return { ...data, id: data.idRegistro, ...datos };
+        }
         clienteInfo() != null ? GeneraComprobante(datos) : ""
         return { ...data, id: data.idRegistro, ...datos };
         // await EnviarDetalleCompra(email, parm)

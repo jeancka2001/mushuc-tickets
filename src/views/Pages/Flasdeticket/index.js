@@ -939,7 +939,11 @@ const IndexFlas = () => {
   useEffect(() => {
     const codigoDesc = new URLSearchParams(window.location.search).get("desc")
     if (!codigoDesc) return
-    InfoDescuentoLink(codigoDesc).then((resp) => {
+    // Si ya hay datos del comprador (cliente logueado) se manda su cedula
+    // para que tampoco se muestre un descuento que esa cedula ya uso.
+    let cedulaComprador = ""
+    try { cedulaComprador = getDatosUsuariosLocalStorag()?.cedula || "" } catch (_e) { /* sin datos */ }
+    InfoDescuentoLink(codigoDesc, cedulaComprador).then((resp) => {
       const info = resp?.data
       if (resp?.success && info?.valido) {
         setDescuentoLink({ ...info, codigo: codigoDesc })
