@@ -2,6 +2,7 @@ import React from 'react';
 import { carrusel } from 'views/Pages/Flasdeticket/imagenstatctic';
 let { android, ios, face, insta, tick, youtube, nombre, nombrepage } = carrusel
 import { useSelector } from 'react-redux';
+import { abrirPreferenciasCookies, URL_POLITICA_PRIVACIDAD } from 'views/Components/Cookies';
 
 export default function Footer(props) {
     const { logofla } = props;
@@ -200,6 +201,15 @@ export default function Footer(props) {
                             <a className="unlisted link-light nav-item px-1" href='#!' data-toggle="modal" data-target="#terminosModalModal" aria-label="terminos">
                                 Términos y condiciones
                             </a> </span>
+                    </div>
+                    <div className="col-12 text-center px-1 pb-2" style={{ fontSize: '0.7em' }}>
+                        <a className="link-light px-1" href={URL_POLITICA_PRIVACIDAD} target="_blank" rel="noopener noreferrer">Política de privacidad</a>
+                        <span className="text-white">|</span>
+                        <a className="link-light px-1" href='#!' data-toggle="modal" data-target="#cookiesModal">Política de cookies</a>
+                        <span className="text-white">|</span>
+                        <a className="link-light px-1" href='#!' data-toggle="modal" data-target="#reembolsosModal">Política de reembolsos</a>
+                        <span className="text-white">|</span>
+                        <a className="link-light px-1" href='#!' onClick={(e) => { e.preventDefault(); abrirPreferenciasCookies(); }}>Configurar cookies</a>
                     </div>
                     <div className="col-12 text-center px-1 d-flex  flex-column pb-2" style={{ minWidth: '120px', maxWidth: '' }} >
                         <span className=" text-white" style={{ fontSize: '0.65em', }} >COPYRIGHT © 2022 TICKETS ECUADOR S.A | TICKETSECUADORS.A | TODOS LOS DERECHOS RESERVADOS </span>

@@ -266,8 +266,8 @@ const ModalReportar_pago = (prop) => {
                                         <option value={""} disabled></option>
                                         <option value={"Pichincha"}>Banco Pichincha</option>
                                         <option value={"Guayaquil"}>Banco Guayaquil</option>
-                                        <option value={"Produbanco"}>Banco Produbanco</option>
-                                        <option value={"Pacifico"}>Banco Pacifico</option>
+                                        {/* <option value={"Produbanco"}>Banco Produbanco</option>
+                                        <option value={"Pacifico"}>Banco Pacifico</option> */}
                                     </select> :
                                         <select className="  form-select" name="banco" required value={comproba.banco} onChange={(g) => onhandelChange(g.target)} ><option value={"Visa"}>Visa</option>
                                             <option value={""} disabled></option>

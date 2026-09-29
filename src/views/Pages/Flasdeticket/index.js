@@ -12,6 +12,8 @@ import ModalEfectivo from "views/Components/MODAL/Modalefectivo";
 import TOAST from "views/Components/TOAST";
 import Footer from "views/Components/Footer";
 import Modalterminos from "./Modalterminos";
+import { ConsentimientoCookies, ModalCookies } from "views/Components/Cookies";
+import ModalReembolsos from "views/Components/Reembolsos";
 import ModalLogin from "./ModalLogin";
 import Tikes from "../Susbcritorpage/Tickes";
 import PerfilPage from "../Perfil";
@@ -2070,6 +2072,9 @@ const IndexFlas = () => {
       {/* flotter*/}
       <Footer logofla={logofla} />
       <Modalterminos />
+      <ModalCookies />
+      <ModalReembolsos />
+      <ConsentimientoCookies />
       <ModalConfima
         setrepShow={setrepShow}
         pararcontador={detenervelocidad}

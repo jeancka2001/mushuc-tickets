@@ -360,6 +360,17 @@ const Reporte = (props) => {
   const hideAlert = () => {
     setAlert(null)
   }
+  // Deposito: mismo estado que arma el flujo de Transferencia para el modal
+  // "confirmar" (Modalconfirmacion.js). Antes solo Pichincha guardaba el id
+  // de la compra, asi que desde Guayaquil/Produbanco/Pacifico no habia con
+  // que subir el comprobante despues.
+  const datosDeposito = (idRegistro, valores) => ({
+    ...valores,
+    id: idRegistro,
+    total_pago: valores.total,
+    cedula: getDatosUsuariosLocalStorag().cedula,
+    forma_pago: "Deposito",
+  })
   function Confirmar(e) {
     let user = getDatosUsuariosLocalStorag()
     sessionStorage.setItem("ticktesfisio", JSON.stringify(ticktes))
@@ -412,7 +423,7 @@ const Reporte = (props) => {
           if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
 
           usedispatch(setModal({
-            nombre: e, estado: { ...valores, id: oupt.idRegistro }
+            nombre: e, estado: datosDeposito(oupt.idRegistro, valores)
           }))
           usedispatch(setToastes({
             show: true,
@@ -484,7 +495,7 @@ const Reporte = (props) => {
             }))
           });
           usedispatch(setModal({
-            nombre: e, estado: valores
+            nombre: e, estado: datosDeposito(oupt.idRegistro, valores)
           }))
           usedispatch(setToastes({
             show: true,
@@ -540,7 +551,7 @@ const Reporte = (props) => {
             nombre: "", estado: ""
           }))*/
           usedispatch(setModal({
-            nombre: e, estado: valores
+            nombre: e, estado: datosDeposito(oupt.idRegistro, valores)
           }))
           usedispatch(setToastes({
             show: true,
@@ -580,7 +591,7 @@ const Reporte = (props) => {
           comprar()
           if (tipoBoleto === 'fisico' && oupt.idRegistro) asignarBoletosFisicosSinCanjear(oupt.idRegistro)
           usedispatch(setModal({
-            nombre: e, estado: valores
+            nombre: e, estado: datosDeposito(oupt.idRegistro, valores)
           }))
           usedispatch(setToastes({
             show: true,

@@ -27,7 +27,7 @@ const Modalterminos = () => {
                     SEGUNDA
                   </Accordion.Header>
                   <Accordion.Body>
-                    Una vez realizada la compra los tickets seran enviados a su correo electronico registrdo donde se le especificara el dia, hora del evento, valor pagado,nombre del evento y politicas para poder ingresar al mismo.No existen cambios, reembolsos ni cancelaciones de compra de tickets.
+                    Una vez realizada la compra los tickets seran enviados a su correo electronico registrdo donde se le especificara el dia, hora del evento, valor pagado,nombre del evento y politicas para poder ingresar al mismo.No existen cambios, reembolsos ni cancelaciones de compra de tickets, salvo en caso de cancelación definitiva del evento, conforme a la <a href="#!" data-toggle="modal" data-target="#reembolsosModal" data-dismiss="modal">Política de Reembolsos</a>.
                   </Accordion.Body>
                 </Accordion.Item>
                 <Accordion.Item eventKey="2">
@@ -39,7 +39,7 @@ const Modalterminos = () => {
                 <Accordion.Item eventKey="3" >
                   <Accordion.Header>CUARTA</Accordion.Header>
                   <Accordion.Body>
-                    EL CLIENTE acepta que toda la información de las entradas seleccionadas han sido verificadas. El CLIENTE reconoce que la realización de cualquier evento o espectáculo, del que adquiera las entradas mediante los puntos de venta de T-ICKETS  o por el sistema de WWW.T-ICKETS.Com no depende de T-ICKETS , quien no se responsabiliza por por errores de fechas, horas, valores registrados, nombre de eventos, calidad de los espectáculos, condiciones de seguridad, organizacion, contenido o en general causas ajenas a responsabilidades propias. Este ticket es válido sólo por el día,hora y lugar del evento en el especificado, el ingreso después de la hora señalada está sujeta a las reglas del lugar donde se realiza el evento.Una vez adquirido el tiquete no se aceptan cambios, devoluciones o reintegros, salvo en aquellos casos en que el empresario, promotor del evento o la ley lo establezca y en las condiciones que los mismos lo dispongan. T-ICKETS no está obligado hacer devoluciones de dinero, el empresario es la única persona legalmente responsable del evento, información impresa en la parte frontal del presente ticket.
+                    EL CLIENTE acepta que toda la información de las entradas seleccionadas han sido verificadas. El CLIENTE reconoce que la realización de cualquier evento o espectáculo, del que adquiera las entradas mediante los puntos de venta de T-ICKETS  o por el sistema de WWW.T-ICKETS.Com no depende de T-ICKETS , quien no se responsabiliza por por errores de fechas, horas, valores registrados, nombre de eventos, calidad de los espectáculos, condiciones de seguridad, organizacion, contenido o en general causas ajenas a responsabilidades propias. Este ticket es válido sólo por el día,hora y lugar del evento en el especificado, el ingreso después de la hora señalada está sujeta a las reglas del lugar donde se realiza el evento.Una vez adquirido el tiquete no se aceptan cambios, devoluciones o reintegros, salvo en caso de cancelación definitiva del evento conforme a la <a href="#!" data-toggle="modal" data-target="#reembolsosModal" data-dismiss="modal">Política de Reembolsos</a>, o cuando la ley lo establezca. El empresario es la única persona legalmente responsable del evento, información impresa en la parte frontal del presente ticket.
                   </Accordion.Body>
                 </Accordion.Item>
                 <Accordion.Item eventKey="4">
@@ -83,22 +83,18 @@ const Modalterminos = () => {
                 <Accordion.Item eventKey="10" >
                   <Accordion.Header>DECIMA PRIMERA </Accordion.Header>
                   <Accordion.Body>
-                    En caso de cancelación definitiva del evento por cualquier causa, T-ICKETS es en su condición de simple intermediario para la distribución y venta del ticket, no se hacen responsable por la devolución del dinero pagado por este ticket, siendo única y exclusivamente responsable el empresario, promotor o productor del evento. El presente ticket es emitido por la imprenta autorizada por mandato del empresario quien es la única persona legalmente responsable del evento, información impresa en la parte frontal del presente ticket. T-ICKETS gestionará la devolución solo en caso de ser contratado por EL EMPRESARIO para esta gestión. En caso que T-ICKETS gestione la devolución del dinero, EL CLIENTE deberá seguir las indicaciones publicadas en el sitio web WWW.t-ickets.COM.</Accordion.Body>
+                    En caso de cancelación definitiva del evento por cualquier causa, EL CLIENTE podrá solicitar el reembolso del valor de la entrada dentro de los 15 días siguientes al anuncio de la cancelación, escribiendo a infotickets@t-ickets.com o al WhatsApp +593 98 000 9000, conforme a la <a href="#!" data-toggle="modal" data-target="#reembolsosModal" data-dismiss="modal">Política de Reembolsos</a>. Los cargos por servicio no son reembolsables. El reembolso puede tardar hasta 30 días en acreditarse una vez validada la solicitud.
+                  </Accordion.Body>
                 </Accordion.Item>
                 <Accordion.Item eventKey="11" >
                   <Accordion.Header>DECIMA SEGUNDA</Accordion.Header>
                   <Accordion.Body>
-                    En caso de cancelación definitiva del evento por cualquier causa, T-ICKETS es en su condición de simple intermediario para la distribución y venta del ticket, no se hacen responsable por la devolución del dinero pagado por este ticket, siendo única y exclusivamente responsable el empresario, promotor o productor del evento. El presente ticket es emitido por la imprenta autorizada por mandato del empresario quien es la única persona legalmente responsable del evento, información impresa en la parte frontal del presente ticket. T-ICKETS gestionará la devolución solo en caso de ser contratado por EL EMPRESARIO para esta gestión. En caso que T-ICKETS gestione la devolución del dinero, EL CLIENTE deberá seguir las indicaciones publicadas en el sitio web WWW.T-ICKET.COM.</Accordion.Body>
-                </Accordion.Item>
-                <Accordion.Item eventKey="12" >
-                  <Accordion.Header>DECIMA TERCERA</Accordion.Header>
-                  <Accordion.Body>
                     EL CLIENTE acepta que los tickets comprados o reservados por la web WWW.t-ICKETS.COM deberán ser recogidos por el usuario registrado en el sistema de T-ICKETS o por la persona que el usuario haya indicado en el proceso de la compra, mostrando su documento de identidad original.
                   </Accordion.Body>
                 </Accordion.Item>
-                <Accordion.Item eventKey="13">
+                <Accordion.Item eventKey="12">
                   <Accordion.Header>
-                    DECIMA CUARTA
+                    DECIMA TERCERA
                   </Accordion.Header>
                   <Accordion.Body>
                     Las compras efectuadas en la página web WWW.T-ICKETS.COM se entienden efectuadas en los términos de la legislación ecuatoriana, en particular la ley de Comercio Electrónico y su Reglamento, por lo que la contratación y la firma electrónica se reputa válida y obliga al usuario, en los términos legales y contractuales del negocio jurídico realizado.

@@ -74,6 +74,12 @@ export default function ReporteView(prop) {
         usedispatch(setModal({ nombre: '', estado: '' }))
         hideAlert()
     }
+    // Igual que Transferencia: abre el modal "confirmar" (Modalconfirmacion.js)
+    // para adjuntar la imagen del comprobante. El estado ya trae id,
+    // total_pago, cedula y forma_pago "Deposito" (ver datosDeposito en ModalReporte.js).
+    const subirComprobante = () => {
+        usedispatch(setModal({ nombre: 'confirmar', estado: modalshow.estado }))
+    }
     const hideAlert = () => setAlert(null)
     const succesAlert = () => {
         setAlert(
@@ -199,6 +205,10 @@ export default function ReporteView(prop) {
                         <div className="p-1 d-d-block d-sm-block d-md-none">
                             <button className="btn btn-dark" onClick={compartir}>COMPARTIR </button>
                         </div>
+                        {modalshow.estado?.id ?
+                            <div className="p-1">
+                                <button className="btn btn-success" onClick={subirComprobante}>SUBIR COMPROBANTE</button>
+                            </div> : ""}
 
                     </div>
                 </Modal.Body> : ''}

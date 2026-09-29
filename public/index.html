@@ -21,6 +21,22 @@
         <link rel="dns-prefetch" href="https://api.t-ickets.com" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <!-- Consentimiento de cookies (Google Consent Mode v2): debe ir ANTES de GTM/gtag.
+             Todo lo no esencial queda denegado hasta que el usuario acepte en el banner
+             (src/views/Components/Cookies). La decision se guarda en localStorage "tickets_cookies_consent". -->
+        <script>
+                window.dataLayer = window.dataLayer || [];
+                function gtag() { dataLayer.push(arguments); }
+                (function () {
+                        var aceptado = false;
+                        try { aceptado = (JSON.parse(localStorage.getItem('tickets_cookies_consent')) || {}).analitica === true; } catch (e) { }
+                        var v = aceptado ? 'granted' : 'denied';
+                        gtag('consent', 'default', {
+                                ad_storage: v, ad_user_data: v, ad_personalization: v, analytics_storage: v,
+                                functionality_storage: 'granted', security_storage: 'granted', wait_for_update: 500
+                        });
+                })();
+        </script>
         <!-- Google Tag Manager -->
         <script>(function (w, d, s, l, i) {
                         w[l] = w[l] || []; w[l].push({
