@@ -14,7 +14,7 @@ export const store = configureStore({
         [sawerg.reducerPath]:sawerg.reducer
     },
     middleware: (getDefaultMiddleware) =>
-        getDefaultMiddleware({
+        getDefaultMiddleware({ 
             immutableCheck: false,
             serializableCheck: false,
         }).concat(sawerg.middleware),
