@@ -338,7 +338,16 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
 
     return (
         <Modal show={show} onHide={onHide} size="xl">
-            <div className="modal-content">
+            {/* El body de este modal creció (vista previa del SVG + provincia/
+                ciudad + panel de zonas) y en pantallas mas bajas ya no entraba
+                completo en el alto visible -- como el modal no se desplazaba
+                internamente, el pie con "Limpiar"/"Guardar mapa" quedaba
+                empujado fuera de la vista (solo "Cerrar", que esta al final,
+                se alcanzaba a ver a veces). Con .modal-content como columna
+                flex topada a 90vh y SOLO el body con scroll propio, el header
+                y el footer quedan siempre visibles sin importar que tan alto
+                sea el contenido de adentro. */}
+            <div className="modal-content" style={{ maxHeight: '90vh', display: 'flex', flexDirection: 'column' }}>
                 <div className="modal-header py-3">
                     <h5 className="modal-title">Cargar mapa SVG</h5>
                     <button type="button" className="close" onClick={onHide}>
@@ -346,7 +355,7 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                     </button>
                 </div>
 
-                <div className="modal-body">
+                <div className="modal-body" style={{ overflowY: 'auto', flex: '1 1 auto' }}>
                     <div className="row">
                         <div className="col-md-6">
                             <label className="form-label"><b>Nombre base del mapa</b></label>
