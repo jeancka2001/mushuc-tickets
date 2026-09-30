@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Modal, Alert, Form } from "react-bootstrap"
 import {  GuardarEvento, GuardarEventoProximo } from "utils/Querypanel.js";
-import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
+import { ListarLocalidad, ListarLocalidadPorEspacio } from "utils/LocalidadesQuery/index.js";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { Obtenerlinkimagen } from "utils/Querypanel";
 import { useDispatch } from "react-redux";
@@ -275,9 +275,16 @@ const ModalNewEvento = (props) => {
     function handelchange(e) {
         if (e.value != "") {
 
-            ListarLocalidad("").then(oupt => {
-                
-                setLocalidad(oupt.data.filter(f => f.id_espacio == e.value))
+            // Antes se traia ListarLocalidad("") -- TODA la tabla de localidades
+            // de la plataforma -- solo para filtrar por id_espacio en el
+            // navegador. Ademas de lento, esa respuesta gigante (cientos de
+            // filas) podia no llegar a tiempo/fallar en silencio (el .catch de
+            // abajo solo loguea), dejando el combo de localidades vacio al
+            // crear un evento aunque el espacio si tuviera localidades
+            // configuradas. ListarLocalidadPorEspacio ya filtra en el backend.
+            ListarLocalidadPorEspacio(e.value).then(oupt => {
+
+                setLocalidad(Array.isArray(oupt?.data) ? oupt.data : [])
                 setPreLocalidad([])
                 setPrecios({
                     localidad: '',

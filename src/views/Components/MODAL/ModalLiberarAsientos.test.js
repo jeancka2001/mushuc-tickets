@@ -19,6 +19,15 @@ const MAPA_BASE = [
     { id: 999, silla: "1-B-1", fila: "B", estado: "Ocupado", cedula: "0977777777", id_localidades: 6, id_registraCompra: 1 },
 ]
 
+// Localidad tipo "mesa" (insertarLocalidades.js): varias mesas comparten la
+// MISMA `fila` (es la zona, no la mesa) -- por eso agrupar solo por `fila`
+// las mezclaba todas en un solo grupo gigante.
+const MAPA_MESAS = [
+    { id: 201, silla: "Z1-A1-s-1", fila: "Zona 1", mesa: "A1", estado: "Ocupado", cedula: "0911111111", id_localidades: 7, id_registraCompra: 500 },
+    { id: 202, silla: "Z1-A1-s-2", fila: "Zona 1", mesa: "A1", estado: "Disponible", cedula: "", id_localidades: 7, id_registraCompra: null },
+    { id: 203, silla: "Z1-A2-s-1", fila: "Zona 1", mesa: "A2", estado: "Reservado", cedula: "0922222222", id_localidades: 7, id_registraCompra: null },
+]
+
 function renderModal(props = {}) {
     return render(
         <ModalLiberarAsientos
@@ -129,6 +138,24 @@ test("confirmar: llama al servicio con los ids seleccionados y muestra el result
     await waitFor(() => expect(LiberarAsientosAdmin).toHaveBeenCalledWith([112]))
     expect(await screen.findByText(/Se liberaron 1 asiento/)).toBeInTheDocument()
     expect(onSuccess).toHaveBeenCalled()
+})
+
+test("BUG CORREGIDO: localidad tipo mesa -- varias mesas de la misma zona salen como grupos separados, no mezcladas en una sola fila", async () => {
+    AxioBoleteria.get.mockResolvedValue({ data: { data: MAPA_MESAS } })
+    renderModal({ idLocalidad: 7 })
+
+    const input = document.querySelector('input[type="password"]')
+    await userEvent.type(input, "Tickets**123")
+    await userEvent.click(screen.getByText("Ingresar"))
+
+    // Cada mesa debe verse como su propio grupo ("Mesa A1", "Mesa A2"), no una
+    // sola etiqueta "Zona 1" con las 3 sillas de ambas mesas juntas.
+    expect(await screen.findByText("Mesa A1")).toBeInTheDocument()
+    expect(screen.getByText("Mesa A2")).toBeInTheDocument()
+    expect(screen.queryByText("Zona 1")).not.toBeInTheDocument()
+
+    expect(screen.getByTitle(/Z1-A1-s-1/)).toBeInTheDocument()
+    expect(screen.getByTitle(/Z1-A2-s-1/)).toBeInTheDocument()
 })
 
 test("volver desde la confirmacion regresa al mapa sin llamar al servicio", async () => {

@@ -19,7 +19,6 @@ import 'moment/locale/es';
 import { ListaPreciosEvent } from "utils/EventosQuery";
 import { clienteInfo, removeDatosUsuario } from "utils/DatosUsuarioLocalStorag";
 import { EventosActivos } from "utils/Querypanel";
-import { isAfter, parse } from "date-fns";
 import { ObtenerEveNtis } from "StoreRedux/Slice/mapaLocalSlice";
 import { logWithCallback } from "utilsstile.js/style";
 require('moment/locale/es.js')
@@ -36,6 +35,29 @@ const EventosViews = () => {
   const [alert, setAlert] = React.useState(null)
   const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
   const canCreateEvento = perfilUsuario === 'admin' || perfilUsuario === 'super_admin'
+
+  // Mismo criterio que ya usa Columnevento (utils/ColumnTabla.js) para pintar
+  // el badge "FINALIZO": el evento se toma como terminado si ya paso el
+  // final de su dia (23:59:59), no la hora exacta del concierto. Se separo
+  // aca porque ahora tambien decide en que seccion de la pagina cae el
+  // evento, no solo el color del badge.
+  const esFinalizado = (evento) => !(new Date((evento?.fechaConcierto || '') + " 23:59:59") > new Date())
+
+  // 3 secciones pedidas: activos/proximos arriba, en proceso en medio,
+  // y abajo "otros" (cancelados + los activos/proximos cuya fecha ya paso,
+  // que en la practica son los ya finalizados -- el estado en BD no cambia
+  // solo, se sigue viendo "ACTIVO" aunque el evento ya haya ocurrido).
+  const seccionActivosProximos = eventoslista.filter((e) => {
+    const estado = (e.estado || '').toUpperCase()
+    return (estado === 'ACTIVO' || estado === 'PROXIMO') && !esFinalizado(e)
+  })
+  const seccionProceso = eventoslista.filter((e) => (e.estado || '').toUpperCase() === 'PROCESO')
+  const seccionOtros = eventoslista.filter((e) => {
+    const estado = (e.estado || '').toUpperCase()
+    if (estado === 'CANCELADO') return true
+    return (estado === 'ACTIVO' || estado === 'PROXIMO') && esFinalizado(e)
+  })
+
   const sorter = (a, b) => {
     // Prioriza eventos con estado 'ACTIVO' (sin importar mayúsculas/minúsculas)
     const estadoA = (a.estado || '').toUpperCase();
@@ -217,12 +239,80 @@ const EventosViews = () => {
     //ListaPrecio()
     return info
   }
+
+  // Misma tabla/columnas/acciones de siempre, solo que ahora se llama 3
+  // veces (una por seccion) en vez de una sola con eventoslista completo.
+  const renderSeccionEventos = (titulo, data) => (
+    <div className="card card-primary card-outline text-left mb-4">
+      <div className="card-header">{titulo} <span className="badge bg-secondary ml-1">{data.length}</span></div>
+      <div className="">
+        <MaterialReactTable
+          columns={Columnevento}
+          enableDensityToggle // Activa el botón de toggle para densidad
+          initialState={{
+            density: 'compact', // Configuración inicial de densidad
+          }}
+          data={data}
+          state={{ isLoading: (eventoslista.length == 0) }}
+          muiCircularProgressProps={{
+            color: 'secondary',
+            thickness: 5,
+            size: 55,
+          }}
+          muiSkeletonProps={{
+            animation: 'pulse',
+            height: 28,
+          }}
+          muiTableProps={{
+            sx: {
+              tableLayout: 'flex'
+            }
+          }}
+          enableRowActions
+          renderDetailPanel={({ row }) => (
+            <Box
+              sx={{
+                display: 'grid',
+                margin: 'auto',
+                gridTemplateColumns: '1fr 1fr',
+                width: '100%',
+              }}
+            >
+              <Typography>Estado : {esFinalizado(row.original) ? "FINALIZO" : row.original.estado} </Typography>
+              <Typography>Ciudad : {row.original.cuidadConcert} </Typography>
+              <Typography>Descripción : {row.original.descripcionConcierto} </Typography>
+            </Box>
+          )}
+          renderRowActions={({ row }) => (
+            <Box sx={{ display: 'flex' }}>
+              {clienteInfo().perfil ? "" : <IconButton
+                color="error"
+                aria-label="Bloquear"
+                onClick={() => successAlert({ codigo: row.original.codigoEvento, fecha: row.original.fechaConcierto })}
+              >
+                <Delete />
+              </IconButton>}
+              <IconButton
+                color="primary"
+                aria-label="Ver"
+                onClick={() => row.original.codigoEvento == "M0CONJ" ? history("/admin/Stand/" + row.original.codigoEvento) : useradmin.id == '106' ? history("/admin/Evento/KUOG9N") : history("/admin/Evento/" + row.original.codigoEvento)}
+              ><Visibility />
+              </IconButton>
+            </Box>
+          )}
+          positionToolbarAlertBanner="bottom"
+          localization={MRT_Localization_ES}
+        />
+      </div>
+    </div>
+  )
   useEffect(() => {
 
     (async () => {
-
-      await ListaPrecios()
-      await GetEventos()
+      // Independientes entre si (ListaPrecios solo precalienta un cache en
+      // sessionStorage que leen OTRAS pantallas; no hace falta esperarlo
+      // antes de pedir los eventos de esta pagina).
+      await Promise.all([ListaPrecios(), GetEventos()])
     })()
   }, [show])
   return (
@@ -340,69 +430,10 @@ const EventosViews = () => {
           {canCreateEvento && <button className="btn btn-outline-success ml-2" onClick={nuevoEventoProximo}><i className="mr-2 fa fa-clock"></i> Evento proximo</button>}
           <button className="btn btn-outline-primary ml-2" onClick={() => setShowOrdenar(true)}><i className="mr-2 fa fa-sort"></i> Ordenar eventos</button>
           <br /><br />
-          <div className="card card-primary card-outline text-left">
-            <div className="">
-              <MaterialReactTable
-                columns={Columnevento}
-                enableDensityToggle // Activa el botón de toggle para densidad
-                initialState={{
-                  density: 'compact', // Configuración inicial de densidad
-                }}
-                data={eventoslista}
-                state={{ isLoading: (eventoslista.length == 0) }}
-                muiCircularProgressProps={{
-                  color: 'secondary',
-                  thickness: 5,
-                  size: 55,
-                }}
-                muiSkeletonProps={{
-                  animation: 'pulse',
-                  height: 28,
-                }}
-                muiTableProps={{
-                  sx: {
-                    tableLayout: 'flex'
-                  }
-                }}
-                enableRowActions
-                renderDetailPanel={({ row }) => (
-                  <Box
-                    sx={{
-                      display: 'grid',
-                      margin: 'auto',
-                      gridTemplateColumns: '1fr 1fr',
-                      width: '100%',
-                    }}
-                  >
-                    <Typography>Estado : {
-                      (isAfter(row.original.fechaConcierto + " " + row.original.horaConcierto, 'yyyy-MM-dd HH:mm:ss', new Date()), new Date()) ?
-                        row.original.estado : "FINALIZO"} </Typography>
-                    <Typography>Ciudad : {row.original.cuidadConcert} </Typography>
-                    <Typography>Descripción : {row.original.descripcionConcierto} </Typography>
-                  </Box>
-                )}
-                renderRowActions={({ row }) => (
-                  <Box sx={{ display: 'flex' }}>
-                    {clienteInfo().perfil ? "" : <IconButton
-                      color="error"
-                      aria-label="Bloquear"
-                      onClick={() => successAlert({ codigo: row.original.codigoEvento, fecha: row.original.fechaConcierto })}
-                    >
-                      <Delete />
-                    </IconButton>}
-                    <IconButton
-                      color="primary"
-                      aria-label="Ver"
-                      onClick={() => row.original.codigoEvento == "M0CONJ" ? history("/admin/Stand/" + row.original.codigoEvento) : useradmin.id == '106' ? history("/admin/Evento/KUOG9N") : history("/admin/Evento/" + row.original.codigoEvento)}
-                    ><Visibility />
-                    </IconButton>
-                  </Box>
-                )}
-                positionToolbarAlertBanner="bottom"
-                localization={MRT_Localization_ES}
-              />
-            </div>
-          </div>
+
+          {renderSeccionEventos("Activos y próximos", seccionActivosProximos)}
+          {renderSeccionEventos("En proceso", seccionProceso)}
+          {renderSeccionEventos("Otros eventos (finalizados y cancelados)", seccionOtros)}
         </div>
       </div>
       <ModalNewEvento

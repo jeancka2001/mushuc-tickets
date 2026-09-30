@@ -4,6 +4,36 @@ import { guardarMapaCustom, cargarMapaCustom } from "utils/MapaQuery"
 
 const SHAPE_SELECTOR = 'path, polygon, rect, circle, ellipse, polyline, line'
 
+// Hash simple y deterministico (djb2) de un string -> entero positivo.
+const hashTexto = (texto) => {
+    let hash = 5381
+    for (let i = 0; i < texto.length; i++) {
+        hash = ((hash << 5) + hash + texto.charCodeAt(i)) >>> 0
+    }
+    return hash
+}
+
+// "Huella" geometrica de una figura (tag + sus atributos de forma/posicion).
+// A diferencia del ORDEN en que el parser recorre el SVG, esto no cambia si
+// se vuelve a subir el mismo archivo (o una version casi identica del mismo
+// diseño) -- ver ID_ATRIBUTOS_POR_TAG mas abajo para el detalle de por que
+// hace falta.
+const ID_ATRIBUTOS_POR_TAG = {
+    path: ['d'],
+    polygon: ['points'],
+    polyline: ['points'],
+    rect: ['x', 'y', 'width', 'height'],
+    circle: ['cx', 'cy', 'r'],
+    ellipse: ['cx', 'cy', 'rx', 'ry'],
+    line: ['x1', 'y1', 'x2', 'y2'],
+}
+const huellaFigura = (node) => {
+    const tag = node.tagName.toLowerCase()
+    const atributos = ID_ATRIBUTOS_POR_TAG[tag] || []
+    const valores = atributos.map((attr) => node.getAttribute(attr) || '').join('|')
+    return `${tag}:${valores}`
+}
+
 const buildProcessedSvg = (svgText, mapName) => {
     const parser = new DOMParser()
     const xml = parser.parseFromString(svgText, 'image/svg+xml')
@@ -36,7 +66,31 @@ const buildProcessedSvg = (svgText, mapName) => {
     shapeNodes.forEach((node) => {
         const currentId = String(node.getAttribute('id') || '').trim()
         const puedeReusar = currentId && idSeguro(currentId) && !idsUsados.has(currentId)
-        const generatedId = puedeReusar ? currentId : `${mapName}_zona_${zoneCounter++}`
+        let generatedId
+        if (puedeReusar) {
+            generatedId = currentId
+        } else {
+            // Id de respaldo DETERMINISTICO segun la geometria de la figura, no
+            // segun el orden en que el parser la recorrio. Antes era un simple
+            // contador (mapName_zona_1, _2, ...): si el mismo archivo (o una
+            // version casi identica) se volvia a subir mas adelante y el SVG
+            // traia las figuras en otro orden, la MISMA figura visual podia
+            // terminar con un numero de zona distinto al que ya tenia guardado
+            // en el pathmap de un espacio -- esa asignacion de localidad quedaba
+            // apuntando a un id que ya no existe, y esa zona deja de pintarse/
+            // seleccionarse en silencio (mismo sintoma que un id inseguro, pero
+            // con un archivo "valido"). Con una huella basada en la forma, subir
+            // el mismo diseño de nuevo reproduce el mismo id para la misma figura.
+            const huella = huellaFigura(node)
+            let candidato = `${mapName}_zona_${hashTexto(huella).toString(36)}`
+            // Colision (dos figuras con geometria identica, o hash repetido):
+            // se desempata con el mismo contador de siempre, sin perder la
+            // unicidad que ya garantizaba el codigo anterior.
+            while (idsUsados.has(candidato)) {
+                candidato = `${mapName}_zona_${hashTexto(huella).toString(36)}_${zoneCounter++}`
+            }
+            generatedId = candidato
+        }
         idsUsados.add(generatedId)
         node.setAttribute('id', generatedId)
         node.setAttribute('data-zone-id', generatedId)
@@ -127,10 +181,24 @@ const prepareSvgForSave = (markup, selectedZones) => {
     return serializer.serializeToString(svgElement)
 }
 
+// Catalogo fijo de provincias de Ecuador -- se define aca en vez de
+// importar ProvinciasMap de utils/Mapassvg.js (ese archivo pesa ~3MB, son
+// los SVG de los mapas hardcodeados; traerlo solo para esta lista inflaria
+// el bundle de este modal sin necesidad).
+const PROVINCIAS_ECUADOR = [
+    'Azuay', 'Bolivar', 'Cañar', 'Carchi', 'Chimborazo', 'Cotopaxi',
+    'El Oro', 'Esmeraldas', 'Galapagos', 'Guayas', 'Imbabura', 'Loja',
+    'Los Rios', 'Manabi', 'Morona Santiago', 'Napo', 'Orellana', 'Pastaza',
+    'Pichincha', 'Santa Elena', 'Santo Domingo de los Tsachilas', 'Sucumbios',
+    'Tungurahua', 'Zamora Chinchipe',
+]
+
 const CargarMapaSvgPrueba = ({ show, onHide }) => {
     const previewRef = useRef(null)
     const fileInputRef = useRef(null)
     const [mapName, setMapName] = useState('mapa_prueba')
+    const [provincia, setProvincia] = useState('')
+    const [ciudad, setCiudad] = useState('')
     const [svgMarkup, setSvgMarkup] = useState('')
     // SVG tal cual se subio, sin la clase "none" ni los estilos de edicion --
     // se guarda aparte para poder mostrar una miniatura con los colores reales
@@ -254,6 +322,8 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                 svg_original: svgOriginal || svgParaSave,
                 pathmap: '[]',
                 localidad: '[]',
+                provincia: String(provincia || '').trim(),
+                ciudad: String(ciudad || '').trim(),
             })
             if (result?.success) {
                 setSaveResult({ ok: true, message: 'Mapa guardado como plantilla. Puedes seleccionarlo en "Seleccionar locacion" para asignarlo a un espacio.' })
@@ -296,6 +366,32 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                                 accept=".svg,image/svg+xml"
                                 className="form-control"
                                 onChange={handleFileChange}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="row mt-2">
+                        <div className="col-md-6">
+                            <label className="form-label"><b>Provincia</b> <small className="text-muted">(opcional)</small></label>
+                            <select
+                                className="form-control"
+                                value={provincia}
+                                onChange={(event) => setProvincia(event.target.value)}
+                            >
+                                <option value="">Sin provincia</option>
+                                {PROVINCIAS_ECUADOR.map((p) => (
+                                    <option key={p} value={p}>{p}</option>
+                                ))}
+                            </select>
+                        </div>
+                        <div className="col-md-6">
+                            <label className="form-label"><b>Ciudad</b> <small className="text-muted">(opcional)</small></label>
+                            <input
+                                type="text"
+                                className="form-control"
+                                value={ciudad}
+                                onChange={(event) => setCiudad(event.target.value)}
+                                placeholder="Ej: Guayaquil"
                             />
                         </div>
                     </div>

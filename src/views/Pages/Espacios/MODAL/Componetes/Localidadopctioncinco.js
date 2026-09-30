@@ -8,7 +8,7 @@ import { useDispatch } from "react-redux"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
 import { plantilla } from "utils/constantes"
 import { insertLocalidad, getMapacolor, getLocalidadmapa } from "utils/Localidadmap"
-import { ListarLocalidad } from "utils/LocalidadesQuery/index.js"
+import { ListarLocalidadPorEspacio } from "utils/LocalidadesQuery/index.js"
 import SvgselectView from "views/Pages/Svgviewa/svgseleccion.js"
 import { logWithCallback } from "utilsstile.js/style"
 const MapadelocalidadViews = (props) => {
@@ -51,10 +51,21 @@ const MapadelocalidadViews = (props) => {
         }
         async function cargardatosMapa() {
                 try {
-                        let listar = await ListarLocalidad("")
+                        // Antes se traia CON ListarLocalidad("") -- TODA la tabla de
+                        // localidades de la plataforma (cientos de filas, ~2-3MB) solo para
+                        // despues filtrar por id_espacio en el navegador. Ademas de lento,
+                        // esa respuesta gigante podia tardar/fallar justo cuando la pestaña
+                        // "Diseñar Mapa" la pedia, dejando "filtrado" vacio aunque las
+                        // localidades del espacio SI existieran en la BD -- se veian los
+                        // colores ya guardados (vienen de mapas_custom, otra consulta) pero
+                        // el combo "Seleccione localidad" salia vacio ("Sin localidades").
+                        // ListarLocalidadPorEspacio ya filtra en el backend: mismo shape de
+                        // datos (id, nombre, id_espacio, mesas_array, etc.), mucho mas chico
+                        // y sin depender de que la tabla completa cargue a tiempo.
+                        const listarResp = await ListarLocalidadPorEspacio(localidaname.id)
+                        const filtrado = Array.isArray(listarResp?.data) ? listarResp.data : []
                         let map = await cargarMapa()
                         let datos = map.data.filter((e) => e.nombre_espacio == localidaname.nombre)
-                        const filtrado = listar.data.filter(e => e.id_espacio == localidaname.id)
                         // Verificar custom primero — tiene prioridad sobre el mapa regular
                         const mapCustomResp = await cargarMapaCustom()
                         const datosCustom = (mapCustomResp?.data || []).filter(e => e.nombre_espacio == localidaname.nombre)

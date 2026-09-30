@@ -21,16 +21,32 @@ const OpctionLocalidadView = (props) => {
                 pathmap: []
         })
         const [customTemplates, setCustomTemplates] = useState([])
+        // Filtro por provincia SOLO para "Mapas subidos" -- separado del filtro
+        // de la grilla de mapas hardcodeados (HandelProvincia/isotope) porque
+        // esos usan el catalogo fijo ProvinciasMap, mientras que un mapa subido
+        // puede tener cualquier provincia que el admin haya escrito al cargarlo.
+        const [filtroProvinciaCustom, setFiltroProvinciaCustom] = useState("")
+        const provinciasCustomDisponibles = useMemo(
+                () => [...new Set(customTemplates.map((t) => t.provincia).filter(Boolean))].sort(),
+                [customTemplates]
+        )
+        const customTemplatesFiltrados = useMemo(
+                () => filtroProvinciaCustom ? customTemplates.filter((t) => t.provincia === filtroProvinciaCustom) : customTemplates,
+                [customTemplates, filtroProvinciaCustom]
+        )
         const [selectedCustomId, setSelectedCustomId] = useState(null)
         const [selectedCustomTemplate, setSelectedCustomTemplate] = useState(null)
         const [customMapaRegistro, setCustomMapaRegistro] = useState({ id: '', nombre_mapa: '', svg_content: '' })
         const [isCustomSelected, setIsCustomSelected] = useState(false)
         async function getMapa() {
                 try {
-                        let mapas = await cargarMapa()
+                        // Las 2 consultas son independientes -- antes se pedian una por una
+                        // con await secuencial (2 round-trips en serie), lo que hacia mas
+                        // lenta la carga de esta pantalla cuantos mas mapas hubiera guardados.
+                        // Promise.all las dispara juntas.
+                        const [mapas, customResp] = await Promise.all([cargarMapa(), cargarMapaCustom()])
                         let datos = mapas.data.filter((e) => e.nombre_espacio == localidaname.nombre)
 
-                        const customResp = await cargarMapaCustom()
                         const allCustom = customResp?.data || []
                         setCustomTemplates(allCustom.filter((e) => !e.nombre_espacio || e.nombre_espacio === ''))
 
@@ -129,12 +145,23 @@ const OpctionLocalidadView = (props) => {
                                         }
                                         hideAlert()
                                 } else {
-                                        await editarMapaCustom({ ...valores, id: '' + customMapaRegistro.id })
-                                        usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
-                                        await getMapa()
-                                        hideAlert()
-                                        SetDataloca({ typo: '', nombre: '', description: '', id: '', array: '' })
-                                        window.location.reload()
+                                        // Antes se mostraba "Actualizada correctamente" y se recargaba
+                                        // la pagina SIN revisar la respuesta del servicio -- si
+                                        // editarMapaCustom fallaba (ver catch generico en
+                                        // utils/MapaQuery/index.js, que devuelve {success:false} sin
+                                        // tirar excepcion), el admin igual veia el mensaje de exito y
+                                        // no habia forma de notar que en realidad no se guardo nada.
+                                        const datos = await editarMapaCustom({ ...valores, id: '' + customMapaRegistro.id })
+                                        if (datos?.success) {
+                                                usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
+                                                await getMapa()
+                                                hideAlert()
+                                                SetDataloca({ typo: '', nombre: '', description: '', id: '', array: '' })
+                                                window.location.reload()
+                                        } else {
+                                                usedispatch(setToastes({ show: true, message: datos?.message || 'No se pudo actualizar el mapa', color: 'bg-danger', estado: 'Hubo un error' }))
+                                                hideAlert()
+                                        }
                                 }
                         } catch (error) {
                                 usedispatch(setToastes({ show: true, message: 'No se pudo completar la accción', color: 'bg-danger', estado: 'Hubo un error' }))
@@ -175,19 +202,25 @@ const OpctionLocalidadView = (props) => {
 
                         }
                         else {
-                                let updatedatos = await editarMapa({ ...valores, id: "" + mapaRegstro.id })
-                                usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
-
-                                await getMapa()
-                                hideAlert()
-                                SetDataloca({
-                                        typo: '',
-                                        nombre: '',
-                                        description: '',
-                                        id: '',
-                                        array: ''
-                                })
-                                window.location.reload()
+                                // Mismo caso que editarMapaCustom: revisar la respuesta antes de
+                                // avisar "Actualizada correctamente" y recargar la pagina.
+                                const updatedatos = await editarMapa({ ...valores, id: "" + mapaRegstro.id })
+                                if (updatedatos?.success) {
+                                        usedispatch(setToastes({ show: true, message: 'Asignacion de localidades Actualizada correctamente', color: 'bg-success', estado: 'Datos Actualizados' }))
+                                        await getMapa()
+                                        hideAlert()
+                                        SetDataloca({
+                                                typo: '',
+                                                nombre: '',
+                                                description: '',
+                                                id: '',
+                                                array: ''
+                                        })
+                                        window.location.reload()
+                                } else {
+                                        usedispatch(setToastes({ show: true, message: updatedatos?.message || 'No se pudo actualizar el mapa', color: 'bg-danger', estado: 'Hubo un error' }))
+                                        hideAlert()
+                                }
                         }
                 } catch (error) {
 
@@ -376,8 +409,22 @@ const OpctionLocalidadView = (props) => {
                                 {customTemplates.length > 0 && (
                                         <div className="col-12 pt-3">
                                                 <h5>Mapas subidos</h5>
+                                                {provinciasCustomDisponibles.length > 0 && (
+                                                        <div className="mb-2" style={{ maxWidth: '260px' }}>
+                                                                <Form.Select
+                                                                        className="form-control form-control-sm"
+                                                                        value={filtroProvinciaCustom}
+                                                                        onChange={(e) => setFiltroProvinciaCustom(e.target.value)}
+                                                                >
+                                                                        <option value="">Todas las provincias</option>
+                                                                        {provinciasCustomDisponibles.map((p) => (
+                                                                                <option key={p} value={p}>{p}</option>
+                                                                        ))}
+                                                                </Form.Select>
+                                                        </div>
+                                                )}
                                                 <div className="d-flex flex-wrap">
-                                                        {customTemplates.map((tpl) => (
+                                                        {customTemplatesFiltrados.map((tpl) => (
                                                                 <div
                                                                         key={tpl.id}
                                                                         onClick={() => { setSelectedCustomId(tpl.id); setSelectedCustomTemplate(tpl); setIsCustomSelected(true); setMapaselec(''); $('.seleccionmap').removeClass('seleccionmap') }}
@@ -386,7 +433,9 @@ const OpctionLocalidadView = (props) => {
                                                                 >
                                                                         <div style={{ lineHeight: '1', fontSize: '0.9em' }}>
                                                                                 <h4 className="text-capitalize pb-0 pt-1" style={{ fontSize: '1.0em' }}>{tpl.nombre_mapa}</h4>
-                                                                                <span style={{ fontSize: '0.75em', color: '#666' }}>Personalizado</span>
+                                                                                <span style={{ fontSize: '0.75em', color: '#666' }}>
+                                                                                        {tpl.ciudad || tpl.provincia ? [tpl.ciudad, tpl.provincia].filter(Boolean).join(', ') : 'Personalizado'}
+                                                                                </span>
                                                                         </div>
                                                                         <div style={{ width: '100%', height: '185px', overflow: 'hidden' }}
                                                                                 // svg_content ya tiene la clase "none" (isvg.css la fuerza a
@@ -396,6 +445,9 @@ const OpctionLocalidadView = (props) => {
                                                                                 dangerouslySetInnerHTML={{ __html: tpl.svg_original || tpl.svg_content }} />
                                                                 </div>
                                                         ))}
+                                                        {customTemplatesFiltrados.length === 0 && (
+                                                                <p className="text-muted">Ningun mapa subido coincide con esa provincia.</p>
+                                                        )}
                                                 </div>
                                         </div>
                                 )}

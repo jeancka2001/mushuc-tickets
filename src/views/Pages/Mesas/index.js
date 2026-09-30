@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from "react"
+import { createPortal } from "react-dom"
 import MesacuatroView from "./Plantillas/Mesacuatro";
 import MesaochoView from "./Plantillas/Mesasocho";
 import MesaseisView from "./Plantillas/Mesaseis";
@@ -31,6 +32,17 @@ function MesasView({ text, status, list = [] }) {
   let nombre = JSON.parse(sessionStorage.getItem("seleccionmapa"))
   let usedispatch = useDispatch();
   const [alert, setAlert] = useState(null)
+  // Los templates de mesa (Mesacuatro.js, etc.) pintan {alert} adentro de su
+  // propio div, que en el mapa de mesas del cliente (Modallocalida.js) queda
+  // anidado dentro de un contenedor con `transform: scale(zoomMesas)` (el
+  // control de zoom +/-). Un `transform` en un ancestro crea un "containing
+  // block" nuevo para los descendientes con position:fixed -- el SweetAlert
+  // (que es position:fixed para cubrir toda la pantalla) quedaba encerrado
+  // en el tamaño de ESA mesa en vez de la pantalla completa, por eso se veia
+  // chico/cortado cuando la localidad tenia pocas mesas. Portarlo a
+  // document.body lo saca de ese contenedor transformado sin cambiar nada
+  // de su contenido ni de cuando se abre/cierra.
+  const alertPortal = alert ? createPortal(alert, document.body) : null
   let user = getDatosUsuariosLocalStorag()
   const modalshow = useSelector((state) => state.SuscritorSlice.modal)
   var mapath = useSelector((state) => state.mapaLocalSlice.pathmap)
@@ -761,7 +773,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)} />;
           case 4:
             return <MesacuatroView text={text} list={list}
@@ -770,7 +782,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)} />;
           case 6:
             return <MesaseisView text={text} list={list}
@@ -779,7 +791,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)}
             />;
           case 8:
@@ -789,7 +801,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)} />;
           case 10:
             return <MesadiesView text={text} list={list}
@@ -798,7 +810,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)} />;
           case 11:
             return <MesadiesView text={text} list={list}
@@ -807,7 +819,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)}
 
             />;
@@ -818,7 +830,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)}
             />;
           case 13:
@@ -829,7 +841,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)}
             />;
           case 15:
@@ -844,7 +856,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)}
             />;
           default:
@@ -854,7 +866,7 @@ function MesasView({ text, status, list = [] }) {
               succesLimit={succesLimit}
               Estado={Estado}
               MesaEstado={MesaEstado}
-              alert={alert}
+              alert={alertPortal}
               enviarsillas={() => enviarsillas(text)}
 
             />;

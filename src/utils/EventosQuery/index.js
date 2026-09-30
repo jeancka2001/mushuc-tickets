@@ -77,53 +77,70 @@ const traerprecios = async (path) => {
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
         })
-        return data.data
+        // Si esta ruta especifica falla (algunos eventos de prueba no tienen
+        // localidades/precios configurados y el backend responde 500 en vez
+        // de un array vacio), se devuelve [] en vez de el error crudo -- antes
+        // "return error" hacia que mas abajo, en ListaPreciosEvent, e.Precios
+        // terminara siendo un objeto Error en vez de un array, y el
+        // e.Precios.map() de la siguiente linea reventara TODA la funcion
+        // (incluyendo los eventos que si tenian precios validos).
+        return Array.isArray(data?.data) ? data.data : []
     } catch (error) {
-        return error
+        return []
     }
 
 }
-const TraerLocalidad = async () => {
-    try {
-        let { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/listar_localidades/", {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-            }
-        })
-        // sessionStorage.setItem("nombrelocalidades", JSON.stringify(data.data))
-     
-        let info = data.data.map(e => {
-            return {
-                nombre: e.nombre,
-                id: e.id
-            }
-        })
 
-        sessionStorage.setItem("localidadesnombres", JSON.stringify(info))
-        return info
-    } catch (error) {
-        return error
-    }
-}
+// ListaPreciosEvent hace 1 peticion HTTP POR EVENTO (ListaPreciosLocalidades)
+// para precalentar el cache "PreciosLocalidad" que leen otras pantallas
+// (Aprobar, Detalleregistro, Informeventa, Suscritorid, columnasub -- ninguna
+// de ellas vuelve a pedirlo, solo leen sessionStorage). El problema es que se
+// llama SIN ninguna proteccion desde 4 paginas distintas (Dashboard, esta
+// misma lista de Eventos, "Nuevo evento", la tienda publica) -- si el admin
+// entra a Dashboard y de ahi a Eventos en un par de segundos, se repite TODO
+// el trabajo (una peticion por cada evento, 2 veces seguidas) sin necesidad,
+// porque el cache de la primera pasada seguia perfectamente valido.
+// Este guard evita rehacer el trabajo si ya se corrio hace poco (o si ya hay
+// una corrida en curso, para no duplicar si dos paginas lo llaman casi al
+// mismo tiempo) -- el contenido y la forma de "PreciosLocalidad" no cambian,
+// solo se genera con menos frecuencia.
+const TTL_PRECIOS_MS = 3 * 60 * 1000 // 3 minutos
+let ultimaCorridaPrecios = 0
+let corridaPreciosEnCurso = null
 
 export const ListaPreciosEvent = async () => {
-    const resultado = await ListarEventosLis()
-    const dat = await TraerLocalidad()
-    let newarr = []
-    const data = await Promise.all(
-        resultado.map(async (e) => {
-            const info = await traerprecios("https://api.t-ickets.com/ms_login/ListaPreciosLocalidades/" + e.codigoEvento)
-            e.Precios = info
-            return e
-        }))
-    let datos = await data.map((e) => {
-        e.Precios.map(f => {
-            newarr.push({ ...f })
-        })
-    })
+    const ahora = Date.now()
+    const cacheVigente = sessionStorage.getItem("PreciosLocalidad") != null
+        && (ahora - ultimaCorridaPrecios) < TTL_PRECIOS_MS
+    if (cacheVigente) return
+    if (corridaPreciosEnCurso) return corridaPreciosEnCurso
 
-    return sessionStorage.setItem("PreciosLocalidad", JSON.stringify(newarr))
+    corridaPreciosEnCurso = (async () => {
+        try {
+            const resultado = await ListarEventosLis()
+            if (!Array.isArray(resultado)) return
+            let newarr = []
+            const data = await Promise.all(
+                resultado.map(async (e) => {
+                    const info = await traerprecios("https://api.t-ickets.com/ms_login/ListaPreciosLocalidades/" + e.codigoEvento)
+                    e.Precios = info
+                    return e
+                }))
+            data.forEach((e) => {
+                (e.Precios || []).forEach(f => newarr.push({ ...f }))
+            })
+            sessionStorage.setItem("PreciosLocalidad", JSON.stringify(newarr))
+            ultimaCorridaPrecios = Date.now()
+        } catch (error) {
+            // Best-effort: si algo falla, las pantallas que leen
+            // PreciosLocalidad simplemente ven el cache anterior (o vacio),
+            // no se rompe la pagina que llamo a ListaPreciosEvent.
+        } finally {
+            corridaPreciosEnCurso = null
+        }
+    })()
+
+    return corridaPreciosEnCurso
 }
 /*
 export const Boleteria_canje = async (codigoEvento) => {

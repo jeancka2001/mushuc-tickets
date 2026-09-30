@@ -56,11 +56,21 @@ export default function ModalLiberarAsientos({ localidad, idLocalidad, idEspacio
             const { data } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + idEspacio)
             const items = (data.data || []).filter((x) => Number(x.id_localidades) === Number(idLocalidad))
 
+            // Localidades tipo "mesa" (insertarLocalidades.js) guardan un modelo de
+            // 3 niveles: fila (zona) -> mesa -> asientos. Varias mesas comparten el
+            // MISMO valor de `fila` (su zona), asi que agrupar solo por `fila` (como
+            // se hacia antes) mezclaba todas las mesas de una zona en un solo grupo
+            // gigante -- por eso las mesas no salian separadas como las filas
+            // normales (que si tienen un valor de `fila` unico por fila fisica).
+            // Si el item tiene `mesa`, se agrupa por fila+mesa (una mesa = un grupo);
+            // si no, se agrupa solo por fila (localidades tipo "fila", sin cambios).
             const filaMap = {}
             items.forEach((x) => {
-                const fila = x.fila || "—"
-                if (!filaMap[fila]) filaMap[fila] = []
-                filaMap[fila].push({
+                const tieneMesa = x.mesa !== null && x.mesa !== undefined && String(x.mesa).trim() !== ""
+                const clave = tieneMesa ? `${x.fila || "—"}__mesa__${x.mesa}` : (x.fila || "—")
+                const etiqueta = tieneMesa ? `Mesa ${x.mesa}` : (x.fila || "—")
+                if (!filaMap[clave]) filaMap[clave] = { etiqueta, asientos: [] }
+                filaMap[clave].asientos.push({
                     silla: x.silla,
                     estado: x.estado,
                     idsilla: Number(x.id ?? x.idsilla ?? x.id_silla ?? null),
@@ -68,7 +78,7 @@ export default function ModalLiberarAsientos({ localidad, idLocalidad, idEspacio
                     id_registraCompra: x.id_registraCompra ?? x.id_registra_compra ?? null,
                 })
             })
-            setFilas(Object.entries(filaMap).map(([fila, asientos]) => ({ fila, asientos })))
+            setFilas(Object.values(filaMap).map(({ etiqueta, asientos }) => ({ fila: etiqueta, asientos })))
         } catch (_e) {
             setFilas([])
         }
@@ -158,8 +168,8 @@ export default function ModalLiberarAsientos({ localidad, idLocalidad, idEspacio
                                     {filas.map((f, i) => (
                                         <div className="d-flex flex-row justify-content-around px-3 p-1" key={"fila" + i}>
                                             <span disabled>
-                                                <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-5" style={{ height: 25, width: 25 }}>
-                                                    <span style={{ fontSize: "0.5em" }}>{f.fila}</span>
+                                                <div className="d-flex mx-1 bg-primary text-white justify-content-center align-items-center rounded-pill px-1" style={{ height: 25, minWidth: 25 }}>
+                                                    <span style={{ fontSize: "0.6em", whiteSpace: "nowrap" }}>{f.fila}</span>
                                                 </div>
                                             </span>
                                             <div className="d-flex ml-3 flex-row px-1 justify-content-lg-center align-items-stretch" style={{ width: "100%" }}>
