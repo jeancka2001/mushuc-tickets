@@ -10,7 +10,7 @@ export function useSocket(url, options = {}) {
             path: '/mikroti/socket.io',
             transports: ["websocket"],
             reconnection: true,
-            ...options,
+            ...options, 
         });
 
         socketRef.current = socket;
