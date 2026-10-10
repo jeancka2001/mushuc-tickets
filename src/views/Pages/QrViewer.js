@@ -16,7 +16,7 @@ const canon = (s) => String(s || "")
  
 const keyMatch = (obj, keys) => { 
   const map = Object.keys(obj).reduce((acc, k) => {
-    acc[canon(k)] = obj[k];
+    acc[canon(k)] = obj[k]; 
     return acc;
   }, {});
   for (const k of keys) {
