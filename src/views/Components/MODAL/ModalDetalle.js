@@ -680,14 +680,21 @@ function ModalDetalle(props) {
                                     <td className='text-end' >Iva %:</td>
                                     <td className='text-center'>${parseFloat(listaPrecio.iva).toFixed(2)}</td>
                                 </tr>
+                                {Number(listaPrecio.descuento_porcentaje) > 0 && (
+                                    <tr>
+                                        <th scope="row"></th>
+                                        <td className='text-end'><small className="text-success">Descuento aplicado</small></td>
+                                        <td className='text-center'><small className="text-success">-{Number(listaPrecio.descuento_porcentaje)}%</small></td>
+                                    </tr>
+                                )}
                                 <tr>
 
                                     <th scope="row"></th>
                                     <td className='text-end' >
-                                        {codigoEvento == "VHFFR4" || codigoEvento == "ANNKV7" ?
+                                        {codigoEvento == "VHFFR4" || codigoEvento == "ANNKV7" || Number(listaPrecio.descuento_porcentaje) > 0 ?
 
                                             "Total con Descuento" : "Total"}</td>
-                                    <td className='text-center'>${parseFloat(listaPrecio.total).toFixed(2)}</td>
+                                    <td className='text-center'>${parseFloat(listaPrecio.total_con_descuento ?? listaPrecio.total).toFixed(2)}</td>
                                 </tr >
                                 {codigoEvento == "9EGM42" || codigoEvento == "ANNKV7" ?
                                     <tr className="d-none">
