@@ -16,6 +16,8 @@ import ReactGA from 'react-ga4';
 import { logWithCallback } from 'utilsstile.js/style';
 import { AxioBoleteria } from 'utils/index';
 import { Html5Qrcode } from 'html5-qrcode';
+import useEnvioCodigoFisico from 'hook/useEnvioCodigoFisico';
+import { AsignarFisicosDeVenta, resumenResultados } from 'utils/BoletosFisicosQuery';
 let { GUAYAQUIL, numero,
   pacifico, pichincha,
   produbanco, atencion } = bancos
@@ -161,6 +163,7 @@ const Reporte = (props) => {
   const [inputValue, setInputValue] = useState('');
   const [ticktes, setTickets] = useState([])
   const handleInputChange = (event) => {
+    registrarTecleo(event.target.value);
     setInputValue(event.target.value);
   };
 
@@ -270,14 +273,16 @@ const Reporte = (props) => {
     if (tipoBoleto === 'fisico') buscarBoletoFisico(codigo, indice)
   };
 
-  /* Auto-envío al dejar de escribir -- respaldo para lectores de codigo de
-     barras que no mandan Enter (el handleKeyPress de abajo ya cubre a los
-     que si). Solo aplica en modo "fisico". */
-  useEffect(() => {
-    if (tipoBoleto !== 'fisico' || !inputValue.trim()) return
-    const temporizador = setTimeout(() => agregarCodigo(inputValue), 600)
-    return () => clearTimeout(temporizador)
-  }, [inputValue, tipoBoleto]);
+  /* Auto-envío del codigo fisico (ver hook/useEnvioCodigoFisico): el lector de codigo de
+     barras se envia enseguida; lo tecleado a mano espera 3 s (o solo Enter / "Buscar boleto"
+     si la busqueda automatica esta apagada). */
+  const { registrarTecleo, automatica, cambiarAutomatica, segundosManual } = useEnvioCodigoFisico({
+    valor: inputValue, activo: tipoBoleto === 'fisico', enviar: agregarCodigo,
+  });
+  const quitarCodigo = (codigo) => {
+    setTickets(prev => prev.filter(c => c !== codigo))
+    setSeccionPorCodigo(prev => { const nuevo = { ...prev }; delete nuevo[codigo]; return nuevo })
+  };
 
   /* Autoenfoca el campo apenas se elige "Boleto físico". */
   useEffect(() => {
@@ -332,23 +337,13 @@ const Reporte = (props) => {
     return [...asientos, ...correlativos]
   };
 
+  // Todos los codigos se asignan a los boletos de la compra (sin canjear: el pago aun no esta confirmado)
   const asignarBoletosFisicosSinCanjear = async (idRegistraCompra) => {
-    const codigoEvento = sessionStorage.getItem('eventoid')
-    const idOperador = clienteInfo() != null ? clienteInfo().id : 0
-    const asientos = obtenerAsientosReservados()
-    for (let i = 0; i < ticktes.length; i++) {
-      const codigo = ticktes[i]
-      const seccion = seccionPorCodigo[codigo]
-      if (!seccion) continue
-      const idAsiento = asientos[i]
-      try {
-        await AxioBoleteria.post('api/v1/boletos_fisicos/asignar', {
-          codigoEvento, seccion, codigo_barras: codigo,
-          id_registraCompra: idRegistraCompra, id_operador: idOperador,
-          ...(idAsiento ? { id_localidades_items: idAsiento } : {}),
-        })
-      } catch (error) { logWithCallback(error) }
-    }
+    try {
+      const r = await AsignarFisicosDeVenta(idRegistraCompra, ticktes, seccionPorCodigo, obtenerAsientosReservados())
+      const fallos = resumenResultados(r)
+      if (fallos) usedispatch(setToastes({ show: true, message: `Compra #${idRegistraCompra}: ${fallos}. Corrígelo en el detalle de la orden → Boletos físicos.`, color: 'bg-warning', estado: 'Boletos físicos' }))
+    } catch (error) { logWithCallback(error) }
   };
   const handleKeyPress = (event) => {
     if (event.key === 'Enter') {
@@ -744,7 +739,7 @@ const Reporte = (props) => {
               <div className="mb-3">
                 <small className="text-muted d-block mb-1">
                   <strong>{ticktes.length} de {cantidadFisicaMax()}</strong> boletos escaneados.{' '}
-                  Escanea el código con el lector (o cámara) o tecléalo y presiona Enter.
+                  Escanea el código con el lector (o cámara) o tecléalo y presiona Enter o <b>Buscar</b>.
                   {buscandoCodigo ? ' Buscando…' : ''} Se canjeará recién cuando se apruebe el pago.
                 </small>
                 <div className="d-flex gap-2 align-items-center">
@@ -756,11 +751,23 @@ const Reporte = (props) => {
                     onKeyPress={handleKeyPress}
                     placeholder="código de barras"
                   />
+                  <button type="button" className="btn btn-primary text-nowrap" title="Buscar boleto"
+                    disabled={!inputValue.trim() || ticktes.length >= cantidadFisicaMax()}
+                    onClick={() => agregarCodigo(inputValue.trim())}>
+                    <i className="fa fa-search" /> Buscar
+                  </button>
                   <button type="button" className="btn btn-outline-primary"
                     disabled={ticktes.length >= cantidadFisicaMax()}
                     onClick={() => setMostrarCamara(v => !v)}>
                     <i className="fa fa-camera" />
                   </button>
+                </div>
+                <div className="form-check mt-1">
+                  <input className="form-check-input" type="checkbox" id="busquedaAutoFisicoDeposito"
+                    checked={automatica} onChange={(e) => cambiarAutomatica(e.target.checked)} />
+                  <label className="form-check-label" htmlFor="busquedaAutoFisicoDeposito" style={{ fontSize: '0.85em' }}>
+                    Buscar solo al dejar de escribir {segundosManual} s (el lector de código siempre busca al instante)
+                  </label>
                 </div>
                 <div className={mostrarCamara ? 'mt-2' : 'd-none'}>
                   <div id="reader-fisico-deposito" style={{ width: '100%', maxWidth: 320 }} />
@@ -772,8 +779,8 @@ const Reporte = (props) => {
                 {ticktes.length > 0 && (
                   <div className="d-flex flex-wrap gap-2 mt-2">
                     {ticktes.map((c, i) => (
-                      <span key={i} className="btn btn-secondary btn-sm rounded-pill px-3">
-                        {c}{seccionPorCodigo[c] ? ` · ${seccionPorCodigo[c]}` : ''}
+                      <span key={i} className="btn btn-secondary btn-sm rounded-pill px-3" title="Quitar" onClick={() => quitarCodigo(c)}>
+                        {c}{seccionPorCodigo[c] ? ` · ${seccionPorCodigo[c]}` : ''} <b className="ms-1">×</b>
                       </span>
                     ))}
                   </div>

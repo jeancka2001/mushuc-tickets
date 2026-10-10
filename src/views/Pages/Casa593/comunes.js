@@ -1,0 +1,74 @@
+import * as XLSX from "xlsx";
+import { Box, Button, Chip, TextField } from "@mui/material";
+
+export const dinero = (v) => (v === null || v === undefined || v === "" ? "—" : `$ ${Number(v).toFixed(2)}`);
+
+// fecha_creacion llega como fecha ISO; pagado_ec / expira_ec ya vienen en hora de Ecuador como texto
+export const formatearFecha = (valor) => {
+    if (!valor) return "—";
+    const fecha = new Date(valor);
+    if (isNaN(fecha.getTime())) return valor;
+    return fecha.toLocaleString("es-EC", {
+        timeZone: "America/Guayaquil", day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: false,
+    });
+};
+
+export const ESTADOS_ORDEN = {
+    PENDIENTE: { texto: "Pendiente", color: "default" },
+    PAGADO: { texto: "Pagado (sin acreditar)", color: "warning" },
+    ACREDITADO: { texto: "Acreditado", color: "success" },
+    ERROR_ACREDITAR: { texto: "Error al acreditar", color: "error" },
+    MONTO_NO_COINCIDE: { texto: "Monto no coincide", color: "error" },
+    ANULADA: { texto: "Anulada", color: "default" },
+};
+export const chipEstado = (estado) => {
+    const e = ESTADOS_ORDEN[estado] || { texto: estado || "—", color: "default" };
+    return <Chip size="small" label={e.texto} color={e.color} variant={estado === "ANULADA" ? "outlined" : "filled"} />;
+};
+
+export const ESTADOS_ALTA = {
+    FALTA_CREAR: { texto: "Falta crear (esperando datos)", color: "warning" },
+    VINCULADO: { texto: "Cuenta creada", color: "success" },
+    ERROR: { texto: "Error", color: "error" },
+    PENDIENTE_CASA: { texto: "Pendiente (versión anterior)", color: "default" },
+};
+export const chipAlta = (estado) => {
+    const e = ESTADOS_ALTA[estado] || { texto: estado || "—", color: "default" };
+    return <Chip size="small" label={e.texto} color={e.color} />;
+};
+
+export const exportarExcel = (filas, nombre) => {
+    const ws = XLSX.utils.json_to_sheet(filas);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Datos");
+    XLSX.writeFile(wb, `${nombre}_${new Date().toISOString().slice(0, 10)}.xlsx`);
+};
+
+// AAAA-MM-DD en hora de Ecuador
+const hoyEc = (diasAtras = 0) => {
+    const d = new Date(Date.now() - diasAtras * 86400000);
+    return d.toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" });
+};
+export const RANGOS = [
+    { texto: "Hoy", desde: () => hoyEc(0), hasta: () => hoyEc(0) },
+    { texto: "7 días", desde: () => hoyEc(6), hasta: () => hoyEc(0) },
+    { texto: "30 días", desde: () => hoyEc(29), hasta: () => hoyEc(0) },
+    { texto: "Todo", desde: () => "", hasta: () => "" },
+];
+
+export function FiltroFechas({ rango, setRango }) {
+    return (
+        <Box display="flex" gap={1} alignItems="center" flexWrap="wrap">
+            <TextField size="small" type="date" label="Desde" InputLabelProps={{ shrink: true }}
+                value={rango.desde} onChange={(e) => setRango({ ...rango, desde: e.target.value })} />
+            <TextField size="small" type="date" label="Hasta" InputLabelProps={{ shrink: true }}
+                value={rango.hasta} onChange={(e) => setRango({ ...rango, hasta: e.target.value })} />
+            {RANGOS.map((r) => (
+                <Button key={r.texto} size="small" variant="outlined" onClick={() => setRango({ desde: r.desde(), hasta: r.hasta() })}>
+                    {r.texto}
+                </Button>
+            ))}
+        </Box>
+    );
+}

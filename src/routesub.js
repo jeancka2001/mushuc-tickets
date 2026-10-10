@@ -34,6 +34,7 @@ const PreregistrosView = Loadable(lazy(() => import("views/Pages/Preregistros"))
 const ApiTokensView = Loadable(lazy(() => import("views/Pages/ApiTokens")));
 const ConfiguracionPagosView = Loadable(lazy(() => import("views/Pages/ConfiguracionPagos")));
 const WebhookLogsView = Loadable(lazy(() => import("views/Pages/WebhookLogs")));
+const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -54,6 +55,15 @@ var routes = [
     layout: "/admin",
     component: NoticiasJs,
     icon: " nc-icon nc-notification-70", permiso: ["admin",],
+  },
+  {
+    // Bot de WhatsApp de La Casa 593: compras de votos, clientes y altas. Solo administradores.
+    path: "/Casa593",
+    name: "Casa 593",
+    layout: "/admin",
+    component: Casa593View,
+    icon: "nc-icon nc-chart-bar-32",
+    permiso: ["admin", "super_admin"],
   },
   {
     path: "/Evento/:id",

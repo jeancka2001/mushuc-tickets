@@ -12,6 +12,7 @@ import { FacturaComnet } from 'utils/constantes';
 import { Triangle } from 'react-loader-spinner';
 import { GetValores } from 'utils/CarritoLocalStorang';
 import { PagoRapido } from 'utils/Querycomnet';
+import SeccionFisicosVenta, { useBoletosFisicosVenta } from 'views/Components/BoletosFisicos/SeccionFisicosVenta';
 import { bancos } from 'utils/Imgenesutils';
 import ReactGA from 'react-ga4';
 let { atencion } = bancos
@@ -27,6 +28,8 @@ const ModalEfectivofACILITO = (props) => {
   let Modalshow = useSelector((state) => state.SuscritorSlice.modal)
   const [alert, setAlert] = useState(null)
   const [spinerst, seTSpiners] = useState("d-none")
+  // Boletos fisicos entregados en la venta (solo personal)
+  const fisicos = useBoletosFisicosVenta()
   async function Guardarcompraefectivo() {
     try {
       const mensaje = await ReportarEfectivoCompra()
@@ -49,6 +52,7 @@ const ModalEfectivofACILITO = (props) => {
     hideAlert()
     let valores = GetValores()
     PagoRapido("").then(ouput => {
+      if (ouput && ouput.success && (ouput.idRegistro || ouput.id)) fisicos.asignar(ouput.idRegistro || ouput.id).then((res) => { if (res) usedispatch(setToastes({ show: true, message: res.texto, color: res.ok ? 'bg-success' : 'bg-warning', estado: 'Boletos físicos' })) })
       if (!ouput.success) {
         detener()
         usedispatch(setToastes({
@@ -246,7 +250,8 @@ const ModalEfectivofACILITO = (props) => {
             X
           </button>
         </Modal.Header>
-        <Modal.Body className=' d-flex justify-content-center align-items-center'>
+        <Modal.Body className=' d-flex flex-column justify-content-center align-items-center'>
+          <div className="w-100"><SeccionFisicosVenta fisicos={fisicos} idLector="lector-fisico-facilito" /></div>
 
           <div className="row d-flex px-2 pagos  border rounded-3 h-70 " >
             <h3 className='text-center'> Puede terminar la compra en : </h3>

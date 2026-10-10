@@ -51,6 +51,8 @@ import { Boleteria_voucher } from "utils/EventosQuery/index";
 import { Axiosmikroserdos, boleteriaAxios } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 import ModalAsignarAsientos from "views/Components/MODAL/ModalAsignarAsientos";
+import BoletosFisicosCompra from "views/Components/BoletosFisicos/BoletosFisicosCompra";
+import { esPersonal } from "utils/BoletosFisicosQuery";
 import { GenerarLinkAsignacion } from "utils/AsignacionAsientosQuery";
 export const PreciosStore = () => {
     let datos = JSON.parse(sessionStorage.getItem("PreciosLocalidad"))
@@ -1657,8 +1659,8 @@ export default function DetalleCompraView() {
                                 <a className="nav-link " data-toggle="tab" href="#mesas"
                                 >Boletos</a>
                             </li>
-                            {nombres.codigo_boletos != null && JSON.parse(nombres.codigo_boletos).lengt > 0 ? <li className="nav-item">
-                                <a className="nav-link" data-toggle="tab" href="#correlativos">id Boletos fisicos</a>
+                            {esPersonal() && nombres.id ? <li className="nav-item">
+                                <a className="nav-link" data-toggle="tab" href="#fisicos">Boletos físicos</a>
                             </li> : ""}
                             <li className="nav-item">
                                 <a className="nav-link " data-toggle="tab" href="#boletos">Tablas</a>
@@ -2400,6 +2402,11 @@ export default function DetalleCompraView() {
                                     </div>
                                 </div>}
                         </div>
+                        {esPersonal() && nombres.id ? (
+                            <div className="tab-pane container" id="fisicos">
+                                <BoletosFisicosCompra idCompra={nombres.id} />
+                            </div>
+                        ) : null}
                         <div className=" tab-pane container" id="boletos">
                             {usuario.movil != "" ? "" : (nombres.info_concierto?.[0]?.nombreConcierto || "") == "AUTO BINGO " ? <Bingo_tablas
                                 Bingo={nombres.ticket_usuarios}

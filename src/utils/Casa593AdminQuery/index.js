@@ -1,0 +1,68 @@
+import axios from "axios"
+import { getUsuario } from "utils/DatosUsuarioLocalStorag"
+
+// Panel de La Casa 593 (solo admin / super_admin): el backend valida el perfil con el
+// token de sesion (Authorization) y responde 403 a cualquier otro usuario.
+const BASE = "https://api.t-ickets.com/ms_login/api/v1/casa593_admin"
+
+const headers = () => ({
+    'Content-Type': 'application/json',
+    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+    'Authorization': `Bearer ${getUsuario()}`,
+})
+
+// Quita los filtros vacios para no mandar "?estado=&buscar="
+const limpiar = (params = {}) => Object.fromEntries(Object.entries(params).filter(([, v]) => v !== "" && v !== null && v !== undefined))
+
+const get = async (ruta, params) => {
+    const { data } = await axios.get(`${BASE}${ruta}`, { headers: headers(), params: limpiar(params) })
+    return data
+}
+
+export const ResumenCasa593 = (params) => get("/resumen", params)
+export const OrdenesCasa593 = (params) => get("/ordenes", params)
+export const OrdenCasa593 = (ordenId) => get(`/ordenes/${encodeURIComponent(ordenId)}`)
+export const ClientesCasa593 = (params) => get("/clientes", params)
+export const AltasCasa593 = (params) => get("/altas", params)
+export const LiquidacionCasa593 = (params) => get("/liquidacion", params)
+
+export const ReacreditarOrdenCasa593 = async (ordenId) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/reacreditar`, {}, { headers: headers() })
+    return data
+}
+
+// ---------- Vender votos desde la pagina (mismos servicios que usa el bot de WhatsApp) ----------
+// Responden siempre HTTP 200 con { success, codigo, ... }; el telefono puede ir como 09..., 593... o +593...
+const BOT = "https://api.t-ickets.com/ms_login/api/v1/casa593"
+const postBot = async (ruta, body) => {
+    const { data } = await axios.post(`${BOT}${ruta}`, body, { headers: headers() })
+    return data
+}
+const getBot = async (ruta) => {
+    const { data } = await axios.get(`${BOT}${ruta}`, { headers: headers() })
+    return data
+}
+export const EstadoCliente = (telefono) => postBot("/estado", { telefono })
+export const PedirCodigo = (telefono, correo) => postBot("/vinculos/codigo", { telefono, correo })
+export const ConfirmarCodigo = (telefono, codigo, correo) => postBot("/vinculos", { telefono, codigo, correo })
+export const CrearCuenta = (datos) => postBot("/cuentas", { ...datos, aceptaTerminos: true })
+export const Votacion = () => getBot("/votacion")
+export const Paquetes = () => getBot("/paquetes")
+export const OrdenesPendientes = (telefono) => postBot("/ordenes/pendientes", { telefono })
+export const CrearOrden = (telefono, paqueteId) => postBot("/ordenes", { telefono, paqueteId })
+export const GenerarLink = (datos) => postBot("/ordenes/link", datos)
+export const VerificarPago = (telefono, ordenId) => postBot("/ordenes/verificar", { telefono, ordenId })
+export const AnularOrden = (telefono, ordenId) => postBot("/ordenes/anular", { telefono, ordenId })
+export const DarVotos = (datos) => postBot("/votos", { ...datos, tipo: "pagado" })
+
+// Trae todas las paginas (hasta `maximo` filas) para exportar a Excel con los filtros actuales
+export const TodasLasPaginas = async (consulta, params = {}, maximo = 5000) => {
+    const filas = []
+    for (let page = 1; filas.length < maximo; page++) {
+        const r = await consulta({ ...params, page, limit: 500 })
+        const data = Array.isArray(r?.data) ? r.data : []
+        filas.push(...data)
+        if (data.length < 500 || filas.length >= Number(r?.total || 0)) break
+    }
+    return filas.slice(0, maximo)
+}

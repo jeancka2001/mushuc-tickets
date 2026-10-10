@@ -13,6 +13,8 @@ import { PagoRapido } from 'utils/Querycomnet';
 import { AxioBoleteria } from 'utils/index';
 import { clienteInfo } from 'utils/DatosUsuarioLocalStorag';
 import { logWithCallback } from 'utilsstile.js/style';
+import useEnvioCodigoFisico from 'hook/useEnvioCodigoFisico';
+import { AsignarFisicosDeVenta, resumenResultados } from 'utils/BoletosFisicosQuery';
 
 const METODOS_LOCALES = ['Efectivo-Local', 'Tarjeta-Local'];
 
@@ -71,6 +73,7 @@ const ModalEfectivo = (param) => {
     const inputTicketsRef = useRef(null)
 
     const handleInputChange = (event) => {
+        registrarTecleo(event.target.value);
         setInputValue(event.target.value);
     };
 
@@ -168,16 +171,12 @@ const ModalEfectivo = (param) => {
         if (tipoBoleto === 'fisico') buscarBoletoFisico(codigo, indice)
     };
 
-    /* Auto-envío al dejar de escribir -- respaldo para lectores de codigo
-       de barras que no mandan Enter (el handleKeyPress de abajo ya cubre
-       a los que si). Solo aplica en modo "fisico": en digital se deja el
-       comportamiento de siempre (solo Enter), para no sorprender a quien
-       ya esta acostumbrado a ese campo. */
-    useEffect(() => {
-        if (tipoBoleto !== 'fisico' || !inputValue.trim()) return
-        const temporizador = setTimeout(() => agregarCodigo(inputValue), 600)
-        return () => clearTimeout(temporizador)
-    }, [inputValue, tipoBoleto]);
+    /* Auto-envío del codigo fisico (ver hook/useEnvioCodigoFisico): el lector de codigo de
+       barras se envia enseguida; lo tecleado a mano espera 3 s (o solo Enter / "Buscar boleto"
+       si la busqueda automatica esta apagada). En digital se deja como siempre: solo Enter. */
+    const { registrarTecleo, automatica, cambiarAutomatica, segundosManual } = useEnvioCodigoFisico({
+        valor: inputValue, activo: tipoBoleto === 'fisico', enviar: agregarCodigo,
+    });
 
     /* Autoenfoca el campo apenas se elige "Boleto físico", para poder
        escanear de inmediato. */
@@ -292,22 +291,14 @@ const ModalEfectivo = (param) => {
        solo queda sin marcar en el inventario (se puede corregir a mano
        desde Admin > Evento). */
     async function asignarBoletosFisicosYCanjear(idRegistraCompra) {
-        const codigoEvento = sessionStorage.getItem('eventoid')
         const idOperador = clienteInfo() != null ? clienteInfo().id : 0
-        const asientos = obtenerAsientosReservados()
-        for (let i = 0; i < ticktes.length; i++) {
-            const codigo = ticktes[i]
-            const seccion = seccionPorCodigo[codigo]
-            if (!seccion) continue
-            const idAsiento = asientos[i]
-            try {
-                await AxioBoleteria.post('api/v1/boletos_fisicos/asignar', {
-                    codigoEvento, seccion, codigo_barras: codigo,
-                    id_registraCompra: idRegistraCompra, id_operador: idOperador,
-                    ...(idAsiento ? { id_localidades_items: idAsiento } : {}),
-                })
-            } catch (error) { logWithCallback(error) }
-        }
+        // Todos los codigos se asignan a los boletos de la compra (tambien los que no estan en el
+        // inventario o no se encontro su seccion): su QR pasa a ser el del boleto impreso.
+        try {
+            const r = await AsignarFisicosDeVenta(idRegistraCompra, ticktes, seccionPorCodigo, obtenerAsientosReservados())
+            const fallos = resumenResultados(r)
+            if (fallos) usedispatch(setToastes({ show: true, message: `Compra #${idRegistraCompra}: ${fallos}. Corrígelo en el detalle de la orden → Boletos físicos.`, color: 'bg-warning', estado: 'Boletos físicos' }))
+        } catch (error) { logWithCallback(error) }
         try {
             await AxioBoleteria.post('api/v1/canje_boleto', {
                 id_registraCompra: idRegistraCompra, canjeado: 'CANJEADO', id_operador: idOperador, id_usuario: 0,
@@ -364,6 +355,8 @@ const ModalEfectivo = (param) => {
         if (e != "") {
             let arr = ticktes.filter(f => f != e)
             setTickets(arr)
+            // Si era un boleto fisico, deja de contarse para descontar del inventario
+            setSeccionPorCodigo(prev => { const nuevo = { ...prev }; delete nuevo[e]; return nuevo })
         }
     }
     useEffect(() => {
@@ -543,7 +536,7 @@ const ModalEfectivo = (param) => {
                                         {tipoBoleto === 'fisico' && (
                                             <small className="text-muted mb-1">
                                                 <strong>{ticktes.length} de {cantidadFisicaMax()}</strong> boletos escaneados.{' '}
-                                                Escanea el código con el lector (o cámara) o tecléalo y presiona Enter.
+                                                Escanea el código con el lector (o cámara) o tecléalo y presiona Enter o <b>Buscar</b>.
                                                 {buscandoCodigo ? ' Buscando…' : ''}
                                             </small>
                                         )}
@@ -558,6 +551,14 @@ const ModalEfectivo = (param) => {
                                             >
                                             </input>
                                             {tipoBoleto === 'fisico' && (
+                                                <button type="button" className="btn btn-primary text-nowrap"
+                                                    title="Buscar boleto"
+                                                    disabled={!inputValue.trim() || ticktes.length >= cantidadFisicaMax()}
+                                                    onClick={() => agregarCodigo(inputValue.trim())}>
+                                                    <i className="fa fa-search" /> Buscar
+                                                </button>
+                                            )}
+                                            {tipoBoleto === 'fisico' && (
                                                 <button type="button" className="btn btn-outline-primary"
                                                     disabled={ticktes.length >= cantidadFisicaMax()}
                                                     onClick={() => setMostrarCamara(v => !v)}>
@@ -565,6 +566,15 @@ const ModalEfectivo = (param) => {
                                                 </button>
                                             )}
                                         </div>
+                                        {tipoBoleto === 'fisico' && (
+                                            <div className="container form-check mt-1 ms-2">
+                                                <input className="form-check-input" type="checkbox" id="busquedaAutoFisico"
+                                                    checked={automatica} onChange={(e) => cambiarAutomatica(e.target.checked)} />
+                                                <label className="form-check-label" htmlFor="busquedaAutoFisico" style={{ fontSize: '0.85em' }}>
+                                                    Buscar solo al dejar de escribir {segundosManual} s (el lector de código siempre busca al instante)
+                                                </label>
+                                            </div>
+                                        )}
                                         {tipoBoleto === 'fisico' && (
                                             <div className={mostrarCamara ? 'container mt-2' : 'd-none'}>
                                                 <div id="reader-fisico" style={{ width: '100%', maxWidth: 320 }} />
@@ -603,6 +613,7 @@ const ModalEfectivo = (param) => {
                                         <div className={'d-flex   text-white justify-content-center  '} >
                                             <div className="d-flex  justify-content-center text-center p-2">
                                                 <span className="mx-1" style={{ fontSize: '0.8em' }}>{e}</span>
+                                                <span title="Quitar" style={{ fontWeight: 'bold', cursor: 'pointer' }}>×</span>
                                             </div>
                                         </div>
                                     </li>

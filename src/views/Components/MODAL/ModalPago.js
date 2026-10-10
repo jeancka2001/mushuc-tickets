@@ -21,6 +21,7 @@ import { Metodos, ComisionesPago } from 'utils/constantes';
 import { logWithCallback } from 'utilsstile.js/style';
 import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery';
 import { ListarDescuentosVendedor, InfoDescuentoLink } from 'utils/DescuentosEventoQuery';
+import SeccionFisicosVenta, { useBoletosFisicosVenta } from 'views/Components/BoletosFisicos/SeccionFisicosVenta';
 let { atencion, diners, visas, paypal } = bancos
 
 const TRACKING_ID = "G-LJN507B5NX";
@@ -157,6 +158,11 @@ function ModalPago(props) {
         return neto ? neto.toFixed(2) : null
     })()
     const [spinerst, setSpiner] = useState("d-none")
+    // Boletos fisicos entregados en la venta (solo personal): se asignan cuando la compra ya tiene id
+    const fisicos = useBoletosFisicosVenta()
+    const asignarFisicos = (ouput) => {
+        if (ouput && ouput.success && (ouput.idRegistro || ouput.id)) fisicos.asignar(ouput.idRegistro || ouput.id).then((res) => { if (res) usedispatch(setToastes({ show: true, message: res.texto, color: res.ok ? 'bg-success' : 'bg-warning', estado: 'Boletos físicos' })) })
+    }
     const [alert, setAlert] = useState(null)
     const [cargar, setCargar] = useState(false)
     const [datosPerson, setPerson] = useState({
@@ -386,6 +392,7 @@ function ModalPago(props) {
         setSpiner("")
         const opcionesPago = metodo === "Duna" ? { canalOverride: dunaModo === 'qr' ? 'Web' : 'Web Movil' } : {}
         PagoRapido("", opcionesPago).then(ouput => {
+            asignarFisicos(ouput)
             if (user == null) {
                 if (ouput.success) {
 
@@ -666,6 +673,7 @@ function ModalPago(props) {
         setSpiner("")
         setTimeout(function () {
             PagoRapido("").then(ouput => {
+                asignarFisicos(ouput)
 
                 if (user == null) {
                     if (ouput.success) {
@@ -884,6 +892,7 @@ function ModalPago(props) {
                     </div>
                 </Modal.Header>
                 <Modal.Body>
+                    <SeccionFisicosVenta fisicos={fisicos} idLector="lector-fisico-link" />
                     <div style={{
                         display: 'flex',
                         flexDirection: 'column',
