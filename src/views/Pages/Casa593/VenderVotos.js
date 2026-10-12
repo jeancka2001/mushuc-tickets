@@ -1,14 +1,14 @@
 import { useEffect, useState } from "react";
 import {
     Alert, Autocomplete, Box, Button, Card, CardActionArea, CardContent, Checkbox, Chip, Divider, FormControlLabel,
-    Grid, IconButton, InputAdornment, Link, TextField, Tooltip, Typography,
+    Grid, IconButton, InputAdornment, Link, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography,
 } from "@mui/material";
 import SearchIcon from "@mui/icons-material/Search";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
-    AnularOrden, ConfirmarCodigo, CrearCuenta, CrearOrden, DarVotos, EstadoCliente, GenerarLink, OrdenesPendientes,
-    Paquetes, PedirCodigo, VerificarPago, Votacion,
+    AnularOrden, AprobarTransferenciaCasa593, ConfirmarCodigo, CrearCuenta, CrearOrden, DarVotos, DatosTransferencia, EstadoCliente,
+    GenerarLink, OrdenesPendientes, Paquetes, PedirCodigo, VerificarPago, Votacion,
 } from "utils/Casa593AdminQuery";
 import { dinero } from "./comunes";
 
@@ -33,7 +33,10 @@ const MENSAJES = {
     COMPRAS_SUSPENDIDAS: "La cuenta no puede comprar ni usar votos.",
     USUARIO_NO_VERIFICADO: "La cuenta no tiene el correo verificado.",
     PAQUETE_NO_ENCONTRADO: "Ese paquete ya no está a la venta.",
-    LINK_NO_GENERADO: "PagoPlux no generó el link. Intenta de nuevo.",
+    LINK_NO_GENERADO: "La pasarela no generó el link. Intenta de nuevo.",
+    METODO_NO_DISPONIBLE: "Ese método todavía no está activo (falta la actualización de la base de datos).",
+    REFERENCIA_INVALIDA: "Escribe el número de comprobante (3 a 60 caracteres).",
+    TRANSFERENCIA_EN_REVISION: "Hay un comprobante por revisar: apruébalo en la pestaña Órdenes.",
     PAGO_PENDIENTE: "Todavía no se registra el pago. Espera 1-2 minutos y vuelve a verificar.",
     MONTO_NO_COINCIDE: "El monto pagado no coincide con la compra. Revísalo en Órdenes.",
     SALDO_INSUFICIENTE: "El cliente no tiene tantos votos.",
@@ -147,6 +150,10 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
     const [cedula, setCedula] = useState("");
     const [link, setLink] = useState("");
     const [ocupado, setOcupado] = useState(false);
+    // Como paga el cliente: tarjeta (link PagoPlux), deuna (link de la app Deuna) o transferencia (lo confirma el admin)
+    const [metodo, setMetodo] = useState("pagoplux");
+    const [transferencia, setTransferencia] = useState(null);
+    const [referencia, setReferencia] = useState("");
 
     const cargar = async () => {
         try {
@@ -156,6 +163,14 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
         } catch (_e) { notificar("No se pudieron cargar los paquetes", "error"); }
     };
     useEffect(() => { cargar(); setOrden(null); setLink(""); }, [telefono]);
+    // Al cambiar de compra o de metodo se empieza de cero (el link anterior queda en el historial de la orden)
+    useEffect(() => { setLink(""); setTransferencia(null); setReferencia(""); }, [orden?.ordenId, metodo]);
+    useEffect(() => {
+        if (metodo !== "transferencia" || !orden) return;
+        DatosTransferencia(telefono, orden.ordenId)
+            .then((r) => (r?.success ? setTransferencia(r) : notificar(mensajeDe(r), "warning")))
+            .catch(() => notificar("No se pudieron cargar las cuentas", "error"));
+    }, [metodo, orden?.ordenId]);
 
     const elegir = async (paquete) => {
         // Si ya tiene ese paquete sin pagar, se retoma esa compra (igual que el bot)
@@ -171,7 +186,8 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
     const generarLink = async () => {
         setOcupado(true);
         try {
-            const r = await GenerarLink({ telefono, ordenId: orden.ordenId, cedula: cedula || undefined, comision: 0, comisionTicketera: cargoDe(Number(orden.votos)) });
+            const r = await GenerarLink({ telefono, ordenId: orden.ordenId, cedula: metodo === "deuna" ? undefined : cedula || undefined,
+                comision: 0, comisionTicketera: cargoDe(Number(orden.votos)), metodo });
             if (r?.success) { setLink(r.link); cargar(); }
             else notificar(r?.codigo === "CEDULA_REQUERIDA" ? "Falta la cédula o RUC del cliente" : mensajeDe(r), "warning");
         } catch (_e) { notificar("No se pudo generar el link", "error"); } finally { setOcupado(false); }
@@ -186,6 +202,18 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
             } else notificar(mensajeDe(r), r?.codigo === "PAGO_PENDIENTE" ? "info" : "warning");
         } catch (_e) { notificar("No se pudo verificar el pago", "error"); } finally { setOcupado(false); }
     };
+    const aprobarTransferencia = async () => {
+        const ref = referencia.trim();
+        if (!window.confirm(`¿La transferencia de ${dinero(monto)} ya está en la cuenta (comprobante ${ref})?\nSe acreditan los votos al cliente.`)) return;
+        setOcupado(true);
+        try {
+            const r = await AprobarTransferenciaCasa593(orden.ordenId, ref);
+            if (r?.success) {
+                notificar(`Transferencia aprobada: +${r.votosAcreditados} votos. Saldo: ${r.saldoVotos}`, "success");
+                setOrden(null); onCambio(); cargar();
+            } else notificar(mensajeDe(r), "warning");
+        } catch (_e) { notificar("No se pudo aprobar la transferencia", "error"); } finally { setOcupado(false); }
+    };
     const anular = async (o) => {
         if (!window.confirm(`¿Anular la compra ${o.paquete || ""} sin pagar?`)) return;
         const r = await AnularOrden(telefono, o.ordenId).catch(() => null);
@@ -196,7 +224,9 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
 
     const monto = orden ? Number(orden.montoCentavos) / 100 : 0;
     const cargo = orden ? cargoDe(Number(orden.votos)) : 0;
-    const textoWhatsApp = encodeURIComponent(`Hola ${estado?.nombre || ""} 👋 Este es tu link para pagar tus votos de La Casa 593 (${orden?.paquete || ""}): ${link}`);
+    const textoWhatsApp = encodeURIComponent(metodo === "deuna"
+        ? `Hola ${estado?.nombre || ""} 👋 Paga tus votos de La Casa 593 (${orden?.paquete || ""}) con tu app Deuna: ${link}`
+        : `Hola ${estado?.nombre || ""} 👋 Este es tu link para pagar tus votos de La Casa 593 (${orden?.paquete || ""}): ${link}`);
     const numeroWa = String(telefono).replace(/\D/g, "").replace(/^0/, "593");
 
     return (
@@ -235,16 +265,49 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
                 <Card variant="outlined" sx={{ bgcolor: "action.hover" }}>
                     <CardContent>
                         <Typography variant="subtitle1">{orden.paquete} · {orden.votos} votos</Typography>
-                        <Typography variant="body2">Precio {dinero(monto)} + cargo por servicio {dinero(cargo)} = <b>Total {dinero(monto + cargo)}</b></Typography>
+                        <Typography variant="body2">
+                            {metodo === "transferencia"
+                                ? <>Transferencia sin cargo por servicio: <b>Total {dinero(monto)}</b></>
+                                : <>Precio {dinero(monto)} + cargo por servicio {dinero(cargo)} = <b>Total {dinero(monto + cargo)}</b></>}
+                        </Typography>
+                        <ToggleButtonGroup size="small" exclusive color="primary" value={metodo} sx={{ mt: 1.5 }}
+                            onChange={(_e, v) => v && setMetodo(v)}>
+                            <ToggleButton value="pagoplux">Tarjeta</ToggleButton>
+                            <ToggleButton value="deuna">Deuna</ToggleButton>
+                            <ToggleButton value="transferencia">Transferencia</ToggleButton>
+                        </ToggleButtonGroup>
                         <Divider sx={{ my: 1.5 }} />
-                        {!link ? (
+                        {metodo === "transferencia" ? (
+                            !transferencia ? <Typography color="text.secondary">Cargando cuentas...</Typography> : (
+                                <Box>
+                                    <Typography variant="body2" mb={1}>
+                                        El cliente transfiere <b>{dinero(monto)}</b> a <b>{transferencia.titular}</b> (RUC {transferencia.ruc}):
+                                    </Typography>
+                                    <Box component="ul" sx={{ mt: 0, mb: 1.5, pl: 3 }}>
+                                        {(transferencia.cuentas || []).map((c) => (
+                                            <li key={c.numero}><Typography variant="body2">{c.banco} · Cta. {c.tipo} <b>{c.numero}</b></Typography></li>
+                                        ))}
+                                    </Box>
+                                    <Box display="flex" gap={1} alignItems="center" flexWrap="wrap">
+                                        <TextField size="small" label="N° de comprobante del banco" value={referencia} inputProps={{ maxLength: 60 }}
+                                            onChange={(e) => setReferencia(e.target.value)} />
+                                        <Button variant="contained" color="success" disabled={ocupado || referencia.trim().length < 3} onClick={aprobarTransferencia}>
+                                            Ya llegó: acreditar votos
+                                        </Button>
+                                    </Box>
+                                    <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                                        Acredita solo cuando veas el dinero en la cuenta. Queda guardado quién lo aprobó.
+                                    </Typography>
+                                </Box>
+                            )
+                        ) : !link ? (
                             <Box display="flex" gap={1} alignItems="center" flexWrap="wrap">
-                                {!orden.tieneCedula ? (
+                                {metodo === "pagoplux" && !orden.tieneCedula ? (
                                     <TextField size="small" label="Cédula o RUC del cliente" value={cedula}
                                         onChange={(e) => setCedula(e.target.value.replace(/\D/g, "").slice(0, 13))} />
                                 ) : null}
-                                <Button variant="contained" disabled={ocupado || (!orden.tieneCedula && cedula.length !== 10 && cedula.length !== 13)} onClick={generarLink}>
-                                    {ocupado ? "Generando..." : "Generar link de pago"}
+                                <Button variant="contained" disabled={ocupado || (metodo === "pagoplux" && !orden.tieneCedula && cedula.length !== 10 && cedula.length !== 13)} onClick={generarLink}>
+                                    {ocupado ? "Generando..." : metodo === "deuna" ? "Generar link de Deuna" : "Generar link de pago"}
                                 </Button>
                             </Box>
                         ) : (
@@ -261,7 +324,7 @@ function Comprar({ telefono, estado, onCambio, notificar }) {
                                     <Button variant="contained" disabled={ocupado} onClick={verificar}>Ya pagó: verificar pago</Button>
                                 </Box>
                                 <Typography variant="caption" color="text.secondary" display="block" mt={1}>
-                                    Cuando PagoPlux confirma el pago los votos se acreditan solos; "verificar" solo lo adelanta.
+                                    Cuando {metodo === "deuna" ? "Deuna" : "PagoPlux"} confirma el pago los votos se acreditan solos; "verificar" solo lo adelanta.
                                 </Typography>
                             </Box>
                         )}

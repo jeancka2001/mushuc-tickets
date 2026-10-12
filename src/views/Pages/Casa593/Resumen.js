@@ -34,6 +34,12 @@ export default function Resumen({ datos }) {
     const maxDia = Math.max(1, ...(datos.porDia || []).map((d) => d.monto));
     return (
         <Box>
+            {t.en_revision > 0 ? (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    Hay <b>{t.en_revision}</b> {t.en_revision === 1 ? "transferencia" : "transferencias"} por revisar. Revisa el comprobante
+                    en la pestaña <b>Órdenes</b> (estado "Transferencia por revisar") y apruébala o recházala.
+                </Alert>
+            ) : null}
             {t.con_problema > 0 ? (
                 <Alert severity="warning" sx={{ mb: 2 }}>
                     Hay <b>{t.con_problema}</b> {t.con_problema === 1 ? "compra pagada" : "compras pagadas"} sin acreditar o con el monto

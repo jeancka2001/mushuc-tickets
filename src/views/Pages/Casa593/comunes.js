@@ -16,6 +16,7 @@ export const formatearFecha = (valor) => {
 
 export const ESTADOS_ORDEN = {
     PENDIENTE: { texto: "Pendiente", color: "default" },
+    EN_REVISION: { texto: "Transferencia por revisar", color: "info" },
     PAGADO: { texto: "Pagado (sin acreditar)", color: "warning" },
     ACREDITADO: { texto: "Acreditado", color: "success" },
     ERROR_ACREDITAR: { texto: "Error al acreditar", color: "error" },
@@ -25,6 +26,17 @@ export const ESTADOS_ORDEN = {
 export const chipEstado = (estado) => {
     const e = ESTADOS_ORDEN[estado] || { texto: estado || "—", color: "default" };
     return <Chip size="small" label={e.texto} color={e.color} variant={estado === "ANULADA" ? "outlined" : "filled"} />;
+};
+
+// Ordenes de antes de los metodos de pago no tienen metodo: fueron todas por link de tarjeta
+export const METODOS_PAGO = {
+    PAGOPLUX: { texto: "Tarjeta (PagoPlux)", corto: "Tarjeta" },
+    DEUNA: { texto: "Deuna", corto: "Deuna" },
+    TRANSFERENCIA: { texto: "Transferencia", corto: "Transferencia" },
+};
+export const textoMetodo = (metodo, corto = false) => {
+    const m = METODOS_PAGO[metodo || "PAGOPLUX"];
+    return m ? (corto ? m.corto : m.texto) : metodo;
 };
 
 export const ESTADOS_ALTA = {

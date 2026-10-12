@@ -17,7 +17,7 @@ import { logWithCallback } from 'utilsstile.js/style';
 import { AxioBoleteria } from 'utils/index';
 import { Html5Qrcode } from 'html5-qrcode';
 import useEnvioCodigoFisico from 'hook/useEnvioCodigoFisico';
-import { AsignarFisicosDeVenta, resumenResultados } from 'utils/BoletosFisicosQuery';
+import { AsignarFisicosDeVenta, esPersonal, resumenResultados } from 'utils/BoletosFisicosQuery';
 let { GUAYAQUIL, numero,
   pacifico, pichincha,
   produbanco, atencion } = bancos
@@ -722,20 +722,25 @@ const Reporte = (props) => {
         <Modal.Body>
 
           <div className="container-fluid px-0">
-            <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <strong style={{ fontSize: '0.8em' }}>Tipo de boleto:</strong>
-              <div className="btn-group btn-group-sm" role="group">
-                <button type="button"
-                  className={`btn ${tipoBoleto === 'digital' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => setTipoBoleto('digital')}
-                >Digital</button>
-                {/* <button type="button"
-                  className={`btn ${tipoBoleto === 'fisico' ? 'btn-primary' : 'btn-outline-primary'}`}
-                  onClick={() => setTipoBoleto('fisico')}
-                >Boleto físico</button> */}
+            {/* Este modal lo usa tambien el CLIENTE en la tienda publica (transferencia/deposito):
+                el selector Digital/Fisico solo lo ve el personal (admin y vendedores). Al cliente no
+                le aparece y su compra sigue siendo digital (por eso antes se habia comentado). */}
+            {esPersonal() && (
+              <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <strong style={{ fontSize: '0.8em' }}>Tipo de boleto:</strong>
+                <div className="btn-group btn-group-sm" role="group">
+                  <button type="button"
+                    className={`btn ${tipoBoleto === 'digital' ? 'btn-primary' : 'btn-outline-primary'}`}
+                    onClick={() => setTipoBoleto('digital')}
+                  >Digital</button>
+                  <button type="button"
+                    className={`btn ${tipoBoleto === 'fisico' ? 'btn-primary' : 'btn-outline-primary'}`}
+                    onClick={() => setTipoBoleto('fisico')}
+                  >Boleto físico</button>
+                </div>
               </div>
-            </div>
-            {tipoBoleto === 'fisico' && (
+            )}
+            {esPersonal() && tipoBoleto === 'fisico' && (
               <div className="mb-3">
                 <small className="text-muted d-block mb-1">
                   <strong>{ticktes.length} de {cantidadFisicaMax()}</strong> boletos escaneados.{' '}

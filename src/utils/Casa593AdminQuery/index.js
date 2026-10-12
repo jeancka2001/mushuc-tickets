@@ -31,6 +31,17 @@ export const ReacreditarOrdenCasa593 = async (ordenId) => {
     return data
 }
 
+// Transferencia: el admin confirma que el dinero llego (con el numero de comprobante) y se acreditan los votos.
+// Sirve para ordenes "por revisar" (comprobante enviado por el bot) o pendientes (venta desde la pagina).
+export const AprobarTransferenciaCasa593 = async (ordenId, referencia) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/aprobar_transferencia`, { referencia }, { headers: headers() })
+    return data
+}
+export const RechazarTransferenciaCasa593 = async (ordenId, motivo) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/rechazar_transferencia`, { motivo }, { headers: headers() })
+    return data
+}
+
 // ---------- Vender votos desde la pagina (mismos servicios que usa el bot de WhatsApp) ----------
 // Responden siempre HTTP 200 con { success, codigo, ... }; el telefono puede ir como 09..., 593... o +593...
 const BOT = "https://api.t-ickets.com/ms_login/api/v1/casa593"
@@ -50,7 +61,9 @@ export const Votacion = () => getBot("/votacion")
 export const Paquetes = () => getBot("/paquetes")
 export const OrdenesPendientes = (telefono) => postBot("/ordenes/pendientes", { telefono })
 export const CrearOrden = (telefono, paqueteId) => postBot("/ordenes", { telefono, paqueteId })
+// metodo: "pagoplux" (tarjeta, pide cedula) o "deuna" (app Deuna, sin cedula)
 export const GenerarLink = (datos) => postBot("/ordenes/link", datos)
+export const DatosTransferencia = (telefono, ordenId) => postBot("/ordenes/transferencia/datos", { telefono, ordenId })
 export const VerificarPago = (telefono, ordenId) => postBot("/ordenes/verificar", { telefono, ordenId })
 export const AnularOrden = (telefono, ordenId) => postBot("/ordenes/anular", { telefono, ordenId })
 export const DarVotos = (datos) => postBot("/votos", { ...datos, tipo: "pagado" })
