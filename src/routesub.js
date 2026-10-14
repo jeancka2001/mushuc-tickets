@@ -35,6 +35,9 @@ const ApiTokensView = Loadable(lazy(() => import("views/Pages/ApiTokens")));
 const ConfiguracionPagosView = Loadable(lazy(() => import("views/Pages/ConfiguracionPagos")));
 const WebhookLogsView = Loadable(lazy(() => import("views/Pages/WebhookLogs")));
 const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
+const TicketsImpresionView = Loadable(lazy(() => import("views/Pages/TicketsImpresion")));
+const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Editor")));
+const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -63,6 +66,27 @@ var routes = [
     layout: "/admin",
     component: Casa593View,
     icon: "nc-icon nc-chart-bar-32",
+    permiso: ["admin", "super_admin"],
+  },
+  {
+    // Diseno del boleto impreso de cada evento (editor). Solo administradores.
+    path: "/Tickets-Impresion",
+    name: "Tickets",
+    layout: "/admin",
+    component: TicketsImpresionView,
+    icon: "nc-icon nc-tag-content",
+    permiso: ["admin", "super_admin"],
+  },
+  {
+    path: "/Tickets-Impresion/:codigoEvento",
+    layout: "/admin",
+    component: EditorBoletoView,
+    permiso: ["admin", "super_admin"],
+  },
+  {
+    path: "/Tickets-Impresion/:codigoEvento/imprimir",
+    layout: "/admin",
+    component: ImprimirBoletosView,
     permiso: ["admin", "super_admin"],
   },
   {

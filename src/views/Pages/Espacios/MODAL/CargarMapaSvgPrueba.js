@@ -473,12 +473,12 @@ const CargarMapaSvgPrueba = ({ show, onHide }) => {
                 </div>
 
                 <div className="modal-footer">
-                    <button type="button" className="btn btn-secondary" onClick={resetState} disabled={saving}>
+                    <button type="button" className="btn btn-primary" onClick={resetState} disabled={saving}>
                         Limpiar
                     </button>
                     <button
                         type="button"
-                        className="btn btn-success"
+                        className="btn btn-primary"
                         onClick={handleGuardar}
                         disabled={!svgMarkup || saving}
                     >

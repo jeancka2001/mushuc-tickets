@@ -14,7 +14,7 @@ import { ReporteVentasUsuario } from "utils/pagos/Queripagos";
  * Reporte de ventas por usuario
  * - "Operadores": quienes vendieron (usuarios admin).
  * - "Autogestion": clientes/suscriptores que compraron por si solos, unificados.
- * - Solo "Pagado" suma dinero (subtotal + iva). Pendiente / Comprobar / Expirado
+ * - Solo "Pagado" suma dinero (total_pago: lo cobrado). Pendiente / Comprobar / Expirado
  *   van en columnas aparte.
  * El backend (reporte_ventas_usuario) procesa TODO el rango sin paginar.
  * ------------------------------------------------------------------------- */
@@ -485,8 +485,10 @@ export default function ReportePorUsuario() {
       Canal: c.canal || "",
       Subtotal_USD: Number(f2(c.subtotal)),
       IVA_USD: Number(f2(c.iva)),
-      Total_USD: Number(f2(c.total)),
+      Comision_Bancaria_USD: Number(f2(c.comision_bancaria)),
       Comision_USD: Number(f2(c.comision)),
+      Descuento_USD: Number(f2(c.descuento)),
+      Total_USD: Number(f2(c.total)),
     }));
 
     const wb = XLSX.utils.book_new();
