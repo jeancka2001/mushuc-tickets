@@ -573,21 +573,19 @@ const LocalidadmapViews = (props) => {
     useEffect(() => {
         let user = getDatosUsuariosLocalStorag()
 
-        mapath.localidadespecica != undefined && mapath.pathmap.length > 0 ? mapath.pathmap.map((e, i) => {
-            if (sessionStorage.getItem("eventoid") != "YZPQQ3") {
-                $("#mapas" + e.path).attr("fill", e.fill)
-                $("#mapas" + e.path).removeAttr("class")
-             
-                $("#mapas" + e.path).attr("fill", e.fill)
-                $("#mapas" + e.path).removeAttr("class")
-            }
-            else {
-                $("#mapas" + e.path).attr("fill", "red")
-                $("#mapas" + e.path).removeAttr("class")
-
-                $("#mapas" + e.path).attr("fill", "red")
-                $("#mapas" + e.path).removeAttr("class")
-            }
+        // Pinta la zona de la localidad en el mapa. Se busca por id (no con el selector de jQuery): un
+        // id con caracteres raros ya no puede romper la pagina, y si la localidad no tiene zona en el mapa
+        // (esta fuera del mapa) simplemente no se pinta nada.
+        const pintarZona = (path, fill) => {
+            try {
+                const zona = document.getElementById("mapas" + path)
+                if (!zona) return
+                zona.setAttribute("fill", fill)
+                zona.removeAttribute("class")
+            } catch (_e) { /* zona sin pintar, la compra sigue */ }
+        }
+        mapath.localidadespecica != undefined && mapath.pathmap.length > 0 ? mapath.pathmap.forEach((e) => {
+            pintarZona(e.path, sessionStorage.getItem("eventoid") != "YZPQQ3" ? e.fill : "red")
         }) : ''
         let producto = {
             localidad: mapath.precio.localidad,

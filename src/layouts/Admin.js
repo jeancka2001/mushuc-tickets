@@ -1,5 +1,5 @@
 import React from "react";
-import { Routes, Route, useNavigate } from "react-router-dom";
+import { Routes, Route, useNavigate, Navigate } from "react-router-dom";
 // react-bootstrap components
 import "../assets/css/animate.css";
 import "../assets/css/bootstrap.css";
@@ -21,7 +21,8 @@ import routes from "routesub.js"
 import image3 from "assets/img/logo-final.png";
 //import image4 from "assets/img/full-screen-image-4.jpg";
 import ToastViews from "views/Components/TOAST/toast";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
+import { cargarMisPaginas, filtrarRutas, leerMisPaginas } from "utils/permisosPaginas";
 
 function Admin() {
   let user = clienteInfo()
@@ -30,12 +31,19 @@ function Admin() {
   const sesionExpiradaFlag = useSelector((state) => state.SuscritorSlice.sesionExpirada)
   const [sidebarImage, setSidebarImage] = React.useState(image3);
   const [sidebarBackground, setSidebarBackground] = React.useState("black");
+  // Paginas que ve este usuario (Ajustes > Permisos de paginas). null = las de su rol de siempre.
+  const [misPaginas, setMisPaginas] = React.useState(leerMisPaginas);
+  const perfil = user ? user.perfil : null
+  const rutasVisibles = useMemo(() => filtrarRutas(routes, perfil, misPaginas), [perfil, misPaginas])
+  // Si entra a una pagina que no le corresponde (ej. /Inicio y no tiene Inicio), se lo lleva a la primera que si
+  const primeraPagina = useMemo(() => {
+    const planas = rutasVisibles.flatMap((r) => (r.collapse ? r.views : [r]))
+    const primera = planas.find((r) => r.name && r.layout === "/admin" && !String(r.path).includes(":"))
+    return primera ? primera.layout + primera.path : null
+  }, [rutasVisibles])
+  // rutasVisibles ya viene filtrado por permisos
   const getRoutes = (routes) => {
     return routes.map((prop, key) => {
-
-      if (prop.permiso != null && prop.permiso.every(e => e !== user.perfil)) {
-        return null;
-      }
       if (prop.collapse) {
         return getRoutes(prop.views);
       }
@@ -68,6 +76,7 @@ function Admin() {
     if (estaSesionExpirada()) {
       dispatch(setSesionExpirada(true))
     }
+    cargarMisPaginas().then(setMisPaginas)
 
   }, [])
 
@@ -100,7 +109,8 @@ function Admin() {
       {sesionVencida && <SesionExpirada />}
       {user ? <div className="wrapper">
         <Sidebar
-          routes={routes}
+          routes={rutasVisibles}
+          filtradas
           image={sidebarImage}
           background={sidebarBackground}
 
@@ -109,7 +119,8 @@ function Admin() {
           <AdminNavbar />
           <div className="content">
             <Routes>
-              {getRoutes(routes)}
+              {getRoutes(rutasVisibles)}
+              {primeraPagina ? <Route path="*" element={<Navigate to={primeraPagina} replace />} /> : null}
             </Routes>
           </div>
           {/*<AdminFooter />*/}

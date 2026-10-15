@@ -6,12 +6,14 @@ import {
 import PrintIcon from "@mui/icons-material/Print";
 import AddIcon from "@mui/icons-material/Add";
 import RemoveIcon from "@mui/icons-material/Remove";
-import { AsientosImpresion, mensajeErrorApi } from "utils/ImpresionBoletosQuery";
-import { precioTexto } from "../diseno";
+import { AsientosImpresion, ElegirCorrelativo, mensajeErrorApi } from "utils/ImpresionBoletosQuery";
+import { datosBoleto, precioTexto } from "../diseno";
+import BoletoRender from "../BoletoRender";
 import { calcularPrecio } from "../precios";
 import PanelPrecio, { useConfigPrecio } from "./PanelPrecio";
 import {
-    agrupar, asientosDelRango, entraEnBloque, filasDe, mesasDe, nombreMesa, resumirSeleccion, seleccionable, tipoDeAsientos,
+    agrupar, asientosDelRango, entraEnBloque, filasDe, mesasDe, nombreMesa, resumenCorrelativo, resumirSeleccion, seleccionable,
+    tipoDeAsientos, tramos,
 } from "./seleccion";
 
 // Elegir los asientos de una localidad a imprimir:
@@ -25,8 +27,9 @@ export { agrupar }
 export const COLORES = {
     disponible: { fondo: "#ffffff", borde: "#9e9e9e", texto: "#222", nombre: "Libre" },
     vendido: { fondo: "#bbdefb", borde: "#1976d2", texto: "#0d47a1", nombre: "Vendido (se imprime copia)" },
+    por_pagar: { fondo: "#ffecb3", borde: "#ffa000", texto: "#8d5300", nombre: "En compra por pagar (se imprime copia)" },
     ocupado: { fondo: "#cfd8dc", borde: "#607d8b", texto: "#263238", nombre: "Ocupado / asignado a mano" },
-    en_proceso: { fondo: "#eeeeee", borde: "#e0e0e0", texto: "#aaa", nombre: "En un carrito (no se imprime)" },
+    en_proceso: { fondo: "#eeeeee", borde: "#e0e0e0", texto: "#aaa", nombre: "En un carrito, sin compra aún (no se imprime)" },
     impreso: { fondo: "#c8e6c9", borde: "#2e7d32", texto: "#1b5e20", nombre: "Impreso" },
     reservada: { fondo: "#e1bee7", borde: "#7b1fa2", texto: "#4a148c", nombre: "Impreso reservado" },
     fallida: { fondo: "#ffe0b2", borde: "#ef6c00", texto: "#e65100", nombre: "Impresión fallida" },
@@ -56,12 +59,15 @@ const pasaFiltro = (a, filtro) => {
     return true
 }
 
-const OPCIONES_INICIALES = { tipo: "normal", texto_reservada: "RESERVADO", nombre: "", cedula: "", telefono: "", nota: "" }
+// Reservada y cortesia: solo el nombre (el texto del cuadro es "RESERVADO" / "CORTESÍA")
+const OPCIONES_INICIALES = { tipo: "normal", nombre: "" }
+const PX_POR_MM = 96 / 25.4
 const RANGO_INICIAL = { desde: "", hasta: "", sillaDesde: "", sillaHasta: "", siguientes: "" }
 
 const detalleAsiento = (a, c) => [
     c.nombre, a.cedula ? `Titular: ${a.cedula}` : null,
     a.descuento ? `Vendido con descuento ${a.descuento.nombre} (${a.descuento.porcentaje}%)` : null,
+    a.compra && a.clase === "por_pagar" ? `Compra #${a.compra.id} pendiente${a.compra.forma_pago ? ` (${a.compra.forma_pago})` : ""}` : null,
     a.impresion ? `Impreso ${a.impresion.veces_impreso} vez/veces${a.impresion.nombre ? ` · ${a.impresion.nombre}` : ""}` : null,
     a.codigo ? `QR ${a.codigo}` : null,
 ].filter(Boolean).join(" · ")
@@ -149,7 +155,93 @@ function AvisoDescuento({ asientos, onElegir, onCerrar }) {
     )
 }
 
-export default function SelectorAsientos({ codigoEvento, evento, localidades, metodos = [], descuentos = [], recarga, preseleccion, onImprimir, imprimiendo, notificar }) {
+// Progreso de impresion de la localidad: cuantas entradas ya estan impresas del total
+export function BarraImpresion({ impresas, fallidas = 0, total, detalle }) {
+    const pct = (n) => (total ? Math.min(100, (n * 100) / total) : 0)
+    return (
+        <Box>
+            <Box display="flex" justifyContent="space-between" alignItems="baseline" flexWrap="wrap" gap={1} mb={0.5}>
+                <Typography variant="body2">
+                    Impresión: <b>{impresas}</b> de <b>{total}</b> entradas impresas ({Math.round(pct(impresas))}%)
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                    Faltan por imprimir: <b>{Math.max(0, total - impresas)}</b>{fallidas ? ` · ${fallidas} salieron mal (por reimprimir)` : ""}
+                </Typography>
+            </Box>
+            <Box display="flex" sx={{ height: 22, borderRadius: 1, overflow: "hidden", background: "#eceff1", border: "1px solid #cfd8dc" }}>
+                <Box sx={{ width: `${pct(impresas)}%`, background: "#43a047", transition: "width .4s" }} />
+                {fallidas ? <Box sx={{ width: `${pct(fallidas)}%`, background: "#fb8c00" }} /> : null}
+            </Box>
+            {detalle ? <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>{detalle}</Typography> : null}
+        </Box>
+    )
+}
+
+// No numeradas: en vez de dibujar miles de entradas, la barra de impresion y como estan las demas
+function ProgresoCorrelativo({ resumen, elegidos }) {
+    if (!resumen) return null
+    const impresas = resumen.impresos + resumen.reservadas + resumen.cortesias
+    const venta = [
+        { clave: "vendidos", n: resumen.vendidos, color: COLORES.vendido, texto: "Vendidas en línea" },
+        { clave: "por_pagar", n: resumen.por_pagar || 0, color: COLORES.por_pagar, texto: "En compras por pagar" },
+        { clave: "en_proceso", n: resumen.en_proceso, color: COLORES.en_proceso, texto: "En un carrito" },
+        { clave: "ocupados", n: resumen.ocupados, color: COLORES.ocupado, texto: "Apartadas (impresas / a mano)" },
+        { clave: "libres", n: resumen.libres, color: COLORES.disponible, texto: "Libres" },
+    ]
+    const pct = (n) => (resumen.total ? (n * 100) / resumen.total : 0)
+    return (
+        <Box>
+            <BarraImpresion impresas={impresas} fallidas={resumen.fallidas} total={resumen.total}
+                detalle={`Normales ${resumen.impresos} · Reservadas ${resumen.reservadas} · Cortesías ${resumen.cortesias} · Entradas del N° ${resumen.minimo ?? "—"} al ${resumen.maximo ?? "—"}`} />
+            <Typography variant="caption" color="text.secondary" display="block" mt={2} mb={0.5}>Estado de las entradas</Typography>
+            <Box display="flex" sx={{ height: 12, borderRadius: 1, overflow: "hidden", border: "1px solid #bdbdbd" }}>
+                {venta.filter((x) => x.n > 0).map((x) => (
+                    <Tooltip key={x.clave} title={`${x.texto}: ${x.n}`}>
+                        <Box sx={{ width: `${pct(x.n)}%`, minWidth: 3, background: x.color.fondo, borderRight: "1px solid #fff" }} />
+                    </Tooltip>
+                ))}
+            </Box>
+            <Box display="flex" gap={1.5} flexWrap="wrap" mt={0.75}>
+                {venta.map((x) => (
+                    <Box key={x.clave} display="flex" alignItems="center" gap={0.5}>
+                        <Box sx={{ width: 12, height: 12, borderRadius: 0.5, background: x.color.fondo, border: `1px solid ${x.color.borde}` }} />
+                        <Typography variant="caption">{x.texto}: <b>{x.n}</b></Typography>
+                    </Box>
+                ))}
+            </Box>
+            {elegidos.length ? (
+                <Typography variant="body2" mt={1.5}>Elegidas para imprimir: <b>{elegidos.length}</b> (N° {tramos(elegidos.map((a) => a.numero))})</Typography>
+            ) : null}
+        </Box>
+    )
+}
+
+// Asi sale el boleto con lo elegido (primer boleto, tipo y precio actuales). Clic para verlo en grande.
+function VistaPrevia({ diseno, datos }) {
+    const [grande, setGrande] = useState(false)
+    if (!diseno) return null
+    const ancho = (px) => Math.min(1, px / (diseno.ancho * PX_POR_MM))
+    const boleto = (escala) => (
+        <Box sx={{ width: diseno.ancho * PX_POR_MM * escala, height: diseno.alto * PX_POR_MM * escala, overflow: "hidden", boxShadow: "0 1px 4px rgba(0,0,0,.3)", background: "#fff" }}>
+            <Box sx={{ transform: `scale(${escala})`, transformOrigin: "0 0" }}>
+                <BoletoRender diseno={diseno} datos={datos} />
+            </Box>
+        </Box>
+    )
+    return (
+        <Box mt={2}>
+            <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>Así sale el boleto (clic para verlo en grande):</Typography>
+            <Box onClick={() => setGrande(true)} sx={{ cursor: "zoom-in", display: "inline-block" }}>{boleto(ancho(300))}</Box>
+            <Dialog open={grande} onClose={() => setGrande(false)} maxWidth="lg">
+                <DialogTitle>Así sale el boleto</DialogTitle>
+                <DialogContent sx={{ background: "#e9ecef", p: 3 }}>{boleto(Math.min(2, 900 / (diseno.ancho * PX_POR_MM)))}</DialogContent>
+                <DialogActions><Button onClick={() => setGrande(false)}>Cerrar</Button></DialogActions>
+            </Dialog>
+        </Box>
+    )
+}
+
+export default function SelectorAsientos({ codigoEvento, evento, diseno, localidades, metodos = [], descuentos = [], recarga, preseleccion, onImprimir, imprimiendo, notificar }) {
     const [idLocalidad, setIdLocalidad] = useState("")
     const [asientos, setAsientos] = useState([])
     const [cargando, setCargando] = useState(false)
@@ -161,8 +253,12 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
     const [opciones, setOpciones] = useState(OPCIONES_INICIALES)
     const [configPrecio, cambiarPrecio] = useConfigPrecio(codigoEvento)
     const [avisoDescuento, setAvisoDescuento] = useState(null)
+    const [resumenCorr, setResumenCorr] = useState(null)
+    const [especificos, setEspecificos] = useState(false)
     const ultimo = useRef(null)
     const preseleccionAplicada = useRef(null)
+    // No numeradas con el servidor anterior (manda todas las entradas): se guardan aqui, sin dibujarlas
+    const todasCorr = useRef(null)
 
     useEffect(() => {
         if (preseleccion?.id_localidades) setIdLocalidad(String(preseleccion.id_localidades))
@@ -174,13 +270,26 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
         let vigente = true
         setCargando(true)
         AsientosImpresion(codigoEvento, idLocalidad)
-            .then((r) => {
+            .then(async (r) => {
                 if (!vigente) return
-                setAsientos(Array.isArray(r?.data) ? r.data : [])
+                const datos = Array.isArray(r?.data) ? r.data : []
+                const loc = localidades.find((l) => String(l.id_localidades) === String(idLocalidad))
+                // No numerada (correlativa): NUNCA se dibujan sus entradas, solo la barra. Normalmente el servidor
+                // manda solo el resumen; si manda todas (version anterior) se calcula aqui y se guardan aparte.
+                const correlativa = !!r?.resumen || loc?.tipo === "correlativo" || (datos.length > 0 && tipoDeAsientos(datos) === "correlativo")
+                todasCorr.current = correlativa && !r?.resumen ? datos : null
+                setResumenCorr(correlativa ? r?.resumen || resumenCorrelativo(datos) : null)
+                setAsientos(correlativa ? [] : datos)
                 setError(r?.success ? null : r?.message || "No se pudieron cargar los asientos")
                 // Al llegar desde "Agregar entradas" se dejan elegidas las nuevas
                 if (preseleccion && preseleccionAplicada.current !== preseleccion && String(preseleccion.id_localidades) === String(idLocalidad)) {
                     preseleccionAplicada.current = preseleccion
+                    if (correlativa && (preseleccion.ids || []).length) {
+                        const ids = new Set(preseleccion.ids)
+                        const e = todasCorr.current ? { data: todasCorr.current.filter((a) => ids.has(a.id)) } : await ElegirCorrelativo(codigoEvento, idLocalidad, { ids: preseleccion.ids })
+                        if (!vigente) return
+                        setAsientos(e?.data || [])
+                    }
                     setSeleccion(new Set(preseleccion.ids || []))
                 } else {
                     setSeleccion(new Set())
@@ -194,7 +303,8 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
     useEffect(() => { setRango(RANGO_INICIAL) }, [idLocalidad])
 
     const localidad = localidades.find((l) => String(l.id_localidades) === String(idLocalidad))
-    const tipo = useMemo(() => tipoDeAsientos(asientos), [asientos])
+    const esCorrelativo = !!resumenCorr || localidad?.tipo === "correlativo"
+    const tipo = useMemo(() => (esCorrelativo ? "correlativo" : tipoDeAsientos(asientos)), [asientos, esCorrelativo])
     const visibles = useMemo(() => asientos.filter((a) => pasaFiltro(a, filtro)), [asientos, filtro])
     const grupos = useMemo(() => agrupar(visibles), [visibles])
     const orden = useMemo(() => grupos.flatMap((g) => g.asientos), [grupos])
@@ -233,7 +343,40 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
         cambiar(todas ? yaEstaban : ids, !todas)
     }
 
+    // No numeradas: el servidor elige (no se tienen todas las entradas en la pagina) y se suman a lo elegido
+    const elegirCorrelativoLocal = (filtro) => {
+        const todas = agrupar(todasCorr.current).flatMap((g) => g.asientos).filter((a) => !seleccion.has(a.id))
+        const lista = filtro.siguientes
+            ? todas.filter((a) => a.clase === "disponible" && !a.impresion).slice(0, filtro.siguientes)
+            : asientosDelRango(todas, "correlativo", { ...incluir, desde: filtro.desde, hasta: filtro.hasta ?? "" })
+        return { data: lista.slice(0, 500), recortado: lista.length > 500 }
+    }
+    const traerCorrelativo = async (filtro) => {
+        try {
+            const r = todasCorr.current
+                ? elegirCorrelativoLocal(filtro)
+                : await ElegirCorrelativo(codigoEvento, idLocalidad, { ...incluir, ...filtro, excluir: [...seleccion] })
+            const lista = r?.data || []
+            if (!lista.length) { notificar("No hay entradas que entren ahí (revisa las opciones de incluir)", "warning"); return }
+            setAsientos((prev) => {
+                const ids = new Set(prev.map((a) => a.id))
+                return [...prev, ...lista.filter((a) => !ids.has(a.id))]
+            })
+            cambiar(lista.map((a) => a.id), true)
+            notificar(`Agregadas ${lista.length} entrada(s)${r.recortado ? " (máximo 500 por impresión)" : ""}`, r.recortado ? "warning" : "info")
+        } catch (err) {
+            notificar(mensajeErrorApi(err, "No se pudieron elegir las entradas"), "error")
+        }
+    }
+
     const aplicarRango = (poner) => {
+        if (esCorrelativo) {
+            if (poner) { traerCorrelativo({ desde: Number(rango.desde), hasta: rango.hasta === "" ? undefined : Number(rango.hasta) }); return }
+            const lista = asientosDelRango(asientos, "correlativo", { ...rango, incluirVendidos: true, incluirImpresos: true }).filter((a) => seleccion.has(a.id))
+            cambiar(lista.map((a) => a.id), false)
+            notificar(`Quitadas ${lista.length} entrada(s)`, "info")
+            return
+        }
         const lista = asientosDelRango(asientos, tipo, { ...rango, ...incluir })
         if (!lista.length) { notificar("No hay asientos que entren en ese rango", "warning"); return }
         cambiar(lista.map((a) => a.id), poner)
@@ -243,6 +386,7 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
     const elegirSiguientes = () => {
         const n = parseInt(rango.siguientes, 10)
         if (!(n > 0)) return
+        if (esCorrelativo) { traerCorrelativo({ siguientes: n }); return }
         const libres = agrupar(asientos).flatMap((g) => g.asientos).filter((a) => a.clase === "disponible" && !a.impresion && !seleccion.has(a.id))
         cambiar(libres.slice(0, n).map((a) => a.id), true)
         if (libres.length < n) notificar(`Solo quedan ${libres.length} libres sin imprimir`, "warning")
@@ -252,7 +396,8 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
     const resumenTexto = useMemo(() => resumirSeleccion(elegidos), [elegidos])
     const resumen = {
         libres: elegidos.filter((a) => !a.impresion && a.clase === "disponible").length,
-        copias: elegidos.filter((a) => !a.impresion && a.clase !== "disponible").length,
+        copias: elegidos.filter((a) => !a.impresion && a.clase !== "disponible" && a.clase !== "por_pagar").length,
+        porPagar: elegidos.filter((a) => !a.impresion && a.clase === "por_pagar").length,
         reimpresiones: elegidos.filter((a) => a.impresion).length,
     }
     const reservada = opciones.tipo === "reservada"
@@ -274,9 +419,7 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
 
     const enviar = (conDescuentoCompra) => {
         setAvisoDescuento(null)
-        const datos = cortesia
-            ? { tipo: "cortesia", texto_reservada: configPrecio.textoCortesia, nombre: opciones.nombre, cedula: opciones.cedula, telefono: opciones.telefono, nota: opciones.nota }
-            : reservada ? opciones : { tipo: "normal" }
+        const datos = cortesia || reservada ? { tipo: opciones.tipo, nombre: opciones.nombre } : { tipo: "normal" }
         onImprimir(elegidos.map((a) => a.id), {
             ...datos,
             reimprimir: resumen.reimpresiones > 0,
@@ -286,15 +429,31 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
 
     const imprimir = () => {
         if (!elegidos.length) return
+        if (reservada && !opciones.nombre.trim()) { notificar("Escribe el nombre de la reserva", "warning"); return }
         if (configPrecio.tipoPrecio.startsWith("manual") && !cortesia && !(parseFloat(configPrecio.manual) >= 0)) {
             notificar("Escribe el precio en 'Precio en el boleto'", "warning")
             return
         }
+        if (resumen.porPagar && !window.confirm(`${resumen.porPagar} boleto(s) están en compras en línea que todavía no se pagan. Se imprime el boleto de esa compra (mismo QR); si la compra se anula, ese papel deja de corresponder. ¿Continuar?`)) return
         if (resumen.reimpresiones && !window.confirm(`${resumen.reimpresiones} boleto(s) ya estaban impresos y se volverán a imprimir con el MISMO QR (solo uno podrá entrar). ¿Continuar?`)) return
         const conDescuento = elegidos.filter((a) => a.descuento)
         if (conDescuento.length && !cortesia) { setAvisoDescuento(conDescuento); return }
         enviar(false)
     }
+
+    const primero = elegidos[0] || null
+    const datosVista = useMemo(() => {
+        const a = primero || { numero: "1", fila: tipo === "fila" ? "A" : null, mesa: null, codigo: "VISTA-PREVIA" }
+        const descuento = a.descuento ? a.descuento : descuentoEvento
+        const { total, ...detalle } = calcularPrecio({ localidad, evento, config: configPrecio, metodo, descuento, cortesia })
+        return datosBoleto(evento, {
+            localidad: localidad?.localidad, fila: a.fila, silla: a.fila || a.mesa ? a.numero : "", mesa: a.mesa ? nombreMesa(a.mesa) : "",
+            numero: a.numero, codigo: a.codigo || "VISTA-PREVIA",
+            reservada: reservada ? "RESERVADO" : "", nombre: reservada || cortesia ? opciones.nombre : "",
+            cortesia: cortesia ? "CORTESÍA" : "", cortesiaEnPrecio: cortesia && !!configPrecio.cortesiaComoTexto,
+            detalle: { ...detalle, total },
+        })
+    }, [primero, tipo, localidad, evento, configPrecio, metodo, descuentoEvento, cortesia, reservada, opciones.nombre])
 
     const campo = (clave, label, extra = {}) => (
         <TextField size="small" label={label} value={rango[clave]} onChange={(e) => setRango({ ...rango, [clave]: e.target.value })} {...extra} />
@@ -318,24 +477,61 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
                     <TextField size="small" select label="Localidad a imprimir" value={idLocalidad} onChange={(e) => setIdLocalidad(e.target.value)} sx={{ minWidth: 280 }}>
                         {localidades.map((l) => (
                             <MenuItem key={l.id_localidades} value={String(l.id_localidades)}>
-                                {l.localidad} · {l.tipo === "correlativo" ? "no numerada" : l.tipo === "mesa" ? "mesas" : "filas"} · {l.disponibles} libres de {l.total}
+                                {l.localidad}{{ correlativo: " · no numerada", mesa: " · mesas", fila: " · filas" }[l.tipo] || ""} · {l.disponibles} libres de {l.total}
                             </MenuItem>
                         ))}
                     </TextField>
-                    <Box display="flex" gap={0.5} flexWrap="wrap">
+                    <Box display={esCorrelativo ? "none" : "flex"} gap={0.5} flexWrap="wrap">
                         {FILTROS.map((f) => (
                             <Chip key={f.valor} label={f.texto} size="small" color={filtro === f.valor ? "primary" : "default"}
                                 variant={filtro === f.valor ? "filled" : "outlined"} onClick={() => setFiltro(f.valor)} />
                         ))}
                     </Box>
-                    {localidad ? (
-                        <Typography variant="body2" color="text.secondary">
-                            Impresos: {localidad.impresos} · Reservados: {localidad.reservadas} · Fallidos: {localidad.fallidas}
-                        </Typography>
+                    {localidad && !esCorrelativo ? (
+                        <Box flexBasis="100%">
+                            <BarraImpresion impresas={localidad.impresos} fallidas={localidad.fallidas} total={localidad.total}
+                                detalle={`Reservadas ${localidad.reservadas} · Libres ${localidad.disponibles}`} />
+                        </Box>
                     ) : null}
                 </Paper>
 
-                {/* Rango escrito */}
+                {/* No numeradas: barra de impresion + cuantas imprimir (sin entradas individuales) */}
+                {esCorrelativo ? (
+                    <>
+                        <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
+                            {cargando ? <Box p={3} display="flex" justifyContent="center"><CircularProgress /></Box> : <ProgresoCorrelativo resumen={resumenCorr} elegidos={elegidos} />}
+                        </Paper>
+                        <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
+                            <Typography variant="subtitle2" mb={1.5}>¿Cuántas entradas imprimir?</Typography>
+                            <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="center">
+                                {campo("siguientes", "Cantidad", { type: "number", sx: { width: 120 }, inputProps: { min: 1, max: 500 } })}
+                                <Button variant="contained" startIcon={<AddIcon />} disabled={!(parseInt(rango.siguientes, 10) > 0)} onClick={elegirSiguientes}>
+                                    Elegir las siguientes libres
+                                </Button>
+                                <Button size="small" color="inherit" disabled={!seleccion.size}
+                                    onClick={() => { setSeleccion(new Set()); setAsientos([]) }}>Quitar selección</Button>
+                            </Box>
+                            <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                                Toma las siguientes entradas libres en orden (máximo 500 por impresión). Puedes repetirlo para sumar más.
+                            </Typography>
+                            <Button size="small" sx={{ mt: 1 }} onClick={() => setEspecificos(!especificos)}>
+                                {especificos ? "Ocultar números específicos" : "Elegir números específicos (del N° al N°)"}
+                            </Button>
+                            {especificos ? (
+                                <Box mt={1} display="flex" gap={1.5} flexWrap="wrap" alignItems="center">
+                                    {campo("desde", "Del N°", { type: "number", sx: { width: 110 } })}
+                                    {campo("hasta", "al N°", { type: "number", sx: { width: 110 } })}
+                                    <Button size="small" variant="outlined" startIcon={<AddIcon />} disabled={!rango.desde} onClick={() => aplicarRango(true)}>Agregar</Button>
+                                    <Button size="small" variant="outlined" startIcon={<RemoveIcon />} disabled={!rango.desde} onClick={() => aplicarRango(false)}>Quitar</Button>
+                                    <FormControlLabel control={<Checkbox size="small" checked={incluir.incluirVendidos} onChange={(e) => setIncluir({ ...incluir, incluirVendidos: e.target.checked })} />}
+                                        label={<Typography variant="body2">Incluir vendidos y por pagar (copia)</Typography>} />
+                                    <FormControlLabel control={<Checkbox size="small" checked={incluir.incluirImpresos} onChange={(e) => setIncluir({ ...incluir, incluirImpresos: e.target.checked })} />}
+                                        label={<Typography variant="body2">Incluir ya impresos (reimprimir)</Typography>} />
+                                </Box>
+                            ) : null}
+                        </Paper>
+                    </>
+                ) : (
                 <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
                     <Typography variant="subtitle2" mb={1.5}>
                         {tipo === "mesa" ? "Imprimir de una mesa a otra" : tipo === "fila" ? "Imprimir de una fila a otra" : "Imprimir un rango de entradas"}
@@ -343,39 +539,33 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
                     <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="center">
                         {tipo === "mesa" ? selectorDesdeHasta(mesas.map((m) => ({ valor: m.mesa, texto: `${m.nombre}${m.fila ? ` (fila ${m.fila})` : ""}` })), "mesa") : null}
                         {tipo === "fila" ? selectorDesdeHasta(filas.map((f) => ({ valor: f, texto: `Fila ${f}` })), "fila") : null}
-                        {tipo === "correlativo" ? (
-                            <>
-                                {campo("desde", "Del N°", { type: "number", sx: { width: 110 } })}
-                                {campo("hasta", "al N°", { type: "number", sx: { width: 110 } })}
-                            </>
-                        ) : (
-                            <>
-                                {campo("sillaDesde", "Sillas desde", { type: "number", placeholder: "todas", sx: { width: 120 } })}
-                                {campo("sillaHasta", "hasta", { type: "number", sx: { width: 100 } })}
-                            </>
-                        )}
+                        {campo("sillaDesde", "Sillas desde", { type: "number", placeholder: "todas", sx: { width: 120 } })}
+                        {campo("sillaHasta", "hasta", { type: "number", sx: { width: 100 } })}
                         <Button size="small" variant="contained" startIcon={<AddIcon />} disabled={!rango.desde} onClick={() => aplicarRango(true)}>Agregar</Button>
                         <Button size="small" variant="outlined" startIcon={<RemoveIcon />} disabled={!rango.desde} onClick={() => aplicarRango(false)}>Quitar</Button>
                     </Box>
                     <Typography variant="caption" color="text.secondary" display="block" mt={1}>
                         {tipo === "mesa" ? "Ej.: de la mesa A1 a la A4 con sillas 1 a 6. Deja las sillas vacías para las mesas completas." : null}
                         {tipo === "fila" ? "Ej.: de la fila A a la C, sillas 10 a 20. Deja las sillas vacías para las filas completas." : null}
-                        {tipo === "correlativo" ? "Ej.: del N° 101 al 200." : null}
                     </Typography>
                     <Divider sx={{ my: 1.5 }} />
                     <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="center">
                         {campo("siguientes", "Siguientes libres", { type: "number", sx: { width: 140 } })}
                         <Button size="small" variant="outlined" onClick={elegirSiguientes}>Elegir</Button>
                         <FormControlLabel control={<Checkbox size="small" checked={incluir.incluirVendidos} onChange={(e) => setIncluir({ ...incluir, incluirVendidos: e.target.checked })} />}
-                            label={<Typography variant="body2">Incluir vendidos (copia)</Typography>} />
+                            label={<Typography variant="body2">Incluir vendidos y por pagar (copia)</Typography>} />
                         <FormControlLabel control={<Checkbox size="small" checked={incluir.incluirImpresos} onChange={(e) => setIncluir({ ...incluir, incluirImpresos: e.target.checked })} />}
                             label={<Typography variant="body2">Incluir ya impresos (reimprimir)</Typography>} />
-                        <Button size="small" color="inherit" onClick={() => setSeleccion(new Set())} disabled={!seleccion.size}>Quitar selección</Button>
+                        <Button size="small" color="inherit" disabled={!seleccion.size}
+                            onClick={() => { setSeleccion(new Set()); if (esCorrelativo) setAsientos([]) }}>Quitar selección</Button>
                     </Box>
                 </Paper>
 
+                )}
+
                 {/* Mapa */}
                 {error ? <Alert severity="warning" sx={{ mb: 2 }}>{error}</Alert> : null}
+                {esCorrelativo ? null : (
                 <Paper variant="outlined" sx={{ p: 1.5, minHeight: 200 }}>
                     <Box display="flex" gap={1.5} flexWrap="wrap" mb={1.5}>
                         {Object.entries(COLORES).map(([k, c]) => (
@@ -421,6 +611,7 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
                         </Box>
                     )) : null}
                 </Paper>
+                )}
             </Box>
 
             <Paper variant="outlined" sx={{ p: 1.5, position: { lg: "sticky" }, top: { lg: 80 } }}>
@@ -430,22 +621,9 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
                     <FormControlLabel value="reservada" control={<Radio size="small" />} label="Impresión reservada (a nombre de alguien)" />
                     <FormControlLabel value="cortesia" control={<Radio size="small" />} label="Cortesía ($ 0)" />
                 </RadioGroup>
-                {cortesia ? (
-                    <Box display="flex" flexDirection="column" gap={1.25} mt={1}>
-                        <TextField size="small" label="A nombre de (opcional)" value={opciones.nombre} onChange={(e) => setOpciones({ ...opciones, nombre: e.target.value })} />
-                        <TextField size="small" label="Cédula" value={opciones.cedula} onChange={(e) => setOpciones({ ...opciones, cedula: e.target.value })} />
-                        <TextField size="small" label="Nota / motivo" value={opciones.nota} onChange={(e) => setOpciones({ ...opciones, nota: e.target.value })} placeholder="Ej.: prensa, auspiciante, artista" />
-                    </Box>
-                ) : null}
-                {reservada ? (
-                    <Box display="flex" flexDirection="column" gap={1.25} mt={1}>
-                        <TextField size="small" label="Texto en {reservada}" value={opciones.texto_reservada} helperText="Lo que sale en el cuadro de reservada: RESERVADO, CORTESÍA, PRENSA, AUSPICIANTE..."
-                            onChange={(e) => setOpciones({ ...opciones, texto_reservada: e.target.value })} />
-                        <TextField size="small" label="Nombre" value={opciones.nombre} onChange={(e) => setOpciones({ ...opciones, nombre: e.target.value })} />
-                        <TextField size="small" label="Cédula" value={opciones.cedula} onChange={(e) => setOpciones({ ...opciones, cedula: e.target.value })} />
-                        <TextField size="small" label="Teléfono" value={opciones.telefono} onChange={(e) => setOpciones({ ...opciones, telefono: e.target.value })} />
-                        <TextField size="small" label="Nota" value={opciones.nota} multiline minRows={2} onChange={(e) => setOpciones({ ...opciones, nota: e.target.value })} />
-                    </Box>
+                {reservada || cortesia ? (
+                    <TextField size="small" fullWidth sx={{ mt: 1 }} value={opciones.nombre} onChange={(e) => setOpciones({ ...opciones, nombre: e.target.value })}
+                        label={reservada ? "Nombre de la reserva" : "A nombre de (opcional)"} />
                 ) : null}
                 <PanelPrecio config={configPrecio} cambiar={cambiarPrecio} localidad={localidad} evento={evento}
                     metodos={metodos} descuentos={descuentos} cortesia={cortesia} />
@@ -458,9 +636,11 @@ export default function SelectorAsientos({ codigoEvento, evento, localidades, me
                     ) : null}
                     {resumen.libres ? <Typography variant="caption" display="block">{resumen.libres} libre(s): quedan apartados y ya no se venden en línea</Typography> : null}
                     {resumen.copias ? <Typography variant="caption" display="block">{resumen.copias} ya vendido(s) o asignado(s): se imprime su copia con el mismo QR</Typography> : null}
+                    {resumen.porPagar ? <Typography variant="caption" display="block" color="warning.main">{resumen.porPagar} en compras por pagar: se imprime el boleto de esa compra (si se anula la compra, el papel deja de valer)</Typography> : null}
                     {resumen.reimpresiones ? <Typography variant="caption" display="block" color="warning.main">{resumen.reimpresiones} ya impreso(s): se reimprimen</Typography> : null}
                     {elegidos.some((a) => a.descuento) && !cortesia ? <Typography variant="caption" display="block" color="error">{elegidos.filter((a) => a.descuento).length} vendido(s) con descuento: al imprimir se pregunta el precio</Typography> : null}
                 </Box>
+                <VistaPrevia diseno={diseno} datos={datosVista} />
                 <Button fullWidth variant="contained" size="large" sx={{ mt: 2 }} startIcon={<PrintIcon />}
                     disabled={!elegidos.length || imprimiendo} onClick={imprimir}>
                     {imprimiendo ? "Imprimiendo..." : `Imprimir ${elegidos.length || ""} boleto(s)`}

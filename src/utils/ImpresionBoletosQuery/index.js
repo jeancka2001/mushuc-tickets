@@ -20,6 +20,8 @@ export const LocalidadesImpresion = (codigoEvento) => get("/localidades", { codi
 // { localidad, data: [{ id, fila, mesa, silla, numero, estado, clase, codigo, impresion }] }
 export const AsientosImpresion = (codigoEvento, id_localidades) => get("/asientos", { codigoEvento, id_localidades })
 export const ReporteImpresiones = (codigoEvento, filtros = {}) => get("/reporte", { codigoEvento, ...filtros })
+// No numeradas: elegir sin traer todas. filtro: { desde, hasta } | { siguientes } | { ids } + { incluirVendidos, incluirImpresos, excluir }
+export const ElegirCorrelativo = (codigoEvento, id_localidades, filtro = {}) => post("/correlativo/elegir", { codigoEvento, id_localidades: Number(id_localidades), ...filtro })
 
 // ids: localidades_items.id. opciones: { tipo, texto_reservada, nombre, cedula, telefono, nota, reimprimir }
 // -> { success, lote, resultados: [{ id_localidades_items, ok, message, impresion }] }

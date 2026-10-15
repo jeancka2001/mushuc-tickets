@@ -2,21 +2,52 @@ import { useEffect, useState } from "react";
 import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import {
-    Alert, Box, Button, Dialog, DialogContent, DialogTitle, FormControl, IconButton, InputLabel, Link, MenuItem,
-    Select, Table, TableBody, TableCell, TableHead, TableRow, TextField, Tooltip, Typography,
+    Alert, Box, Button, Chip, Dialog, DialogContent, DialogTitle, FormControl, IconButton, InputLabel, Link, MenuItem,
+    Select, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
 } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import ReplayIcon from "@mui/icons-material/Replay";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
-    AprobarTransferenciaCasa593, OrdenCasa593, OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, TodasLasPaginas,
+    AprobarTransferenciaConAviso, OrdenCasa593, OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, TodasLasPaginas,
 } from "utils/Casa593AdminQuery";
-import { chipEstado, dinero, ESTADOS_ORDEN, exportarExcel, formatearFecha, METODOS_PAGO, textoMetodo } from "./comunes";
+import { chipEstado, dinero, ESTADOS_ORDEN, exportarExcel, formatearFecha, linkAvisoAprobada, textoMetodo } from "./comunes";
 
 // Estados en los que tiene sentido volver a comprobar el pago
 const REACREDITABLES = ["PAGADO", "ERROR_ACREDITAR", "MONTO_NO_COINCIDE", "PENDIENTE"];
+
+// Transferencia acreditada sin un admin que la revisara: la aprobo sola la validacion del comprobante (OCR)
+export const aprobadaPorOcr = (o) => o.metodo_pago === "TRANSFERENCIA" && String(o.referencia_pago || "").startsWith("TRF-")
+    && !o.revisado_por && ["PAGADO", "ACREDITADO", "ERROR_ACREDITAR"].includes(o.estado);
+
+// Pestanas: metodo de pago (y "por revisar" = transferencias con comprobante esperando a un admin)
+export const PESTANAS_METODO = [
+    { valor: "", texto: "Todas" },
+    { valor: "PAGOPLUX", texto: "Tarjeta (link)" },
+    { valor: "DEUNA", texto: "Deuna" },
+    { valor: "TRANSFERENCIA", texto: "Transferencia" },
+    { valor: "REVISAR", texto: "Por revisar", conteo: "EN_REVISION" },
+    { valor: "SIN_METODO", texto: "Sin pagar aún" },
+];
+
+function CeldaPago({ o }) {
+    if (!o.metodo_pago && !o.link_pago) return "—";
+    return (
+        <Box>
+            <div>{textoMetodo(o.metodo_pago, true)}{aprobadaPorOcr(o) ? <Chip size="small" label="auto" color="secondary" sx={{ ml: 0.5, height: 18 }} /> : null}</div>
+            {o.estado === "EN_REVISION" && o.ocr_motivo ? (
+                <Tooltip title={`Lectura del comprobante: ${o.ocr_motivo}`}>
+                    <Typography variant="caption" color="warning.main" sx={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {o.ocr_motivo}
+                    </Typography>
+                </Tooltip>
+            ) : null}
+        </Box>
+    );
+}
 
 const COLUMNAS = [
     { accessorKey: "fecha_creacion", header: "Creada", size: 130, Cell: ({ cell }) => formatearFecha(cell.getValue()) },
@@ -26,7 +57,7 @@ const COLUMNAS = [
         Cell: ({ row }) => (<><div>{row.original.nombre || "—"}</div>
             <Typography variant="caption" color="text.secondary">{row.original.telefono}</Typography></>),
     },
-    { accessorKey: "metodo_pago", header: "Pago", size: 100, Cell: ({ row }) => (row.original.estado === "PENDIENTE" && !row.original.metodo_pago ? "—" : textoMetodo(row.original.metodo_pago, true)) },
+    { accessorKey: "metodo_pago", header: "Pago", size: 150, Cell: ({ row }) => <CeldaPago o={row.original} /> },
     { accessorKey: "paquete_nombre", header: "Paquete", size: 120 },
     { accessorKey: "votos", header: "Votos", size: 70 },
     { accessorKey: "monto", header: "Precio", size: 80, Cell: ({ cell }) => dinero(cell.getValue()) },
@@ -35,12 +66,50 @@ const COLUMNAS = [
     { accessorKey: "orden_id", header: "Orden", size: 140 },
 ];
 
-function RevisarTransferencia({ orden, onAprobar, onRechazar }) {
-    const [referencia, setReferencia] = useState("");
+// Lo que leyo el OCR del bot en la foto del comprobante y por que se aprobo solo o quedo para revision
+const CAMPOS_OCR = [
+    ["monto", "Monto"], ["receptor", "Receptor"], ["cuenta", "Cuenta destino"], ["bancoReceptor", "Banco receptor"],
+    ["bancoEmisor", "Banco emisor"], ["tipo", "Tipo"], ["fecha", "Fecha"], ["numero", "N° comprobante"],
+    ["resultado", "Resultado del OCR"], ["sospecha", "Sospecha"], ["motivo", "Motivo del OCR"],
+];
+export function LecturaComprobante({ lectura, montoOrden }) {
+    if (!lectura || !lectura.ocr) return null;
+    const v = lectura.validacion || {};
+    return (
+        <Box mb={2}>
+            <Typography variant="subtitle2" mb={0.5}>Lectura del comprobante (OCR del bot)</Typography>
+            <Alert severity={v.automatica ? "success" : v.valido ? "info" : "warning"} sx={{ mb: 1 }}>
+                {v.automatica ? "Aprobada automáticamente: " : v.valido ? "Pasó la validación (la aprobación automática está apagada): " : "Quedó para revisión manual: "}
+                <b>{v.motivo || "—"}</b>
+                {v.confiable === false ? " · La lectura no llegó con el token del bot." : ""}
+            </Alert>
+            <Table size="small">
+                <TableBody>
+                    {CAMPOS_OCR.map(([k, t]) => (
+                        <TableRow key={k}>
+                            <TableCell sx={{ width: 190, color: "text.secondary" }}>{t}</TableCell>
+                            <TableCell>{lectura.ocr[k] || "—"}{k === "monto" ? <Typography component="span" variant="caption" color="text.secondary"> (orden: {dinero(montoOrden)})</Typography> : null}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </Box>
+    );
+}
+
+function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar }) {
+    // Se sugiere el numero que leyo el OCR; el admin lo confirma con el banco
+    const [referencia, setReferencia] = useState(orden.respuesta_pago?.ocr?.numero || "");
     const ref = referencia.trim();
     return (
         <Alert severity="info" sx={{ mb: 2 }} icon={false}>
             <Typography variant="subtitle2" mb={1}>Transferencia por revisar</Typography>
+            {duplicado ? (
+                <Alert severity="error" sx={{ mb: 1 }}>
+                    El N° de comprobante que leyó el OCR (<b>{orden.respuesta_pago?.ocr?.numero}</b>) ya se usó en <b>{duplicado.texto}</b>.
+                    Revisa en el banco que sea otra transferencia antes de aprobar.
+                </Alert>
+            ) : null}
             <Typography variant="body2" mb={1}>
                 Busca en el banco una transferencia de <b>{dinero(orden.monto)}</b> (sin cargo por servicio). Si llegó, escribe el número de
                 comprobante y aprueba: los votos se acreditan al cliente. Si no llegó o la foto no sirve, recházala: la compra vuelve a
@@ -50,7 +119,7 @@ function RevisarTransferencia({ orden, onAprobar, onRechazar }) {
             <Box display="flex" gap={1} flexWrap="wrap" alignItems="center">
                 <TextField size="small" label="N° de comprobante del banco" value={referencia} inputProps={{ maxLength: 60 }}
                     onChange={(e) => setReferencia(e.target.value)} />
-                <Button variant="contained" color="success" disabled={ref.length < 3} onClick={() => onAprobar(orden.orden_id, ref)}>Aprobar y acreditar</Button>
+                <Button variant="contained" color="success" disabled={ref.length < 3} onClick={() => onAprobar(orden.orden_id, ref, orden)}>Aprobar y acreditar</Button>
                 <Button variant="outlined" color="error" onClick={() => onRechazar(orden.orden_id)}>Rechazar</Button>
             </Box>
         </Alert>
@@ -93,12 +162,15 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                                 </Box>
                             )) : null}
                             {o.motivo_rechazo ? fila("Último rechazo", o.motivo_rechazo) : null}
-                            {o.revisado_por ? fila("Revisado por (id)", `${o.revisado_por} · ${formatearFecha(o.revisado_en)}`) : null}
+                            {o.revisado_por ? fila("Revisado por (id)", `${o.revisado_por} · ${formatearFecha(o.revisado_en)}`)
+                                : aprobadaPorOcr(o) ? fila("Revisado por", "Automático (validación del comprobante)") : null}
                             {fila("Votos acreditados / saldo", o.votos_acreditados != null ? `${o.votos_acreditados} · saldo ${o.saldo_votos ?? "—"}` : null)}
                             {fila("Intentos del cron", o.intentos_acreditar ? `${o.intentos_acreditar} (último ${o.ultimo_intento_ec || "—"})` : 0)}
                         </TableBody></Table>
 
-                        {o.estado === "EN_REVISION" ? <RevisarTransferencia orden={o} onAprobar={onAprobar} onRechazar={onRechazar} /> : null}
+                        {o.metodo_pago === "TRANSFERENCIA" ? <LecturaComprobante lectura={o.respuesta_pago} montoOrden={o.monto} /> : null}
+
+                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id} orden={o} duplicado={datos.duplicado} onAprobar={onAprobar} onRechazar={onRechazar} /> : null}
 
                         {REACREDITABLES.includes(o.estado) ? (
                             <Box mb={2}><Button variant="contained" color="warning" startIcon={<ReplayIcon />} onClick={() => onReacreditar(o.orden_id)}>
@@ -106,7 +178,15 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                             </Button></Box>
                         ) : null}
 
-                        <Typography variant="subtitle2" mb={0.5}>Links de pago generados ({datos.links.length})</Typography>
+                        <Typography variant="subtitle2" mb={0.5}>
+                            {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? `Links de pago de intentos anteriores (${datos.links.length})` : `Links de pago generados (${datos.links.length})`}
+                        </Typography>
+                        {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? (
+                            <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
+                                El cliente eligió antes tarjeta o Deuna en esta misma compra y luego pagó por transferencia. Si alguna vez paga uno
+                                de estos links, la compra igual se acredita una sola vez.
+                            </Typography>
+                        ) : null}
                         <Table size="small" sx={{ mb: 2 }}>
                             <TableHead><TableRow><TableCell>Creado</TableCell><TableCell>Link</TableCell><TableCell>Pasarela</TableCell><TableCell align="right">Monto</TableCell></TableRow></TableHead>
                             <TableBody>
@@ -114,7 +194,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                                     <TableRow key={l.token_pago}>
                                         <TableCell>{formatearFecha(l.fecha_creacion)}</TableCell>
                                         <TableCell><Link href={l.link_pago} target="_blank" rel="noreferrer">{String(l.link_pago || "").slice(0, 40)}…</Link></TableCell>
-                                        <TableCell>{textoMetodo(l.metodo, true)}: {l.estado_pasarela || "sin aviso"}</TableCell>
+                                        <TableCell>{textoMetodo(l.metodo, true)}: {l.estado_pasarela || (o.metodo_pago === "TRANSFERENCIA" ? "intento anterior, sin pago" : "sin aviso")}</TableCell>
                                         <TableCell align="right">{l.monto_pasarela ? dinero(l.monto_pasarela) : "—"}</TableCell>
                                     </TableRow>
                                 ))}
@@ -136,7 +216,7 @@ export default function Ordenes({ rango, notificar }) {
     const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", buscar: "" });
     const [buscarTexto, setBuscarTexto] = useState("");
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
-    const [resp, setResp] = useState({ data: [], total: 0, paquetes: [] });
+    const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, metodosActivos: true });
     const [cargando, setCargando] = useState(false);
     const [detalle, setDetalle] = useState(null);
 
@@ -145,7 +225,8 @@ export default function Ordenes({ rango, notificar }) {
         setCargando(true);
         try {
             const r = await OrdenesCasa593({ ...params, page: pagination.pageIndex + 1, limit: pagination.pageSize });
-            setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [] });
+            setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null,
+                metodosActivos: r?.metodosActivos !== false });
         } catch (err) {
             notificar(err?.response?.status === 403 ? "No tienes permiso para ver estos datos" : "No se pudieron cargar las órdenes", "error");
         } finally {
@@ -159,6 +240,18 @@ export default function Ordenes({ rango, notificar }) {
         return () => clearTimeout(t);
     }, [buscarTexto]);
     const cambiarFiltro = (campo, valor) => { setPagination((p) => ({ ...p, pageIndex: 0 })); setFiltros((f) => ({ ...f, [campo]: valor })); };
+    // "Por revisar" = estado EN_REVISION (transferencias); las demas pestanas filtran por metodo
+    const pestana = filtros.estado === "EN_REVISION" && !filtros.metodo ? "REVISAR" : filtros.metodo;
+    const cambiarPestana = (valor) => {
+        setPagination((p) => ({ ...p, pageIndex: 0 }));
+        setFiltros((f) => (valor === "REVISAR" ? { ...f, metodo: "", estado: "EN_REVISION" }
+            : { ...f, metodo: valor, estado: pestana === "REVISAR" ? "" : f.estado }));
+    };
+    const conteoDe = (p) => {
+        if (!resp.porMetodo) return null;
+        if (!p.valor) return Object.entries(resp.porMetodo).filter(([k]) => k !== "EN_REVISION").reduce((s, [, n]) => s + n, 0);
+        return resp.porMetodo[p.conteo || p.valor] ?? 0;
+    };
 
     const reacreditar = async (ordenId) => {
         if (!window.confirm(`¿Volver a comprobar el pago de la orden ${ordenId} y acreditar los votos?\nNo se acredita dos veces.`)) return;
@@ -172,11 +265,20 @@ export default function Ordenes({ rango, notificar }) {
         }
     };
 
-    const aprobar = async (ordenId, referencia) => {
+    // Al aprobar se ofrece avisarle al cliente por WhatsApp (el bot no puede escribirle solo)
+    const [avisoAprobada, setAvisoAprobada] = useState(null);
+    const aprobar = async (ordenId, referencia, orden = null) => {
         if (!window.confirm(`¿Confirmas que la transferencia llegó (comprobante ${referencia})?\nSe acreditan los votos al cliente.`)) return;
         try {
-            const r = await AprobarTransferenciaCasa593(ordenId, referencia);
-            notificar(`Orden ${ordenId}: ${r?.message || (r?.success ? "aprobada" : "no se pudo aprobar")}`, r?.success ? "success" : "warning");
+            const r = await AprobarTransferenciaConAviso(ordenId, referencia);
+            if (r?.cancelado) return notificar(`Orden ${ordenId}: no se aprobó (comprobante ya usado)`, "info");
+            const avisado = r?.success && r?.aviso?.ok;
+            notificar(`Orden ${ordenId}: ${r?.message || (r?.success ? "aprobada" : "no se pudo aprobar")}` + (avisado ? " · Se le avisó al cliente por WhatsApp ✅" : ""),
+                r?.success ? "success" : "warning");
+            // Si el aviso automatico no salio (no configurado, o el cliente no escribio en 24 h) queda el boton manual
+            if (r?.success && !avisado && orden?.telefono) {
+                setAvisoAprobada({ ordenId, telefono: orden.telefono, votos: r.votosAcreditados || orden.votos, motivo: r?.aviso?.mensaje || "" });
+            }
             setDetalle(null);
             cargar();
         } catch (_e) {
@@ -188,7 +290,7 @@ export default function Ordenes({ rango, notificar }) {
         if (motivo === null) return;
         try {
             const r = await RechazarTransferenciaCasa593(ordenId, motivo);
-            notificar(`Orden ${ordenId}: ${r?.message || "no se pudo rechazar"}`, r?.success ? "success" : "warning");
+            notificar(`Orden ${ordenId}: ${r?.message || "no se pudo rechazar"}` + (r?.aviso?.ok ? " · Se le avisó al cliente por WhatsApp" : ""), r?.success ? "success" : "warning");
             setDetalle(null);
             cargar();
         } catch (_e) {
@@ -201,7 +303,8 @@ export default function Ordenes({ rango, notificar }) {
             const filas = await TodasLasPaginas(OrdenesCasa593, params);
             exportarExcel(filas.map((o) => ({
                 Orden: o.orden_id, Creada: formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[o.estado]?.texto || o.estado,
-                Metodo: o.estado === "PENDIENTE" && !o.metodo_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
+                Metodo: !o.metodo_pago && !o.link_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
+                Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
                 Telefono: o.telefono, Cliente: o.nombre, Correo: o.correo, Cedula: o.cedula, Paquete: o.paquete_nombre, Votos: o.votos,
                 Precio: o.monto, Cobrado: o.cobrado, Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
             })), "casa593_ordenes");
@@ -212,19 +315,34 @@ export default function Ordenes({ rango, notificar }) {
 
     return (
         <Box>
+            {!resp.metodosActivos ? (
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                    Deuna y transferencia no están activos en el servidor (falta aplicar la actualización de la base de datos
+                    <b> 2026-10-11-casa593-metodos-pago</b>). Mientras tanto todas las órdenes se ven como pagadas con tarjeta.
+                </Alert>
+            ) : null}
+            {avisoAprobada ? (
+                <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAvisoAprobada(null)}
+                    action={<Button color="success" variant="outlined" size="small" startIcon={<WhatsAppIcon />} target="_blank" rel="noreferrer"
+                        href={linkAvisoAprobada(avisoAprobada.telefono, avisoAprobada.votos)}>Avisar por WhatsApp</Button>}>
+                    Orden {avisoAprobada.ordenId} aprobada: <b>+{avisoAprobada.votos} votos</b> para {avisoAprobada.telefono}. Avísale al cliente para
+                    que vuelva al chat del bot y los dé.
+                    {avisoAprobada.motivo ? <> (No se le pudo avisar solo: {avisoAprobada.motivo}.)</> : null}
+                </Alert>
+            ) : null}
+            <Tabs value={pestana} onChange={(_e, v) => cambiarPestana(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}>
+                {PESTANAS_METODO.filter((p) => resp.metodosActivos || !p.valor).map((p) => {
+                    const n = conteoDe(p);
+                    return <Tab key={p.valor || "todas"} value={p.valor} label={n === null ? p.texto : `${p.texto} (${n})`}
+                        sx={p.valor === "REVISAR" && n ? { color: "info.main", fontWeight: 600 } : undefined} />;
+                })}
+            </Tabs>
             <Box display="flex" gap={1.5} mb={2} flexWrap="wrap" alignItems="center">
                 <FormControl size="small" sx={{ minWidth: 190 }}>
                     <InputLabel>Estado</InputLabel>
                     <Select label="Estado" value={filtros.estado} onChange={(e) => cambiarFiltro("estado", e.target.value)}>
                         <MenuItem value="">Todos</MenuItem>
                         {Object.entries(ESTADOS_ORDEN).map(([k, v]) => <MenuItem key={k} value={k}>{v.texto}</MenuItem>)}
-                    </Select>
-                </FormControl>
-                <FormControl size="small" sx={{ minWidth: 160 }}>
-                    <InputLabel>Método</InputLabel>
-                    <Select label="Método" value={filtros.metodo} onChange={(e) => cambiarFiltro("metodo", e.target.value)}>
-                        <MenuItem value="">Todos</MenuItem>
-                        {Object.entries(METODOS_PAGO).map(([k, v]) => <MenuItem key={k} value={k}>{v.texto}</MenuItem>)}
                     </Select>
                 </FormControl>
                 <FormControl size="small" sx={{ minWidth: 160 }}>
@@ -256,6 +374,10 @@ export default function Ordenes({ rango, notificar }) {
                         <Tooltip title="Ver detalle"><IconButton size="small" onClick={() => setDetalle(row.original.orden_id)}><VisibilityIcon fontSize="small" /></IconButton></Tooltip>
                         {row.original.estado === "EN_REVISION" ? (
                             <Tooltip title="Revisar transferencia"><IconButton size="small" color="info" onClick={() => setDetalle(row.original.orden_id)}><FactCheckIcon fontSize="small" /></IconButton></Tooltip>
+                        ) : null}
+                        {row.original.metodo_pago === "TRANSFERENCIA" && row.original.estado === "ACREDITADO" ? (
+                            <Tooltip title="Avisar al cliente por WhatsApp"><IconButton size="small" color="success" target="_blank" rel="noreferrer"
+                                href={linkAvisoAprobada(row.original.telefono, row.original.votos_acreditados || row.original.votos)}><WhatsAppIcon fontSize="small" /></IconButton></Tooltip>
                         ) : null}
                         {REACREDITABLES.includes(row.original.estado) && row.original.estado !== "PENDIENTE" ? (
                             <Tooltip title="Reacreditar"><IconButton size="small" color="warning" onClick={() => reacreditar(row.original.orden_id)}><ReplayIcon fontSize="small" /></IconButton></Tooltip>

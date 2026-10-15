@@ -1,18 +1,27 @@
-import React from "react";
+import React, { useState } from "react";
 import { Toast } from "react-bootstrap";
-import ToastContainer from 'react-bootstrap/ToastContainer';
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
+import { tiempoLectura } from "./tiempoLectura";
+
+// Notificacion general del panel (setToastes). Se cierra sola despues del tiempo de lectura del
+// mensaje; mientras el mouse esta encima no se cierra. Antes tenia autohide pero sin onClose: como
+// "show" viene de Redux, nadie lo ponia en false y quedaba en pantalla para siempre.
 const ToastViews = () => {
     const usedispatch = useDispatch()
     let selector = useSelector((state) => state.ToastSlice.toastmsg)
+    const [encima, setEncima] = useState(false)
     function cerrar() {
         usedispatch(setToastes({ show: false, message: '', color: '', estado: '' }))
     }
     return (<>
 
         <Toast
-            show={selector.show} delay={16500} autohide
+            // Mensaje nuevo = toast nuevo (reinicia el tiempo aunque ya hubiera uno abierto)
+            key={`${selector.estado}|${selector.message}`}
+            show={!!selector.show} onClose={cerrar}
+            autohide={!encima} delay={tiempoLectura(selector.estado, selector.message)}
+            onMouseEnter={() => setEncima(true)} onMouseLeave={() => setEncima(false)}
 
             className="top-center"
             style={{

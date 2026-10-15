@@ -7,12 +7,11 @@ import {
 import EditIcon from "@mui/icons-material/Edit";
 import PrintIcon from "@mui/icons-material/Print";
 import SearchIcon from "@mui/icons-material/Search";
-import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { puedoVer } from "utils/permisosPaginas";
 import { EventosActivos } from "utils/Querypanel";
 import { ListarDisenosBoleto } from "utils/DisenoBoletoQuery";
 
 // Admin > Tickets: eventos con el diseno de su boleto impreso. Desde aqui se entra al editor.
-const PERFILES = ["admin", "super_admin"];
 const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO"];
 const finalizado = (ev) => !(new Date(`${ev?.fechaConcierto || ""} 23:59:59`) > new Date())
 
@@ -25,7 +24,7 @@ const formatearFecha = (valor) => {
 
 export default function TicketsImpresionView() {
     const navigate = useNavigate()
-    const permitido = PERFILES.includes(String(clienteInfo()?.perfil || "").trim().toLowerCase())
+    const permitido = puedoVer("tickets")
     const [eventos, setEventos] = useState([])
     const [disenos, setDisenos] = useState({})
     const [cargando, setCargando] = useState(true)
@@ -63,7 +62,7 @@ export default function TicketsImpresionView() {
             && (!q || [ev.nombreConcierto, ev.codigoEvento, ev.lugarConcierto, ev.cuidadConcert].some((v) => String(v || "").toLowerCase().includes(q))))
     }, [eventos, buscar, verFinalizados])
 
-    if (!permitido) return <Box p={2}><Alert severity="error">Esta sección es solo para administradores.</Alert></Box>
+    if (!permitido) return <Box p={2}><Alert severity="error">No tienes acceso a Tickets. Pídele a un administrador que te dé la página en Ajustes → Permisos de páginas.</Alert></Box>
 
     return (
         <Box p={2}>

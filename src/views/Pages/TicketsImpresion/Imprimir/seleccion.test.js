@@ -1,4 +1,4 @@
-import { asientosDelRango, entraEnBloque, mesasDe, resumirSeleccion, tipoDeAsientos, tramos } from "./seleccion";
+import { asientosDelRango, entraEnBloque, mesasDe, resumenCorrelativo, resumirSeleccion, tipoDeAsientos, tramos } from "./seleccion";
 
 // Dos filas (A, B) con 2 mesas cada una de 4 sillas: A1, A2, B1, B2 (B2 con sufijo de seccion)
 const MESAS = []
@@ -49,11 +49,26 @@ describe("selección por rangos", () => {
         expect(entraEnBloque({ clase: "vendido" }, { incluirVendidos: true })).toBe(true)
         expect(entraEnBloque({ clase: "disponible", impresion: {} })).toBe(false)
         expect(entraEnBloque({ clase: "en_proceso" }, { incluirVendidos: true, incluirImpresos: true })).toBe(false)
+        // en una compra por pagar: se puede imprimir (copia), en bloque solo con "incluir vendidos y por pagar"
+        expect(entraEnBloque({ clase: "por_pagar" })).toBe(false)
+        expect(entraEnBloque({ clase: "por_pagar" }, { incluirVendidos: true })).toBe(true)
     })
 
     it("resume lo elegido en tramos", () => {
         expect(tramos([5, 1, 2, 3, 8, 7])).toBe("1-3, 5, 7-8")
         expect(resumirSeleccion([MESAS[0], MESAS[3], MESAS[12], FILAS[0], FILAS[1], FILAS[4]]))
             .toEqual(["Fila A: sillas 1-2, 5", "Mesa A1: sillas 1, 4", "Mesa B2: silla 1"])
+    })
+
+    it("no numerada: el resumen se puede calcular en la página si el servidor manda todas las entradas", () => {
+        const corr = [
+            { id: 1, typo: "correlativo", numero: "1", clase: "disponible" },
+            { id: 2, typo: "correlativo", numero: "2", clase: "vendido" },
+            { id: 3, typo: "correlativo", numero: "3", clase: "ocupado", impresion: { estado: "Impreso", tipo: "cortesia" } },
+            { id: 4, typo: "correlativo", numero: "4", clase: "ocupado", impresion: { estado: "Impreso", tipo: "normal" } },
+            { id: 5, typo: "correlativo", numero: "5", clase: "por_pagar" },
+        ]
+        expect(tipoDeAsientos(corr)).toBe("correlativo")
+        expect(resumenCorrelativo(corr)).toMatchObject({ total: 5, minimo: 1, maximo: 5, libres: 1, vendidos: 1, por_pagar: 1, ocupados: 2, impresos: 1, cortesias: 1 })
     })
 })

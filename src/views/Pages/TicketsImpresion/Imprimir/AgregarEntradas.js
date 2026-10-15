@@ -23,7 +23,7 @@ export default function AgregarEntradas({ codigoEvento, localidades, notificar, 
     }, [localidades])
 
     const localidad = localidades.find((l) => String(l.id_localidades) === String(idLocalidad))
-    const numerada = localidad && localidad.tipo !== "correlativo"
+    const numerada = localidad && localidad.tipo === "fila"
 
     useEffect(() => {
         if (!idLocalidad || !numerada) { setAsientos([]); return }
@@ -90,10 +90,14 @@ export default function AgregarEntradas({ codigoEvento, localidades, notificar, 
                 <TextField size="small" select label="Localidad" value={idLocalidad} onChange={(e) => { setIdLocalidad(e.target.value); setResultado(null) }}>
                     {localidades.map((l) => (
                         <MenuItem key={l.id_localidades} value={String(l.id_localidades)}>
-                            {l.localidad} · {l.tipo === "correlativo" ? "no numerada" : l.tipo === "mesa" ? "con mesas" : "numerada"} · {l.total} entradas
+                            {l.localidad}{{ correlativo: " · no numerada", mesa: " · con mesas", fila: " · filas" }[l.tipo] || ""} · {l.total} entradas
                         </MenuItem>
                     ))}
                 </TextField>
+
+                {localidad && !localidad.tipo ? (
+                    <Alert severity="warning">No se reconoce el tipo de esta localidad (no numerada, filas o mesas); revisa su configuración en Espacios.</Alert>
+                ) : null}
 
                 {localidad?.tipo === "mesa" ? (
                     <Alert severity="info">En localidades con mesas todavía no se pueden agregar entradas desde aquí.</Alert>
@@ -135,7 +139,7 @@ export default function AgregarEntradas({ codigoEvento, localidades, notificar, 
                 ) : null}
 
                 <Box>
-                    <Button variant="contained" startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <AddCircleIcon />} disabled={!valido || guardando || localidad?.tipo === "mesa"} onClick={agregar}>
+                    <Button variant="contained" startIcon={guardando ? <CircularProgress size={16} color="inherit" /> : <AddCircleIcon />} disabled={!valido || guardando || !localidad?.tipo || localidad?.tipo === "mesa"} onClick={agregar}>
                         Agregar entradas
                     </Button>
                 </Box>

@@ -90,6 +90,28 @@ export function asientosDelRango(asientos, tipo, r) {
     return ordenar(candidatos).filter((a) => entraEnBloque(a, r))
 }
 
+// Mismo resumen que manda el servidor para las no numeradas, calculado aqui cuando el servidor (version
+// anterior) manda todas las entradas en vez del resumen
+export function resumenCorrelativo(asientos) {
+    const vigentes = (filtro) => asientos.filter((a) => a.impresion && filtro(a.impresion)).length
+    const numeros = asientos.map((a) => Number(a.numero)).filter(Number.isFinite)
+    const r = {
+        total: asientos.length,
+        minimo: numeros.length ? Math.min(...numeros) : null,
+        maximo: numeros.length ? Math.max(...numeros) : null,
+        libres: asientos.filter((a) => a.clase === "disponible").length,
+        en_proceso: asientos.filter((a) => a.clase === "en_proceso").length,
+        por_pagar: asientos.filter((a) => a.clase === "por_pagar").length,
+        vendidos: asientos.filter((a) => a.clase === "vendido").length,
+        impresos: vigentes((p) => p.estado === "Impreso" && (p.tipo || "normal") === "normal"),
+        reservadas: vigentes((p) => p.estado === "Impreso" && p.tipo === "reservada"),
+        cortesias: vigentes((p) => p.estado === "Impreso" && p.tipo === "cortesia"),
+        fallidas: vigentes((p) => p.estado === "Fallida"),
+    }
+    r.ocupados = Math.max(0, r.total - r.libres - r.en_proceso - r.por_pagar - r.vendidos)
+    return r
+}
+
 // [1,2,3,5,7,8] -> "1-3, 5, 7-8"
 export function tramos(numeros) {
     const lista = [...new Set(numeros.map(Number).filter(Number.isFinite))].sort((a, b) => a - b)

@@ -38,6 +38,7 @@ const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
 const TicketsImpresionView = Loadable(lazy(() => import("views/Pages/TicketsImpresion")));
 const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Editor")));
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
+const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -69,25 +70,26 @@ var routes = [
     permiso: ["admin", "super_admin"],
   },
   {
-    // Diseno del boleto impreso de cada evento (editor). Solo administradores.
+    // Diseno e impresion de boletos. Por defecto solo el rol admin; se puede dar a otros roles o
+    // usuarios en Ajustes > Permisos de paginas (utils/permisosPaginas.js).
     path: "/Tickets-Impresion",
     name: "Tickets",
     layout: "/admin",
     component: TicketsImpresionView,
     icon: "nc-icon nc-tag-content",
-    permiso: ["admin", "super_admin"],
+    permiso: ["admin"],
   },
   {
     path: "/Tickets-Impresion/:codigoEvento",
     layout: "/admin",
     component: EditorBoletoView,
-    permiso: ["admin", "super_admin"],
+    permiso: ["admin"],
   },
   {
     path: "/Tickets-Impresion/:codigoEvento/imprimir",
     layout: "/admin",
     component: ImprimirBoletosView,
-    permiso: ["admin", "super_admin"],
+    permiso: ["admin"],
   },
   {
     path: "/Evento/:id",
@@ -474,6 +476,15 @@ var routes = [
         mini: "*",
         component: ConfiguracionPagosView,
         permiso: ["admin", "super_admin"]
+      },
+      {
+        // Que paginas ve cada rol / usuario. Por defecto solo el rol admin (nunca la pierde).
+        path: "/Permisos-Paginas",
+        layout: "/admin",
+        name: "Permisos de páginas",
+        mini: "*",
+        component: PermisosPaginasView,
+        permiso: ["admin"]
       },
       {
         path: "/Webhook-Logs",

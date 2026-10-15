@@ -342,6 +342,9 @@ const ModalCarritoView = (prop) => {
             E.addEventListener("click", function () {
                 if (!hasExecuted) {
                     let consulta = precios.precios.find((F) => F.idcolor == this.classList[0])
+                    // Zona del mapa sin localidad con precio en este evento: no hace nada (antes fallaba
+                    // al leer consulta.espacio y dejaba el "cargando" puesto)
+                    if (!consulta) return
 
                     logWithCallback(consulta)
                     if (sleccionlocalidad.pagados >= 10) {
@@ -497,7 +500,11 @@ const ModalCarritoView = (prop) => {
                 espacio: espacioId,
                 typo: e.tipo ? e.tipo : (e.typo ? e.typo : e.mesas_array)
             }
-            let fallbackPathId = `auto-${String(precios.mapa || 'mapa').replace(/\s+/g, '-').toLowerCase()}-${String(e.localidad || 'localidad').replace(/\s+/g, '-').toLowerCase()}-${String(localidadId || '0')}`
+            // Localidad sin zona en el mapa (fuera del mapa): id de reemplazo SOLO con el id de la localidad.
+            // Antes llevaba precios.mapa, que en un mapa guardado en la BD es TODO el SVG: el id quedaba con
+            // "<", '"', "=" y al pintarlo jQuery fallaba ("Syntax error, unrecognized expression") y la
+            // pagina quedaba en blanco (evento GIRA MIMANDOTE, localidad GENERAL X2).
+            let fallbackPathId = `auto-loc-${String(localidadId || '0').replace(/[^a-zA-Z0-9_-]/g, '')}`
             setSpiner("")
             if (!localidadId || !espacioId) {
                 setSpiner("d-none")

@@ -66,19 +66,15 @@ export default function PanelPrecio({ config, cambiar, localidad, evento, metodo
                 <Box>
                     <Typography variant="subtitle2">Precio en el boleto</Typography>
                     <Typography variant="caption" color="text.secondary">
-                        {cortesia ? (config.cortesiaComoTexto ? config.textoCortesia || "CORTESÍA" : "$ 0.00") : `${precioTexto(precio.total)}${metodo ? ` · ${nombreMetodo(metodo.metodo)}` : ""}`}
+                        {cortesia ? (config.cortesiaComoTexto ? "CORTESÍA" : "$ 0.00") : `${precioTexto(precio.total)}${metodo ? ` · ${nombreMetodo(metodo.metodo)}` : ""}`}
                     </Typography>
                 </Box>
             </AccordionSummary>
             <AccordionDetails>
                 <Box display="flex" flexDirection="column" gap={1.25}>
                     {cortesia ? (
-                        <>
-                            <TextField size="small" label="Texto de cortesía" value={config.textoCortesia} onChange={(e) => cambiar({ textoCortesia: e.target.value })}
-                                helperText="Sale en {cortesia} y, si marcas abajo, en lugar del precio" />
-                            <FormControlLabel control={<Checkbox size="small" checked={!!config.cortesiaComoTexto} onChange={(e) => cambiar({ cortesiaComoTexto: e.target.checked })} />}
-                                label={<Typography variant="body2">En {"{precio}"} poner el texto en vez de "$ 0.00"</Typography>} />
-                        </>
+                        <FormControlLabel control={<Checkbox size="small" checked={!!config.cortesiaComoTexto} onChange={(e) => cambiar({ cortesiaComoTexto: e.target.checked })} />}
+                            label={<Typography variant="body2">Donde el boleto tiene el precio, poner "CORTESÍA" en vez de "$ 0.00"</Typography>} />
                     ) : (
                         <>
                             <TextField size="small" select label="Precio" value={config.tipoPrecio} onChange={(e) => cambiar({ tipoPrecio: e.target.value })}>
@@ -126,7 +122,7 @@ export default function PanelPrecio({ config, cambiar, localidad, evento, metodo
                         <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
                             {localidad ? `Por boleto en ${localidad.localidad}:` : "Por boleto:"}
                         </Typography>
-                        <Desglose p={precio} cortesia={cortesia} textoCortesia={config.textoCortesia} />
+                        <Desglose p={precio} cortesia={cortesia} textoCortesia="CORTESÍA" />
                     </Box>
                     <Typography variant="caption" color="text.secondary">
                         En el diseño usa {"{precio}"} para el total, o {"{precio_base}"}, {"{comision}"}, {"{iva}"}, {"{comision_bancaria}"} y {"{descuento}"} para desglosarlo.

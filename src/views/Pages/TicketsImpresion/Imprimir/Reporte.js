@@ -36,48 +36,95 @@ const TIPO_CHIP = {
     cortesia: { fondo: "#fff9c4", texto: "Cortesía" },
 }
 const precioCelda = (p) => (p.precio_total === null || p.precio_total === undefined ? "—" : precioTexto(p.precio_total))
+const desglose = (d) => (d ? [
+    `Base ${precioTexto(d.base)}`,
+    d.comision ? `Comisión ${precioTexto(d.comision)}` : null,
+    d.iva ? `IVA ${precioTexto(d.iva)}` : null,
+    d.comision_bancaria ? `Método ${precioTexto(d.comision_bancaria)}` : null,
+    d.descuento ? `Descuento -${precioTexto(d.descuento)} (${d.descuento_pct}%)` : null,
+].filter(Boolean).join(" · ") : "")
+
+// Como esta hoy el asiento de esa impresion
+function AsientoAhora({ p }) {
+    if (p.qr_cambiado) return <Typography variant="caption" color="error">QR cambiado: este papel ya no vale</Typography>
+    const estado = String(p.estado_asiento || "").toUpperCase()
+    if (p.compra_asiento && p.compra_asiento !== "0") return <Typography variant="caption">Vendido en línea (compra #{p.compra_asiento})</Typography>
+    if (estado === "DISPONIBLE" || !estado) return <Typography variant="caption" color={vigente(p) ? "error" : "text.secondary"}>Libre{vigente(p) ? " (se liberó fuera de aquí)" : ""}</Typography>
+    return <Typography variant="caption">Apartado ({p.estado_asiento})</Typography>
+}
+
+// Resumen por localidad a partir del resumen del backend (localidad, tipo, estado, boletos, valor)
+function ResumenLocalidades({ resumen }) {
+    const porLocalidad = {}
+    for (const r of resumen) {
+        const x = porLocalidad[r.localidad] || (porLocalidad[r.localidad] = { normal: 0, reservada: 0, cortesia: 0, Fallida: 0, Anulada: 0, valor: 0 })
+        if (r.estado === "Anulada") x.Anulada += Number(r.boletos)
+        else {
+            if (r.estado === "Fallida") x.Fallida += Number(r.boletos)
+            x[r.tipo] = (x[r.tipo] || 0) + Number(r.boletos)
+            x.valor += Number(r.valor || 0)
+        }
+    }
+    const filas = Object.entries(porLocalidad)
+    if (!filas.length) return null
+    return (
+        <TableContainer component={Paper} variant="outlined" sx={{ mb: 2 }}>
+            <Table size="small">
+                <TableHead>
+                    <TableRow>
+                        <TableCell>Localidad</TableCell>
+                        <TableCell align="right">Normales</TableCell>
+                        <TableCell align="right">Reservados</TableCell>
+                        <TableCell align="right">Cortesías</TableCell>
+                        <TableCell align="right">Fallidos (por reimprimir)</TableCell>
+                        <TableCell align="right">Anulados</TableCell>
+                        <TableCell align="right">Valor impreso</TableCell>
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {filas.map(([localidad, x]) => (
+                        <TableRow key={localidad}>
+                            <TableCell>{localidad}</TableCell>
+                            <TableCell align="right">{x.normal}</TableCell>
+                            <TableCell align="right">{x.reservada}</TableCell>
+                            <TableCell align="right">{x.cortesia}</TableCell>
+                            <TableCell align="right">{x.Fallida}</TableCell>
+                            <TableCell align="right">{x.Anulada}</TableCell>
+                            <TableCell align="right">{precioTexto(x.valor)}</TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </TableContainer>
+    )
+}
 
 function DialogoEditar({ abierto, impresiones, onCerrar, onGuardar }) {
     const una = impresiones.length === 1 ? impresiones[0] : null
-    const [datos, setDatos] = useState({})
+    const [datos, setDatos] = useState({ tipo: "reservada", nombre: "" })
     useEffect(() => {
-        if (abierto) {
-            setDatos({
-                tipo: una ? una.tipo : "reservada",
-                texto_reservada: (una && una.texto_reservada) || "RESERVADO",
-                nombre: (una && una.nombre) || "", cedula: (una && una.cedula) || "",
-                telefono: (una && una.telefono) || "", nota: (una && una.nota) || "",
-            })
-        }
+        if (abierto) setDatos({ tipo: una ? una.tipo : "reservada", nombre: (una && una.nombre) || "" })
     }, [abierto])
-    const campo = (clave, label, extra = {}) => (
-        <TextField size="small" label={label} value={datos[clave] || ""} onChange={(e) => setDatos({ ...datos, [clave]: e.target.value })} {...extra} />
-    )
     return (
         <Dialog open={abierto} onClose={onCerrar} fullWidth maxWidth="xs">
             <DialogTitle>{una ? `Editar ${una.localidad} ${asiento(una)}` : `Editar ${impresiones.length} impresiones`}</DialogTitle>
             <DialogContent>
                 <Box display="flex" flexDirection="column" gap={1.5} pt={1}>
-                    <RadioGroup row value={datos.tipo || "normal"} onChange={(e) => setDatos({
-                        ...datos, tipo: e.target.value,
-                        texto_reservada: e.target.value === "cortesia" ? "CORTESÍA" : e.target.value === "reservada" ? "RESERVADO" : datos.texto_reservada,
-                    })}>
+                    <RadioGroup row value={datos.tipo || "normal"} onChange={(e) => setDatos({ ...datos, tipo: e.target.value })}>
                         <FormControlLabel value="normal" control={<Radio size="small" />} label="Normal" />
                         <FormControlLabel value="reservada" control={<Radio size="small" />} label="Reservada" />
                         <FormControlLabel value="cortesia" control={<Radio size="small" />} label="Cortesía" />
                     </RadioGroup>
-                    {campo("texto_reservada", datos.tipo === "cortesia" ? "Texto en {cortesia}" : "Texto en {reservada}", { disabled: datos.tipo === "normal" })}
+                    <TextField size="small" label={datos.tipo === "reservada" ? "Nombre de la reserva" : "A nombre de"} value={datos.nombre}
+                        onChange={(e) => setDatos({ ...datos, nombre: e.target.value })} />
                     {datos.tipo === "cortesia" ? <Alert severity="warning">Pasar a cortesía deja el precio registrado en $ 0.</Alert> : null}
-                    {campo("nombre", "Nombre")}
-                    {campo("cedula", "Cédula")}
-                    {campo("telefono", "Teléfono")}
-                    {campo("nota", "Nota", { multiline: true, minRows: 2 })}
-                    <Alert severity="info">Esto cambia el registro. Si el texto o el nombre salen en el boleto, reimprímelo para que el papel coincida.</Alert>
+                    <Alert severity="info">Esto cambia el registro. Si el nombre o el tipo salen en el boleto, reimprímelo para que el papel coincida.</Alert>
                 </Box>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onCerrar}>Cancelar</Button>
-                <Button variant="contained" onClick={() => onGuardar(datos)}>Guardar</Button>
+                <Button variant="contained" disabled={datos.tipo === "reservada" && !datos.nombre.trim()}
+                    onClick={() => onGuardar({ tipo: datos.tipo, nombre: datos.nombre })}>Guardar</Button>
             </DialogActions>
         </Dialog>
     )
@@ -183,7 +230,8 @@ export default function Reporte({ codigoEvento, localidades, recarga, onReimprim
             "Precio impreso": p.precio_total ?? "", "Precio base": p.precio_detalle?.base ?? "", "Comisión boleto": p.precio_detalle?.comision ?? "",
             IVA: p.precio_detalle?.iva ?? "", "Comisión método": p.precio_detalle?.comision_bancaria ?? "", "Método de pago": p.precio_detalle?.metodo || "",
             Descuento: p.precio_detalle?.descuento ?? "", "Descuento %": p.precio_detalle?.descuento_pct ?? "",
-            "Teléfono": p.telefono || "", Nota: p.nota || "", Estado: p.estado, "Veces impreso": p.veces_impreso,
+            Estado: p.estado, "Veces impreso": p.veces_impreso, "Ya ingresó": p.ingreso ? "Sí" : "No",
+            "QR vigente": p.qr_cambiado ? "No (cambió)" : "Sí", "Lote": p.lote || "",
             "Impreso por": p.operador || "", "Primera impresión": formatearFecha(p.fecha_impresion), "Última impresión": formatearFecha(p.fecha_ultima_impresion),
             "Anulado por": p.operador_anula || "", "Fecha anulación": formatearFecha(p.fecha_anulacion), "Motivo anulación": p.motivo_anulacion || "",
         })))
@@ -206,8 +254,10 @@ export default function Reporte({ codigoEvento, localidades, recarga, onReimprim
                 <Chip color="primary" variant="outlined" label={`Valor impreso vigente: ${precioTexto(totales.valor)}`} />
             </Box>
 
+            <ResumenLocalidades resumen={datos.resumen} />
+
             <Paper variant="outlined" sx={{ p: 1.5, mb: 2, display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
-                <TextField size="small" label="Buscar nombre, cédula, silla o QR" value={filtros.buscar} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} sx={{ minWidth: 240 }} />
+                <TextField size="small" label="Buscar nombre, silla o QR" value={filtros.buscar} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} sx={{ minWidth: 240 }} />
                 <TextField size="small" select label="Localidad" value={filtros.id_localidades} onChange={(e) => setFiltros({ ...filtros, id_localidades: e.target.value })} sx={{ minWidth: 180 }}>
                     <MenuItem value="">Todas</MenuItem>
                     {localidades.map((l) => <MenuItem key={l.id_localidades} value={String(l.id_localidades)}>{l.localidad}</MenuItem>)}
@@ -235,7 +285,7 @@ export default function Reporte({ codigoEvento, localidades, recarga, onReimprim
                     <Button size="small" startIcon={<PrintIcon />} disabled={!elegidasVigentes.length}
                         onClick={() => onReimprimir(elegidasVigentes.map((p) => p.id_localidades_items))}>Reimprimir</Button>
                     <Button size="small" startIcon={<EditIcon />} disabled={!elegidasVigentes.length}
-                        onClick={() => setDialogo({ tipo: "editar", impresiones: elegidasVigentes })}>Reservar / poner nombre</Button>
+                        onClick={() => setDialogo({ tipo: "editar", impresiones: elegidasVigentes })}>Reservar / cortesía / nombre</Button>
                     <Button size="small" startIcon={<ReportProblemIcon />} disabled={!elegidasVigentes.length}
                         onClick={() => actualizar(elegidasVigentes, { estado: "Fallida" }, (n) => `${n} marcada(s) como fallidas`)}>Marcar fallidas</Button>
                     <Button size="small" color="error" startIcon={<DeleteIcon />} disabled={!elegidasVigentes.length}
@@ -253,11 +303,11 @@ export default function Reporte({ codigoEvento, localidades, recarga, onReimprim
                                     onChange={(e) => setSeleccion(e.target.checked ? new Set(filas.map((p) => p.id)) : new Set())} />
                             </TableCell>
                             <TableCell>Localidad / asiento</TableCell>
-                            <TableCell>Tipo</TableCell>
+                            <TableCell>Cómo se imprimió</TableCell>
                             <TableCell align="right">Precio</TableCell>
-                            <TableCell>Titular</TableCell>
-                            <TableCell>Estado</TableCell>
-                            <TableCell align="center">Veces</TableCell>
+                            <TableCell>A nombre de</TableCell>
+                            <TableCell>Puerta</TableCell>
+                            <TableCell>Asiento hoy</TableCell>
                             <TableCell>Impreso</TableCell>
                             <TableCell align="right" />
                         </TableRow>
@@ -268,7 +318,7 @@ export default function Reporte({ codigoEvento, localidades, recarga, onReimprim
                         ) : !filas.length ? (
                             <TableRow><TableCell colSpan={9} align="center">Todavía no hay impresiones con esos filtros</TableCell></TableRow>
                         ) : filas.map((p) => (
-                            <TableRow key={p.id} hover selected={seleccion.has(p.id)}>
+                            <TableRow key={p.id} hover selected={seleccion.has(p.id)} sx={{ opacity: p.estado === "Anulada" ? 0.6 : 1 }}>
                                 <TableCell padding="checkbox">
                                     <Checkbox size="small" checked={seleccion.has(p.id)} onChange={(e) => setSeleccion((s) => {
                                         const n = new Set(s)
@@ -279,46 +329,49 @@ export default function Reporte({ codigoEvento, localidades, recarga, onReimprim
                                 <TableCell>
                                     <Typography variant="body2" fontWeight={600}>{p.localidad}</Typography>
                                     <Typography variant="caption" color="text.secondary">{asiento(p)} · QR {p.codigo}</Typography>
-                                    {p.qr_cambiado && vigente(p) ? (
-                                        <Typography variant="caption" color="error" display="block">El QR del asiento cambió: este papel ya no vale</Typography>
-                                    ) : null}
                                 </TableCell>
                                 <TableCell>
-                                    {TIPO_CHIP[p.tipo]
-                                        ? <Chip size="small" sx={{ background: TIPO_CHIP[p.tipo].fondo }} label={p.texto_reservada || TIPO_CHIP[p.tipo].texto} />
-                                        : <Chip size="small" variant="outlined" label={p.toma_asiento ? "Normal" : "Copia de vendido"} />}
+                                    <Box display="flex" gap={0.5} flexWrap="wrap" alignItems="center">
+                                        {TIPO_CHIP[p.tipo]
+                                            ? <Chip size="small" sx={{ background: TIPO_CHIP[p.tipo].fondo }} label={TIPO_CHIP[p.tipo].texto} />
+                                            : <Chip size="small" variant="outlined" label={p.toma_asiento ? "Normal" : "Copia de compra en línea"} />}
+                                        <Chip size="small" color={(ESTADO_CHIP[p.estado] || {}).color || "default"} label={p.estado === "Fallida" ? "Salió mal" : p.estado} />
+                                    </Box>
+                                    <Typography variant="caption" color="text.secondary" display="block">
+                                        {p.veces_impreso > 1 ? `Impreso ${p.veces_impreso} veces (mismo QR)` : "Impreso 1 vez"}
+                                    </Typography>
+                                    {p.estado === "Anulada" ? (
+                                        <Typography variant="caption" color="text.secondary" display="block">
+                                            Anulado {formatearFecha(p.fecha_anulacion)}{p.operador_anula ? ` por ${p.operador_anula}` : ""}{p.motivo_anulacion ? `: ${p.motivo_anulacion}` : ""}
+                                        </Typography>
+                                    ) : null}
                                 </TableCell>
                                 <TableCell align="right">
-                                    <Tooltip title={p.precio_detalle ? [
-                                        `Base ${precioTexto(p.precio_detalle.base)}`,
-                                        p.precio_detalle.comision ? `Comisión ${precioTexto(p.precio_detalle.comision)}` : null,
-                                        p.precio_detalle.iva ? `IVA ${precioTexto(p.precio_detalle.iva)}` : null,
-                                        p.precio_detalle.comision_bancaria ? `Método ${precioTexto(p.precio_detalle.comision_bancaria)}` : null,
-                                        p.precio_detalle.descuento ? `Descuento -${precioTexto(p.precio_detalle.descuento)} (${p.precio_detalle.descuento_pct}%)` : null,
-                                    ].filter(Boolean).join(" · ") : ""}>
-                                        <span>{precioCelda(p)}</span>
+                                    <Tooltip title={desglose(p.precio_detalle)}>
+                                        <Typography variant="body2" fontWeight={600}>{p.tipo === "cortesia" ? "Cortesía" : precioCelda(p)}</Typography>
                                     </Tooltip>
                                     {p.precio_detalle?.metodo ? <Typography variant="caption" display="block" color="text.secondary">{p.precio_detalle.metodo}</Typography> : null}
+                                    {p.precio_detalle?.descuento ? <Typography variant="caption" display="block" color="error">-{p.precio_detalle.descuento_pct}% descuento</Typography> : null}
                                 </TableCell>
                                 <TableCell>
                                     <Typography variant="body2">{p.nombre || "—"}</Typography>
-                                    <Typography variant="caption" color="text.secondary">{[p.cedula, p.telefono].filter(Boolean).join(" · ")}</Typography>
-                                    {p.nota ? <Typography variant="caption" display="block" color="text.secondary">{p.nota}</Typography> : null}
                                 </TableCell>
                                 <TableCell>
-                                    <Chip size="small" color={(ESTADO_CHIP[p.estado] || {}).color || "default"} label={p.estado} />
-                                    {p.estado === "Anulada" && p.motivo_anulacion ? <Typography variant="caption" display="block" color="text.secondary">{p.motivo_anulacion}</Typography> : null}
+                                    {p.ingreso
+                                        ? <Chip size="small" color="success" variant="outlined" label="Ya ingresó" />
+                                        : <Typography variant="caption" color="text.secondary">No ha ingresado</Typography>}
                                 </TableCell>
-                                <TableCell align="center">{p.veces_impreso}</TableCell>
+                                <TableCell><AsientoAhora p={p} /></TableCell>
                                 <TableCell>
                                     <Typography variant="caption" display="block">{formatearFecha(p.fecha_ultima_impresion)}</Typography>
-                                    <Typography variant="caption" color="text.secondary">{p.operador || ""}</Typography>
+                                    <Typography variant="caption" color="text.secondary" display="block">{p.operador || ""}</Typography>
+                                    {p.veces_impreso > 1 ? <Typography variant="caption" color="text.secondary">1ª vez {formatearFecha(p.fecha_impresion)}</Typography> : null}
                                 </TableCell>
                                 <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                                     {vigente(p) ? (
                                         <>
                                             <Tooltip title="Reimprimir"><IconButton size="small" onClick={() => onReimprimir([p.id_localidades_items])}><PrintIcon fontSize="small" /></IconButton></Tooltip>
-                                            <Tooltip title="Reservar / poner nombre"><IconButton size="small" onClick={() => setDialogo({ tipo: "editar", impresiones: [p] })}><EditIcon fontSize="small" /></IconButton></Tooltip>
+                                            <Tooltip title="Reservar / cortesía / poner nombre"><IconButton size="small" onClick={() => setDialogo({ tipo: "editar", impresiones: [p] })}><EditIcon fontSize="small" /></IconButton></Tooltip>
                                             {p.estado === "Impreso" ? (
                                                 <Tooltip title="Salió mal (marcar fallida)"><IconButton size="small" onClick={() => actualizar([p], { estado: "Fallida" }, () => "Marcada como fallida")}><ReportProblemIcon fontSize="small" /></IconButton></Tooltip>
                                             ) : null}

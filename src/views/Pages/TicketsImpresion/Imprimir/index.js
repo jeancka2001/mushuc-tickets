@@ -7,7 +7,7 @@ import {
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import EditIcon from "@mui/icons-material/Edit";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { puedoVer } from "utils/permisosPaginas";
 import { ObtenerDisenoBoleto, ObtenerEvento } from "utils/DisenoBoletoQuery";
 import { ActualizarImpresiones, LocalidadesImpresion, RegistrarImpresion, mensajeErrorApi } from "utils/ImpresionBoletosQuery";
 import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery";
@@ -23,7 +23,6 @@ import Impresora from "./Impresora";
 // Admin > Tickets > Imprimir: imprimir asientos de un evento con el diseno guardado, ver y
 // gestionar lo impreso, agregar entradas y ajustar la impresora de esta PC.
 
-const PERFILES = ["admin", "super_admin"];
 const asientoTexto = (p) => [p.localidad, p.fila ? `Fila ${p.fila}` : null, p.silla ? `Silla ${p.silla}` : (p.numero ? `N° ${p.numero}` : null)].filter(Boolean).join(" · ")
 
 // Despues de imprimir: el usuario confirma si salieron bien o marca cuales fallaron
@@ -61,7 +60,7 @@ function ConfirmarImpresion({ impresiones, onCerrar, onFallidas }) {
 export default function ImprimirBoletos() {
     const { codigoEvento } = useParams()
     const navigate = useNavigate()
-    const permitido = PERFILES.includes(String(clienteInfo()?.perfil || "").trim().toLowerCase())
+    const permitido = puedoVer("tickets")
     const [evento, setEvento] = useState(null)
     const [diseno, setDiseno] = useState(null)
     const [localidades, setLocalidades] = useState([])
@@ -102,7 +101,11 @@ export default function ImprimirBoletos() {
     useEffect(() => {
         if (!permitido) return
         LocalidadesImpresion(codigoEvento)
-            .then((r) => setLocalidades(Array.isArray(r?.data) ? r.data : []))
+            // Tipo en minusculas ("Correlativo" -> "correlativo"); sin tipo reconocido queda null
+            .then((r) => setLocalidades((Array.isArray(r?.data) ? r.data : []).map((l) => {
+                const tipo = String(l.tipo || "").trim().toLowerCase()
+                return { ...l, tipo: ["correlativo", "fila", "mesa"].includes(tipo) ? tipo : null }
+            })))
             .catch((err) => notificar(mensajeErrorApi(err, "No se pudieron cargar las localidades"), "error"))
     }, [codigoEvento, permitido, recarga, notificar])
 
@@ -159,7 +162,7 @@ export default function ImprimirBoletos() {
         }
     }
 
-    if (!permitido) return <Box p={2}><Alert severity="error">Esta sección es solo para administradores.</Alert></Box>
+    if (!permitido) return <Box p={2}><Alert severity="error">No tienes acceso a Tickets. Pídele a un administrador que te dé la página en Ajustes → Permisos de páginas.</Alert></Box>
     if (cargando) return <Box p={4} display="flex" justifyContent="center"><CircularProgress /></Box>
     if (error) {
         return (
@@ -198,7 +201,7 @@ export default function ImprimirBoletos() {
             </Tabs>
 
             {pestana === 0 && diseno ? (
-                <SelectorAsientos codigoEvento={codigoEvento} evento={evento} localidades={localidades} metodos={metodos} descuentos={descuentos}
+                <SelectorAsientos codigoEvento={codigoEvento} evento={evento} diseno={diseno} localidades={localidades} metodos={metodos} descuentos={descuentos}
                     recarga={recarga} preseleccion={preseleccion}
                     imprimiendo={ocupado || imprimiendo} notificar={notificar} onImprimir={imprimirAsientos} />
             ) : null}

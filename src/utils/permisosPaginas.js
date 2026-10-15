@@ -1,0 +1,115 @@
+import axios from "axios"
+import { clienteInfo, getUsuario } from "utils/DatosUsuarioLocalStorag"
+
+/* Que paginas del panel ve cada usuario (Ajustes > Permisos de paginas; backend
+   MS-LOGIN-BOLETERIA PermisosPaginas.controller.js).
+   - Cada pagina del menu tiene una clave fija (PAGINAS). Sus rutas internas (detalle, editor...)
+     usan la misma clave.
+   - Lista configurada para el usuario o su rol -> se ve SOLO lo de esa lista.
+   - Sin configuracion (null) -> lo de siempre: los roles escritos en cada ruta (permiso: [...]).
+   - Rutas sin clave (detalles compartidos como /Reporte/:id) siguen con su permiso fijo. */
+
+export const PAGINAS = [
+    { clave: "inicio", nombre: "Inicio", seccion: "General", rutas: ["/Inicio"] },
+    { clave: "noticias", nombre: "Noticias", seccion: "General", rutas: ["/Noticias"] },
+    { clave: "casa593", nombre: "Casa 593", seccion: "General", rutas: ["/Casa593"] },
+    { clave: "tickets", nombre: "Tickets (diseñar e imprimir boletos)", seccion: "General", rutas: ["/Tickets-Impresion", "/Tickets-Impresion/:codigoEvento", "/Tickets-Impresion/:codigoEvento/imprimir"] },
+    { clave: "qr_viewer", nombre: "QR Viewer", seccion: "General", rutas: ["/qr-viewer"] },
+    { clave: "preregistros", nombre: "Preregistros", seccion: "General", rutas: ["/preregistros"] },
+    { clave: "stand", nombre: "Venta en stand", seccion: "General", rutas: ["/Stand/:id"] },
+    { clave: "espacios", nombre: "Crear espacio", seccion: "Gestión de eventos", rutas: ["/Espacio"] },
+    { clave: "eventos", nombre: "Eventos", seccion: "Gestión de eventos", rutas: ["/Evento", "/Evento/:id"] },
+    { clave: "suscriptores", nombre: "Suscriptores", seccion: "Clientes", rutas: ["/suscritor"] },
+    { clave: "vender", nombre: "Vender tickets", seccion: "Ventas", rutas: ["/Vender-Tickets", "/Vender-Tickets/vender/:id"] },
+    { clave: "aprobar", nombre: "Ventas por aprobar", seccion: "Ventas", rutas: ["/Aprobar-Ventas", "/Aprobar/:id"] },
+    { clave: "informe", nombre: "Informe de ventas", seccion: "Ventas", rutas: ["/Informe"] },
+    { clave: "reporte_usuarios", nombre: "Reporte por usuario", seccion: "Ventas", rutas: ["/Reporte-Usuarios"] },
+    { clave: "comisiones", nombre: "Comisiones de vendedores", seccion: "Ventas", rutas: ["/Reporte-Comisiones"] },
+    { clave: "comprobantes", nombre: "Comprobantes de pago", seccion: "Ventas", rutas: ["/Comprobantes-Pago"] },
+    { clave: "gestion_personal", nombre: "Gestión personal (usuarios)", seccion: "Ajustes", rutas: ["/Gestion-Personal"] },
+    { clave: "historial", nombre: "Historial", seccion: "Ajustes", rutas: ["/info"] },
+    { clave: "tokens_api", nombre: "Tokens API", seccion: "Ajustes", rutas: ["/Tokens-API"] },
+    { clave: "metodos_pago", nombre: "Métodos de pago", seccion: "Ajustes", rutas: ["/Metodos-Pago"] },
+    { clave: "webhook_logs", nombre: "Log webhooks", seccion: "Ajustes", rutas: ["/Webhook-Logs"] },
+    { clave: "permisos", nombre: "Permisos de páginas", seccion: "Ajustes", rutas: ["/Permisos-Paginas"] },
+]
+
+const CLAVE_POR_RUTA = new Map(PAGINAS.flatMap((p) => p.rutas.map((r) => [r, p.clave])))
+export const claveDeRuta = (path) => CLAVE_POR_RUTA.get(path) || null
+
+// Roles por defecto de las paginas que se revisan dentro de su propio componente (igual que el backend)
+const PREDETERMINADAS = { tickets: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"] }
+
+const norm = (p) => String(p || "").trim().toLowerCase()
+// permiso: [""] -> seccion desactivada a proposito (no se muestra a nadie)
+const desactivada = (prop) => Array.isArray(prop.permiso) && prop.permiso.length > 0 && prop.permiso.every((p) => !String(p).trim())
+const porRolFijo = (prop, perfil) => !(prop.permiso != null && prop.permiso.every((e) => e !== perfil))
+
+export function puedeVerRuta(prop, perfil, paginas) {
+    const clave = claveDeRuta(prop.path)
+    // El admin nunca pierde Permisos de paginas (si no, nadie podria corregir una mala configuracion)
+    if (clave === "permisos" && norm(perfil) === "admin") return true
+    if (clave && Array.isArray(paginas)) return paginas.includes(clave)
+    return porRolFijo(prop, perfil)
+}
+
+// Rutas que ve el usuario. Con configuracion, una seccion (Ventas, Ajustes...) aparece si tiene alguna pagina visible.
+export function filtrarRutas(routes, perfil, paginas) {
+    return routes.flatMap((prop) => {
+        if (!prop) return []
+        if (prop.collapse) {
+            if (desactivada(prop)) return []
+            if (!Array.isArray(paginas) && !porRolFijo(prop, perfil)) return []
+            const views = filtrarRutas(prop.views || [], perfil, paginas)
+            return views.length ? [{ ...prop, views }] : []
+        }
+        return puedeVerRuta(prop, perfil, paginas) ? [prop] : []
+    })
+}
+
+// ---------- cache de "mis paginas" (por usuario: no se mezcla si otro inicia sesion en la misma pestana)
+const CLAVE_CACHE = "misPaginas"
+export function leerMisPaginas() {
+    try {
+        const c = JSON.parse(sessionStorage.getItem(CLAVE_CACHE) || "null")
+        const u = clienteInfo()
+        return c && u && String(c.id) === String(u.id) ? c.paginas : null
+    } catch (_e) {
+        return null
+    }
+}
+const guardarMisPaginas = (paginas) => {
+    try { sessionStorage.setItem(CLAVE_CACHE, JSON.stringify({ id: clienteInfo()?.id, paginas })) } catch (_e) { /* sin cache */ }
+}
+
+// Para revisar dentro de una pagina si el usuario de la sesion la puede usar
+export function puedoVer(clave) {
+    const perfil = norm(clienteInfo()?.perfil)
+    if (clave === "permisos" && perfil === "admin") return true
+    const paginas = leerMisPaginas()
+    if (Array.isArray(paginas)) return paginas.includes(clave)
+    return (PREDETERMINADAS[clave] || []).includes(perfil)
+}
+
+// ---------- API
+const BASE = "https://api.t-ickets.com/ms_login/api/v1/paginas"
+const headers = () => ({
+    "Content-Type": "application/json",
+    "authorization-ticket": "Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==",
+    "Authorization": `Bearer ${getUsuario()}`,
+})
+
+// Si el servidor aun no tiene esta funcion, queda todo como siempre (null)
+export async function cargarMisPaginas() {
+    try {
+        const { data } = await axios.get(`${BASE}/mias`, { headers: headers() })
+        const paginas = Array.isArray(data?.paginas) ? data.paginas : null
+        guardarMisPaginas(paginas)
+        return paginas
+    } catch (_e) {
+        return leerMisPaginas()
+    }
+}
+export const ConfigPaginas = async () => (await axios.get(`${BASE}/config`, { headers: headers() })).data
+export const GuardarPaginasPerfil = async (perfil, paginas) => (await axios.post(`${BASE}/perfil`, { perfil, paginas }, { headers: headers() })).data
+export const GuardarPaginasUsuario = async (id_usuario, paginas) => (await axios.post(`${BASE}/usuario`, { id_usuario, paginas }, { headers: headers() })).data

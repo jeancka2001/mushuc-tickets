@@ -23,6 +23,9 @@ export const ResumenCasa593 = (params) => get("/resumen", params)
 export const OrdenesCasa593 = (params) => get("/ordenes", params)
 export const OrdenCasa593 = (ordenId) => get(`/ordenes/${encodeURIComponent(ordenId)}`)
 export const ClientesCasa593 = (params) => get("/clientes", params)
+// Buscar cliente por WhatsApp, cedula, correo o nombre: { data: [{ telefono, estado: VINCULADO | DESVINCULADO | ALTA_PENDIENTE | SIN_VINCULO,
+// nombre, apellido, ciudad, correo, cedula, motivo, compras }] }
+export const BuscarClienteCasa593 = (q) => get("/clientes/buscar", { q })
 export const AltasCasa593 = (params) => get("/altas", params)
 export const LiquidacionCasa593 = (params) => get("/liquidacion", params)
 
@@ -33,9 +36,20 @@ export const ReacreditarOrdenCasa593 = async (ordenId) => {
 
 // Transferencia: el admin confirma que el dinero llego (con el numero de comprobante) y se acreditan los votos.
 // Sirve para ordenes "por revisar" (comprobante enviado por el bot) o pendientes (venta desde la pagina).
-export const AprobarTransferenciaCasa593 = async (ordenId, referencia) => {
-    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/aprobar_transferencia`, { referencia }, { headers: headers() })
+// forzar: el admin ya vio el aviso de "comprobante ya usado" y confirma que es otro pago
+export const AprobarTransferenciaCasa593 = async (ordenId, referencia, forzar = false) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/aprobar_transferencia`,
+        forzar ? { referencia, forzar: true } : { referencia }, { headers: headers() })
     return data
+}
+
+// Aprueba y, si el N° de comprobante ya se uso (en otra orden de votos o en una compra de tickets), avisa y solo
+// sigue si el admin confirma que es otro pago. cancelado: true si no confirmo.
+export const AprobarTransferenciaConAviso = async (ordenId, referencia) => {
+    const r = await AprobarTransferenciaCasa593(ordenId, referencia)
+    if (r?.codigo !== "COMPROBANTE_DUPLICADO") return r
+    const ok = window.confirm(`⚠️ ${r.mensaje || r.message}.\n\nRevisa en el banco que sea OTRA transferencia distinta.\n¿Aprobar igual? (queda registrado que lo aprobaste con el aviso)`)
+    return ok ? AprobarTransferenciaCasa593(ordenId, referencia, true) : { ...r, cancelado: true }
 }
 export const RechazarTransferenciaCasa593 = async (ordenId, motivo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/rechazar_transferencia`, { motivo }, { headers: headers() })

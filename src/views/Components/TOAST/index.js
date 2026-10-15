@@ -1,16 +1,21 @@
-import React from "react";
+import React, { useState } from "react";
 import { Toast } from "react-bootstrap"
+import { tiempoLectura } from "./tiempoLectura";
 
 const ViewToas = (props) => {
     const {
         Toastestado,
         setDatoToas,
     } = props
+    const [encima, setEncima] = useState(false)
     return (
         <>
 
             <Toast
-                onClose={() => setDatoToas({ ...Toastestado, show: false })} show={Toastestado.show} delay={16000} autohide
+                key={`${Toastestado.estado}|${Toastestado.message}`}
+                onClose={() => setDatoToas({ ...Toastestado, show: false })} show={!!Toastestado.show}
+                delay={tiempoLectura(Toastestado.estado, Toastestado.message)} autohide={!encima}
+                onMouseEnter={() => setEncima(true)} onMouseLeave={() => setEncima(false)}
                 className="top-center"
                 style={{
                     position: 'fixed',

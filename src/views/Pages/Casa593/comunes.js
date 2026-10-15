@@ -1,6 +1,14 @@
 import * as XLSX from "xlsx";
 import { Box, Button, Chip, TextField } from "@mui/material";
 
+// WhatsApp del bot de La Casa 593 (SendFlow): el aviso al cliente lo invita a volver a ese chat para dar sus votos
+export const BOT_WHATSAPP_CASA593 = "593980009000";
+export const linkAvisoAprobada = (telefono, votos) => {
+    const texto = `✅ ¡Hola! Tu transferencia para La Casa 593 fue aprobada: *+${votos || 0} votos* ya están en tu cuenta. 🎟️\n\n` +
+        `Para darlos, escribe *Hola* al bot y toca *Comprar votos → Dar mis votos*: https://wa.me/${BOT_WHATSAPP_CASA593}`;
+    return `https://wa.me/${String(telefono || "").replace(/\D/g, "")}?text=${encodeURIComponent(texto)}`;
+};
+
 export const dinero = (v) => (v === null || v === undefined || v === "" ? "—" : `$ ${Number(v).toFixed(2)}`);
 
 // fecha_creacion llega como fecha ISO; pagado_ec / expira_ec ya vienen en hora de Ecuador como texto

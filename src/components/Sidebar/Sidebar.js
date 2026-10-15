@@ -7,7 +7,7 @@ import {
   Nav,
 } from "react-bootstrap";
 
-function Sidebar({ routes, image, background }) {
+function Sidebar({ routes, image, background, filtradas }) {
   let user = clienteInfo()
   let location = useLocation();
   const [userCollapseState, setUserCollapseState] = React.useState(false);
@@ -45,7 +45,8 @@ function Sidebar({ routes, image, background }) {
       if (prop.name == null) {
         return null
       }
-      if (prop.permiso != null && prop.permiso.every(e => e != user.perfil)) {
+      // Con "filtradas" las rutas ya vienen filtradas por Permisos de paginas (layouts/Admin.js)
+      if (!filtradas && prop.permiso != null && prop.permiso.every(e => e != user.perfil)) {
         return null
 
       }

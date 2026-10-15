@@ -24,7 +24,7 @@ import LockIcon from "@mui/icons-material/Lock";
 import LockOpenIcon from "@mui/icons-material/LockOpen";
 import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
-import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { puedoVer } from "utils/permisosPaginas";
 import { GuardarDisenoBoleto, LocalidadesEvento, ObtenerDisenoBoleto, ObtenerEvento } from "utils/DisenoBoletoQuery";
 import {
     CAMPOS, TAMANOS, crearElemento, datosBoleto, duplicarElemento, nombreElemento, normalizarDiseno, plantillaInicial, rotarElemento,
@@ -34,7 +34,6 @@ import { CONFIG_PRECIO_INICIAL, calcularPrecio } from "../precios";
 import Lienzo, { PX_POR_MM } from "./Lienzo";
 import Propiedades, { Num } from "./Propiedades";
 
-const PERFILES = ["admin", "super_admin"];
 const MAX_HISTORIAL = 100;
 const ICONO = { texto: TextFieldsIcon, qr: QrCode2Icon, imagen: ImageIcon, rect: CropSquareIcon, linea: HorizontalRuleIcon };
 
@@ -71,7 +70,7 @@ const mensajeError = (err, porDefecto) => {
 export default function EditorBoleto() {
     const { codigoEvento } = useParams()
     const navigate = useNavigate()
-    const permitido = PERFILES.includes(String(clienteInfo()?.perfil || "").trim().toLowerCase())
+    const permitido = puedoVer("tickets")
 
     const [evento, setEvento] = useState(null)
     const [localidades, setLocalidades] = useState([])
@@ -304,7 +303,7 @@ export default function EditorBoleto() {
 
     const cambiarTamano = (ancho, alto) => aplicar((d) => ({ ...d, ancho, alto }), "papel")
 
-    if (!permitido) return <Box p={2}><Alert severity="error">Esta sección es solo para administradores.</Alert></Box>
+    if (!permitido) return <Box p={2}><Alert severity="error">No tienes acceso a Tickets. Pídele a un administrador que te dé la página en Ajustes → Permisos de páginas.</Alert></Box>
     if (cargando) return <Box p={4} display="flex" justifyContent="center"><CircularProgress /></Box>
     if (errorCarga || !diseno) {
         return (
