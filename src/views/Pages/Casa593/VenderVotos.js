@@ -281,9 +281,12 @@ function FichaCliente({ datos, estado, onCambiar }) {
 // ---------- Formulario de venta: se escribe lo necesario y se elige lo demas -> orden de compra ----------
 const METODOS = [
     { valor: "pagoplux", texto: "Tarjeta (link PagoPlux)", ayuda: "Se genera un link de pago con tarjeta (pide cédula o RUC)." },
-    { valor: "deuna", texto: "Deuna", ayuda: "Se genera un link que abre la app Deuna del cliente." },
+    { valor: "deuna", texto: "Banco Pichincha", ayuda: "Se genera un link que abre la app Deuna (Banco Pichincha) del cliente." },
+    { valor: "banco", texto: "Banco Guayaquil", ayuda: "Paga en Banco Guayaquil, Facilito o la app del banco a COMNET - SPEED con su cédula (+ recargo de recaudación)." },
     { valor: "transferencia", texto: "Transferencia bancaria", ayuda: "Sin cargo por servicio. Se acredita al ver el dinero en la cuenta." },
 ];
+// Metodos que necesitan la cedula del cliente (PagoPlux la pide; en el banco se paga con la cedula)
+const PIDE_CEDULA = ["pagoplux", "banco"];
 const FORM_VACIO = { paqueteId: "", metodo: "", cedula: "", transferenciaLlego: "no", referencia: "", participanteId: "" };
 const LIMITE_VOTO = 100; // La Casa 593 acepta hasta 100 votos por llamada
 
@@ -292,7 +295,7 @@ export const erroresVenta = (form, { tieneCedula }) => {
     const e = {};
     if (!form.paqueteId) e.paqueteId = "Elige el paquete";
     if (!form.metodo) e.metodo = "Elige cómo paga el cliente";
-    if (form.metodo === "pagoplux" && !tieneCedula && ![10, 13].includes(form.cedula.length)) e.cedula = "Cédula (10 dígitos) o RUC (13 dígitos)";
+    if (PIDE_CEDULA.includes(form.metodo) && !tieneCedula && ![10, 13].includes(form.cedula.length)) e.cedula = "Cédula (10 dígitos) o RUC (13 dígitos)";
     if (form.metodo === "transferencia" && form.transferenciaLlego === "si" && form.referencia.trim().length < 3) e.referencia = "Escribe el N° de comprobante del banco";
     return e;
 };
@@ -384,10 +387,11 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
                 if (!d?.success) return notificar(mensajeDe(d), "warning");
                 setResultado({ tipo: "transferencia", orden, datos: d });
             } else {
-                const r = await GenerarLink({ telefono, ordenId: orden.ordenId, cedula: form.metodo === "pagoplux" ? form.cedula || undefined : undefined,
+                const r = await GenerarLink({ telefono, ordenId: orden.ordenId, cedula: PIDE_CEDULA.includes(form.metodo) ? form.cedula || undefined : undefined,
                     comision: 0, comisionTicketera: cargoDe(Number(orden.votos)), metodo: form.metodo });
                 if (!r?.success) return notificar(r?.codigo === "CEDULA_REQUERIDA" ? "Falta la cédula o RUC del cliente" : mensajeDe(r), "warning");
-                setResultado({ tipo: "link", orden, link: r.link, metodo: form.metodo });
+                if (form.metodo === "banco") setResultado({ tipo: "banco", orden, codigo: r.codigo, cedula: r.cedula, totalCentavos: r.totalCentavos });
+                else setResultado({ tipo: "link", orden, link: r.link, metodo: form.metodo });
             }
             onCambio(); cargar();
         } catch (_e) {
@@ -442,12 +446,12 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
                     </TextField>
                 </Grid>
 
-                {form.metodo === "pagoplux" ? (
+                {PIDE_CEDULA.includes(form.metodo) ? (
                     <Grid item xs={12} md={6}>
                         <TextField fullWidth size="small" label={pendientes.tieneCedula ? "Cédula o RUC (ya registrada, opcional)" : "Cédula o RUC del cliente"}
                             value={form.cedula} inputProps={{ inputMode: "numeric", maxLength: 13 }}
                             onChange={(e) => setForm((f) => ({ ...f, cedula: e.target.value.replace(/\D/g, "").slice(0, 13) }))}
-                            error={!!ver("cedula")} helperText={ver("cedula") || "La pide PagoPlux para el link de tarjeta"} />
+                            error={!!ver("cedula")} helperText={ver("cedula") || (form.metodo === "banco" ? "Con esta cédula paga en el banco" : "La pide PagoPlux para el link de tarjeta")} />
                     </Grid>
                 ) : null}
 
@@ -548,7 +552,7 @@ function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, se
 
                 {tipo === "link" ? (
                     <Box mb={2}>
-                        <TextField fullWidth size="small" value={resultado.link} label={resultado.metodo === "deuna" ? "Link de Deuna" : "Link de pago con tarjeta"} InputProps={{
+                        <TextField fullWidth size="small" value={resultado.link} label={resultado.metodo === "deuna" ? "Link de Banco Pichincha (Deuna)" : "Link de pago con tarjeta"} InputProps={{
                             readOnly: true,
                             endAdornment: (<InputAdornment position="end">
                                 <Tooltip title="Copiar"><IconButton onClick={() => { navigator.clipboard?.writeText(resultado.link); notificar("Link copiado", "success"); }}><ContentCopyIcon fontSize="small" /></IconButton></Tooltip>
@@ -557,7 +561,7 @@ function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, se
                         <Box display="flex" gap={1} flexWrap="wrap">
                             <Button variant="outlined" color="success" startIcon={<WhatsAppIcon />} target="_blank" rel="noreferrer"
                                 href={wa(resultado.metodo === "deuna"
-                                    ? `Hola ${estado?.nombre || ""} 👋 Paga tus votos de La Casa 593 (${orden.paquete || ""}) con tu app Deuna: ${resultado.link}`
+                                    ? `Hola ${estado?.nombre || ""} 👋 Paga tus votos de La Casa 593 (${orden.paquete || ""}) con tu app Deuna de Banco Pichincha: ${resultado.link}`
                                     : `Hola ${estado?.nombre || ""} 👋 Este es tu link para pagar tus votos de La Casa 593 (${orden.paquete || ""}): ${resultado.link}`)}>
                                 Enviar por WhatsApp
                             </Button>
@@ -565,7 +569,31 @@ function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, se
                             <Button variant="contained" disabled={ocupado} onClick={verificar}>Ya pagó: verificar pago</Button>
                         </Box>
                         <Typography variant="caption" color="text.secondary" display="block" mt={1}>
-                            Cuando {resultado.metodo === "deuna" ? "Deuna" : "PagoPlux"} confirma el pago los votos se acreditan solos; "verificar" solo lo adelanta
+                            Cuando {resultado.metodo === "deuna" ? "Banco Pichincha (Deuna)" : "PagoPlux"} confirma el pago los votos se acreditan solos; "verificar" solo lo adelanta
+                            {participante ? " y además le da los votos al participante elegido" : ""}.
+                        </Typography>
+                    </Box>
+                ) : null}
+
+                {tipo === "banco" ? (
+                    <Box mb={2}>
+                        <Typography variant="body2" mb={1}>
+                            El cliente paga <b>{dinero(Number(resultado.totalCentavos) / 100)}</b> en <b>Banco Guayaquil, Facilito o la app del banco</b>:
+                        </Typography>
+                        <Box component="ul" sx={{ mt: 0, mb: 1.5, pl: 3 }}>
+                            <li>Dice que paga a <b>COMNET - SPEED</b></li>
+                            <li>Da su cédula: <b>{resultado.cedula}</b></li>
+                            <li>Código de pago: <b>{resultado.codigo}</b></li>
+                        </Box>
+                        <Box display="flex" gap={1} flexWrap="wrap">
+                            <Button variant="outlined" color="success" startIcon={<WhatsAppIcon />} target="_blank" rel="noreferrer"
+                                href={wa(`Hola ${estado?.nombre || ""} 👋 Para pagar tus votos de La Casa 593 (${orden.paquete || ""}) acércate a Banco Guayaquil, Facilito o usa la app del banco: di que pagas a COMNET - SPEED, da tu cédula ${resultado.cedula} y paga ${dinero(Number(resultado.totalCentavos) / 100)} (código ${resultado.codigo}).`)}>
+                                Enviar por WhatsApp
+                            </Button>
+                            <Button variant="contained" disabled={ocupado} onClick={verificar}>Ya pagó: verificar pago</Button>
+                        </Box>
+                        <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                            El banco tarda unos minutos en reportar el pago; se revisa solo cada 5 minutos y los votos se acreditan solos. "verificar" solo lo adelanta
                             {participante ? " y además le da los votos al participante elegido" : ""}.
                         </Typography>
                     </Box>

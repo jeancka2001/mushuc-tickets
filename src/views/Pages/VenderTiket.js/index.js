@@ -1,3 +1,4 @@
+import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
 import { useEffect, useState, useRef } from "react";
 import { Row, Card, Col, } from "react-bootstrap";
 import { Swiper, SwiperSlide } from 'swiper/react';
@@ -194,6 +195,8 @@ export default function StoreTickesViews() {
                     cargarMapaPorEspacio(e.lugarConcierto)
                 ])
                 sessionStorage.consierto = e.nombreConcierto
+                // Solo las localidades que se venden en este canal (Evento > Canales y venta por personal)
+                if (obten && Array.isArray(obten.data)) obten.data = filtrarLocalidadesPorCanal(obten.data)
                 if (obten.data.length > 0) {
                     let mapa = Array.isArray(localidades?.data)
                         ? localidades.data.filter((L) => L.nombre_espacio == e.lugarConcierto)

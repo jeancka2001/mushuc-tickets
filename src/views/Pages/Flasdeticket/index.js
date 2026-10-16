@@ -1,3 +1,4 @@
+import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
 import React, { useEffect, useState, useRef } from "react";
 import { styleswiper, styleswipers } from "./styleswiper.js";
 import { pasados, carrusel } from "./imagenstatctic.js";
@@ -398,6 +399,8 @@ const IndexFlas = () => {
       setspinervi("")
       //usedispatch(setSpinersli({ spiner: false }))
       let obten = await listarpreciolocalidad(e.codigoEvento)
+      // Solo las localidades que se venden en este canal (Evento > Canales y venta por personal)
+      if (obten && Array.isArray(obten.data)) obten.data = filtrarLocalidadesPorCanal(obten.data)
       const listalocal = await ListarLocalidad("")
       let localidades = await cargarMapa()
       sessionStorage.consierto = e.nombreConcierto
@@ -522,6 +525,8 @@ const IndexFlas = () => {
       usedispatch(borrarseleccion({ vacio: [] }))
       sessionStorage.setItem(listaasiento, JSON.stringify([]))
       let obten = await listarpreciolocalidad(e.codigoEvento)
+      // Solo las localidades que se venden en este canal (Evento > Canales y venta por personal)
+      if (obten && Array.isArray(obten.data)) obten.data = filtrarLocalidadesPorCanal(obten.data)
       sessionStorage.consierto = e.nombreConcierto
       const listalocal = await ListarLocalidad()
       let localidades = await cargarMapa()

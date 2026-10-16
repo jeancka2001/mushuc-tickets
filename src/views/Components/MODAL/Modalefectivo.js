@@ -84,7 +84,8 @@ const ModalEfectivofACILITO = (props) => {
         
         detener()
         sessionStorage.setItem(FacturaComnet, JSON.stringify(ouput.idfactura))
-        usedispatch(setModal({ nombre: 'ordendepago', estado: valores }))
+        // total_recaudacion: lo que se paga en el banco (total + recargo, lo calcula el backend)
+        usedispatch(setModal({ nombre: 'ordendepago', estado: { ...valores, total_recaudacion: ouput.total_recaudacion, idRegistro: ouput.idRegistro } }))
         usedispatch(setToastes({ show: true, message: 'Orden de pago generada', color: 'bg-success', estado: ouput.message }))
         // usedispatch(setToastes({nombre:""}))      
        

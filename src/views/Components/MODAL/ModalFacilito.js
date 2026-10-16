@@ -9,17 +9,39 @@ import { carrusel } from "views/Pages/Flasdeticket/imagenstatctic";
 import SweetAlert from "react-bootstrap-sweetalert";
 import { alertClasses } from "@mui/material";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
+import { VerificarPagoRecaudacion } from "utils/Querycomnet";
 let { facilitodos } = carrusel
 export default function ModalFacilitoView() {
     let usedispatch = useDispatch()
     let Modalshow = useSelector((state) => state.SuscritorSlice.modal)
     const [alert, setAlert] = useState(null)
+    const [verificando, setVerificando] = useState(false)
+    const [estadoPago, setEstadoPago] = useState("")
     let user = getDatosUsuariosLocalStorag()
 
     function codigoregistro() {
         const codigoregistro = JSON.parse(sessionStorage.getItem(FacturaComnet))
         if (codigoregistro != null) return codigoregistro
         else return "00000"
+    }
+    // Monto a pagar en el banco: el que manda el backend (con el recargo configurado); compras viejas: total + 0.50
+    const montoBanco = () => {
+        const e = Modalshow.estado || {}
+        const total = e.total_recaudacion != null ? parseFloat(e.total_recaudacion) : parseFloat(e.total) + 0.5
+        return "$" + (isNaN(total) ? 0 : total).toFixed(2)
+    }
+    const verificarPago = async () => {
+        const id = Modalshow.estado && Modalshow.estado.idRegistro
+        if (!id) return
+        setVerificando(true)
+        try {
+            const r = await VerificarPagoRecaudacion(id)
+            setEstadoPago(r && r.pagado ? "pagado" : r && r.success ? "pendiente" : "error")
+        } catch (error) {
+            setEstadoPago("error")
+        } finally {
+            setVerificando(false)
+        }
     }
     const Cerrar = () => {
         hideAlert()
@@ -180,7 +202,7 @@ export default function ModalFacilitoView() {
                                                             fontWeight: "bold"
                                                         }}
                                                     >
-                                                        {Modalshow.nombre == "ordendepago" ? "$" +  parseFloat(parseFloat(Modalshow.estado.total)+parseFloat( 0.50)).toFixed(2) : '$0.00'}
+                                                        {Modalshow.nombre == "ordendepago" ? montoBanco() : '$0.00'}
                                                     </h5>
                                                 </div>
                                             </div>
@@ -236,6 +258,16 @@ export default function ModalFacilitoView() {
                                                 fontWeight: "bold"
                                             }}
                                         >3.</span> Una vez realizado el pago tus boletos llegaran al correo registrado</p>
+                                        {Modalshow.estado && Modalshow.estado.idRegistro ? (
+                                            <div className="text-center pb-2">
+                                                <button className="btn btn-success" disabled={verificando} onClick={verificarPago}>
+                                                    {verificando ? "Verificando..." : "Ya pagué, verificar"}
+                                                </button>
+                                                {estadoPago === "pagado" ? <p className="text-success fw-bold mt-2 mb-0">¡Pago confirmado! Tus boletos llegarán a tu correo y WhatsApp.</p> : null}
+                                                {estadoPago === "pendiente" ? <p className="text-muted mt-2 mb-0">Aún no vemos tu pago. Puede tardar unos minutos en reflejarse; se confirmará solo.</p> : null}
+                                                {estadoPago === "error" ? <p className="text-danger mt-2 mb-0">No se pudo verificar ahora. Se confirmará solo en unos minutos.</p> : null}
+                                            </div>
+                                        ) : null}
                                     </div>
                                 </div>
                             </div>

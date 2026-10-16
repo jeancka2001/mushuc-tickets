@@ -27,7 +27,8 @@ export const aprobadaPorOcr = (o) => o.metodo_pago === "TRANSFERENCIA" && String
 export const PESTANAS_METODO = [
     { valor: "", texto: "Todas" },
     { valor: "PAGOPLUX", texto: "Tarjeta (link)" },
-    { valor: "DEUNA", texto: "Deuna" },
+    { valor: "DEUNA", texto: "Banco Pichincha" },
+    { valor: "RECAUDACION", texto: "Banco Guayaquil" },
     { valor: "TRANSFERENCIA", texto: "Transferencia" },
     { valor: "REVISAR", texto: "Por revisar", conteo: "EN_REVISION" },
     { valor: "SIN_METODO", texto: "Sin pagar aún" },
@@ -183,7 +184,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                         </Typography>
                         {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? (
                             <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
-                                El cliente eligió antes tarjeta o Deuna en esta misma compra y luego pagó por transferencia. Si alguna vez paga uno
+                                El cliente eligió antes tarjeta o Banco Pichincha en esta misma compra y luego pagó por transferencia. Si alguna vez paga uno
                                 de estos links, la compra igual se acredita una sola vez.
                             </Typography>
                         ) : null}
@@ -317,7 +318,7 @@ export default function Ordenes({ rango, notificar }) {
         <Box>
             {!resp.metodosActivos ? (
                 <Alert severity="warning" sx={{ mb: 2 }}>
-                    Deuna y transferencia no están activos en el servidor (falta aplicar la actualización de la base de datos
+                    Banco Pichincha, Banco Guayaquil y transferencia no están activos en el servidor (falta aplicar la actualización de la base de datos
                     <b> 2026-10-11-casa593-metodos-pago</b>). Mientras tanto todas las órdenes se ven como pagadas con tarjeta.
                 </Alert>
             ) : null}

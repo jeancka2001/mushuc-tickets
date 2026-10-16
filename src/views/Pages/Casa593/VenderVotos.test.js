@@ -224,7 +224,7 @@ test("deuna con participante: al verificar el pago le da todos los votos", async
     q.DarVotos.mockImplementation(async ({ cantidad }) => ({ success: true, cantidad }))
     const u = await abrirCliente()
     await elegir(u, "Paquete de votos", "Pack 30")
-    await elegir(u, "Método de pago", "Deuna")
+    await elegir(u, "Método de pago", "Banco Pichincha")
     expect(screen.queryByLabelText(/Cédula o RUC/)).not.toBeInTheDocument()
     await u.type(screen.getByLabelText("Dar los votos a (opcional)"), "Lu")
     await u.click(await screen.findByRole("option", { name: "Luis" }))
@@ -238,6 +238,20 @@ test("deuna con participante: al verificar el pago le da todos los votos", async
     await u.click(screen.getByRole("button", { name: /Ya pagó: verificar pago/ }))
     expect(await screen.findByText(/Pago confirmado/)).toHaveTextContent("+30 votos. Se dieron 30 a Luis. Saldo del cliente: 0.")
     expect(q.DarVotos).toHaveBeenCalledWith({ telefono: "0991234567", jornadaId: "j1", participanteId: "p1", cantidad: 30 })
+})
+
+test("banco guayaquil: pide la cedula y muestra codigo, cedula y total para pagar a COMNET - SPEED", async () => {
+    q.GenerarLink.mockResolvedValue({ success: true, link: "9001", metodo: "RECAUDACION", codigo: "9001", cedula: "0912345678", totalCentavos: 1192 })
+    const u = await abrirCliente()
+    await elegir(u, "Paquete de votos", "Pack 30")
+    await elegir(u, "Método de pago", "Banco Guayaquil")
+    await u.type(screen.getByLabelText("Cédula o RUC del cliente"), "0912345678")
+    await u.click(screen.getByRole("button", { name: /Generar orden y link de pago/ }))
+    expect(await screen.findByText("COMNET - SPEED")).toBeInTheDocument()
+    expect(q.GenerarLink.mock.calls[0][0]).toMatchObject({ metodo: "banco", cedula: "0912345678" })
+    expect(screen.getByText("9001")).toBeInTheDocument()
+    expect(screen.getByText("$ 11.92")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Enviar por WhatsApp/ })).toHaveAttribute("href", expect.stringContaining(encodeURIComponent("COMNET - SPEED")))
 })
 
 test("transferencia que ya llego: pide el comprobante, acredita y da los votos de a 100", async () => {
@@ -319,7 +333,7 @@ test("si La Casa 593 no deja crear la orden se avisa y no se genera link", async
     q.CrearOrden.mockResolvedValue({ success: false, codigo: "DEMASIADAS_ORDENES_PENDIENTES" })
     const u = await abrirCliente()
     await elegir(u, "Paquete de votos", "Pack 10")
-    await elegir(u, "Método de pago", "Deuna")
+    await elegir(u, "Método de pago", "Banco Pichincha")
     await u.click(screen.getByRole("button", { name: /Generar orden y link de pago/ }))
     await waitFor(() => expect(notificar).toHaveBeenCalledWith("El cliente ya tiene 3 compras sin pagar. Paga o anula una.", "warning"))
     expect(q.GenerarLink).not.toHaveBeenCalled()

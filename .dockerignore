@@ -2,3 +2,7 @@ node_modules
 Documentation
 .vscode
 .netlify
+.git
+build
+playwright-report
+test-results

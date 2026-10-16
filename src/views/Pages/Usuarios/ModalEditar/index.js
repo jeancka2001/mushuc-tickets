@@ -1,3 +1,4 @@
+import { GuardarUsuarioSinComisiones, UsuariosSinComisiones } from "utils/VentaPersonalQuery";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Autocomplete from '@mui/material/Autocomplete';
@@ -48,6 +49,21 @@ const EditaruserView = (props) => {
   })
 
   const isPerfilGlobal = String(datos.perfil || '').toLowerCase() === 'admin'
+  // "Vende sin comisiones": la venta por personal de este usuario no cobra los cargos que quite cada
+  // evento (Evento > Canales y venta por personal). No aplica a admin / super_admin.
+  const puedeVenderSinComisiones = !['admin', 'super_admin'].includes(String(datos.perfil || '').trim().toLowerCase())
+  const [sinComisiones, setSinComisiones] = useState(false)
+  const [sinComisionesInicial, setSinComisionesInicial] = useState(false)
+  const guardarSinComisiones = async (idUsuario) => {
+    const valor = puedeVenderSinComisiones && sinComisiones
+    if (!idUsuario || valor === sinComisionesInicial) return
+    try {
+      const r = await GuardarUsuarioSinComisiones(idUsuario, valor)
+      if (!r?.success) console.warn("[ModalEditar] venta sin comisiones:", r?.message)
+    } catch (error) {
+      console.error("[ModalEditar] no se pudo guardar 'vende sin comisiones'", error)
+    }
+  }
 
   // Sistema estrictamente de 2 niveles (ver resolverIdNivel1 en
   // User.controller.js): si este usuario ya es "nivel 1" de otros, no puede
@@ -122,6 +138,7 @@ const EditaruserView = (props) => {
         console.log("[ModalEditar][Editar] response:", editados)
         const { success, message } = editados
         if (success) {
+          await guardarSinComisiones(targetUserId)
           safeReload()
           SetModalEdit(false)
         } else {
@@ -166,6 +183,7 @@ const EditaruserView = (props) => {
         const useradd = await CrearUser(paramsConComision)
         const { success, message } = useradd
         if (success) {
+          await guardarSinComisiones(useradd?.data?.id)
           safeReload()
           SetModalEdit(false)
           history("/admin/usuario")
@@ -276,7 +294,16 @@ const EditaruserView = (props) => {
     })
     setValidate("")
 
+    setSinComisiones(false)
+    setSinComisionesInicial(false)
     if (estado == "update" && datosuser && datosuser.id) {
+      UsuariosSinComisiones()
+        .then((r) => {
+          const marcado = Array.isArray(r?.ids) && r.ids.includes(Number(datosuser.id))
+          setSinComisiones(marcado)
+          setSinComisionesInicial(marcado)
+        })
+        .catch(() => {})
       const eventosAsignadosDelUsuario = Array.isArray(datosuser.eventos_asignados)
         ? datosuser.eventos_asignados.map((item) => ({
             codigoEvento: item.codigoEvento,
@@ -574,6 +601,22 @@ const EditaruserView = (props) => {
                     )}
                   </div>
                 </div>
+                {puedeVenderSinComisiones ? (
+                  <div className="row">
+                    <div className="col-md-12 mb-2">
+                      <label className="d-flex align-items-start gap-2" style={{ cursor: "pointer" }}>
+                        <input type="checkbox" className="mt-1" checked={sinComisiones} onChange={(e) => setSinComisiones(e.target.checked)} />
+                        <span>
+                          <b>Vende sin comisiones</b>
+                          <small className="text-muted d-block">
+                            En la app de venta y en esta página, sus ventas no cobran los cargos que quite cada evento
+                            (Evento → "Canales y venta por personal": comisión por boleto, comisión del método de pago, IVA).
+                          </small>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                ) : null}
                 <div className="row">
                   <div className="col-md-12 mb-2">
                     <label className="form-label"><b>Eventos permitidos</b></label>

@@ -49,11 +49,11 @@ test("pestanas por metodo con sus conteos; cada una filtra la consulta", async (
     const u = userEvent.setup()
     render(<Ordenes rango={RANGO} notificar={notificar} />)
     expect(await screen.findByRole("tab", { name: "Todas (13)" })).toHaveAttribute("aria-selected", "true")
-    for (const nombre of ["Tarjeta (link) (7)", "Deuna (2)", "Transferencia (3)", "Por revisar (2)", "Sin pagar aún (1)"]) {
+    for (const nombre of ["Tarjeta (link) (7)", "Banco Pichincha (2)", "Transferencia (3)", "Por revisar (2)", "Sin pagar aún (1)"]) {
         expect(screen.getByRole("tab", { name: nombre })).toBeInTheDocument()
     }
 
-    await u.click(screen.getByRole("tab", { name: "Deuna (2)" }))
+    await u.click(screen.getByRole("tab", { name: "Banco Pichincha (2)" }))
     await waitFor(() => expect(q.OrdenesCasa593).toHaveBeenLastCalledWith(expect.objectContaining({ metodo: "DEUNA", estado: "", page: 1 })))
 
     await u.click(screen.getByRole("tab", { name: "Por revisar (2)" }))
@@ -72,16 +72,16 @@ test("en la lista se ve el metodo, la aprobacion automatica y por que una transf
     expect(within(auto).getByText("auto")).toBeInTheDocument()
     const rev = screen.getByText("o-trf-rev").closest("tr")
     expect(within(rev).getByText(/Banco emisor BdP no habilitado/)).toBeInTheDocument()
-    expect(within(screen.getByText("o-deuna").closest("tr")).getByText("Deuna")).toBeInTheDocument()
+    expect(within(screen.getByText("o-deuna").closest("tr")).getByText("Banco Pichincha")).toBeInTheDocument()
     expect(within(screen.getByText("o-ppx").closest("tr")).queryByText("auto")).not.toBeInTheDocument()
 })
 
 test("sin la migracion de metodos avisa y no muestra las pestanas de metodo", async () => {
     q.OrdenesCasa593.mockResolvedValue({ success: true, total: 0, data: [], paquetes: [], porMetodo: null, metodosActivos: false })
     render(<Ordenes rango={RANGO} notificar={notificar} />)
-    expect(await screen.findByText(/Deuna y transferencia no están activos/)).toBeInTheDocument()
+    expect(await screen.findByText(/Banco Pichincha, Banco Guayaquil y transferencia no están activos/)).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "Todas" })).toBeInTheDocument()
-    expect(screen.queryByRole("tab", { name: /Deuna/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole("tab", { name: /Banco Pichincha/ })).not.toBeInTheDocument()
 })
 
 test("detalle de una transferencia en revision: lectura del OCR, motivo y numero sugerido para aprobar", async () => {
@@ -182,7 +182,7 @@ test("transferencia acreditada: boton de WhatsApp en la fila; links de intentos 
     await u.click(within(fila).getByRole("button", { name: "Ver detalle" }))
     const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
     expect(await within(dialogo).findByText("Links de pago de intentos anteriores (1)")).toBeInTheDocument()
-    expect(within(dialogo).getByText("Deuna: intento anterior, sin pago")).toBeInTheDocument()
+    expect(within(dialogo).getByText("Banco Pichincha: intento anterior, sin pago")).toBeInTheDocument()
 })
 
 test("si el aviso automatico por WhatsApp salio, no muestra el boton manual", async () => {

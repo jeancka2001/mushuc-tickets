@@ -39,7 +39,8 @@ export const chipEstado = (estado) => {
 // Ordenes de antes de los metodos de pago no tienen metodo: fueron todas por link de tarjeta
 export const METODOS_PAGO = {
     PAGOPLUX: { texto: "Tarjeta (PagoPlux)", corto: "Tarjeta" },
-    DEUNA: { texto: "Deuna", corto: "Deuna" },
+    DEUNA: { texto: "Banco Pichincha (Deuna)", corto: "Banco Pichincha" },
+    RECAUDACION: { texto: "Banco Guayaquil (recaudación)", corto: "Banco Guayaquil" },
     TRANSFERENCIA: { texto: "Transferencia", corto: "Transferencia" },
 };
 export const textoMetodo = (metodo, corto = false) => {

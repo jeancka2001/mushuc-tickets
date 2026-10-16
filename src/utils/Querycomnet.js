@@ -375,3 +375,15 @@ export const CambiarPagoTC = async (parms) => {
 
 //https://api.t-ickets.com/ms_login/doc/static/index.html#/Compra/post_api_v1_liverar_asiento
 //https://api.t-ickets.com/ms_login/doc/static/index.html#/Compra/post_api_v1_generarBoleto     
+
+/* "Banco Guayaquil / App" (recaudacion por COMNET): consulta si ya se pago la factura de la compra y, si se
+   pago, el backend la confirma al instante (ademas el backend la revisa solo cada pocos minutos). */
+export const VerificarPagoRecaudacion = async (idRegistro) => {
+    const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/recaudacion/verificar", { idRegistro: Number(idRegistro) }, {
+        headers: {
+            'Content-Type': 'application/json',
+            'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+        }
+    })
+    return data
+}
