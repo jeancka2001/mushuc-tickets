@@ -8,10 +8,11 @@ import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import PersonAddIcon from "@mui/icons-material/PersonAdd";
 import {
-    AnularOrden, AprobarTransferenciaConAviso, BuscarClienteCasa593, ConfirmarCodigo, CrearCuenta, CrearOrden, DarVotos, DatosTransferencia,
-    EstadoCliente, GenerarLink, OrdenesPendientes, Paquetes, PedirCodigo, VerificarPago, Votacion,
+    AnularOrden, BuscarClienteCasa593, ComisionesCasa593, ConfirmarCodigo, CrearCuenta, CrearOrden, DarVotos, DatosTransferencia,
+    EstadoCliente, GenerarLink, OrdenesPendientes, Paquetes, PedirCodigo, RegistrarTransferencia, VerificarPago, Votacion,
 } from "utils/Casa593AdminQuery";
-import { dinero } from "./comunes";
+import { Obtenerlinkimagen } from "utils/Querypanel";
+import { cargosDeMetodo, dinero, METODO_DE_FORMULARIO } from "./comunes";
 
 // Cargo por servicio del link de pago: MISMA tabla que el bot ("Código resultado orden casa 593"),
 // para que el cliente pague igual compre por WhatsApp o desde la pagina. votos del plan -> dolares
@@ -283,11 +284,11 @@ const METODOS = [
     { valor: "pagoplux", texto: "Tarjeta (link PagoPlux)", ayuda: "Se genera un link de pago con tarjeta (pide cédula o RUC)." },
     { valor: "deuna", texto: "Banco Pichincha", ayuda: "Se genera un link que abre la app Deuna (Banco Pichincha) del cliente." },
     { valor: "banco", texto: "Banco Guayaquil", ayuda: "Paga en Banco Guayaquil, Facilito o la app del banco a COMNET - SPEED con su cédula (+ recargo de recaudación)." },
-    { valor: "transferencia", texto: "Transferencia bancaria", ayuda: "Sin cargo por servicio. Se acredita al ver el dinero en la cuenta." },
+    { valor: "transferencia", texto: "Transferencia bancaria", ayuda: "Se genera la orden con los datos de las cuentas. Con la foto del comprobante queda en revisión y un administrador la aprueba." },
 ];
 // Metodos que necesitan la cedula del cliente (PagoPlux la pide; en el banco se paga con la cedula)
 const PIDE_CEDULA = ["pagoplux", "banco"];
-const FORM_VACIO = { paqueteId: "", metodo: "", cedula: "", transferenciaLlego: "no", referencia: "", participanteId: "" };
+const FORM_VACIO = { paqueteId: "", metodo: "", cedula: "", participanteId: "" };
 const LIMITE_VOTO = 100; // La Casa 593 acepta hasta 100 votos por llamada
 
 // Errores del formulario (campo -> texto). Sin errores se puede generar la orden.
@@ -296,12 +297,11 @@ export const erroresVenta = (form, { tieneCedula }) => {
     if (!form.paqueteId) e.paqueteId = "Elige el paquete";
     if (!form.metodo) e.metodo = "Elige cómo paga el cliente";
     if (PIDE_CEDULA.includes(form.metodo) && !tieneCedula && ![10, 13].includes(form.cedula.length)) e.cedula = "Cédula (10 dígitos) o RUC (13 dígitos)";
-    if (form.metodo === "transferencia" && form.transferenciaLlego === "si" && form.referencia.trim().length < 3) e.referencia = "Escribe el N° de comprobante del banco";
     return e;
 };
 
 const textoTransferencia = (nombre, orden, datos) =>
-    `Hola ${nombre || ""} 👋 Para tus votos de La Casa 593 (${orden.paquete || ""}, ${orden.votos} votos) transfiere *${dinero(Number(orden.montoCentavos) / 100)}* ` +
+    `Hola ${nombre || ""} 👋 Para tus votos de La Casa 593 (${orden.paquete || ""}, ${orden.votos} votos) transfiere *${dinero(Number(datos.montoCentavos ?? orden.montoCentavos) / 100)}* ` +
     `a *${datos.titular}*${datos.ruc ? ` (RUC ${datos.ruc})` : ""}:\n` +
     (datos.cuentas || []).map((c) => `• ${c.banco} Cta. ${c.tipo} ${c.numero}`).join("\n") +
     "\n\nLuego envíanos la foto del comprobante. ¡Gracias!";
@@ -315,6 +315,7 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
     const [intento, setIntento] = useState(false);
     const [ocupado, setOcupado] = useState(false);
     const [resultado, setResultado] = useState(null);
+    const [comisiones, setComisiones] = useState(null);
 
     const cargar = async () => {
         try {
@@ -325,6 +326,8 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
     };
     useEffect(() => { cargar(); setForm(formInicial); setResultado(null); setIntento(false); }, [telefono]);
     useEffect(() => { Votacion().then(setVotacion).catch(() => setVotacion({ success: false })); }, []);
+    // Cargos por metodo (pestana Comisiones): solo para mostrar el total; el backend cobra lo mismo
+    useEffect(() => { Promise.resolve().then(ComisionesCasa593).then((r) => setComisiones(r?.success ? r.metodos : null)).catch(() => setComisiones(null)); }, []);
 
     const cambiar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }));
     const paquete = paquetes.find((p) => String(p.id) === String(form.paqueteId));
@@ -334,7 +337,9 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
     const ver = (campo) => (intento ? errores[campo] : undefined);
     const transferencia = form.metodo === "transferencia";
     const precio = paquete ? Number(paquete.precioCentavos) / 100 : 0;
-    const cargo = paquete && !transferencia ? cargoDe(Number(paquete.votos)) : 0;
+    const metodoBackend = METODO_DE_FORMULARIO[form.metodo];
+    const cargo = paquete && metodoBackend
+        ? cargosDeMetodo(comisiones, metodoBackend, Number(paquete.precioCentavos), cargoDe(Number(paquete.votos))).total / 100 : 0;
 
     // Mismo paquete sin pagar: se retoma esa compra (no se crea otra igual, igual que el bot)
     const obtenerOrden = async () => {
@@ -369,21 +374,14 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
         e.preventDefault();
         setIntento(true);
         if (Object.keys(errores).length) return notificar("Revisa los campos marcados", "warning");
-        const ref = form.referencia.trim();
-        const acreditarYa = transferencia && form.transferenciaLlego === "si";
-        if (acreditarYa && !window.confirm(`¿La transferencia de ${dinero(precio)} ya está en la cuenta (comprobante ${ref})?\nSe acreditan los votos al cliente.`)) return;
         setOcupado(true);
         try {
             const orden = await obtenerOrden();
             if (!orden) return;
-            if (acreditarYa) {
-                const r = await AprobarTransferenciaConAviso(orden.ordenId, ref);
-                if (r?.success) return acreditada(orden, r);
-                // No se acredito (p. ej. comprobante ya usado): la orden queda pendiente con los datos de la transferencia
-                notificar(r?.cancelado ? "No se acreditó: el comprobante ya se había usado. La orden quedó pendiente." : mensajeDe(r), "warning");
-            }
             if (transferencia) {
-                const d = await DatosTransferencia(telefono, orden.ordenId);
+                // Como una compra de tickets por transferencia: orden pendiente + datos de las cuentas; con la foto del
+                // comprobante queda "En revisión" y un administrador la aprueba en Órdenes (no se acredita desde aquí)
+                const d = await DatosTransferencia(telefono, orden.ordenId, cargoDe(Number(orden.votos)));
                 if (!d?.success) return notificar(mensajeDe(d), "warning");
                 setResultado({ tipo: "transferencia", orden, datos: d });
             } else {
@@ -455,25 +453,6 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
                     </Grid>
                 ) : null}
 
-                {transferencia ? (
-                    <>
-                        <Grid item xs={12} md={6}>
-                            <TextField select fullWidth size="small" label="¿La transferencia ya llegó?" value={form.transferenciaLlego} onChange={cambiar("transferenciaLlego")}
-                                helperText=" ">
-                                <MenuItem value="no">No: enviarle los datos de las cuentas</MenuItem>
-                                <MenuItem value="si">Sí: ya veo el dinero en la cuenta</MenuItem>
-                            </TextField>
-                        </Grid>
-                        {form.transferenciaLlego === "si" ? (
-                            <Grid item xs={12} md={6}>
-                                <TextField fullWidth size="small" label="N° de comprobante del banco" value={form.referencia} inputProps={{ maxLength: 60 }}
-                                    onChange={cambiar("referencia")} error={!!ver("referencia")}
-                                    helperText={ver("referencia") || "Acredita solo cuando veas el dinero. Queda guardado quién lo aprobó."} />
-                            </Grid>
-                        ) : null}
-                    </>
-                ) : null}
-
                 <Grid item xs={12} md={6}>
                     <Autocomplete size="small" options={participantes} value={participante} disabled={!participantes.length}
                         getOptionLabel={(p) => p.nombre + (p.estado ? ` · ${p.estado}` : "")}
@@ -492,16 +471,15 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
                             {participante ? <> → se los da a <b>{participante.nombre}</b></> : null}
                         </Typography>
                         <Typography variant="body2">
-                            Precio {dinero(precio)}{cargo ? <> + cargo por servicio {dinero(cargo)}</> : transferencia ? " (sin cargo por servicio)" : ""} ={" "}
-                            <b>Total {dinero(precio + cargo)}</b>
+                            Precio {dinero(precio)}{cargo ? <> + cargo por servicio {dinero(cargo)}</> : form.metodo ? " (sin cargo por servicio)" : ""} ={" "}
+                            <b>Total {dinero(precio + cargo)}</b>{form.metodo === "banco" ? " + recargo del banco" : ""}
                         </Typography>
                     </CardContent>
                 </Card>
             ) : <Box mb={2} />}
 
             <Button type="submit" variant="contained" disabled={ocupado}>
-                {ocupado ? "Generando..." : transferencia && form.transferenciaLlego === "si" ? "Generar orden y acreditar votos"
-                    : transferencia ? "Generar orden y datos de transferencia" : "Generar orden y link de pago"}
+                {ocupado ? "Generando..." : transferencia ? "Generar orden de compra" : "Generar orden y link de pago"}
             </Button>
         </Box>
     );
@@ -510,7 +488,7 @@ function FormularioVenta({ telefono, estado, cedulaInicial = "", onCambio, notif
 // ---------- Lo que sigue despues de generar la orden ----------
 function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, setOcupado, notificar, onAcreditada, onNueva }) {
     const { tipo, orden } = resultado;
-    const [referencia, setReferencia] = useState("");
+    const [comprobante, setComprobante] = useState(null); // null | { url } cuando ya se envio a revision
     const numeroWa = String(telefono).replace(/\D/g, "").replace(/^0/, "593");
     const monto = Number(orden.montoCentavos) / 100;
     const wa = (texto) => `https://wa.me/${numeroWa}?text=${encodeURIComponent(texto)}`;
@@ -523,15 +501,19 @@ function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, se
             else notificar(mensajeDe(r), r?.codigo === "PAGO_PENDIENTE" ? "info" : "warning");
         } catch (_e) { notificar("No se pudo verificar el pago", "error"); } finally { setOcupado(false); }
     };
-    const aprobar = async () => {
-        const ref = referencia.trim();
-        if (!window.confirm(`¿La transferencia de ${dinero(monto)} ya está en la cuenta (comprobante ${ref})?\nSe acreditan los votos al cliente.`)) return;
+    // Foto del comprobante -> la orden queda "En revisión" (como una compra de tickets en "Comprobar");
+    // un administrador la aprueba o rechaza en Órdenes -> Por revisar
+    const subirComprobante = async (archivo) => {
+        if (!archivo) return;
         setOcupado(true);
         try {
-            const r = await AprobarTransferenciaConAviso(orden.ordenId, ref);
-            if (r?.success) await onAcreditada(orden, r);
-            else notificar(r?.cancelado ? "No se acreditó: el comprobante ya se había usado." : mensajeDe(r), "warning");
-        } catch (_e) { notificar("No se pudo aprobar la transferencia", "error"); } finally { setOcupado(false); }
+            const url = await Obtenerlinkimagen(archivo);
+            if (!url) return notificar("No se pudo subir la foto del comprobante", "error");
+            const r = await RegistrarTransferencia(telefono, orden.ordenId, url);
+            if (r?.success && r.estado === "ACREDITADO") return await onAcreditada(orden, r);
+            if (r?.success) { setComprobante({ url }); notificar("Comprobante enviado: queda en revisión", "success"); }
+            else notificar(mensajeDe(r), "warning");
+        } catch (_e) { notificar("No se pudo enviar el comprobante", "error"); } finally { setOcupado(false); }
     };
 
     return (
@@ -602,8 +584,9 @@ function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, se
                 {tipo === "transferencia" ? (
                     <Box mb={2}>
                         <Typography variant="body2" mb={1}>
-                            El cliente transfiere <b>{dinero(monto)}</b> (sin cargo por servicio) a <b>{resultado.datos.titular}</b>
-                            {resultado.datos.ruc ? ` (RUC ${resultado.datos.ruc})` : ""}:
+                            Orden de compra pendiente. El cliente transfiere <b>{dinero(Number(resultado.datos.montoCentavos ?? orden.montoCentavos) / 100)}</b>
+                            {Number(resultado.datos.cargosCentavos) > 0 ? ` (incluye ${dinero(Number(resultado.datos.cargosCentavos) / 100)} de cargos)` : " (sin cargo por servicio)"} a{" "}
+                            <b>{resultado.datos.titular}</b>{resultado.datos.ruc ? ` (RUC ${resultado.datos.ruc})` : ""}:
                         </Typography>
                         <Box component="ul" sx={{ mt: 0, mb: 1.5, pl: 3 }}>
                             {(resultado.datos.cuentas || []).map((c) => (
@@ -615,17 +598,26 @@ function ResultadoVenta({ resultado, telefono, estado, participante, ocupado, se
                             Enviar datos por WhatsApp
                         </Button>
                         <Divider sx={{ mb: 1.5 }} />
-                        <Typography variant="body2" mb={1}>Cuando el dinero llegue a la cuenta:</Typography>
-                        <Box display="flex" gap={1} alignItems="center" flexWrap="wrap">
-                            <TextField size="small" label="N° de comprobante del banco" value={referencia} inputProps={{ maxLength: 60 }}
-                                onChange={(e) => setReferencia(e.target.value)} />
-                            <Button variant="contained" color="success" disabled={ocupado || referencia.trim().length < 3} onClick={aprobar}>
-                                Ya llegó: acreditar votos
-                            </Button>
-                        </Box>
-                        <Typography variant="caption" color="text.secondary" display="block" mt={1}>
-                            La orden queda pendiente en la pestaña Órdenes (método Transferencia) hasta que la acredites.
-                        </Typography>
+                        {comprobante ? (
+                            <Alert severity="info">
+                                Comprobante enviado: la orden quedó <b>en revisión</b>. Un administrador la aprueba en <b>Órdenes → Por revisar</b> y
+                                ahí se acreditan los votos{participante ? <>. Luego dale los votos a {participante.nombre} desde "Dar votos"</> : null}.{" "}
+                                <Link href={comprobante.url} target="_blank" rel="noreferrer">Ver comprobante</Link>
+                            </Alert>
+                        ) : (
+                            <>
+                                <Typography variant="body2" mb={1}>Cuando el cliente envíe el comprobante, sube la foto:</Typography>
+                                <Button variant="contained" component="label" disabled={ocupado}>
+                                    {ocupado ? "Enviando..." : "Subir comprobante"}
+                                    <input hidden type="file" accept="image/*,application/pdf" data-testid="comprobante"
+                                        onChange={(e) => { subirComprobante(e.target.files && e.target.files[0]); e.target.value = ""; }} />
+                                </Button>
+                                <Typography variant="caption" color="text.secondary" display="block" mt={1}>
+                                    La orden queda pendiente en Órdenes (método Transferencia). Con el comprobante pasa a "Por revisar" y un administrador
+                                    la aprueba; no se acredita desde aquí.
+                                </Typography>
+                            </>
+                        )}
                     </Box>
                 ) : null}
 

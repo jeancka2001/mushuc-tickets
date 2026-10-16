@@ -93,3 +93,21 @@ export function FiltroFechas({ rango, setRango }) {
         </Box>
     );
 }
+
+// ---------- Cargos por metodo de pago (Casa 593 -> Comisiones; mismo calculo que cargosDeOrden en el backend) ----------
+// Clave del formulario de venta -> metodo del backend
+export const METODO_DE_FORMULARIO = { pagoplux: "PAGOPLUX", deuna: "DEUNA", banco: "RECAUDACION", transferencia: "TRANSFERENCIA" };
+export const COMISIONES_DEFECTO = {
+    PAGOPLUX: { cargoPlan: true, porcentaje: 0, fijoCentavos: 0 },
+    DEUNA: { cargoPlan: true, porcentaje: 0, fijoCentavos: 0 },
+    RECAUDACION: { cargoPlan: true, porcentaje: 0, fijoCentavos: 0 },
+    TRANSFERENCIA: { cargoPlan: false, porcentaje: 0, fijoCentavos: 0 },
+};
+// Cargos en centavos: cargo del plan (si el metodo lo cobra) + % del precio + fijo
+export const cargosDeMetodo = (comisiones, metodo, precioCentavos, cargoPlanDolares) => {
+    const c = (comisiones && comisiones[metodo]) || COMISIONES_DEFECTO[metodo] || COMISIONES_DEFECTO.PAGOPLUX;
+    const plan = c.cargoPlan ? Math.round(Number(cargoPlanDolares || 0) * 100) : 0;
+    const porcentaje = Math.round(Number(precioCentavos || 0) * Number(c.porcentaje || 0) / 100);
+    const fijo = Math.max(0, Math.round(Number(c.fijoCentavos || 0)));
+    return { plan, porcentaje, fijo, total: plan + porcentaje + fijo };
+};

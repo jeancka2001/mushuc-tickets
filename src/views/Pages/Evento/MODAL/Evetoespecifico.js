@@ -12,6 +12,7 @@ import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
 import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
+import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
@@ -52,6 +53,8 @@ const EventoEspecifico = () => {
     const [dispoible, setDisponible] = useState([])
     const [global, setGobal] = useState([])
     const [comentarios, SetCometarios] = useState([])
+    // Pestana "Localidades y asientos": se monta al abrirla (lee todos los asientos del evento)
+    const [verLocalidadesAsientos, setVerLocalidadesAsientos] = useState(false)
     const [activeTab, setActiveTab] = useState("PRECIOS");
     let valores = useSelector(state => state.SuscritorSlice.modal)
     let [tickes, setTikes] = useState([])
@@ -1805,6 +1808,9 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#canales-venta">Canales y venta por personal</a>
                                     </li>
                                     <li className="nav-item">
+                                        <a className="nav-link" data-toggle="tab" href="#localidades-asientos" onClick={() => setVerLocalidadesAsientos(true)}>Localidades y asientos</a>
+                                    </li>
+                                    <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#info">Info</a>
                                     </li>
                                 </ul>
@@ -2347,6 +2353,10 @@ console.log("descargando", id);
                                     {/* Canales de venta por localidad y venta por personal sin comisiones */}
                                     <div className="tab-pane fade" id="canales-venta">
                                         <VentaPersonalPanel codigoEvento={id} />
+                                    </div>
+                                    {/* Cambiar tipo / agregar filas, mesas o sillas / localidades nuevas sin perder ventas */}
+                                    <div className="tab-pane fade" id="localidades-asientos">
+                                        {verLocalidadesAsientos ? <LocalidadesAsientosPanel codigoEvento={id} /> : null}
                                     </div>
                                     {/* Info */}
                                     <div className="tab-pane fade" id="info">

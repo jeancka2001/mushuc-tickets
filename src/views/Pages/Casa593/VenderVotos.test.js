@@ -4,7 +4,9 @@ import userEvent from "@testing-library/user-event"
 import "@testing-library/jest-dom"
 
 jest.mock("utils/Casa593AdminQuery")
+jest.mock("utils/Querypanel", () => ({ Obtenerlinkimagen: jest.fn() }))
 const q = require("utils/Casa593AdminQuery")
+const { Obtenerlinkimagen } = require("utils/Querypanel")
 const { default: VenderVotos, erroresVenta, erroresCliente } = require("./VenderVotos")
 
 const PAQUETES = [
@@ -180,13 +182,14 @@ const elegir = async (u, campo, opcion) => {
 }
 
 test("validacion del formulario", () => {
-    const vacio = { paqueteId: "", metodo: "", cedula: "", transferenciaLlego: "no", referencia: "", participanteId: "" }
+    const vacio = { paqueteId: "", metodo: "", cedula: "", participanteId: "" }
     expect(erroresVenta(vacio, { tieneCedula: false })).toEqual({ paqueteId: "Elige el paquete", metodo: "Elige cómo paga el cliente" })
     expect(erroresVenta({ ...vacio, paqueteId: "k10", metodo: "pagoplux", cedula: "123" }, { tieneCedula: false })).toHaveProperty("cedula")
     expect(erroresVenta({ ...vacio, paqueteId: "k10", metodo: "pagoplux" }, { tieneCedula: true })).toEqual({})
     expect(erroresVenta({ ...vacio, paqueteId: "k10", metodo: "pagoplux", cedula: "0912345678001" }, { tieneCedula: false })).toEqual({})
     expect(erroresVenta({ ...vacio, paqueteId: "k10", metodo: "deuna" }, { tieneCedula: false })).toEqual({})
-    expect(erroresVenta({ ...vacio, paqueteId: "k10", metodo: "transferencia", transferenciaLlego: "si", referencia: " 1 " }, {})).toHaveProperty("referencia")
+    // Transferencia: ya no se pide "ya llegó" ni el N° de comprobante al crear la orden
+    expect(erroresVenta({ ...vacio, paqueteId: "k10", metodo: "transferencia" }, {})).toEqual({})
 })
 
 test("sin paquete ni metodo no genera la orden y marca los campos", async () => {
@@ -254,59 +257,43 @@ test("banco guayaquil: pide la cedula y muestra codigo, cedula y total para paga
     expect(screen.getByRole("link", { name: /Enviar por WhatsApp/ })).toHaveAttribute("href", expect.stringContaining(encodeURIComponent("COMNET - SPEED")))
 })
 
-test("transferencia que ya llego: pide el comprobante, acredita y da los votos de a 100", async () => {
-    q.AprobarTransferenciaCasa593.mockResolvedValue({ success: true, votosAcreditados: 150, saldoVotos: 150 })
-    q.DarVotos.mockImplementation(async ({ cantidad }) => ({ success: true, cantidad }))
-    const u = await abrirCliente()
-    await elegir(u, "Paquete de votos", "Pack 150")
-    await elegir(u, "Método de pago", "Transferencia")
-    expect(screen.getByText(/sin cargo por servicio/)).toHaveTextContent("Total $ 9.99")
-    await elegir(u, "¿La transferencia ya llegó\\?", "Sí: ya veo el dinero")
-    await u.click(screen.getByRole("button", { name: /Generar orden y acreditar votos/ }))
-    expect(await screen.findByText("Escribe el N° de comprobante del banco")).toBeInTheDocument()
-    expect(window.confirm).not.toHaveBeenCalled()
-
-    await u.type(screen.getByLabelText("N° de comprobante del banco"), "00123456")
-    await u.type(screen.getByLabelText("Dar los votos a (opcional)"), "Mi")
-    await u.click(await screen.findByRole("option", { name: "Mia" }))
-    await u.click(screen.getByRole("button", { name: /Generar orden y acreditar votos/ }))
-    expect(await screen.findByText(/Pago confirmado/)).toHaveTextContent("Se dieron 150 a Mia")
-    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("$ 9.99"))
-    expect(q.AprobarTransferenciaCasa593).toHaveBeenCalledWith("o-k150", "00123456")
-    expect(q.DarVotos.mock.calls.map((c) => c[0].cantidad)).toEqual([100, 50])
-})
-
-test("transferencia: si cancela la confirmacion no se crea ninguna orden", async () => {
-    window.confirm.mockReturnValue(false)
-    const u = await abrirCliente()
-    await elegir(u, "Paquete de votos", "Pack 10")
-    await elegir(u, "Método de pago", "Transferencia")
-    await elegir(u, "¿La transferencia ya llegó\\?", "Sí: ya veo el dinero")
-    await u.type(screen.getByLabelText("N° de comprobante del banco"), "777888")
-    await u.click(screen.getByRole("button", { name: /Generar orden y acreditar votos/ }))
-    expect(window.confirm).toHaveBeenCalled()
-    expect(q.CrearOrden).not.toHaveBeenCalled()
-    expect(q.AprobarTransferenciaCasa593).not.toHaveBeenCalled()
-})
-
-test("transferencia que aun no llega: muestra las cuentas, el mensaje de WhatsApp y se acredita despues", async () => {
-    q.DatosTransferencia.mockResolvedValue({ success: true, titular: "TICKETSECUADOR S.A.", ruc: "0993377293001", montoCentavos: 249,
+test("transferencia: genera la orden de compra con las cuentas; con el comprobante queda en revision (no se acredita aqui)", async () => {
+    q.DatosTransferencia.mockResolvedValue({ success: true, titular: "TICKETSECUADOR S.A.", ruc: "0993377293001", montoCentavos: 249, cargosCentavos: 0,
         cuentas: [{ banco: "Banco Pichincha", tipo: "Corriente", numero: "2100298093" }] })
-    q.AprobarTransferenciaCasa593.mockResolvedValue({ success: true, votosAcreditados: 30, saldoVotos: 30 })
+    q.RegistrarTransferencia.mockResolvedValue({ success: true, estado: "EN_REVISION" })
+    Obtenerlinkimagen.mockResolvedValue("https://img/comprobante.jpg")
     const u = await abrirCliente()
     await elegir(u, "Paquete de votos", "Pack 30")
     await elegir(u, "Método de pago", "Transferencia")
-    await u.click(screen.getByRole("button", { name: /Generar orden y datos de transferencia/ }))
+    expect(screen.queryByLabelText(/ya llegó/)).not.toBeInTheDocument()
+    expect(screen.getByText(/sin cargo por servicio/)).toHaveTextContent("Total $ 2.49")
+    await u.click(screen.getByRole("button", { name: /Generar orden de compra/ }))
     expect(await screen.findByText("2100298093")).toBeInTheDocument()
+    expect(q.DatosTransferencia).toHaveBeenCalledWith("0991234567", "o-k30", 0.43)
     const wa = decodeURIComponent(screen.getByRole("link", { name: /Enviar datos por WhatsApp/ }).getAttribute("href"))
     expect(wa).toContain("transfiere *$ 2.49* a *TICKETSECUADOR S.A.* (RUC 0993377293001)")
-    expect(wa).toContain("• Banco Pichincha Cta. Corriente 2100298093")
+    expect(screen.queryByRole("button", { name: /Ya llegó/ })).not.toBeInTheDocument()
     expect(q.AprobarTransferenciaCasa593).not.toHaveBeenCalled()
 
-    await u.type(screen.getByLabelText("N° de comprobante del banco"), "555666")
-    await u.click(screen.getByRole("button", { name: /Ya llegó: acreditar votos/ }))
-    expect(await screen.findByText(/Pago confirmado/)).toHaveTextContent("+30 votos")
-    expect(q.AprobarTransferenciaCasa593).toHaveBeenCalledWith("o-k30", "555666")
+    const foto = new File(["x"], "comprobante.jpg", { type: "image/jpeg" })
+    await u.upload(screen.getByTestId("comprobante"), foto)
+    expect(await screen.findByText(/quedó/)).toHaveTextContent("en revisión")
+    expect(Obtenerlinkimagen).toHaveBeenCalledWith(foto)
+    expect(q.RegistrarTransferencia).toHaveBeenCalledWith("0991234567", "o-k30", "https://img/comprobante.jpg")
+    expect(q.AprobarTransferenciaCasa593).not.toHaveBeenCalled()
+    expect(screen.queryByText(/Pago confirmado/)).not.toBeInTheDocument()
+})
+
+test("transferencia con cargos configurados en Comisiones: el total y lo que se pide transferir los incluyen", async () => {
+    q.ComisionesCasa593.mockResolvedValue({ success: true, metodos: { TRANSFERENCIA: { cargoPlan: false, porcentaje: 0, fijoCentavos: 30 } } })
+    q.DatosTransferencia.mockResolvedValue({ success: true, titular: "TICKETSECUADOR S.A.", montoCentavos: 279, cargosCentavos: 30,
+        cuentas: [{ banco: "Banco Pichincha", tipo: "Corriente", numero: "2100298093" }] })
+    const u = await abrirCliente()
+    await elegir(u, "Paquete de votos", "Pack 30")
+    await elegir(u, "Método de pago", "Transferencia")
+    expect(await screen.findByText(/cargo por servicio/)).toHaveTextContent("Precio $ 2.49 + cargo por servicio $ 0.30 = Total $ 2.79")
+    await u.click(screen.getByRole("button", { name: /Generar orden de compra/ }))
+    expect(await screen.findByText(/incluye \$ 0.30 de cargos/)).toBeInTheDocument()
 })
 
 test("el mismo paquete sin pagar se retoma (no se crea otra orden) y se puede anular", async () => {
@@ -337,36 +324,5 @@ test("si La Casa 593 no deja crear la orden se avisa y no se genera link", async
     await u.click(screen.getByRole("button", { name: /Generar orden y link de pago/ }))
     await waitFor(() => expect(notificar).toHaveBeenCalledWith("El cliente ya tiene 3 compras sin pagar. Paga o anula una.", "warning"))
     expect(q.GenerarLink).not.toHaveBeenCalled()
-})
-
-test("transferencia que ya llego con un comprobante ya usado: si no confirma, no acredita y deja la orden pendiente con las cuentas", async () => {
-    window.confirm.mockReturnValueOnce(true).mockReturnValueOnce(false)
-    q.AprobarTransferenciaCasa593.mockResolvedValue({ success: false, codigo: "COMPROBANTE_DUPLICADO", mensaje: "El comprobante 777888 ya se usó en la orden de votos o-9 (ACREDITADO)" })
-    q.DatosTransferencia.mockResolvedValue({ success: true, titular: "TICKETSECUADOR S.A.", ruc: "0993377293001", montoCentavos: 99,
-        cuentas: [{ banco: "Banco Pichincha", tipo: "Corriente", numero: "2100298093" }] })
-    const u = await abrirCliente()
-    await elegir(u, "Paquete de votos", "Pack 10")
-    await elegir(u, "Método de pago", "Transferencia")
-    await elegir(u, "¿La transferencia ya llegó\?", "Sí: ya veo el dinero")
-    await u.type(screen.getByLabelText("N° de comprobante del banco"), "777888")
-    await u.click(screen.getByRole("button", { name: /Generar orden y acreditar votos/ }))
-    expect(await screen.findByText("2100298093")).toBeInTheDocument()
-    expect(notificar).toHaveBeenCalledWith("No se acreditó: el comprobante ya se había usado. La orden quedó pendiente.", "warning")
-    expect(q.AprobarTransferenciaCasa593).toHaveBeenCalledTimes(1)
-    expect(screen.queryByText(/Pago confirmado/)).not.toBeInTheDocument()
-})
-
-test("transferencia con comprobante ya usado y el admin confirma que es otro pago: se acredita", async () => {
-    window.confirm.mockReturnValue(true)
-    q.AprobarTransferenciaCasa593.mockResolvedValueOnce({ success: false, codigo: "COMPROBANTE_DUPLICADO", mensaje: "El comprobante 777888 ya se usó en la orden de votos o-9 (ACREDITADO)" })
-        .mockResolvedValueOnce({ success: true, votosAcreditados: 10, saldoVotos: 10 })
-    const u = await abrirCliente()
-    await elegir(u, "Paquete de votos", "Pack 10")
-    await elegir(u, "Método de pago", "Transferencia")
-    await elegir(u, "¿La transferencia ya llegó\?", "Sí: ya veo el dinero")
-    await u.type(screen.getByLabelText("N° de comprobante del banco"), "777888")
-    await u.click(screen.getByRole("button", { name: /Generar orden y acreditar votos/ }))
-    expect(await screen.findByText(/Pago confirmado/)).toHaveTextContent("+10 votos")
-    expect(q.AprobarTransferenciaCasa593.mock.calls).toEqual([["o-k10", "777888"], ["o-k10", "777888", true]])
 })
 

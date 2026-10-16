@@ -1,0 +1,354 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { Typography } from "@mui/material";
+import { useDispatch } from "react-redux";
+import { setToastes } from "StoreRedux/Slice/ToastSlice";
+import { AplicarDiseno, CrearLocalidadEvento, LocalidadesDelEvento, RevisarDiseno } from "utils/LocalidadesEventoQuery";
+
+/* Evento -> "Localidades y asientos". Cambia los asientos de una localidad que ya esta a la venta sin crear otro
+   evento ni perder ventas: cambiar de tipo (correlativo, filas, mesas), agregar filas/mesas/sillas o quitar
+   asientos libres, y crear localidades nuevas. Siempre se revisa antes de aplicar; el backend no deja quitar
+   asientos vendidos, reservados o impresos, y al cambiar de tipo los reubica en orden conservando su QR. */
+
+const TIPOS = [
+    { valor: "correlativo", texto: "Correlativo (sin numerar)" },
+    { valor: "fila", texto: "Numerada por filas" },
+    { valor: "mesa", texto: "Numerada por mesas" },
+];
+const textoTipo = (t) => (TIPOS.find((x) => x.valor === t) || { texto: t || "—" }).texto;
+
+// A, B ... Z, AA, AB ...
+export const letra = (n) => {
+    let s = "";
+    let x = n;
+    do { s = String.fromCharCode(65 + (x % 26)) + s; x = Math.floor(x / 26) - 1; } while (x >= 0);
+    return s;
+};
+const siguienteLetra = (usadas) => {
+    const set = new Set(usadas.map((u) => String(u).toUpperCase()));
+    for (let i = 0; i < 2000; i++) if (!set.has(letra(i))) return letra(i);
+    return `F${usadas.length + 1}`;
+};
+const numeroFinal = (texto) => { const m = String(texto || "").match(/(\d+)\s*$/); return m ? Number(m[1]) : 0; };
+const mostrarMesa = (m) => String(m || "").split("__")[0];
+
+// Diseno editable a partir del real (con "ocupados" para no dejar borrar lo vendido)
+const disenoInicial = (tipo, actual) => {
+    if (actual && actual.tipo === tipo) return JSON.parse(JSON.stringify(actual));
+    const total = actual ? (actual.tipo === "correlativo" ? actual.cantidad
+        : (actual.filas || []).reduce((s, f) => s + (f.sillas || (f.mesas || []).reduce((a, m) => a + m.sillas, 0)), 0)) : 0;
+    if (tipo === "correlativo") return { tipo, cantidad: total || 100 };
+    if (tipo === "fila") return { tipo, filas: [{ fila: "A", sillas: 10 }] };
+    return { tipo, filas: [{ fila: "A", mesas: [{ mesa: "A1", sillas: 6 }] }] };
+};
+// Lo que se manda al backend (sin "ocupados")
+const limpiarDiseno = (d) => (d.tipo === "correlativo" ? { tipo: d.tipo, cantidad: Number(d.cantidad) }
+    : d.tipo === "fila" ? { tipo: d.tipo, filas: d.filas.map((f) => ({ fila: f.fila, sillas: Number(f.sillas) })) }
+        : { tipo: d.tipo, filas: d.filas.map((f) => ({ fila: f.fila, mesas: f.mesas.map((m) => ({ mesa: m.mesa, sillas: Number(m.sillas) })) })) });
+export const totalAsientos = (d) => (d.tipo === "correlativo" ? Number(d.cantidad) || 0
+    : d.tipo === "fila" ? d.filas.reduce((s, f) => s + (Number(f.sillas) || 0), 0)
+        : d.filas.reduce((s, f) => s + f.mesas.reduce((a, m) => a + (Number(m.sillas) || 0), 0), 0));
+
+// ---------- Editor del diseno (correlativo / filas / mesas) ----------
+export function EditorDiseno({ diseno, setDiseno, existentes }) {
+    const [agregar, setAgregar] = useState({ filas: 1, sillas: 10, mesas: 1, sillasMesa: 6 });
+    const esNuevaFila = (fila) => !(existentes && existentes.has(`F|${String(fila).toUpperCase()}`));
+    const esNuevaMesa = (mesa) => !(existentes && existentes.has(`M|${String(mesa).toUpperCase()}`));
+    const cambiar = (fn) => setDiseno((d) => { const c = JSON.parse(JSON.stringify(d)); fn(c); return c; });
+    const num = (v) => Math.max(0, parseInt(v, 10) || 0);
+    const ag = (campo) => (e) => setAgregar((a) => ({ ...a, [campo]: e.target.value }));
+
+    if (diseno.tipo === "correlativo") {
+        return (
+            <div className="d-flex align-items-center gap-2 flex-wrap">
+                <label className="mb-0">Cantidad de entradas</label>
+                <input type="number" min={1} className="form-control form-control-sm" style={{ width: 140 }} value={diseno.cantidad}
+                    onChange={(e) => cambiar((d) => { d.cantidad = num(e.target.value); })} />
+                {diseno.ocupados ? <small className="text-muted">{diseno.ocupados} vendidas / reservadas (no puede quedar con menos)</small> : null}
+            </div>
+        );
+    }
+
+    if (diseno.tipo === "fila") {
+        const agregarFilas = () => cambiar((d) => {
+            for (let i = 0; i < num(agregar.filas); i++) d.filas.push({ fila: siguienteLetra(d.filas.map((f) => f.fila)), sillas: num(agregar.sillas) || 1 });
+        });
+        return (
+            <div>
+                <table className="table table-sm align-middle mb-2">
+                    <thead><tr><th>Fila</th><th style={{ width: 130 }}>Sillas</th><th>Vendidas</th><th /></tr></thead>
+                    <tbody>
+                        {diseno.filas.map((f, i) => (
+                            <tr key={i}>
+                                <td>
+                                    {esNuevaFila(f.fila)
+                                        ? <input className="form-control form-control-sm" style={{ width: 90 }} value={f.fila} onChange={(e) => cambiar((d) => { d.filas[i].fila = e.target.value; })} />
+                                        : <b>{f.fila}</b>}
+                                </td>
+                                <td><input type="number" min={1} className="form-control form-control-sm" value={f.sillas}
+                                    onChange={(e) => cambiar((d) => { d.filas[i].sillas = num(e.target.value); })} /></td>
+                                <td>{f.ocupados ? <span className="badge bg-warning text-dark">{f.ocupados}</span> : <small className="text-muted">0</small>}</td>
+                                <td className="text-end">
+                                    <button type="button" className="btn btn-sm btn-outline-danger" disabled={!!f.ocupados || diseno.filas.length === 1}
+                                        title={f.ocupados ? "Tiene asientos vendidos" : "Quitar fila"} onClick={() => cambiar((d) => { d.filas.splice(i, 1); })}>Quitar</button>
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+                <div className="d-flex align-items-center gap-2 flex-wrap">
+                    <span>Agregar</span>
+                    <input type="number" min={1} className="form-control form-control-sm" style={{ width: 80 }} value={agregar.filas} onChange={ag("filas")} />
+                    <span>fila(s) de</span>
+                    <input type="number" min={1} className="form-control form-control-sm" style={{ width: 80 }} value={agregar.sillas} onChange={ag("sillas")} />
+                    <span>sillas</span>
+                    <button type="button" className="btn btn-sm btn-outline-primary" onClick={agregarFilas}>Agregar filas</button>
+                </div>
+            </div>
+        );
+    }
+
+    // Mesas
+    const todasLasMesas = () => diseno.filas.flatMap((f) => f.mesas.map((m) => m.mesa));
+    const mesasNuevas = (d, fila, cantidad, sillas) => {
+        const usadas = new Set(d.filas.flatMap((f) => f.mesas.map((m) => String(m.mesa).toUpperCase())));
+        let n = fila.mesas.reduce((mx, m) => Math.max(mx, numeroFinal(mostrarMesa(m.mesa))), 0);
+        for (let i = 0; i < cantidad; i++) {
+            let nombre;
+            do { nombre = `${fila.fila}${++n}`; } while (usadas.has(nombre.toUpperCase()));
+            usadas.add(nombre.toUpperCase());
+            fila.mesas.push({ mesa: nombre, sillas });
+        }
+    };
+    return (
+        <div>
+            {diseno.filas.map((f, i) => {
+                const vendidasFila = f.mesas.reduce((s, m) => s + (m.ocupados || 0), 0);
+                return (
+                    <div key={i} className="border rounded p-2 mb-2">
+                        <div className="d-flex align-items-center gap-2 mb-2">
+                            <span>Fila</span>
+                            {f.mesas.every((m) => esNuevaMesa(m.mesa)) && esNuevaFila(f.fila)
+                                ? <input className="form-control form-control-sm" style={{ width: 90 }} value={f.fila} onChange={(e) => cambiar((d) => { d.filas[i].fila = e.target.value; })} />
+                                : <b>{f.fila}</b>}
+                            <button type="button" className="btn btn-sm btn-outline-danger ms-auto" disabled={!!vendidasFila || diseno.filas.length === 1}
+                                title={vendidasFila ? "Tiene asientos vendidos" : "Quitar fila"} onClick={() => cambiar((d) => { d.filas.splice(i, 1); })}>Quitar fila</button>
+                        </div>
+                        <table className="table table-sm align-middle mb-2">
+                            <thead><tr><th>Mesa</th><th style={{ width: 130 }}>Sillas</th><th>Vendidas</th><th /></tr></thead>
+                            <tbody>
+                                {f.mesas.map((m, j) => (
+                                    <tr key={j}>
+                                        <td>
+                                            {esNuevaMesa(m.mesa)
+                                                ? <input className="form-control form-control-sm" style={{ width: 110 }} value={m.mesa} onChange={(e) => cambiar((d) => { d.filas[i].mesas[j].mesa = e.target.value; })} />
+                                                : <b>{mostrarMesa(m.mesa)}</b>}
+                                        </td>
+                                        <td><input type="number" min={1} className="form-control form-control-sm" value={m.sillas}
+                                            onChange={(e) => cambiar((d) => { d.filas[i].mesas[j].sillas = num(e.target.value); })} /></td>
+                                        <td>{m.ocupados ? <span className="badge bg-warning text-dark">{m.ocupados}</span> : <small className="text-muted">0</small>}</td>
+                                        <td className="text-end">
+                                            <button type="button" className="btn btn-sm btn-outline-danger" disabled={!!m.ocupados || f.mesas.length === 1}
+                                                title={m.ocupados ? "Tiene asientos vendidos" : "Quitar mesa"} onClick={() => cambiar((d) => { d.filas[i].mesas.splice(j, 1); })}>Quitar</button>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                        <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <span>Agregar</span>
+                            <input type="number" min={1} className="form-control form-control-sm" style={{ width: 70 }} value={agregar.mesas} onChange={ag("mesas")} />
+                            <span>mesa(s) de</span>
+                            <input type="number" min={1} className="form-control form-control-sm" style={{ width: 70 }} value={agregar.sillasMesa} onChange={ag("sillasMesa")} />
+                            <span>sillas a la fila {f.fila}</span>
+                            <button type="button" className="btn btn-sm btn-outline-primary"
+                                onClick={() => cambiar((d) => mesasNuevas(d, d.filas[i], num(agregar.mesas), num(agregar.sillasMesa) || 1))}>Agregar mesas</button>
+                        </div>
+                    </div>
+                );
+            })}
+            <button type="button" className="btn btn-sm btn-outline-primary"
+                onClick={() => cambiar((d) => {
+                    const fila = { fila: siguienteLetra(d.filas.map((x) => x.fila)), mesas: [] };
+                    d.filas.push(fila);
+                    mesasNuevas(d, fila, num(agregar.mesas) || 1, num(agregar.sillasMesa) || 1);
+                })}>
+                Agregar fila de mesas
+            </button>
+            <small className="text-muted d-block mt-1">{todasLasMesas().length} mesas</small>
+        </div>
+    );
+}
+
+// ---------- Resultado de la revision ----------
+function Revision({ r }) {
+    if (!r) return null;
+    const cambioTipo = r.tipoAnterior !== r.tipoNuevo;
+    return (
+        <div className={`alert ${r.conflictos && r.conflictos.length ? "alert-danger" : "alert-info"} py-2 mt-3 mb-2`}>
+            {cambioTipo ? <div>Cambia de <b>{textoTipo(r.tipoAnterior)}</b> a <b>{textoTipo(r.tipoNuevo)}</b>.</div> : null}
+            <div>
+                Se mantienen <b>{r.mantener}</b> asientos · se agregan <b>{r.agregar}</b> · se quitan <b>{r.quitar}</b> libres
+                {r.mover ? <> · se reubican <b>{r.mover}</b> vendidos/reservados</> : null} · total <b>{r.total}</b>.
+            </div>
+            {r.movidos && r.movidos.length ? (
+                <details className="mt-1">
+                    <summary>Ver reubicaciones (conservan su compra y su QR)</summary>
+                    <ul className="mb-0 small">{r.movidos.map((m) => <li key={m.id}>{m.de} → {m.a}</li>)}</ul>
+                </details>
+            ) : null}
+            {(r.conflictos || []).map((c, i) => <div key={i} className="fw-bold">⚠ {c}</div>)}
+            {r.otrosEventos && r.otrosEventos.length ? (
+                <div className="fw-bold text-danger">⚠ Esta localidad también la usa {r.otrosEventos.join(", ")}: el cambio afecta a esos eventos.</div>
+            ) : null}
+        </div>
+    );
+}
+
+// ---------- Panel ----------
+function LocalidadesAsientosPanel({ codigoEvento }) {
+    const dispatch = useDispatch();
+    const [lista, setLista] = useState(null);
+    const [error, setError] = useState("");
+    const [editando, setEditando] = useState(null); // { loc, diseno } | { nueva: true, diseno, nombre, ... }
+    const [revision, setRevision] = useState(null);
+    const [ocupado, setOcupado] = useState(false);
+
+    const toast = (message, ok = true) =>
+        dispatch(setToastes({ show: true, message, color: ok ? "bg-success" : "bg-danger", estado: ok ? "Listo" : "Error" }));
+
+    const cargar = useCallback(() => {
+        if (!codigoEvento) return;
+        setError("");
+        LocalidadesDelEvento(codigoEvento)
+            .then((r) => { if (r?.success) setLista(r.data || []); else { setLista([]); setError(r?.message || "No se pudieron cargar las localidades"); } })
+            .catch(() => { setLista([]); setError("No se pudieron cargar las localidades"); });
+    }, [codigoEvento]);
+    useEffect(() => { cargar(); }, [cargar]);
+
+    const setDiseno = (fn) => { setRevision(null); setEditando((e) => ({ ...e, diseno: typeof fn === "function" ? fn(e.diseno) : fn })); };
+    const editar = (loc) => { setRevision(null); setEditando({ loc, diseno: disenoInicial(loc.tipo, loc.diseno) }); };
+    const nueva = () => { setRevision(null); setEditando({ nueva: true, nombre: "", descripcion: "", precio: "", comision: "1", diseno: disenoInicial("correlativo", null) }); };
+    const cambiarTipo = (tipo) => setDiseno(disenoInicial(tipo, editando.loc ? editando.loc.diseno : null));
+
+    const existentes = editando && editando.loc ? new Set([
+        ...((editando.loc.diseno.filas || []).map((f) => `F|${String(f.fila).toUpperCase()}`)),
+        ...((editando.loc.diseno.filas || []).flatMap((f) => (f.mesas || []).map((m) => `M|${String(m.mesa).toUpperCase()}`))),
+    ]) : new Set();
+
+    const revisar = async () => {
+        setOcupado(true);
+        try {
+            const r = await RevisarDiseno(codigoEvento, editando.loc.id_localidades, limpiarDiseno(editando.diseno));
+            if (r?.success || r?.conflictos) setRevision(r); else toast(r?.message || "No se pudo revisar", false);
+        } catch (_e) { toast("No se pudo revisar", false); } finally { setOcupado(false); }
+    };
+    const aplicar = async () => {
+        if (!window.confirm(`¿Aplicar los cambios a "${editando.loc.localidad}"? Se modifican los asientos a la venta.`)) return;
+        setOcupado(true);
+        try {
+            const r = await AplicarDiseno(codigoEvento, editando.loc.id_localidades, limpiarDiseno(editando.diseno));
+            if (r?.success) { toast(r.aplicado ? "Localidad actualizada" : "No había cambios"); setEditando(null); setRevision(null); cargar(); }
+            else { setRevision(r?.conflictos ? r : null); toast(r?.message || "No se pudo aplicar", false); }
+        } catch (_e) { toast("No se pudo aplicar", false); } finally { setOcupado(false); }
+    };
+    const crear = async () => {
+        const e = editando;
+        if (!e.nombre.trim()) return toast("Escribe el nombre de la localidad", false);
+        if (!(Number(e.precio) >= 0) || e.precio === "") return toast("Escribe el precio", false);
+        setOcupado(true);
+        try {
+            const r = await CrearLocalidadEvento(codigoEvento, { nombre: e.nombre.trim(), descripcion: e.descripcion.trim(), diseno: limpiarDiseno(e.diseno),
+                precio_normal: Number(e.precio), comision_boleto: Number(e.comision || 0) });
+            if (r?.success) {
+                toast(r.enMapa === false
+                    ? `Localidad creada, pero el evento no tiene mapa: en la página no se verá (sí en la app de venta)`
+                    : `Localidad "${e.nombre.trim()}" creada con ${r.asientos} asientos: ya se vende`, r.enMapa !== false);
+                setEditando(null); cargar();
+            }
+            else toast(r?.message || "No se pudo crear la localidad", false);
+        } catch (_e) { toast("No se pudo crear la localidad", false); } finally { setOcupado(false); }
+    };
+
+    if (!lista) return <div className="py-3"><small className="text-muted">Cargando localidades…</small></div>;
+
+    return (
+        <div className="py-3">
+            <Typography variant="h6" className="mb-1">Localidades y asientos del evento</Typography>
+            <Typography variant="body2" className="text-muted mb-3">
+                Cambia una localidad sin crear otro evento: pasarla de correlativo a filas o mesas (o al revés), agregar filas, mesas o
+                sillas, o quitar asientos libres. Los asientos vendidos, reservados o impresos nunca se borran: al cambiar de tipo se
+                reubican en orden en los primeros asientos y conservan su compra y su QR. Siempre verás el resumen antes de aplicar.
+            </Typography>
+            {error ? <div className="alert alert-warning py-2">{error}</div> : null}
+
+            {!editando ? (
+                <>
+                    <div className="table-responsive mb-3">
+                        <table className="table table-sm align-middle">
+                            <thead><tr><th>Localidad</th><th>Tipo</th><th className="text-end">Asientos</th><th className="text-end">Vendidos / reservados</th><th /></tr></thead>
+                            <tbody>
+                                {lista.map((l) => (
+                                    <tr key={l.id_localidades}>
+                                        <td>{l.localidad}</td>
+                                        <td>{textoTipo(l.tipo)}</td>
+                                        <td className="text-end">{l.asientos}</td>
+                                        <td className="text-end">{l.ocupados}</td>
+                                        <td className="text-end"><button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>Editar asientos</button></td>
+                                    </tr>
+                                ))}
+                                {!lista.length ? <tr><td colSpan={5}><small className="text-muted">El evento no tiene localidades.</small></td></tr> : null}
+                            </tbody>
+                        </table>
+                    </div>
+                    <button className="btn btn-sm btn-success" onClick={nueva} disabled={!lista.length}>Nueva localidad</button>
+                </>
+            ) : (
+                <div className="border rounded p-3">
+                    <div className="d-flex align-items-center mb-2 gap-2 flex-wrap">
+                        <h6 className="mb-0">{editando.nueva ? "Nueva localidad" : `Editar asientos · ${editando.loc.localidad}`}</h6>
+                        <button className="btn btn-sm btn-link ms-auto" onClick={() => { setEditando(null); setRevision(null); }}>Volver</button>
+                    </div>
+                    {editando.nueva ? (
+                        <div className="row g-2 mb-3">
+                            <div className="col-md-4"><label className="form-label mb-0 small">Nombre</label>
+                                <input className="form-control form-control-sm" value={editando.nombre} onChange={(e) => setEditando({ ...editando, nombre: e.target.value })} /></div>
+                            <div className="col-md-4"><label className="form-label mb-0 small">Descripción</label>
+                                <input className="form-control form-control-sm" value={editando.descripcion} onChange={(e) => setEditando({ ...editando, descripcion: e.target.value })} /></div>
+                            <div className="col-md-2"><label className="form-label mb-0 small">Precio $</label>
+                                <input type="number" min={0} step="0.01" className="form-control form-control-sm" value={editando.precio} onChange={(e) => setEditando({ ...editando, precio: e.target.value })} /></div>
+                            <div className="col-md-2"><label className="form-label mb-0 small">Comisión boleto $</label>
+                                <input type="number" min={0} step="0.01" className="form-control form-control-sm" value={editando.comision} onChange={(e) => setEditando({ ...editando, comision: e.target.value })} /></div>
+                            <small className="text-muted">Se crea en el mismo espacio del evento y aparece en la lista de localidades de la página. Para dibujarla
+                                en el mapa usa Espacios → Diseñar mapa; los demás precios se ajustan en la pestaña Localidades.</small>
+                        </div>
+                    ) : null}
+                    <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
+                        <label className="mb-0">Tipo</label>
+                        <select className="form-select form-select-sm" style={{ width: 260 }} value={editando.diseno.tipo} onChange={(e) => cambiarTipo(e.target.value)}>
+                            {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
+                        </select>
+                        {editando.loc && editando.diseno.tipo !== editando.loc.tipo ? (
+                            <small className="text-warning">Cambio de tipo: los {editando.loc.ocupados} vendidos/reservados se reubican en los primeros asientos.</small>
+                        ) : null}
+                    </div>
+                    <EditorDiseno diseno={editando.diseno} setDiseno={setDiseno} existentes={editando.nueva ? null : existentes} />
+                    <div className="mt-2"><small className="text-muted">Total: {totalAsientos(editando.diseno)} asientos</small></div>
+                    <Revision r={revision} />
+                    <div className="d-flex gap-2 mt-2">
+                        {editando.nueva ? (
+                            <button className="btn btn-sm btn-success" disabled={ocupado} onClick={crear}>{ocupado ? "Creando..." : "Crear localidad"}</button>
+                        ) : (
+                            <>
+                                <button className="btn btn-sm btn-outline-primary" disabled={ocupado} onClick={revisar}>{ocupado ? "Revisando..." : "Revisar cambios"}</button>
+                                <button className="btn btn-sm btn-success" onClick={aplicar}
+                                    disabled={ocupado || !revision || (revision.conflictos && revision.conflictos.length > 0)}>Aplicar cambios</button>
+                            </>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
+export default LocalidadesAsientosPanel;

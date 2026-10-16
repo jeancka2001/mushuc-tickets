@@ -77,7 +77,10 @@ export const OrdenesPendientes = (telefono) => postBot("/ordenes/pendientes", { 
 export const CrearOrden = (telefono, paqueteId) => postBot("/ordenes", { telefono, paqueteId })
 // metodo: "pagoplux" (tarjeta, pide cedula) o "deuna" (app Deuna, sin cedula)
 export const GenerarLink = (datos) => postBot("/ordenes/link", datos)
-export const DatosTransferencia = (telefono, ordenId) => postBot("/ordenes/transferencia/datos", { telefono, ordenId })
+// comisionTicketera: el cargo del plan (solo se cobra si la transferencia tiene "cobrar cargo del plan" en Comisiones)
+export const DatosTransferencia = (telefono, ordenId, comisionTicketera) => postBot("/ordenes/transferencia/datos", { telefono, ordenId, comisionTicketera })
+// Foto del comprobante (URL ya subida): la orden queda "En revision" hasta que un admin la apruebe en Ordenes
+export const RegistrarTransferencia = (telefono, ordenId, comprobante) => postBot("/ordenes/transferencia", { telefono, ordenId, comprobante })
 export const VerificarPago = (telefono, ordenId) => postBot("/ordenes/verificar", { telefono, ordenId })
 export const AnularOrden = (telefono, ordenId) => postBot("/ordenes/anular", { telefono, ordenId })
 export const DarVotos = (datos) => postBot("/votos", { ...datos, tipo: "pagado" })
@@ -92,4 +95,12 @@ export const TodasLasPaginas = async (consulta, params = {}, maximo = 5000) => {
         if (data.length < 500 || filas.length >= Number(r?.total || 0)) break
     }
     return filas.slice(0, maximo)
+}
+
+// Cargos por metodo de pago de Casa 593 (cargo del plan, % sobre el precio y valor fijo en centavos).
+// metodos: { PAGOPLUX: { cargoPlan, porcentaje, fijoCentavos }, DEUNA, RECAUDACION, TRANSFERENCIA }
+export const ComisionesCasa593 = () => get("/comisiones")
+export const GuardarComisionesCasa593 = async (metodos) => {
+    const { data } = await axios.post(`${BASE}/comisiones`, { metodos }, { headers: headers() })
+    return data
 }
