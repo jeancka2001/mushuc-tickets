@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Typography } from "@mui/material";
 import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
-import { AplicarDiseno, CrearLocalidadEvento, LocalidadesDelEvento, RevisarDiseno } from "utils/LocalidadesEventoQuery";
+import { AplicarDiseno, CrearLocalidadEvento, GuardarOpcionCompra, LocalidadesDelEvento, RevisarDiseno } from "utils/LocalidadesEventoQuery";
 
 /* Evento -> "Localidades y asientos". Cambia los asientos de una localidad que ya esta a la venta sin crear otro
    evento ni perder ventas: cambiar de tipo (correlativo, filas, mesas), agregar filas/mesas/sillas o quitar
@@ -31,9 +31,13 @@ const siguienteLetra = (usadas) => {
 const numeroFinal = (texto) => { const m = String(texto || "").match(/(\d+)\s*$/); return m ? Number(m[1]) : 0; };
 const mostrarMesa = (m) => String(m || "").split("__")[0];
 
-// Diseno editable a partir del real (con "ocupados" para no dejar borrar lo vendido)
+// Diseno editable a partir del real (con "ocupados" para no dejar borrar lo vendido). factor = boletos por precio
 const disenoInicial = (tipo, actual) => {
+    const factor = (actual && actual.factor) || 1;
     if (actual && actual.tipo === tipo) return JSON.parse(JSON.stringify(actual));
+    return { ...disenoBase(tipo, actual), factor };
+};
+const disenoBase = (tipo, actual) => {
     const total = actual ? (actual.tipo === "correlativo" ? actual.cantidad
         : (actual.filas || []).reduce((s, f) => s + (f.sillas || (f.mesas || []).reduce((a, m) => a + m.sillas, 0)), 0)) : 0;
     if (tipo === "correlativo") return { tipo, cantidad: total || 100 };
@@ -41,9 +45,25 @@ const disenoInicial = (tipo, actual) => {
     return { tipo, filas: [{ fila: "A", mesas: [{ mesa: "A1", sillas: 6 }] }] };
 };
 // Lo que se manda al backend (sin "ocupados")
-const limpiarDiseno = (d) => (d.tipo === "correlativo" ? { tipo: d.tipo, cantidad: Number(d.cantidad) }
-    : d.tipo === "fila" ? { tipo: d.tipo, filas: d.filas.map((f) => ({ fila: f.fila, sillas: Number(f.sillas) })) }
-        : { tipo: d.tipo, filas: d.filas.map((f) => ({ fila: f.fila, mesas: f.mesas.map((m) => ({ mesa: m.mesa, sillas: Number(m.sillas) })) })) });
+const limpiarDiseno = (d) => ({
+    ...(d.tipo === "correlativo" ? { tipo: d.tipo, cantidad: Number(d.cantidad) }
+        : d.tipo === "fila" ? { tipo: d.tipo, filas: d.filas.map((f) => ({ fila: f.fila, sillas: Number(f.sillas) })) }
+            : { tipo: d.tipo, filas: d.filas.map((f) => ({ fila: f.fila, mesas: f.mesas.map((m) => ({ mesa: m.mesa, sillas: Number(m.sillas) })) })) }),
+    factor: Number(d.factor) || 1,
+});
+// Con x2 (o x3...) en numeradas: mesas / filas cuyas sillas no se pueden repartir en pares completos
+export const gruposIncompletos = (d) => {
+    const f = Number(d.factor) || 1;
+    if (f <= 1 || d.tipo === "correlativo") return [];
+    if (d.tipo === "fila") return d.filas.filter((x) => Number(x.sillas) % f !== 0).map((x) => `fila ${x.fila}`);
+    return d.filas.flatMap((x) => x.mesas.filter((m) => Number(m.sillas) % f !== 0).map((m) => `mesa ${mostrarMesa(m.mesa)}`));
+};
+const FACTORES = [
+    { valor: 1, texto: "1 boleto por precio (normal)" },
+    { valor: 2, texto: "2 por 1 precio (x2)" },
+    { valor: 3, texto: "3 por 1 precio (x3)" },
+    { valor: 4, texto: "4 por 1 precio (x4)" },
+];
 export const totalAsientos = (d) => (d.tipo === "correlativo" ? Number(d.cantidad) || 0
     : d.tipo === "fila" ? d.filas.reduce((s, f) => s + (Number(f.sillas) || 0), 0)
         : d.filas.reduce((s, f) => s + f.mesas.reduce((a, m) => a + (Number(m.sillas) || 0), 0), 0));
@@ -179,6 +199,60 @@ export function EditorDiseno({ diseno, setDiseno, existentes }) {
     );
 }
 
+// ---------- Opciones de compra de una localidad (Individual + promociones con las mismas sillas) ----------
+const OPCION_VACIA = { nombre: "", precio: "", factor: 2, activo: true };
+export function OpcionesCompra({ codigoEvento, loc, disponibles, toast, onCambio }) {
+    const [lista, setLista] = useState(() => (loc.modalidades || []).map((m) => ({ ...m })));
+    const [nueva, setNueva] = useState(OPCION_VACIA);
+    const [guardando, setGuardando] = useState(null);
+    const numerada = loc.tipo !== "correlativo";
+    const guardar = async (op, clave) => {
+        if (!String(op.nombre || "").trim()) return toast("Escribe el nombre de la opción", false);
+        if (!(Number(op.precio) > 0)) return toast("Escribe el precio de la opción", false);
+        setGuardando(clave);
+        try {
+            const r = await GuardarOpcionCompra(codigoEvento, loc.id_localidades, {
+                ...(op.id ? { id: op.id } : {}), nombre: String(op.nombre).trim(), precio: Number(op.precio), factor: Number(op.factor) || 1, activo: op.activo !== false,
+            });
+            if (r?.success) { toast("Opción guardada"); if (!op.id) setNueva(OPCION_VACIA); onCambio(); }
+            else toast(r?.message || "No se pudo guardar", false);
+        } catch (_e) { toast("No se pudo guardar", false); } finally { setGuardando(null); }
+    };
+    const cambiar = (i, campo, valor) => setLista((l) => l.map((x, j) => (j === i ? { ...x, [campo]: valor } : x)));
+    const fila = (op, onChange, accion, clave) => (
+        <tr key={clave}>
+            <td><input className="form-control form-control-sm" placeholder="Ej. Promo 2x1" value={op.nombre} onChange={(e) => onChange("nombre", e.target.value)} /></td>
+            <td style={{ width: 120 }}><input type="number" min={0} step="0.01" className="form-control form-control-sm" value={op.precio} onChange={(e) => onChange("precio", e.target.value)} /></td>
+            <td style={{ width: 150 }}>
+                <select className="form-select form-select-sm" value={Number(op.factor) || 1} onChange={(e) => onChange("factor", Number(e.target.value))}>
+                    {FACTORES.map((f) => <option key={f.valor} value={f.valor}>{f.valor === 1 ? "1 entrada" : `${f.valor} ${numerada ? "sillas" : "entradas"}`}</option>)}
+                </select>
+            </td>
+            <td className="text-center"><input type="checkbox" checked={op.activo !== false} onChange={(e) => onChange("activo", e.target.checked)} /></td>
+            <td className="text-end"><button className="btn btn-sm btn-success" disabled={guardando === clave} onClick={accion}>{guardando === clave ? "..." : op.id ? "Guardar" : "Agregar"}</button></td>
+        </tr>
+    );
+    if (!disponibles) {
+        return <div className="alert alert-warning py-2">Falta correr la migración <b>2026-10-16-localidad-modalidades.sql</b> para usar opciones de compra.</div>;
+    }
+    return (
+        <div>
+            <p className="small text-muted mb-2">
+                Al elegir <b>{loc.localidad}</b> el comprador escoge <b>Individual</b> (${Number(loc.precio_normal || 0).toFixed(2)} c/u, el precio normal) o una de estas
+                opciones, siempre con las <b>mismas sillas</b> de la localidad. {numerada ? "Con 2 o más sillas por precio, se eligen de la misma mesa o fila." : ""}
+                {" "}Vale en la página y en la app de venta; cada entrada tiene su QR.
+            </p>
+            <table className="table table-sm align-middle">
+                <thead><tr><th>Opción</th><th>Precio $</th><th>Por precio</th><th className="text-center">Activa</th><th /></tr></thead>
+                <tbody>
+                    {lista.map((op, i) => fila(op, (c, v) => cambiar(i, c, v), () => guardar(op, `op-${op.id}`), `op-${op.id}`))}
+                    {fila(nueva, (c, v) => setNueva((n) => ({ ...n, [c]: v })), () => guardar(nueva, "nueva"), "nueva")}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
 // ---------- Resultado de la revision ----------
 function Revision({ r }) {
     if (!r) return null;
@@ -216,17 +290,25 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
     const toast = (message, ok = true) =>
         dispatch(setToastes({ show: true, message, color: ok ? "bg-success" : "bg-danger", estado: ok ? "Listo" : "Error" }));
 
-    const cargar = useCallback(() => {
+    const [modalidadesDisponibles, setModalidadesDisponibles] = useState(true);
+    const cargar = useCallback((despues) => {
         if (!codigoEvento) return;
         setError("");
         LocalidadesDelEvento(codigoEvento)
-            .then((r) => { if (r?.success) setLista(r.data || []); else { setLista([]); setError(r?.message || "No se pudieron cargar las localidades"); } })
+            .then((r) => {
+                if (r?.success) {
+                    setLista(r.data || []);
+                    setModalidadesDisponibles(r.modalidadesDisponibles !== false);
+                    if (typeof despues === "function") despues(r.data || []);
+                } else { setLista([]); setError(r?.message || "No se pudieron cargar las localidades"); }
+            })
             .catch(() => { setLista([]); setError("No se pudieron cargar las localidades"); });
     }, [codigoEvento]);
     useEffect(() => { cargar(); }, [cargar]);
 
     const setDiseno = (fn) => { setRevision(null); setEditando((e) => ({ ...e, diseno: typeof fn === "function" ? fn(e.diseno) : fn })); };
     const editar = (loc) => { setRevision(null); setEditando({ loc, diseno: disenoInicial(loc.tipo, loc.diseno) }); };
+    const verOpciones = (loc) => { setRevision(null); setEditando({ opciones: true, loc }); };
     const nueva = () => { setRevision(null); setEditando({ nueva: true, nombre: "", descripcion: "", precio: "", comision: "1", diseno: disenoInicial("correlativo", null) }); };
     const cambiarTipo = (tipo) => setDiseno(disenoInicial(tipo, editando.loc ? editando.loc.diseno : null));
 
@@ -290,10 +372,15 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                                 {lista.map((l) => (
                                     <tr key={l.id_localidades}>
                                         <td>{l.localidad}</td>
-                                        <td>{textoTipo(l.tipo)}</td>
+                                        <td>{textoTipo(l.tipo)}{Number(l.diseno && l.diseno.factor) > 1 ? <span className="badge bg-primary ms-1">x{l.diseno.factor}</span> : null}</td>
                                         <td className="text-end">{l.asientos}</td>
                                         <td className="text-end">{l.ocupados}</td>
-                                        <td className="text-end"><button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>Editar asientos</button></td>
+                                        <td className="text-end text-nowrap">
+                                            <button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>Editar asientos</button>
+                                            <button className="btn btn-sm btn-outline-secondary ms-1" onClick={() => verOpciones(l)}>
+                                                Opciones de compra{(l.modalidades || []).filter((m) => m.activo).length ? ` (${(l.modalidades || []).filter((m) => m.activo).length})` : ""}
+                                            </button>
+                                        </td>
                                     </tr>
                                 ))}
                                 {!lista.length ? <tr><td colSpan={5}><small className="text-muted">El evento no tiene localidades.</small></td></tr> : null}
@@ -302,6 +389,18 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                     </div>
                     <button className="btn btn-sm btn-success" onClick={nueva} disabled={!lista.length}>Nueva localidad</button>
                 </>
+            ) : editando.opciones ? (
+                <div className="border rounded p-3">
+                    <div className="d-flex align-items-center mb-2 gap-2">
+                        <h6 className="mb-0">Opciones de compra · {editando.loc.localidad}</h6>
+                        <button className="btn btn-sm btn-link ms-auto" onClick={() => setEditando(null)}>Volver</button>
+                    </div>
+                    <OpcionesCompra key={`${editando.loc.id_localidades}-${(editando.loc.modalidades || []).length}`} codigoEvento={codigoEvento} loc={editando.loc}
+                        disponibles={modalidadesDisponibles} toast={toast} onCambio={() => cargar((datosNuevos) => {
+                            const l = datosNuevos.find((x) => x.id_localidades === editando.loc.id_localidades);
+                            if (l) setEditando({ opciones: true, loc: l });
+                        })} />
+                </div>
             ) : (
                 <div className="border rounded p-3">
                     <div className="d-flex align-items-center mb-2 gap-2 flex-wrap">
@@ -327,10 +426,29 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                         <select className="form-select form-select-sm" style={{ width: 260 }} value={editando.diseno.tipo} onChange={(e) => cambiarTipo(e.target.value)}>
                             {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
                         </select>
+                        <label className="mb-0 ms-md-3">Boletos por precio</label>
+                        <select className="form-select form-select-sm" style={{ width: 230 }} value={Number(editando.diseno.factor) || 1}
+                            onChange={(e) => setDiseno((d) => ({ ...d, factor: Number(e.target.value) }))}>
+                            {FACTORES.map((f) => <option key={f.valor} value={f.valor}>{f.texto}</option>)}
+                        </select>
                         {editando.loc && editando.diseno.tipo !== editando.loc.tipo ? (
                             <small className="text-warning">Cambio de tipo: los {editando.loc.ocupados} vendidos/reservados se reubican en los primeros asientos.</small>
                         ) : null}
                     </div>
+                    {Number(editando.diseno.factor) > 1 ? (
+                        <div className="alert alert-info py-2">
+                            {editando.diseno.tipo === "correlativo"
+                                ? <>Cada precio da <b>{editando.diseno.factor} entradas</b>.</>
+                                : <>Se venden de <b>{editando.diseno.factor} en {editando.diseno.factor} sillas en la misma {editando.diseno.tipo === "mesa" ? "mesa" : "fila"}</b> por un precio
+                                    (en la página y en la app de venta).</>}
+                            {" "}Cada entrada tiene su QR.
+                            {gruposIncompletos(editando.diseno).length ? (
+                                <div className="text-danger mt-1">
+                                    ⚠ No se pueden vender completas: {gruposIncompletos(editando.diseno).join(", ")} (sus sillas no son múltiplo de {editando.diseno.factor}).
+                                </div>
+                            ) : null}
+                        </div>
+                    ) : null}
                     <EditorDiseno diseno={editando.diseno} setDiseno={setDiseno} existentes={editando.nueva ? null : existentes} />
                     <div className="mt-2"><small className="text-muted">Total: {totalAsientos(editando.diseno)} asientos</small></div>
                     <Revision r={revision} />

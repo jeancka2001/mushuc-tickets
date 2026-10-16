@@ -54,6 +54,14 @@ import ModalAsignarAsientos from "views/Components/MODAL/ModalAsignarAsientos";
 import BoletosFisicosCompra from "views/Components/BoletosFisicos/BoletosFisicosCompra";
 import { esPersonal } from "utils/BoletosFisicosQuery";
 import { GenerarLinkAsignacion } from "utils/AsignacionAsientosQuery";
+
+// Precios cobrados de un item: con x2 (factor_boletos > 1) "cantidad" son entradas y se cobra uno por paquete
+const cantidadCobrada = (item) => {
+    const entradas = parseInt(item?.cantidad) || 0
+    const factor = Math.floor(Number(item?.factor_boletos) || 1)
+    if (!(factor > 1)) return entradas
+    return parseInt(item?.cantidad_paquetes) || Math.ceil(entradas / factor)
+}
 export const PreciosStore = () => {
     let datos = JSON.parse(sessionStorage.getItem("PreciosLocalidad"))
     if (datos != null) {
@@ -2149,9 +2157,13 @@ export default function DetalleCompraView() {
                                                             <td className="text-center">
                                                                 {item.localidad_nombre || ''}
                                                             </td>
-                                                            <td className="text-center">{item.cantidad}</td>
                                                             <td className="text-center">
-                                                                ${(item.localidad_precio) ? ((item.localidad_precio * parseInt(item.cantidad)) - (comisionBoletoCobrada === 0 ? 0 : (parseFloat(item.comision_por_boleto) || 0))).toFixed(2) : (parseInt(item.cantidad) * parseFloat(ListarPrecio(item.idespaciolocalida, item.id_localidad))).toFixed(2)}
+                                                                {item.cantidad}
+                                                                {/* x2: cantidad son entradas; se cobra un precio por cada factor_boletos */}
+                                                                {Number(item.factor_boletos) > 1 ? <small className="d-block text-muted">x{Number(item.factor_boletos)} · {cantidadCobrada(item)} precio(s)</small> : null}
+                                                            </td>
+                                                            <td className="text-center">
+                                                                ${(item.localidad_precio) ? ((item.localidad_precio * cantidadCobrada(item)) - (comisionBoletoCobrada === 0 ? 0 : (parseFloat(item.comision_por_boleto) || 0))).toFixed(2) : (cantidadCobrada(item) * parseFloat(ListarPrecio(item.idespaciolocalida, item.id_localidad))).toFixed(2)}
                                                             </td>
                                                         </tr>
                                                     )

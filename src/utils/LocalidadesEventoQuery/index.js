@@ -22,5 +22,9 @@ export const RevisarDiseno = (codigoEvento, id_localidades, diseno) =>
     datos(axios.post(`${BASE}/diseno`, { codigoEvento, id_localidades, diseno, aplicar: false }, { headers: headers() }))
 export const AplicarDiseno = (codigoEvento, id_localidades, diseno) =>
     datos(axios.post(`${BASE}/diseno`, { codigoEvento, id_localidades, diseno, aplicar: true }, { headers: headers() }))
+// Opcion de compra de una localidad (Individual = precio normal; esto crea / edita promociones como "Promo 2x1")
+// datos: { id?, nombre, precio, factor, activo }
+export const GuardarOpcionCompra = (codigoEvento, id_localidades, datosOpcion) =>
+    datos(axios.post(`${BASE}/modalidad`, { codigoEvento, id_localidades, ...datosOpcion }, { headers: headers() }))
 export const CrearLocalidadEvento = (codigoEvento, datosLocalidad) =>
     datos(axios.post(`${BASE}/nueva`, { codigoEvento, ...datosLocalidad }, { headers: headers() }))

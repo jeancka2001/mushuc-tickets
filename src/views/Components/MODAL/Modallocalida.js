@@ -23,6 +23,7 @@ import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import { localidaandespacio } from "utils/Querypanel";
 import { resolverEspacioLocalidad } from "utils/localidadNavegacion";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
+import { factorDeLocalidad, mensajeParesX2 } from "utils/paresX2";
 import { updateboletos } from "StoreRedux/Slice/SuscritorSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { bancos } from "utils/Imgenesutils";
@@ -77,6 +78,8 @@ const LocalidadmapViews = (props) => {
     }
 
     const obtenerModalidadCorrelativa = () => {
+        // Opcion de compra elegida (promocion de la localidad)
+        if (mapath?.precio?.modalidad_codigo) return mapath.precio.modalidad_codigo
         const factor = obtenerFactorCorrelativo()
         return factor > 1 ? "DOUBLE" : "SIMPLE"
     }
@@ -711,6 +714,12 @@ const LocalidadmapViews = (props) => {
     }
 
     function cerrar() {
+        // Numerada x2: no se sale con una mesa/fila a medias (se cobra por par y el backend la rechazaria)
+        const avisoX2 = mensajeParesX2(seleccion)
+        if (avisoX2) {
+            usedispatch(setToastes({ show: true, message: avisoX2, color: 'bg-warning', estado: 'Sillas de a pares' }))
+            return
+        }
         clearInterval(intervalolista.current)
         usedispatch(setModal({ nombre: '', estado: '' }))
         usedispatch(filtrarlocali([]))
@@ -746,6 +755,12 @@ const LocalidadmapViews = (props) => {
 
                 </Modal.Header>
                 <Modal.Body className={mapath.precio.typo === "correlativo" ? " d-flex align-items-center mx-auto" : ""}>
+                    {mapath.precio.typo !== "correlativo" && factorDeLocalidad(mapath.precio) > 1 ? (
+                        <div className="alert alert-info py-2 text-center">
+                            Localidad <b>x{factorDeLocalidad(mapath.precio)}</b>: elige las sillas de {factorDeLocalidad(mapath.precio)} en {factorDeLocalidad(mapath.precio)} en
+                            la misma mesa. Pagas <b>${mapath.precio.precio_normal}</b> por cada {factorDeLocalidad(mapath.precio)} sillas.
+                        </div>
+                    ) : null}
 
                     {cambiandoLocalidad && (
                         <div style={{

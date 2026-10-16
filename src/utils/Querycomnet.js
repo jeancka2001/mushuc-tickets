@@ -52,7 +52,10 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         const factorSeguro = Number.isFinite(factorBoletos) && factorBoletos > 1 ? factorBoletos : 1
         const cantidadAsientos = Number(e?.cantidad || 0)
         const cantidadPaquetes = factorSeguro > 1 ? Math.ceil(cantidadAsientos / factorSeguro) : cantidadAsientos
-        const modalidadCodigo = e?.modalidad_codigo || (factorSeguro > 1 ? "DOUBLE" : "SIMPLE")
+        // Opcion de compra elegida (Individual / promocion de la localidad); si no, la de siempre segun el factor
+        const opcionElegida = e?.localidaEspacio?.modalidad_elegida && e.localidaEspacio.modalidad_elegida !== "INDIVIDUAL"
+            ? e.localidaEspacio.modalidad_codigo : ""
+        const modalidadCodigo = e?.modalidad_codigo || opcionElegida || (factorSeguro > 1 ? "DOUBLE" : "SIMPLE")
         // Para correlativo: las sillas de este item están en sillascorre, filtramos solo las necesarias
         // Para sillas normales: tomar del array asientos filtrado por localidad
         const idLocalidadItem = String(e.localidaEspacio["idcolor"] || e.localidaEspacio["id_localidad"] || "")

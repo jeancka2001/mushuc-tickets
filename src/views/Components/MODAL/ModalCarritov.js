@@ -19,6 +19,8 @@ import { localidaandespacio } from "utils/Querypanel"
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { correlativosadd } from "utils/Querypanelsigui"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
+import { mensajeParesX2 } from "utils/paresX2"
+import { aplicarOpcion, opcionDelCarrito, opcionesDe, textoOpcion } from "utils/opcionesCompra"
 import { updateboletos } from "StoreRedux/Slice/SuscritorSlice"
 import { Listarticketporestado } from "utils/userQuery"
 import { Eventoid } from "utils/constantes"
@@ -70,6 +72,12 @@ const ModalCarritoView = (prop) => {
         logWithCallback({ modulo: "ModalCarritov", paso, ...payload }, "info")
     }
     const handleContinuar = () => {
+        // Numeradas x2: sillas de a pares en la misma mesa antes de pagar
+        const avisoX2 = mensajeParesX2(seleciondesillas)
+        if (avisoX2) {
+            usedispatch(setToastes({ show: true, message: avisoX2, color: 'bg-warning', estado: 'Sillas de a pares' }))
+            return
+        }
         let user = getDatosUsuariosLocalStorag()
         if (clienteInfo() != null) {
             usedispatch(setModal({ nombre: 'ModalDetalle', estado: '' }))
@@ -339,11 +347,14 @@ const ModalCarritoView = (prop) => {
                 tooltip.style.display = "none";
                 //this.setAttribute("fill", this.getAttribute("original-fill"));
             });
-            E.addEventListener("click", function () {
+            E.addEventListener("click", async function () {
                 if (!hasExecuted) {
                     let consulta = precios.precios.find((F) => F.idcolor == this.classList[0])
                     // Zona del mapa sin localidad con precio en este evento: no hace nada (antes fallaba
                     // al leer consulta.espacio y dejaba el "cargando" puesto)
+                    if (!consulta) return
+                    // Localidad con opciones de compra (Individual / promocion): se elige antes de las sillas
+                    consulta = await pedirOpcion(consulta)
                     if (!consulta) return
 
                     logWithCallback(consulta)
@@ -468,7 +479,33 @@ const ModalCarritoView = (prop) => {
         }) : ''
         }
     }, [modalshow.nombre == "ModalCarritov" ? true : false])
-    function Abririlocalfirt(e) {
+    // Opciones de compra de la localidad (Evento -> Localidades y asientos): Individual o una promocion sobre las
+    // mismas sillas. Devuelve la localidad con la opcion aplicada, o null si cancela.
+    function pedirOpcion(precio) {
+        const opciones = opcionesDe(precio)
+        if (!precio || !opciones.length || precio.modalidad_elegida) return Promise.resolve(precio)
+        const delCarrito = opcionDelCarrito(precio, getVerTienda())
+        if (delCarrito) return Promise.resolve(delCarrito)
+        return new Promise((resolve) => {
+            const elegir = (op) => { setAlert(null); resolve(op === undefined ? null : aplicarOpcion(precio, op)) }
+            setAlert(
+                <SweetAlert custom showConfirm={false} showCancel={false} closeOnClickOutside={false} title={precio.localidad}
+                    onConfirm={() => {}} onCancel={() => elegir(undefined)}>
+                    <p className="mb-2">¿Cómo quieres comprar?</p>
+                    <div className="d-grid gap-2">
+                        <button className="btn btn-outline-primary" onClick={() => elegir(null)}>{textoOpcion(precio, null)}</button>
+                        {opciones.map((op) => (
+                            <button key={op.codigo} className="btn btn-primary" onClick={() => elegir(op)}>{textoOpcion(precio, op)}</button>
+                        ))}
+                        <button className="btn btn-link" onClick={() => elegir(undefined)}>Cancelar</button>
+                    </div>
+                </SweetAlert>
+            )
+        })
+    }
+    async function Abririlocalfirt(eOriginal) {
+        const e = await pedirOpcion(eOriginal)
+        if (!e) return
         if (e.idcolor == 4) {
             usedispatch(setToastes({
                 show: true,

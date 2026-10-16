@@ -7,7 +7,7 @@ jest.mock("react-redux", () => ({ useDispatch: () => () => {} }))
 jest.mock("StoreRedux/Slice/ToastSlice", () => ({ setToastes: (x) => x }))
 jest.mock("utils/LocalidadesEventoQuery")
 const q = require("utils/LocalidadesEventoQuery")
-const { default: Panel, letra, totalAsientos } = require("./LocalidadesAsientosPanel")
+const { default: Panel, letra, totalAsientos, gruposIncompletos } = require("./LocalidadesAsientosPanel")
 
 const LISTA = [
     { id_localidades: 7, localidad: "GENERAL", tipo: "correlativo", asientos: 6, ocupados: 2, diseno: { tipo: "correlativo", cantidad: 6, ocupados: 2 } },
@@ -36,13 +36,13 @@ test("correlativo -> mesas: revisa, muestra las reubicaciones y aplica", async (
     const fila = (await screen.findByText("GENERAL")).closest("tr")
     await u.click(within(fila).getByRole("button", { name: "Editar asientos" }))
     expect(screen.getByRole("button", { name: "Aplicar cambios" })).toBeDisabled() // primero hay que revisar
-    await u.selectOptions(screen.getByRole("combobox"), "mesa")
+    await u.selectOptions(screen.getAllByRole("combobox")[0], "mesa")
     expect(screen.getByText(/se reubican en los primeros asientos/)).toBeInTheDocument()
     // Agrega una segunda mesa de 6 sillas a la fila A
     await u.click(screen.getByRole("button", { name: "Agregar mesas" }))
     expect(screen.getByText("Total: 12 asientos")).toBeInTheDocument()
     await u.click(screen.getByRole("button", { name: "Revisar cambios" }))
-    expect(q.RevisarDiseno).toHaveBeenCalledWith("EV1", 7, { tipo: "mesa", filas: [{ fila: "A", mesas: [{ mesa: "A1", sillas: 6 }, { mesa: "A2", sillas: 6 }] }] })
+    expect(q.RevisarDiseno).toHaveBeenCalledWith("EV1", 7, { tipo: "mesa", filas: [{ fila: "A", mesas: [{ mesa: "A1", sillas: 6 }, { mesa: "A2", sillas: 6 }] }], factor: 1 })
     expect(await screen.findByText("Ver reubicaciones (conservan su compra y su QR)")).toBeInTheDocument()
     expect(screen.getByText("N° 4 → Mesa A1 silla 2")).toBeInTheDocument()
     await u.click(screen.getByRole("button", { name: "Aplicar cambios" }))
@@ -80,6 +80,36 @@ test("nueva localidad con su precio", async () => {
     expect(precio).toBeDefined()
     await u.click(screen.getByRole("button", { name: "Crear localidad" }))
     await waitFor(() => expect(q.CrearLocalidadEvento).toHaveBeenCalledWith("EV1", {
-        nombre: "VIP", descripcion: "", diseno: { tipo: "correlativo", cantidad: 50 }, precio_normal: 25, comision_boleto: 1,
+        nombre: "VIP", descripcion: "", diseno: { tipo: "correlativo", cantidad: 50, factor: 1 }, precio_normal: 25, comision_boleto: 1,
     }))
+})
+
+test("x2 en mesas: avisa las mesas con sillas impares y manda el factor al revisar", async () => {
+    expect(gruposIncompletos({ tipo: "mesa", factor: 2, filas: [{ fila: "A", mesas: [{ mesa: "A1", sillas: 4 }, { mesa: "A2", sillas: 5 }] }] })).toEqual(["mesa A2"])
+    expect(gruposIncompletos({ tipo: "correlativo", factor: 2, cantidad: 3 })).toEqual([])
+    q.RevisarDiseno.mockResolvedValue({ success: true, tipoAnterior: "fila", tipoNuevo: "fila", mantener: 4, agregar: 0, quitar: 0, mover: 0, total: 4, conflictos: [] })
+    const u = userEvent.setup()
+    render(<Panel codigoEvento="EV1" />)
+    await u.click(within((await screen.findByText("PALCO")).closest("tr")).getByRole("button", { name: "Editar asientos" }))
+    const [, factor] = screen.getAllByRole("combobox")
+    await u.selectOptions(factor, "2")
+    expect(screen.getByText(/Se venden de/)).toHaveTextContent("Se venden de 2 en 2 sillas en la misma fila")
+    await u.click(screen.getByRole("button", { name: "Revisar cambios" }))
+    expect(q.RevisarDiseno).toHaveBeenCalledWith("EV1", 8, { tipo: "fila", filas: [{ fila: "A", sillas: 2 }, { fila: "B", sillas: 2 }], factor: 2 })
+})
+
+test("opciones de compra: agrega una promocion 2x1 a una localidad de mesas", async () => {
+    q.LocalidadesDelEvento.mockResolvedValue({ success: true, modalidadesDisponibles: true, data: [
+        { ...LISTA[1], precio_normal: "25", modalidades: [{ id: 3, codigo: "VIEJA", nombre: "Vieja", precio: 30, factor: 2, activo: false }] }] })
+    q.GuardarOpcionCompra.mockResolvedValue({ success: true })
+    const u = userEvent.setup()
+    render(<Panel codigoEvento="EV1" />)
+    await u.click(await screen.findByRole("button", { name: /Opciones de compra/ }))
+    expect(screen.getByText(/el comprador escoge/)).toHaveTextContent("Individual ($25.00 c/u, el precio normal)")
+    const nombres = screen.getAllByPlaceholderText("Ej. Promo 2x1")
+    await u.type(nombres[1], "Promo 2x1")
+    const precios = screen.getAllByRole("spinbutton")
+    await u.type(precios[1], "40")
+    await u.click(screen.getByRole("button", { name: "Agregar" }))
+    await waitFor(() => expect(q.GuardarOpcionCompra).toHaveBeenCalledWith("EV1", 8, { nombre: "Promo 2x1", precio: 40, factor: 2, activo: true }))
 })
