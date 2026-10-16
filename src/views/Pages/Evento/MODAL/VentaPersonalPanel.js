@@ -4,7 +4,7 @@ import { Modal } from "react-bootstrap";
 import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { logWithCallback } from "utilsstile.js/style";
-import { GuardarCanalLocalidad, GuardarUsuariosLocalidad, GuardarVentaPersonalEvento, ObtenerVentaPersonalEvento } from "utils/VentaPersonalQuery";
+import { GuardarCanalLocalidad, GuardarUsuarioSinComisiones, GuardarUsuariosLocalidad, GuardarVentaPersonalEvento, ObtenerVentaPersonalEvento } from "utils/VentaPersonalQuery";
 
 /* Por evento:
    1) En qué canal se vende cada localidad: "Página y app normal" (público) y/o "App de venta y panel"
@@ -67,6 +67,61 @@ function ModalUsuariosLocalidad({ localidad, personal, onCerrar, onGuardar }) {
     )
 }
 
+// Vendedores que venden sin comisiones: la config del evento SOLO se aplica a ellos
+function VendedoresSinComisiones({ datos, config, buscar, setBuscar, marcando, onMarcar }) {
+    const marcados = new Set(datos.sin_comisiones || [])
+    const vendedores = (datos.personal || []).filter((u) => !PERFILES_ADMIN.includes(String(u.perfil || "").toLowerCase()))
+    const t = buscar.trim().toLowerCase()
+    const lista = vendedores
+        .filter((u) => !t || `${u.nombre} ${u.usuario} ${u.perfil}`.toLowerCase().includes(t))
+        .sort((a, b) => Number(marcados.has(b.id)) - Number(marcados.has(a.id)))
+    const algunCargo = !!(config.sin_comision_boleto || config.sin_comision_metodo || config.sin_iva)
+    const nombres = vendedores.filter((u) => marcados.has(u.id)).map((u) => u.nombre)
+
+    return (
+        <div className="mt-4">
+            <Typography variant="subtitle1" className="mb-1">¿Quién vende sin comisiones?</Typography>
+            {algunCargo && !nombres.length ? (
+                <div className="alert alert-warning py-2 mb-2">
+                    Ningún vendedor está marcado: los cargos de arriba no se le quitan a nadie y la app de venta sigue cobrando todo.
+                </div>
+            ) : null}
+            {!algunCargo && nombres.length ? (
+                <div className="alert alert-info py-2 mb-2">
+                    Hay vendedores marcados, pero este evento no quita ningún cargo: marca arriba qué no cobrar y pulsa Guardar.
+                </div>
+            ) : null}
+            {algunCargo && nombres.length ? (
+                <div className="alert alert-success py-2 mb-2">
+                    En este evento venden sin esos cargos: <b>{nombres.join(", ")}</b>.
+                </div>
+            ) : null}
+            <small className="text-muted d-block mb-2">
+                Los administradores (admin / super_admin) siempre venden con todos los cargos. Para probar, entra a la app
+                con un usuario vendedor marcado aquí y vuelve a abrir el evento.
+            </small>
+            {datos.puede_marcar_usuarios ? (
+                <>
+                    <input className="form-control form-control-sm mb-2" placeholder="Buscar vendedor..." value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+                    <div className="border rounded" style={{ maxHeight: 260, overflowY: "auto" }}>
+                        {lista.map((u) => (
+                            <label key={u.id} className="d-flex align-items-center gap-2 px-2 py-1 border-bottom mb-0" style={{ cursor: "pointer" }}>
+                                <input type="checkbox" checked={marcados.has(u.id)} disabled={marcando === u.id || !datos.migracion}
+                                    onChange={(e) => onMarcar(u, e.target.checked)} />
+                                <span>{u.nombre} <small className="text-muted">({u.usuario} · {u.perfil})</small></span>
+                            </label>
+                        ))}
+                        {!lista.length ? <small className="text-muted d-block p-2">Sin vendedores.</small> : null}
+                    </div>
+                    <small className="text-muted d-block mt-1">Es por usuario: vale para todos los eventos que quiten cargos (también en Ajustes → Gestión Personal).</small>
+                </>
+            ) : (
+                <small className="text-muted d-block">Solo un administrador puede marcar quién vende sin comisiones.</small>
+            )}
+        </div>
+    )
+}
+
 function VentaPersonalPanel({ codigoEvento }) {
     const dispatch = useDispatch()
     const [datos, setDatos] = useState(null)
@@ -75,6 +130,8 @@ function VentaPersonalPanel({ codigoEvento }) {
     const [guardando, setGuardando] = useState(false)
     const [cargando, setCargando] = useState(true)
     const [editandoUsuarios, setEditandoUsuarios] = useState(null)
+    const [buscarVendedor, setBuscarVendedor] = useState("")
+    const [marcando, setMarcando] = useState(null)
 
     const toast = (message, ok = true) =>
         dispatch(setToastes({ show: true, message, color: ok ? "bg-success" : "bg-danger", estado: ok ? "Listo" : "Error" }))
@@ -134,6 +191,21 @@ function VentaPersonalPanel({ codigoEvento }) {
             toast(err?.response?.data?.message || "No se pudo guardar", false)
         }
         return false
+    }
+    // Quien vende sin comisiones (es por usuario; los cargos de arriba son por evento: hacen falta las dos cosas)
+    const marcarSinComisiones = async (u, valor) => {
+        setMarcando(u.id)
+        try {
+            const r = await GuardarUsuarioSinComisiones(u.id, valor)
+            if (r?.success) {
+                setDatos((d) => ({ ...d, sin_comisiones: valor ? [...(d.sin_comisiones || []), u.id] : (d.sin_comisiones || []).filter((x) => x !== u.id) }))
+                toast(valor ? `${u.nombre} vende sin comisiones` : `${u.nombre} vende con todos los cargos`)
+            } else toast(r?.message || "No se pudo guardar", false)
+        } catch (err) {
+            toast(err?.response?.data?.message || "No se pudo guardar", false)
+        } finally {
+            setMarcando(null)
+        }
     }
     const nombresUsuarios = (ids) => ids.map((id) => datos?.personal?.find((u) => u.id === id)?.nombre || `#${id}`).join(", ")
 
@@ -224,6 +296,10 @@ function VentaPersonalPanel({ codigoEvento }) {
             <button className="btn btn-sm btn-success" onClick={guardarCargos} disabled={guardando || !tocado || !datos.migracion}>
                 {guardando ? "Guardando..." : "Guardar"}
             </button>
+            {tocado ? <small className="text-warning ms-2">Cambios sin guardar: pulsa Guardar.</small> : null}
+
+            <VendedoresSinComisiones datos={datos} config={config} buscar={buscarVendedor} setBuscar={setBuscarVendedor}
+                marcando={marcando} onMarcar={marcarSinComisiones} />
         </div>
     )
 }

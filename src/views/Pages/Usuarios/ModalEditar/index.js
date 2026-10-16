@@ -59,9 +59,13 @@ const EditaruserView = (props) => {
     if (!idUsuario || valor === sinComisionesInicial) return
     try {
       const r = await GuardarUsuarioSinComisiones(idUsuario, valor)
-      if (!r?.success) console.warn("[ModalEditar] venta sin comisiones:", r?.message)
+      if (!r?.success) {
+        console.warn("[ModalEditar] venta sin comisiones:", r?.message)
+        window.alert(`El usuario se guardó, pero NO se pudo guardar "Vende sin comisiones": ${r?.message || "error"}`)
+      }
     } catch (error) {
       console.error("[ModalEditar] no se pudo guardar 'vende sin comisiones'", error)
+      window.alert(`El usuario se guardó, pero NO se pudo guardar "Vende sin comisiones": ${error?.response?.data?.message || "revisa tu sesión e intenta de nuevo"}`)
     }
   }
 
