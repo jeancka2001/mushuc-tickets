@@ -126,6 +126,7 @@ export default function Integracion({ notificar }) {
     if (error) return <Alert severity="warning">{error}</Alert>;
     if (!datos) return <Typography color="text.secondary">Cargando…</Typography>;
     const base = datos.baseUrl;
+    const docs = base.replace(/\/api\/v1\/casa593_web$/, "/casa593_web/docs");
     const secreto = datos.webhook?.secreto || "";
 
     return (
@@ -134,6 +135,11 @@ export default function Integracion({ notificar }) {
             <Alert severity="info" sx={{ mb: 2 }}>
                 La página de La Casa 593 cobra la compra de votos con los medios de pago de Tickets Ecuador (tarjeta, Deuna, Banco Guayaquil/Facilito y transferencia)
                 y recibe un aviso firmado cuando cada pago se confirma. Usen primero el <b>token de pruebas</b>: funciona igual, sin dinero real; el link de pago abre un simulador.
+            </Alert>
+
+            <Alert severity="success" sx={{ mb: 2 }} action={<Button color="inherit" size="small" href={docs} target="_blank" rel="noreferrer">Abrir documentación</Button>}>
+                Documentación interactiva de la API: todas las rutas, ejemplos por método de pago y botón para probarlas con el token de pruebas.
+                <Box component="span" sx={{ display: "block", fontSize: "0.85em" }}>{docs}</Box>
             </Alert>
 
             <Seccion titulo="1. Datos de conexión" subtitulo="Las llamadas se hacen desde el servidor de La Casa 593 (nunca desde el navegador del cliente).">
