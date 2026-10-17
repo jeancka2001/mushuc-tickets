@@ -55,8 +55,8 @@ const COLUMNAS = [
     { accessorKey: "estado", header: "Estado", size: 150, Cell: ({ cell }) => chipEstado(cell.getValue()) },
     {
         accessorKey: "nombre", header: "Cliente", size: 190,
-        Cell: ({ row }) => (<><div>{row.original.nombre || "—"}</div>
-            <Typography variant="caption" color="text.secondary">{row.original.telefono}</Typography></>),
+        Cell: ({ row }) => (<><div>{row.original.nombre || "—"}{row.original.origen === "WEB" ? <Chip size="small" label="Web" color="secondary" variant="outlined" sx={{ ml: 0.5, height: 18 }} /> : row.original.origen === "PRUEBA" ? <Chip size="small" label="Prueba" color="warning" variant="outlined" sx={{ ml: 0.5, height: 18 }} /> : null}</div>
+            <Typography variant="caption" color="text.secondary">{["WEB", "PRUEBA"].includes(row.original.origen) ? (row.original.correo || row.original.telefono) : row.original.telefono}</Typography></>),
     },
     { accessorKey: "metodo_pago", header: "Pago", size: 150, Cell: ({ row }) => <CeldaPago o={row.original} /> },
     { accessorKey: "paquete_nombre", header: "Paquete", size: 120 },
@@ -214,7 +214,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
 }
 
 export default function Ordenes({ rango, notificar }) {
-    const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", buscar: "" });
+    const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", origen: "", buscar: "" });
     const [buscarTexto, setBuscarTexto] = useState("");
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
     const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, metodosActivos: true });
@@ -344,6 +344,15 @@ export default function Ordenes({ rango, notificar }) {
                     <Select label="Estado" value={filtros.estado} onChange={(e) => cambiarFiltro("estado", e.target.value)}>
                         <MenuItem value="">Todos</MenuItem>
                         {Object.entries(ESTADOS_ORDEN).map(([k, v]) => <MenuItem key={k} value={k}>{v.texto}</MenuItem>)}
+                    </Select>
+                </FormControl>
+                <FormControl size="small" sx={{ minWidth: 150 }}>
+                    <InputLabel>Origen</InputLabel>
+                    <Select label="Origen" value={filtros.origen} onChange={(e) => cambiarFiltro("origen", e.target.value)}>
+                        <MenuItem value="">Todos</MenuItem>
+                        <MenuItem value="BOT">WhatsApp (bot)</MenuItem>
+                        <MenuItem value="WEB">Página La Casa 593</MenuItem>
+                        <MenuItem value="PRUEBA">Pruebas de la API</MenuItem>
                     </Select>
                 </FormControl>
                 <FormControl size="small" sx={{ minWidth: 160 }}>

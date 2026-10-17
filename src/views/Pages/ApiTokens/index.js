@@ -7,8 +7,15 @@ import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import {
     Box, Button, Chip, TextField, Typography, Alert, IconButton, Tooltip,
-    Accordion, AccordionSummary, AccordionDetails,
+    Accordion, AccordionSummary, AccordionDetails, MenuItem,
 } from "@mui/material";
+
+// Perfil del token. socio_casa593: solo sirve para la API de pagos de La Casa 593 (/api/v1/casa593_web),
+// no abre ninguna otra ruta: es el que se le entrega a un tercero.
+const PERFILES_TOKEN = [
+    { value: "admin", label: "Admin (integraciones internas)" },
+    { value: "socio_casa593", label: "API pagos La Casa 593 (para entregar)" },
+];
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
@@ -82,6 +89,7 @@ export default function ApiTokensView() {
     const [cargando, setCargando] = useState(true);
     const [nombre, setNombre] = useState("");
     const [descripcion, setDescripcion] = useState("");
+    const [perfil, setPerfil] = useState("admin");
     const [creando, setCreando] = useState(false);
     const [tokenNuevo, setTokenNuevo] = useState(null);
     const [sesionExpirada, setSesionExpirada] = useState(false);
@@ -110,7 +118,7 @@ export default function ApiTokensView() {
         }
         setCreando(true);
         try {
-            const resp = await CrearApiToken({ nombre: nombre.trim(), descripcion: descripcion.trim() });
+            const resp = await CrearApiToken({ nombre: nombre.trim(), descripcion: descripcion.trim(), perfil });
             if (resp?.success) {
                 setTokenNuevo(resp.data.token);
                 setNombre("");
@@ -212,6 +220,9 @@ export default function ApiTokensView() {
                     value={descripcion}
                     onChange={(e) => setDescripcion(e.target.value)}
                 />
+                <TextField select label="Perfil" size="small" sx={{ minWidth: 280 }} value={perfil} onChange={(e) => setPerfil(e.target.value)}>
+                    {PERFILES_TOKEN.map((p) => <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>)}
+                </TextField>
                 <Button variant="contained" onClick={handleCrear} disabled={creando}>
                     {creando ? "Generando..." : "Generar token"}
                 </Button>

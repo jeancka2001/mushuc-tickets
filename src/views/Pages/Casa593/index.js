@@ -10,6 +10,7 @@ import { Altas, Clientes } from "./Clientes";
 import Cuadre from "./Cuadre";
 import VenderVotos from "./VenderVotos";
 import Comisiones from "./Comisiones";
+import Integracion from "./Integracion";
 
 // Panel de La Casa 593: datos del bot de WhatsApp (clientes, compras de votos, altas por chat).
 // Quien la ve se configura en Ajustes > Permisos de paginas (clave "casa593"), por rol o por usuario.
@@ -55,6 +56,7 @@ export default function Casa593View() {
                 <Tab label="Altas por chat" />
                 <Tab label="Cuadre con La Casa 593" />
                 <Tab label="Comisiones" />
+                <Tab label="Integración API" />
             </Tabs>
 
             <Box key={recarga}>
@@ -65,6 +67,7 @@ export default function Casa593View() {
                 {pestana === 4 ? <Altas rango={rango} notificar={notificar} /> : null}
                 {pestana === 5 ? <Cuadre rango={rango} notificar={notificar} /> : null}
                 {pestana === 6 ? <Comisiones notificar={notificar} /> : null}
+                {pestana === 7 ? <Integracion notificar={notificar} /> : null}
             </Box>
 
             <Snackbar open={!!aviso} autoHideDuration={5000} onClose={() => setAviso(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>

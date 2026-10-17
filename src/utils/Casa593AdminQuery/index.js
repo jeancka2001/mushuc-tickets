@@ -104,3 +104,15 @@ export const GuardarComisionesCasa593 = async (metodos) => {
     const { data } = await axios.post(`${BASE}/comisiones`, { metodos }, { headers: headers() })
     return data
 }
+
+// ---------- Integracion API (la pagina de La Casa 593 cobra con nuestras pasarelas) ----------
+const post = async (ruta, body = {}) => {
+    const { data } = await axios.post(`${BASE}${ruta}`, body, { headers: headers() })
+    return data
+}
+export const IntegracionCasa593 = () => get("/integracion")
+export const GuardarWebhookCasa593 = (url, urlPrueba) => post("/integracion/webhook", { url, urlPrueba })
+export const NuevoSecretoCasa593 = () => post("/integracion/secreto")
+export const CrearTokenCasa593 = (modo, nombre) => post("/integracion/token", { modo, nombre })
+export const RevocarTokenCasa593 = (id) => post(`/integracion/token/${encodeURIComponent(id)}/revocar`)
+export const ProbarAvisoCasa593 = (modo) => post("/integracion/probar", { modo })
