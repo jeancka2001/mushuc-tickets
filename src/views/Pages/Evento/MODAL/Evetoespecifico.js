@@ -2654,13 +2654,13 @@ console.log("descargando", id);
                             </div>
                         </div>
 
-                        {perfilUsuario === 'admin' && (
-                            <div className="row mt-2">
-                                <div className="col-12">
-                                    <ComisionesVendedoresEventoPanel codigoEvento={id} />
-                                </div>
+                        {/* Todos los que entran al evento ven las comisiones de sus vendedores (el backend lo permite
+                            a quien tiene acceso al evento; sin acceso al evento solo veria lo suyo) */}
+                        <div className="row mt-2">
+                            <div className="col-12">
+                                <ComisionesVendedoresEventoPanel codigoEvento={id} />
                             </div>
-                        )}
+                        </div>
 
                         <div className="row mt-2">
                             <div className="col-12">

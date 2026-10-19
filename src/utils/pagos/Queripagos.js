@@ -68,7 +68,9 @@ export const listarRegistroPorId = async (idRegistro) => {
         }, {
             headers: {
                 'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                // Sesion del usuario: el backend filtra por SUS eventos asignados
+                ...(getUsuario() ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
             }
         })
         return data
@@ -85,7 +87,9 @@ export const ListarRegistropaneFecha = async (ini, fin) => {
             , {
                 headers: {
                     'Content-Type': 'application/json',
-                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                    // Sesion del usuario: el backend filtra por SUS eventos asignados
+                    ...(getUsuario() ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
                 }
             })
         return data
@@ -112,7 +116,9 @@ export const ReporteVentasUsuario = async (fecha_init, fecha_fin, canal = "", de
             {
                 headers: {
                     'Content-Type': 'application/json',
-                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                    // Sesion del usuario: el backend filtra por SUS eventos asignados
+                    ...(getUsuario() ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
                 }
             }
         )

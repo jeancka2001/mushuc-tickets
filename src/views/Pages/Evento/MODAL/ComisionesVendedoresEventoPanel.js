@@ -13,7 +13,7 @@ import { logWithCallback } from "utilsstile.js/style";
  * completo, la empresa le paga una parte a quien vendio) -- mezclarlas
  * confundiria ingreso con nomina. Tampoco entra en el PDF descargable: ese
  * PDF puede terminar en manos del organizador del evento, que no deberia
- * ver la estructura interna de comisiones de vendedores.
+ * ver la estructura interna de comisiones de vendedores. La ve todo usuario con acceso al evento.
  * ------------------------------------------------------------------------- */
 
 const f2 = (n) => (Number(n) || 0).toFixed(2);
@@ -50,7 +50,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
   return (
     <div className="card h-100">
       <div className="card-body">
-        <h5 className="mb-2">COMISIONES DE VENDEDORES <span className="badge bg-dark">Solo admin</span></h5>
+        <h5 className="mb-2">COMISIONES DE VENDEDORES</h5>
         <Typography variant="body2" className="mb-2 text-muted">
           No forma parte del total de la factura (es un gasto interno, no una reducción del ingreso) ni del PDF
           descargable. Todo el histórico de este evento, sin filtro de fecha.
