@@ -18,7 +18,7 @@ cd "$(dirname "$0")"
 
 IMAGEN="djmarret1992/ticke-frontend"
 MENSAJE="${1:-$(date +%Y-%m-%d_%H:%M:%S)}"
-RAMA="$(git rev-parse --abbrev-ref HEAD)"
+RAMA="$(git rev-parse --abbrev-ref HEAD)" 
 
 if [ "$RAMA" = "HEAD" ]; then
   echo "ERROR: no estas en una rama (HEAD suelto). Cambia a una rama con 'git checkout <rama>'." >&2
