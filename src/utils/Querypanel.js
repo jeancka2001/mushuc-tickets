@@ -3,6 +3,7 @@ import { id } from "date-fns/locale"
 import { Host } from "./constantes"
 import { clienteInfo, getDatosUsuariosLocalStorag, getUsuario } from "./DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style"
+import { comprimirImagen } from "./comprimirImagen"
 
 // Antes mandaba x-user-id/x-user-perfil, que el navegador arma solo (sin firmar) y
 // cualquiera podia falsificar. Ahora manda el JWT real que ya se guarda al loguearse.
@@ -293,10 +294,19 @@ export const EliminareventoLocalidad = async (parm, id) => {
 }
 //
 
-export const Obtenerlinkimagen = async (parm) => {
+/**
+ * Sube un archivo al servidor de imagenes y devuelve su URL publica.
+ * @param {File} parm
+ * @param {{ comprimir?: boolean, maxAncho?: number, calidad?: number }} [opciones]
+ *   comprimir: true solo para imagenes que se muestran en la pagina publica
+ *   (portadas, mapas, banners). Los comprobantes de pago NO se comprimen:
+ *   pasan por OCR/auditoria y deben quedar tal cual se subieron.
+ */
+export const Obtenerlinkimagen = async (parm, opciones = {}) => {
     try {
+        const archivo = opciones.comprimir ? await comprimirImagen(parm, opciones) : parm
         const fordata = new FormData();
-        fordata.append('file', parm);
+        fordata.append('file', archivo);
         const { data } = await axios.post("https://codigomarret.online/upload/api/img", fordata,
             {
                 header: {

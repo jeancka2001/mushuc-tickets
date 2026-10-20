@@ -90,7 +90,7 @@ const ModalNewEvento = (props) => {
         setinput(true)
         try {
             if (modoProximo) {
-                const conci = await Obtenerlinkimagen(neweventos.imagenConcierto)
+                const conci = await Obtenerlinkimagen(neweventos.imagenConcierto, { comprimir: true, maxAncho: 1920 })
                 if (conci == null) {
                     usedispatch(setToastes({ show: true, message: 'Imagen no se creo', color: 'bg-success', estado: 'Guardado' }))
                     setinput(false)
@@ -98,7 +98,7 @@ const ModalNewEvento = (props) => {
                 }
                 let mapaProximo = ""
                 if (neweventos.mapaConcierto) {
-                    const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto)
+                    const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto, { comprimir: true, maxAncho: 2400, calidad: 0.88 })
                     if (mapa == null) {
                         usedispatch(setToastes({ show: true, message: 'Imagen mapa no se creo', color: 'bg-warning', estado: 'Advertencia' }))
                         setinput(false)
@@ -127,8 +127,8 @@ const ModalNewEvento = (props) => {
             }
             
            // if(true) return
-            //const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto)codigo: neweventos.autorizacion == "preventa" ? 'preventa' : neweventos.codigo,
-            const conci = await Obtenerlinkimagen(neweventos.imagenConcierto)
+            //const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto, { comprimir: true, maxAncho: 2400, calidad: 0.88 })codigo: neweventos.autorizacion == "preventa" ? 'preventa' : neweventos.codigo,
+            const conci = await Obtenerlinkimagen(neweventos.imagenConcierto, { comprimir: true, maxAncho: 1920 })
 
             if (conci == null) {
                 
@@ -137,7 +137,7 @@ const ModalNewEvento = (props) => {
                 return
             }
             setTimeout(async function () {
-                const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto)
+                const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto, { comprimir: true, maxAncho: 2400, calidad: 0.88 })
                 if (mapa == null) {
                     
                     usedispatch(setToastes({ show: true, message: 'Imagen mapa no se creo', color: 'bg-success', estado: 'Guardado' }))

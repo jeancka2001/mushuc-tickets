@@ -1,7 +1,6 @@
 import { Box, Typography, Chip } from '@mui/material';
 import { Badge } from 'react-bootstrap';
 import moment from "moment";
-import 'moment-timezone'
 import 'moment/locale/es';
 require('moment/locale/es.js')
 export const columns = [

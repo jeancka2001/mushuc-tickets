@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { Html5Qrcode } from "html5-qrcode";
 import useEnvioCodigoFisico from "hook/useEnvioCodigoFisico";
 import { BuscarBoletoFisico } from "utils/BoletosFisicosQuery";
 
@@ -52,12 +51,21 @@ export default function CapturaBoletosFisicos({ max, codigos, setCodigos, seccio
 
     useEffect(() => {
         if (!camara) return undefined;
-        const scanner = new Html5Qrcode(idLector);
-        scannerRef.current = scanner;
-        scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
-            (leido) => { agregar(leido); setCamara(false); }, () => { /* sigue intentando */ })
+        // PERF: html5-qrcode (~320 KB) se descarga recien al abrir la cámara.
+        // Este componente vive dentro de ModalPago/Modalefectivo, que la pagina
+        // principal carga de entrada, y antes metia el lector en el JS inicial.
+        let cancelado = false;
+        import("html5-qrcode")
+            .then(({ Html5Qrcode }) => {
+                if (cancelado) return;
+                const scanner = new Html5Qrcode(idLector);
+                scannerRef.current = scanner;
+                return scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 250 },
+                    (leido) => { agregar(leido); setCamara(false); }, () => { /* sigue intentando */ });
+            })
             .catch(() => { setAviso({ tipo: "danger", texto: "No se pudo abrir la cámara" }); setCamara(false); });
         return () => {
+            cancelado = true;
             scannerRef.current?.stop().then(() => scannerRef.current?.clear()).catch(() => {});
             scannerRef.current = null;
         };

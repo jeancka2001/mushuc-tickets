@@ -11,7 +11,6 @@ import { GetRoles, } from "utils/Querypanel";
 import EditaruserView from "./ModalEditar";
 import { Button, Row, Col, Card } from "react-bootstrap";
 import moment from "moment";
-import 'moment-timezone';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { GetUserList, EliminaUser } from "utils/QueryUser/index";
 import { logWithCallback } from "utilsstile.js/style";

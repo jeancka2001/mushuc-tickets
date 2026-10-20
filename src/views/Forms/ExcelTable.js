@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import './handsontableSetup';
 import { HotTable } from '@handsontable/react-wrapper';
 
 const ExcelTable = ({ data }) => {

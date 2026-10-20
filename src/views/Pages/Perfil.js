@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 import { getCliente } from "utils/DatosUsuarioLocalStorag";
 import { DatosUsuariocliente } from "utils/constantes";
 import moment from "moment";
-import 'moment-timezone'
 import { CancelarSubscriptor } from "utils/SuscritorQuery/index.js";
 import { EditarSuscrito } from "utils/SuscritorQuery/index.js";
 import { DatosUsuarioLocalStorang } from "utils/constantes";

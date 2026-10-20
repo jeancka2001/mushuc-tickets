@@ -1,4 +1,3 @@
-import jsPDF from "jspdf"
 export const index = {
     backgroundColor: "#311C7C"
 }
@@ -21,7 +20,18 @@ export function logWithCallback(message, typo = "log") {
     }
 }
 
-export function GeneraComprobante(info) {
+// PERF: jsPDF (~330 KB) se importa recien cuando se genera el comprobante.
+// Antes estaba arriba del archivo y, como logWithCallback (de este mismo
+// archivo) se usa en casi toda la app, jsPDF entraba en el JS inicial de la
+// pagina publica. El unico llamador (utils/Querycomnet.js) no espera retorno.
+export async function GeneraComprobante(info) {
+    let jsPDF
+    try {
+        jsPDF = (await import("jspdf")).default
+    } catch (error) {
+        logWithCallback(error, "error")
+        return
+    }
     const result2 = new Date().toLocaleString('en-GB', {
         hour12: false,
     });

@@ -17,14 +17,21 @@ import Indexflas from "../src/views/Pages/Flasdeticket"
 import { store } from "StoreRedux/store";
 import { Provider } from 'react-redux';
 import ToastViews from "views/Components/TOAST/toast";
-import Compras from 'Pages/Compras/index'
 import "./utils/tablas.css"
 import 'react-date-range/dist/styles.css'; // main style file
 import 'react-date-range/dist/theme/default.css';
+// Estilos globales (.eventos, .img-evento, .grid-item, .mt-n*...) que antes
+// llegaban de rebote al importar Bingoparamsabs/Pdfwie de forma directa; ahora
+// esas paginas cargan diferido, asi que se importan aca para no cambiar nada
+// visualmente en la pagina principal.
+import "views/Pages/Suscriptores/Pdfwie.css"
 import Loadable from "views/Components/Loadable/index";
-import BingoViewtiparamsasb from "views/Pages/Suscriptores/Bingoparamsabs";
-import ResestPassword from "views/Pages/Susbcritorpage/Passwor";
-import LoginPage from "views/Pages/LoginPage";
+// PERF: rutas que no son la pagina principal se cargan diferido (cada una en su
+// propio archivo JS), asi el visitante de "/" no descarga su codigo.
+const Compras = Loadable(lazy(() => import('Pages/Compras/index')))
+const BingoViewtiparamsasb = Loadable(lazy(() => import("views/Pages/Suscriptores/Bingoparamsabs")))
+const ResestPassword = Loadable(lazy(() => import("views/Pages/Susbcritorpage/Passwor")))
+const LoginPage = Loadable(lazy(() => import("views/Pages/LoginPage")))
 const AuthLayout = Loadable(lazy(() => import("layouts/Auth.js")))
 const AdminLayout = Loadable(lazy(() => import("layouts/Admin.js")))
 //const Indexflas = Loadable(lazy(() => import("../src/views/Pages/Flasdeticket")))
@@ -32,11 +39,8 @@ const AdminLayout = Loadable(lazy(() => import("layouts/Admin.js")))
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
 const AsignarAsientoPage = Loadable(lazy(() => import("views/Pages/AsignarAsiento/index")))
 const root = ReactDOM.createRoot(document.getElementById("root"));
-import 'handsontable/styles/handsontable.min.css';
-import 'handsontable/styles/ht-theme-main.min.css';
-import { registerAllModules } from 'handsontable/registry';
-
-registerAllModules(); 
+// PERF: Handsontable (~700 KB) ya no se registra aca para toda la app; solo lo
+// usan las tablas del admin -> ver views/Forms/handsontableSetup.js
 
 function ExternalRedirect(e) {
 

@@ -175,7 +175,7 @@ const Modalupdate = (props) => {
             return
         }
 
-        Obtenerlinkimagen(newimagen.mapaConcierto[0]).then(oup => {
+        Obtenerlinkimagen(newimagen.mapaConcierto[0], { comprimir: true, maxAncho: 2400, calidad: 0.88 }).then(oup => {
 
             if (oup != null) {
                 let info = {
@@ -222,7 +222,7 @@ const Modalupdate = (props) => {
             //  e.target.removeAttribute('disabled')
             return
         }
-        let ouput = await Obtenerlinkimagen(newimagen.imagenConcierto[0])
+        let ouput = await Obtenerlinkimagen(newimagen.imagenConcierto[0], { comprimir: true, maxAncho: 1920 })
         e.target.setAttribute('disabled', "true");
         if (ouput) {
             let info = {

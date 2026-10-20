@@ -85,7 +85,7 @@ export default function NoticiasView() {
                 else {
                     try {
                         setCargando(true)
-                        let link = await Obtenerlinkimagen(imgen)
+                        let link = await Obtenerlinkimagen(imgen, { comprimir: true, maxAncho: 1920 })
                         setTimeout(async function () {
                             if (link == null) {
                                 usedispatch(setToastes({ show: true, message: "La imagen tiene un peso de " + Math.floor(imgen.size / 1000000) + "MB", color: 'bg-warning', estado: 'Imagen demasiada pesada' }))
@@ -131,10 +131,10 @@ export default function NoticiasView() {
                 else {
                     try {
                         setCargando(true)
-                        let link = await Obtenerlinkimagen(imgen)
+                        let link = await Obtenerlinkimagen(imgen, { comprimir: true, maxAncho: 1920 })
                         let { encabezado, descipcion, fechamax } = Object.fromEntries(form.entries())
                         setTimeout(async function () {
-                            let mobil = await Obtenerlinkimagen(imgmovil)
+                            let mobil = await Obtenerlinkimagen(imgmovil, { comprimir: true, maxAncho: 1280 })
                             if (mobil) {
                                 let datas = {
                                     "evento": datos.mas,
@@ -175,11 +175,11 @@ export default function NoticiasView() {
                     return
                 }
                 else {
-                    let link = await Obtenerlinkimagen(imgen)
+                    let link = await Obtenerlinkimagen(imgen, { comprimir: true, maxAncho: 1920 })
                     if (link) {
                         let { encabezado, descipcion, fechamax } = Object.fromEntries(form.entries())
                         setTimeout(async function () {
-                            let mobil = await Obtenerlinkimagen(imgmovil)
+                            let mobil = await Obtenerlinkimagen(imgmovil, { comprimir: true, maxAncho: 1280 })
                             if (mobil) {
                                 let parametr = {
                                     "evento": datos.mas["codigoEvento"] + "-" + datos.mas["lugarConcierto"] + "-" + datos.mas["nombreConcierto"] + "-" + datos.mas["estado"],
@@ -216,7 +216,7 @@ export default function NoticiasView() {
                     usedispatch(setToastes({ show: true, message: 'Complete todos los campos ', color: 'bg-warning', estado: 'información faltante' }))
                     return
                 }
-                let link = await Obtenerlinkimagen(imgen)
+                let link = await Obtenerlinkimagen(imgen, { comprimir: true, maxAncho: 1920 })
                 setTimeout(async () => {
                     let parametr = {
                         "encabezado": encabezado,

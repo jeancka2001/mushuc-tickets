@@ -26,7 +26,6 @@ import "swiper/css/effect-cards";
 import { EffectFlip, Pagination, Navigation } from "swiper";
 import { useSelector, useDispatch } from "react-redux";
 import moment from "moment";
-import 'moment-timezone'
 import 'moment/locale/es';
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import { cargarsilla } from "StoreRedux/Slice/sillasSlice";

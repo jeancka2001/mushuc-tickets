@@ -1,5 +1,5 @@
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { styleswiper, styleswipers } from "./styleswiper.js";
 import { pasados, carrusel } from "./imagenstatctic.js";
 let { icon, iconhead, valla, logofla, header } = carrusel
@@ -8,7 +8,6 @@ import { todossiler } from "./Modalterminos/silder.js";
 let { cargalocalidad, cargarsilla, clearMapa, Cargarsillas, addususcritor, deletesuscrito, filtrarlocali, setModal, borrarseleccion } = todossiler
 import ModalDetalle from "views/Components/MODAL/ModalDetalle";
 import ModalPago from "views/Components/MODAL/ModalPago";
-import ModalReport from "views/Components/MODAL/ModalReporte";
 import ModalEfectivo from "views/Components/MODAL/Modalefectivo";
 import TOAST from "views/Components/TOAST";
 import Footer from "views/Components/Footer";
@@ -16,8 +15,6 @@ import Modalterminos from "./Modalterminos";
 import { ConsentimientoCookies, ModalCookies } from "views/Components/Cookies";
 import ModalReembolsos from "views/Components/Reembolsos";
 import ModalLogin from "./ModalLogin";
-import Tikes from "../Susbcritorpage/Tickes";
-import PerfilPage from "../Perfil";
 import { getDatosUsuariosLocalStorag, getCliente } from "utils/DatosUsuarioLocalStorag";
 import { GetMetodo, getVerTienda, LimpiarLocalStore, Limpiarseleccion } from "utils/CarritoLocalStorang";
 import { listarpreciolocalidad } from "utils/Querypanel";
@@ -33,7 +30,6 @@ import { EffectFade, Navigation, Pagination, Autoplay } from "swiper";
 import ResgistroView from "./ModalLogin/registro.js";
 import { Button, Spinner } from "react-bootstrap";
 import { Box, positions } from "@mui/system";
-import 'moment-timezone'
 import 'moment/locale/es';
 require('moment/locale/es.js')
 import "swiper/css";
@@ -51,8 +47,6 @@ import { quitarsilla } from "utils/Querypanelsigui.js";
 import { correlativodelete } from "utils/Querypanelsigui.js";
 import { ListaElimnaLCompleta } from "utils/CarritoLocalStorang.js";
 import { Triangle } from "react-loader-spinner";
-import ModalFacilitoView from "views/Components/MODAL/ModalFacilito.js";
-import ReporteView from "views/Components/MODAL/Modalreporpago.js";
 import { espacio } from "utils/constantes.js";
 import { correlativosadd } from "utils/Querypanelsigui.js";
 import { listarRegistropanel } from "utils/pagos/Queripagos.js";
@@ -66,13 +60,12 @@ let { atencion } = bancos
 import Noticiamodal from "views/Components/MODAL/Modalnoti.js";
 import { useGetEventosQuery } from "StoreRedux/Slicequery/querySlice.js";
 import { useGetPubicidadQuery } from "StoreRedux/Slicequery/querySlice.js";
-import Inframene from "views/Components/IFrame/index.js";
 import PaginasView from "./Eventosindex/index.js";
+import EventosPasados from "./EventosPasados.js";
 import NavbarView from "./Navbarindex/index.js";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
 import { ListarEventosFinalizados } from "utils/EventosQuery/index.js";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
-import ModalFirma from "views/Components/MODAL/Modalfirma.js";
 import ModalEfectivofACILITO from "views/Components/MODAL/Modalefectivo";
 import FormasPagoMopadal from "views/Components/MODAL/ModalFormasPago.js";
 import { isAfter, parse } from "date-fns";
@@ -80,6 +73,28 @@ import { setSpinersli, setPagination } from "StoreRedux/Slice/SuscritorSlice.js"
 import { logWithCallback } from "utilsstile.js/style.js";
 import { AxioBoleteria } from "utils/index.js";
 import { InfoDescuentoLink } from "utils/DescuentosEventoQuery";
+// PERF: componentes pesados que no hacen falta para pintar la pagina principal
+// (lector QR, pdf-lib, jsPDF/html2canvas, tablas de "Mis tickets", perfil con
+// date-pickers). Se cargan en archivos JS aparte, despues de mostrar la pagina,
+// en vez de ir dentro del JS inicial. Cada uno con su propio Suspense vacio para
+// que no se vea ningun cambio mientras llega.
+const diferido = (importar) => {
+  const Componente = lazy(importar);
+  return function ComponenteDiferido(props) {
+    return (
+      <Suspense fallback={null}>
+        <Componente {...props} />
+      </Suspense>
+    );
+  };
+};
+const ModalReport = diferido(() => import("views/Components/MODAL/ModalReporte"));
+const Tikes = diferido(() => import("../Susbcritorpage/Tickes"));
+const PerfilPage = diferido(() => import("../Perfil"));
+const ModalFacilitoView = diferido(() => import("views/Components/MODAL/ModalFacilito.js"));
+const ReporteView = diferido(() => import("views/Components/MODAL/Modalreporpago.js"));
+const Inframene = diferido(() => import("views/Components/IFrame/index.js"));
+const ModalFirma = diferido(() => import("views/Components/MODAL/Modalfirma.js"));
 const TRACKING_ID = "G-LJN507B5NX";
 const IndexFlas = () => {
   useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
@@ -109,6 +124,18 @@ const IndexFlas = () => {
   const [eventoslist, setEventos] = useState([])
   const [proximosList, setProximosList] = useState([])
   const [publicidad, setpublicidad] = useState([])
+  // PERF: los banners del carrusel pesan ~2-3 MB cada uno y antes se bajaban
+  // los 8 de golpe al entrar (eran background-image de todos los slides).
+  // Ahora solo se pone el fondo al slide visible y a sus vecinos; el resto se
+  // va cargando a medida que el carrusel avanza.
+  const [bannersCargados, setBannersCargados] = useState(() => new Set([0, 1]))
+  const marcarBannersVecinos = (indice) => {
+    const total = publicidad ? publicidad.length : 0
+    if (!total) return
+    const vecinos = [indice, (indice + 1) % total, (indice - 1 + total) % total]
+    setBannersCargados((prev) => vecinos.every((i) => prev.has(i)) ? prev : new Set([...prev, ...vecinos]))
+  }
+  const fondoBanner = (url, indice) => bannersCargados.has(indice) ? "url('" + url + "')" : "none"
   const [searchValue, setSearchValue] = useState("")
   const [mostrar, setMostrar] = useState(true)
   const [estafun, setfunc] = useState(false)
@@ -652,38 +679,17 @@ const IndexFlas = () => {
 
   }
   let { data: eventos = [], error: errorevento, isLoading } = useGetEventosQuery("ACTIVO")
-  let { data: eventoCFINAL = [], error: erroreventoS, isLoading: isLoadingS } = useGetEventosQuery("CANCELADO")
+  // skip: los eventos pasados ya los trae Listaevento() (AxioBoleteria); esta
+  // query solo duplicaba la misma peticion de ~35 KB.
+  let { data: eventoCFINAL = [], error: erroreventoS, isLoading: isLoadingS } = useGetEventosQuery("CANCELADO", { skip: true })
   let { data: eventosProximo = [], error: errorProximo, isLoading: isLoadingProx } = useGetEventosQuery("PROXIMO")
   let { data: publici = [], error: errorPubli, isLoading: info } = useGetPubicidadQuery()
   async function Listaevento() {
     try {
+      // El slider de "Eventos Pasados" ahora es <EventosPasados> (Swiper); ya
+      // no se inicializa slick sobre .logos-slider aca.
       const { data } = await AxioBoleteria.get("listareventos/CANCELADO/")
       setEventosCancelados(data.data)
-      let final = isLoadingS ? eventoCFINAL : eventoCFINAL.data
-      !isLoadingS && setEventosCancelados(final)
-
-      setTimeout(function () {
-        $('.logos-slider').slick({
-          slidesToShow: 3,
-          slidesToScroll: 1,
-          autoplay: true,
-          autoplaySpeed: 1800,
-          arrows: false,
-          dots: false,
-          pauseOnHover: false,
-          responsive: [{
-            breakpoint: 750,
-            settings: {
-              slidesToShow: 2
-            }
-          }, {
-            breakpoint: 520,
-            settings: {
-              slidesToShow: 1
-            }
-          }]
-        });
-      }, 1000)
     } catch (error) {
       logWithCallback(error)
     }
@@ -766,9 +772,15 @@ const IndexFlas = () => {
   }
 
 
+  // PERF: los eventos pasados se piden UNA vez al entrar. Antes Listaevento()
+  // estaba en el efecto de abajo ([isLoading, info]) y se volvia a pedir cada
+  // vez que terminaba de cargar eventos/publicidad.
+  useEffect(() => {
+    Listaevento()
+  }, [])
+
   useEffect(() => {
     evento()
-    Listaevento()
     $(document).keyup(function (evtobj) {
       if (!(evtobj.altKey || evtobj.ctrlKey || evtobj.shiftKey)) {
         if (evtobj.keyCode == 16) { return false; }
@@ -1075,6 +1087,8 @@ const IndexFlas = () => {
               delay: 3500,
               disableOnInteraction: true,
             }}
+            onSwiper={(sw) => marcarBannersVecinos(sw.realIndex || 0)}
+            onSlideChange={(sw) => marcarBannersVecinos(sw.realIndex)}
             modules={[Autoplay, EffectFade, Pagination]}>
             {
               publicidad.length > 0 ?
@@ -1084,11 +1098,11 @@ const IndexFlas = () => {
                       {/*className="d-none d-sm-none d-md-block"*/}
                       <div className="d-none d-sm-none d-md-block" style={{ width: "100%", height: "453px" }}>
                         <div loading="lazy" style={{
-                          backgroundImage: "url('" + element.link_img + "')",
+                          backgroundImage: fondoBanner(element.link_img, index),
                           ...styleswipers.slideimgcenter
                         }}></div>
                         <div loading="lazy" style={{
-                          backgroundImage: "url('" + element.link_img + "')",
+                          backgroundImage: fondoBanner(element.link_img, index),
                           ...styleswipers.slideimg
                         }} >
                           <div>
@@ -1158,11 +1172,11 @@ const IndexFlas = () => {
                           height: "auto",
                         }}>
                           {element.evento ? <div style={{
-                            backgroundImage: "url('" + element.redirect + "')",
+                            backgroundImage: fondoBanner(element.redirect, index),
                             ...styleswiper.slideimg
                           }} >
                           </div> : < div style={{
-                            backgroundImage: "url('" + element.redirect + "')",
+                            backgroundImage: fondoBanner(element.redirect, index),
                             ...styleswiper.slideimg
                           }} >
                           </div>}
@@ -1818,27 +1832,7 @@ const IndexFlas = () => {
                       <b className=""> Eventos Pasados</b>
                     </h4>
                   </div>
-                  <section className="logos-slider slider d-flex flex-wrap">
-                    {(final != undefined && final.length > 0) ?
-                      [...final].filter(e => new Date(e.fechaConcierto + " 23:59:59") < new Date()).map((element, index) => {
-                        return (
-                          <div className="slide col-12 col-sm-6 col-md-4 px-0 pb-1" key={index} >
-                            <img
-                              className="  rounded-7   "
-                              style={{
-                                height: '150px', width: '100%',
-                                backgroundImage: "url('" + element.imagenConcierto + "')",
-                                backgroundSize: 'cover',
-                                backgroundRepeat: "no-repeat",
-                              }}
-                              loading="lazy"
-                            >
-                            </img>
-                          </div>
-                        )
-                      })
-                      : ""}
-                  </section>
+                  <EventosPasados eventos={final} />
                 </div>
               </div>
             </div>

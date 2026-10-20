@@ -1,4 +1,5 @@
 
+import './handsontableSetup';
 import { HotTable } from '@handsontable/react-wrapper';
 
 const HotTableView = (props) => {

@@ -11,7 +11,6 @@ import ModalSuscritoView from "./ModalSuscritor";
 import { carrusel } from "../Flasdeticket/imagenstatctic";
 let { cedericon } = carrusel
 import moment from "moment";
-import 'moment-timezone';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { EliminarSuscrito } from "utils/SuscritorQuery";
 import { listaRegistro } from "utils/columnasub";

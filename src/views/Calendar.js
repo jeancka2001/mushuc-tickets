@@ -3,7 +3,6 @@ import React from "react";
 import { Calendar as BigCalendar, momentLocalizer } from "react-big-calendar";
 // dependency plugin for react-big-calendar
 import moment from "moment";
-import 'moment-timezone'
 // react component used to create alerts
 import 'moment/locale/es'; 
 require('moment/locale/es.js')

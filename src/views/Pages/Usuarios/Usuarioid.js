@@ -12,7 +12,6 @@ import EditaruserView from "./ModalEditar";
 import Nivel2Panel from "./Nivel2Panel";
 import { ColumnaUsuarioid } from "utils/ColumnTabla";
 import moment from "moment";
-import 'moment-timezone';
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { eliminarRegistro } from "utils/pagos/Queripagos";
 import { GetUserList, EliminaUser } from "utils/QueryUser/index";

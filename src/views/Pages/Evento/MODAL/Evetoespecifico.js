@@ -2438,6 +2438,24 @@ console.log("descargando", id);
                                                 <div className="card-body">
                                                     {renderDiscrepanciaData(discrepanciaResult.discrepancia, "Discrepancias")}
                                                     {renderDiscrepanciaData(discrepanciaResult.generacion, "Discrepancias en Generación")}
+                                                    {/* Boletos asignados sin compra (cortesias, empresas, boletos fisicos sincronizados): informativo,
+                                                        ya no cuentan como discrepancia */}
+                                                    {Array.isArray(discrepanciaResult.generacion?.asignaciones_sin_compra) && discrepanciaResult.generacion.asignaciones_sin_compra.length > 0 ? (
+                                                        <div className="mb-3">
+                                                            <h6 className="mb-1">Asignaciones sin compra (cortesías / empresas) · {discrepanciaResult.generacion.resumen?.total_asignaciones_sin_compra || 0} boleto(s)</h6>
+                                                            <small className="text-muted d-block mb-2">Boletos entregados sin una compra (no son un error). No se cuentan en las discrepancias de arriba.</small>
+                                                            <div className="table-responsive">
+                                                                <table className="table table-sm">
+                                                                    <thead><tr><th>Cédula / nombre</th><th className="text-end">Boletos</th><th>Localidades</th></tr></thead>
+                                                                    <tbody>
+                                                                        {discrepanciaResult.generacion.asignaciones_sin_compra.map((a) => (
+                                                                            <tr key={a.cedula}><td>{a.cedula}</td><td className="text-end">{a.boletos}</td><td><small>{a.localidades}</small></td></tr>
+                                                                        ))}
+                                                                    </tbody>
+                                                                </table>
+                                                            </div>
+                                                        </div>
+                                                    ) : null}
                                                     {renderDiscrepanciaData(discrepanciaResult.compras, "Compras del Evento")}
                                                 </div>
                                             </div>

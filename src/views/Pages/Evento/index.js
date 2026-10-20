@@ -14,7 +14,6 @@ import { EliminarEvento } from "utils/Querypanel";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
-import 'moment-timezone'
 import 'moment/locale/es';
 import { ListaPreciosEvent } from "utils/EventosQuery";
 import { clienteInfo, removeDatosUsuario } from "utils/DatosUsuarioLocalStorag";
