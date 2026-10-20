@@ -15,7 +15,7 @@ export function useSocket(url, options = {}) {
 
         socketRef.current = socket;
 
-        // manejar estado de conexión
+        // manejar estado de conexión 
         socket.on("connect", () => setConnected(true));
         socket.on("disconnect", () => setConnected(false));
 
