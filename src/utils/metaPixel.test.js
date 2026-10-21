@@ -49,6 +49,10 @@ test("con permiso y pixel: carga el script de Meta, init + PageView, y luego los
   expect(document.querySelector("script[src*='connect.facebook.net']")).toBeTruthy()
   meta.metaVerEvento({ codigoEvento: "ANUEL1", nombreConcierto: "ANUEL AA" })
   const q = llamadasFbq()
+  // Sin eventos automaticos de Meta, y antes del init
+  const iAuto = q.findIndex((a) => a[0] === "set" && a[1] === "autoConfig")
+  expect(q[iAuto]).toEqual(["set", "autoConfig", false, "123456789012345"])
+  expect(iAuto).toBeLessThan(q.findIndex((a) => a[0] === "init"))
   expect(q).toContainEqual(["init", "123456789012345"])
   expect(q).toContainEqual(["track", "PageView"])
   expect(q).toContainEqual(["track", "ViewContent", { content_ids: ["ANUEL1"], content_name: "ANUEL AA", content_type: "product", currency: "USD" }])

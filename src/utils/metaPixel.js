@@ -12,6 +12,10 @@
 //  - El "Purchase" NO se envia desde aqui: muchos pagos se confirman despues (transferencia aprobada,
 //    banco, webhooks), cuando el cliente ya cerro la pagina. Lo envia el backend por la API de
 //    Conversiones apenas la compra queda pagada, con los datos que se guardan al crearla (datosCompraMeta).
+//  - Solo los eventos de este archivo: se apaga la configuracion automatica de Meta (autoConfig), que por
+//    defecto registra clics en botones y datos de la pagina por su cuenta.
+//  - Un solo pixel para todo el sitio: cada evento lleva el concierto (content_ids = codigoEvento,
+//    content_name = nombre), asi en Meta se separan conversiones y publicos por concierto.
 //  - Nada de esto puede romper la pagina: cada funcion atrapa sus errores.
 import { AxioBoleteria } from "./index";
 import { clienteInfo } from "./DatosUsuarioLocalStorag";
@@ -78,6 +82,9 @@ export const iniciarMetaPixel = () => {
                 if (!pixelId || !permitido()) { estado.inicio = null; return false; }
                 cargarScriptMeta();
                 window.fbq("consent", "grant");
+                // Sin "eventos automaticos" de Meta (clics en botones, datos de la pagina): solo se envian los
+                // eventos definidos en este archivo. Tiene que ir ANTES del init.
+                window.fbq("set", "autoConfig", false, pixelId);
                 window.fbq("init", pixelId);
                 window.fbq("track", "PageView");
                 estado.activo = true;
