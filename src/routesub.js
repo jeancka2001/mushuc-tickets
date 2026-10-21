@@ -39,6 +39,7 @@ const TicketsImpresionView = Loadable(lazy(() => import("views/Pages/TicketsImpr
 const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Editor")));
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
+const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -484,6 +485,15 @@ var routes = [
         name: "Permisos de páginas",
         mini: "*",
         component: PermisosPaginasView,
+        permiso: ["admin"]
+      },
+      {
+        // ID del pixel y token de la API de Conversiones de Meta (por defecto solo admin: tiene un token)
+        path: "/Pixel-Meta",
+        layout: "/admin",
+        name: "Pixel de Meta",
+        mini: "*",
+        component: MetaPixelView,
         permiso: ["admin"]
       },
       {

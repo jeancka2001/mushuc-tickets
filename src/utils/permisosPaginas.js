@@ -31,6 +31,7 @@ export const PAGINAS = [
     { clave: "tokens_api", nombre: "Tokens API", seccion: "Ajustes", rutas: ["/Tokens-API"] },
     { clave: "metodos_pago", nombre: "Métodos de pago", seccion: "Ajustes", rutas: ["/Metodos-Pago"] },
     { clave: "webhook_logs", nombre: "Log webhooks", seccion: "Ajustes", rutas: ["/Webhook-Logs"] },
+    { clave: "meta_pixel", nombre: "Pixel de Meta (Facebook / Instagram)", seccion: "Ajustes", rutas: ["/Pixel-Meta"] },
     { clave: "permisos", nombre: "Permisos de páginas", seccion: "Ajustes", rutas: ["/Permisos-Paginas"] },
 ]
 
@@ -38,7 +39,7 @@ const CLAVE_POR_RUTA = new Map(PAGINAS.flatMap((p) => p.rutas.map((r) => [r, p.c
 export const claveDeRuta = (path) => CLAVE_POR_RUTA.get(path) || null
 
 // Roles por defecto de las paginas que se revisan dentro de su propio componente (igual que el backend)
-const PREDETERMINADAS = { tickets: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"] }
+const PREDETERMINADAS = { tickets: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"] }
 
 const norm = (p) => String(p || "").trim().toLowerCase()
 // permiso: [""] -> seccion desactivada a proposito (no se muestra a nadie)

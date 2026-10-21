@@ -1,0 +1,65 @@
+import React from "react"
+import { render, screen, waitFor } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import "@testing-library/jest-dom"
+
+jest.mock("utils/MetaPixelQuery")
+const mockDispatch = jest.fn()
+jest.mock("react-redux", () => ({ useDispatch: () => mockDispatch }))
+const q = require("utils/MetaPixelQuery")
+const { default: MetaPixelView } = require("./index")
+
+const CONFIG = {
+    success: true, migracion: true, activo: true, pixelFuncionando: true, capiFuncionando: true,
+    pixelId: "123456789", pixelOrigen: "ajustes", tieneToken: true, tokenFinal: "ABCD", tokenOrigen: "ajustes",
+    testEventCode: "", testEventOrigen: null, actualizado: "2026-10-21 10:00",
+    estado: { comprasWeb: 5, enviadas: 3, porEnviar: 1, descartadas: 0, ultimoError: { compra: 77, error: "Invalid token" } },
+}
+
+beforeEach(() => {
+    jest.clearAllMocks()
+    q.VerConfigMeta.mockResolvedValue(CONFIG)
+    q.GuardarConfigMeta.mockResolvedValue({ success: true, message: "Pixel de Meta guardado y activado" })
+    q.ProbarConexionMeta.mockResolvedValue({ success: true, message: "Meta recibió el evento de prueba." })
+})
+
+test("muestra el estado, el ID y el resumen; el token no se muestra, solo su final", async () => {
+    render(<MetaPixelView />)
+    expect(await screen.findByText("Pixel: funcionando")).toBeInTheDocument()
+    expect(screen.getByLabelText("ID del pixel")).toHaveValue("123456789")
+    expect(screen.getByLabelText("Token de la API de Conversiones")).toHaveValue("")
+    expect(screen.getByLabelText("Token de la API de Conversiones")).toHaveAttribute("placeholder", expect.stringContaining("…ABCD"))
+    expect(screen.getByText(/Último error \(compra #77\)/)).toBeInTheDocument()
+})
+
+test("guardar manda el ID, el token nuevo y el codigo de prueba (con aviso de modo prueba)", async () => {
+    const u = userEvent.setup()
+    render(<MetaPixelView />)
+    await screen.findByText("Pixel: funcionando")
+    await u.type(screen.getByLabelText("Token de la API de Conversiones"), "EAAB_NUEVO_TOKEN_1234567890")
+    await u.type(screen.getByLabelText("Código de prueba (opcional)"), "TEST55")
+    expect(screen.getByText(/se envían a Meta como/)).toBeInTheDocument()
+    await u.click(screen.getByRole("button", { name: "Guardar" }))
+    await waitFor(() => expect(q.GuardarConfigMeta).toHaveBeenCalledWith({
+        activo: true, pixelId: "123456789", capiToken: "EAAB_NUEVO_TOKEN_1234567890", borrarToken: false, testEventCode: "TEST55",
+    }))
+    expect(q.VerConfigMeta).toHaveBeenCalledTimes(2) // recarga despues de guardar
+})
+
+test("el ID solo acepta numeros; probar conexion muestra la respuesta", async () => {
+    const u = userEvent.setup()
+    render(<MetaPixelView />)
+    const id = await screen.findByLabelText("ID del pixel")
+    await u.clear(id)
+    await u.type(id, "12ab34")
+    expect(id).toHaveValue("1234")
+    await u.click(screen.getByRole("button", { name: "Probar conexión" }))
+    expect(await screen.findByText("Meta recibió el evento de prueba.")).toBeInTheDocument()
+})
+
+test("sin la tabla en la base de datos avisa que falta la actualizacion", async () => {
+    q.VerConfigMeta.mockResolvedValue({ ...CONFIG, migracion: false, pixelId: "", pixelOrigen: null, tieneToken: false, estado: null, pixelFuncionando: false, capiFuncionando: false })
+    render(<MetaPixelView />)
+    expect(await screen.findByText(/2026-10-21-meta-configuracion/)).toBeInTheDocument()
+    expect(screen.getByText("Pixel: apagado")).toBeInTheDocument()
+})
