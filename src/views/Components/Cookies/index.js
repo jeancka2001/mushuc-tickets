@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react"
+import { actualizarConsentimientoMeta } from "utils/metaPixel"
 
 /* Consentimiento de cookies. El valor por defecto (todo lo no esencial denegado)
    se fija en public/index.html antes de cargar GTM; aquí solo se actualiza. */
@@ -35,6 +36,8 @@ export const ConsentimientoCookies = () => {
       localStorage.setItem(CLAVE_CONSENTIMIENTO, JSON.stringify({ analitica, fecha: new Date().toISOString() }))
     } catch (e) { }
     aplicarConsentimiento(analitica)
+    // Pixel de Meta: se carga solo si acepta; si rechaza, Meta deja de usar sus datos
+    actualizarConsentimientoMeta(analitica)
     setVisible(false)
   }
 
@@ -48,7 +51,7 @@ export const ConsentimientoCookies = () => {
       }}>
       <p className="mb-2">
         <b>Usamos cookies.</b> Las cookies necesarias permiten que el sitio funcione (inicio de sesión, carrito de compra y pago).
-        Con tu permiso, también usamos cookies de analítica y publicidad (Google Analytics / Google Tag Manager) para medir
+        Con tu permiso, también usamos cookies de analítica y publicidad (Google Analytics / Google Tag Manager y el Pixel de Meta) para medir
         el uso del sitio y mejorar nuestros servicios. Puedes cambiar tu decisión en cualquier momento desde el pie de página.
       </p>
       <p className="mb-3" style={{ fontSize: "0.9em" }}>
@@ -100,8 +103,10 @@ export const ModalCookies = () => (
               personas visitan el sitio, qué páginas usan y cómo mejorar el servicio. La información es estadística.
             </li>
             <li>
-              <b>Publicidad (requieren tu consentimiento):</b> etiquetas gestionadas por Google Tag Manager que permiten
-              medir campañas y mostrar anuncios relevantes de nuestros eventos.
+              <b>Publicidad (requieren tu consentimiento):</b> etiquetas gestionadas por Google Tag Manager y el Pixel de
+              Meta (Facebook / Instagram), que permiten medir campañas y mostrar anuncios relevantes de nuestros eventos.
+              Si compras, a Meta se le informa la compra con tu correo, teléfono y cédula cifrados (no legibles), solo
+              para medir los anuncios.
             </li>
             <li>
               <b>De terceros en el pago:</b> las pasarelas de pago (PagoPlux, Payphone, Deuna) pueden usar sus propias
@@ -118,7 +123,7 @@ export const ModalCookies = () => (
           <h6 className="font-weight-bold">4. Conservación</h6>
           <p>
             Las cookies de sesión se eliminan al cerrar el navegador. Tu decisión sobre cookies se guarda hasta que la
-            cambies o borres los datos del navegador. Las cookies de Google Analytics duran hasta 2 años.
+            cambies o borres los datos del navegador. Las cookies de Google Analytics duran hasta 2 años y las del Pixel de Meta hasta 90 días.
           </p>
           <h6 className="font-weight-bold">5. Cambios y contacto</h6>
           <p className="mb-0">

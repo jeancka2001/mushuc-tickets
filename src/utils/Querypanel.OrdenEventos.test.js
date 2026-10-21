@@ -2,6 +2,8 @@ jest.mock("axios")
 jest.mock("utils/DatosUsuarioLocalStorag", () => ({
     clienteInfo: () => ({ id: 5, perfil: "admin" }),
     getDatosUsuariosLocalStorag: () => ({}),
+    // Los headers del panel mandan el JWT (getHeadersWithUserContext)
+    getUsuario: () => "jwt-de-prueba",
 }))
 
 const axios = require("axios")

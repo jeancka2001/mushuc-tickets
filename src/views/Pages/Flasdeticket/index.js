@@ -73,6 +73,7 @@ import { setSpinersli, setPagination } from "StoreRedux/Slice/SuscritorSlice.js"
 import { logWithCallback } from "utilsstile.js/style.js";
 import { AxioBoleteria } from "utils/index.js";
 import { InfoDescuentoLink } from "utils/DescuentosEventoQuery";
+import { metaVerEvento } from "utils/metaPixel";
 // PERF: componentes pesados que no hacen falta para pintar la pagina principal
 // (lector QR, pdf-lib, jsPDF/html2canvas, tablas de "Mis tickets", perfil con
 // date-pickers). Se cargan en archivos JS aparte, despues de mostrar la pagina,
@@ -373,6 +374,8 @@ const IndexFlas = () => {
       action: "" + e.nombreConcierto,
       label: "Eventos",
     })
+    // Pixel de Meta: el cliente abre el evento para comprar (no hace nada si esta apagado o sin permiso)
+    metaVerEvento(e)
 
     if (!userauthi.login) {
       usedispatch(setModal({ nombre: 'loginpage', estado: null }))

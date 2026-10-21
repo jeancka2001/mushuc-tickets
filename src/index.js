@@ -1,6 +1,7 @@
 import React, { lazy, useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
-import { BrowserRouter, Route, Routes, Navigate } from "react-router-dom";
+import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
+import { paginaVistaMeta } from "utils/metaPixel";
 import { checkLocalStorageExpiration, clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import "@fortawesome/fontawesome-free/css/all.min.css";
 import 'bootstrap/dist/css/bootstrap.min.css';
@@ -42,6 +43,14 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 // PERF: Handsontable (~700 KB) ya no se registra aca para toda la app; solo lo
 // usan las tablas del admin -> ver views/Forms/handsontableSetup.js
 
+// Pixel de Meta: PageView en cada cambio de pagina (React no recarga). Apagado sin META_PIXEL_ID en el
+// backend o sin permiso de cookies; nunca en el panel (ver utils/metaPixel.js).
+function RastreoMeta() {
+  const location = useLocation();
+  useEffect(() => { paginaVistaMeta(); }, [location.pathname]);
+  return null;
+}
+
 function ExternalRedirect(e) {
 
   window.location.href = `https://api.whatsapp.com/send?phone=593980009000&text=${e.e}`;
@@ -60,6 +69,7 @@ function ElementoDicho() {
 root.render(
   <Provider store={store}>
     <BrowserRouter>
+      <RastreoMeta />
       <Routes>
         <Route path="/auth/login" element={<LoginPage />} />
         <Route path="/auth" element={<Navigate to="/admin" replace />} />

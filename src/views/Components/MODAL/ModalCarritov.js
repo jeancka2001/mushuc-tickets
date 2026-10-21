@@ -6,6 +6,7 @@ import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery'
 // modal realmente se abre, en vez de ir en el bundle inicial de la tienda publica.
 const SvgselectView = lazy(() => import("views/Pages/Svgviewa/svgseleccion.js"));
 import { GetMetodo, GetValores, getVerTienda, EliminarByStora, EliminarSillaLocal } from "utils/CarritoLocalStorang"
+import { metaIniciarCompra } from "utils/metaPixel"
 import { useDispatch, useSelector } from "react-redux"
 import { cargarmapa, settypo, filtrarlocali } from "StoreRedux/Slice/mapaLocalSlice"
 import { clearSillas, cargarsilla } from "StoreRedux/Slice/sillasSlice"
@@ -84,6 +85,8 @@ const ModalCarritoView = (prop) => {
             return
         }
         else {
+            // Pixel de Meta: el cliente confirmo sus entradas y pasa a pagar (apagado / sin permiso no hace nada)
+            try { metaIniciarCompra(JSON.parse(sessionStorage.getItem("infoevento") || "null"), getVerTienda()) } catch (_e) { }
             usedispatch(setModal({ nombre: 'formasPago', estado: '' }))
             return
         }

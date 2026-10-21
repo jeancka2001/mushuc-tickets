@@ -5,7 +5,7 @@ import "@testing-library/jest-dom"
 
 jest.mock("utils/Casa593AdminQuery")
 const q = require("utils/Casa593AdminQuery")
-const { default: Ordenes, aprobadaPorOcr } = require("./Ordenes")
+const { default: Ordenes, aprobadaPorOcr, textoDesglose } = require("./Ordenes")
 
 const RANGO = { desde: "2026-10-01", hasta: "2026-10-15" }
 const FILAS = [
@@ -201,3 +201,33 @@ test("si el aviso automatico por WhatsApp salio, no muestra el boton manual", as
     window.confirm.mockRestore()
 })
 
+test("textoDesglose: arma el detalle de los cargos que se le pidieron al cliente", () => {
+    expect(textoDesglose({ planCentavos: 100, porcentajeCentavos: 0, fijoCentavos: 0, pasarelaCentavos: 20, pasarelaPorcentaje: 4 }))
+        .toBe("cargo del plan $ 1.00 + comisión pasarela 4% $ 0.20")
+    expect(textoDesglose({ cargosMetodoCentavos: 43, recargoBancoCentavos: 50 })).toBe("cargos del método $ 0.43 + recargo del banco $ 0.50")
+    expect(textoDesglose(null)).toBe("")
+})
+
+test("lista y detalle muestran precio, cargos, total a cobrar y lo cobrado (en rojo si es menos)", async () => {
+    const u = userEvent.setup()
+    const conTotal = { ...FILAS[0], cargos: 0.43, total_a_cobrar: 2.92, cobrado: 2.5 }
+    q.OrdenesCasa593.mockResolvedValue({ success: true, total: 1, data: [conTotal], paquetes: [], porMetodo: POR_METODO, metodosActivos: true, totalesActivos: true })
+    q.OrdenCasa593.mockResolvedValue({ success: true, cliente: null,
+        links: [{ token_pago: "ppx-1", link_pago: "https://pagoplux/x", metodo: "PAGOPLUX", estado_pasarela: "PAGADO", monto_pedido: 2.92, monto_pasarela: "2.50", fecha_creacion: "2026-10-15T15:00:00Z" }],
+        orden: { ...conTotal, votos: 10, desglose_cobro: { planCentavos: 43, porcentajeCentavos: 0, fijoCentavos: 0 } } })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    const fila = await filaLista("o-ppx")
+    expect(within(fila).getByText("$ 2.92")).toBeInTheDocument()
+    expect(within(fila).getByText("$ 0.43")).toBeInTheDocument()
+    await u.click(within(fila).getByRole("button", { name: "Ver detalle" }))
+    const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
+    expect(await within(dialogo).findByText("(cargo del plan $ 0.43)", { exact: false })).toBeInTheDocument()
+    expect(within(dialogo).getByText("(menos de lo que se pidió)", { exact: false })).toBeInTheDocument()
+    expect(within(dialogo).getAllByText("$ 2.92").length).toBeGreaterThanOrEqual(2) // total a cobrar y lo que pedia el link
+})
+
+test("sin la migracion de totales avisa que falta para ver el total a cobrar", async () => {
+    q.OrdenesCasa593.mockResolvedValue({ success: true, total: 0, data: [], paquetes: [], porMetodo: POR_METODO, metodosActivos: true, totalesActivos: false })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    expect(await screen.findByText(/2026-10-21-casa593-totales/)).toBeInTheDocument()
+})

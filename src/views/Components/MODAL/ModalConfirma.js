@@ -71,6 +71,9 @@ export default function Pagarlink() {
                                 // Se mantiene pendiente hasta aprobación manual del comprobante.
                                 "estado": "Comprobar",
                                 "link_comprobante": comproba.link_comprobante,
+                                // Lo sube un admin desde el detalle de la compra: con comprobante repetido queda en
+                                // Comprobar para que el admin decida (al cliente, en cambio, no se le deja repetir)
+                                "accion_admin": true,
                             }
 
                             registraPagos(reporte).then(ouput => {

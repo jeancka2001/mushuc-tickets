@@ -23,6 +23,23 @@ const REACREDITABLES = ["PAGADO", "ERROR_ACREDITAR", "MONTO_NO_COINCIDE", "PENDI
 export const aprobadaPorOcr = (o) => o.metodo_pago === "TRANSFERENCIA" && String(o.referencia_pago || "").startsWith("TRF-")
     && !o.revisado_por && ["PAGADO", "ACREDITADO", "ERROR_ACREDITAR"].includes(o.estado);
 
+// Desglose de lo que se le pidio cobrar al cliente (cargos_detalle que guarda el backend desde la migracion 2026-10-21)
+const centavosADinero = (c) => dinero((Number(c) || 0) / 100);
+export const textoDesglose = (d) => {
+    if (!d) return "";
+    const partes = [];
+    if (d.planCentavos) partes.push(`cargo del plan ${centavosADinero(d.planCentavos)}`);
+    if (d.porcentajeCentavos) partes.push(`% del método ${centavosADinero(d.porcentajeCentavos)}`);
+    if (d.fijoCentavos) partes.push(`fijo ${centavosADinero(d.fijoCentavos)}`);
+    if (!("planCentavos" in d) && d.cargosMetodoCentavos) partes.push(`cargos del método ${centavosADinero(d.cargosMetodoCentavos)}`);
+    if (d.pasarelaCentavos) partes.push(`comisión pasarela ${d.pasarelaPorcentaje ? d.pasarelaPorcentaje + "% " : ""}${centavosADinero(d.pasarelaCentavos)}`);
+    if (d.recargoBancoCentavos) partes.push(`recargo del banco ${centavosADinero(d.recargoBancoCentavos)}`);
+    return partes.join(" + ");
+};
+// Lo cobrado es menos de lo que se pidio: se marca en rojo para revisarlo
+const cobradoMenor = (o) => o.cobrado !== null && o.cobrado !== undefined && o.total_a_cobrar !== null && o.total_a_cobrar !== undefined
+    && Math.round(Number(o.cobrado) * 100) < Math.round(Number(o.total_a_cobrar) * 100);
+
 // Pestanas: metodo de pago (y "por revisar" = transferencias con comprobante esperando a un admin)
 export const PESTANAS_METODO = [
     { valor: "", texto: "Todas" },
@@ -62,7 +79,12 @@ const COLUMNAS = [
     { accessorKey: "paquete_nombre", header: "Paquete", size: 120 },
     { accessorKey: "votos", header: "Votos", size: 70 },
     { accessorKey: "monto", header: "Precio", size: 80, Cell: ({ cell }) => dinero(cell.getValue()) },
-    { accessorKey: "cobrado", header: "Cobrado", size: 80, Cell: ({ cell }) => dinero(cell.getValue()) },
+    { accessorKey: "cargos", header: "Cargos", size: 80, Cell: ({ cell }) => dinero(cell.getValue()) },
+    { accessorKey: "total_a_cobrar", header: "Total a cobrar", size: 100, Cell: ({ cell }) => <b>{dinero(cell.getValue())}</b> },
+    {
+        accessorKey: "cobrado", header: "Cobrado", size: 80,
+        Cell: ({ row }) => <Typography component="span" variant="body2" color={cobradoMenor(row.original) ? "error" : "inherit"}>{dinero(row.original.cobrado)}</Typography>,
+    },
     { accessorKey: "pagado_ec", header: "Pagada", size: 130, Cell: ({ cell }) => cell.getValue() || "—" },
     { accessorKey: "orden_id", header: "Orden", size: 140 },
 ];
@@ -151,6 +173,17 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                             {fila("Correo / cédula", `${datos.cliente?.correo || "—"} · ${datos.cliente?.cedula || "—"}`)}
                             {fila("Paquete", `${o.paquete_nombre || "—"} (${o.votos} votos)`)}
                             {fila("Precio (La Casa 593)", dinero(o.monto))}
+                            {fila("Cargos", o.cargos === null || o.cargos === undefined ? "—" : (
+                                <>{dinero(o.cargos)}{o.desglose_cobro ? <Typography component="span" variant="caption" color="text.secondary"> ({textoDesglose(o.desglose_cobro)})</Typography> : null}</>
+                            ))}
+                            {fila("Total a cobrar", o.total_a_cobrar === null || o.total_a_cobrar === undefined
+                                ? <Typography component="span" variant="body2" color="text.secondary">— (sin registrar: el cliente aún no eligió cómo pagar, o es una orden anterior)</Typography>
+                                : <b>{dinero(o.total_a_cobrar)}</b>)}
+                            {fila("Cobrado", o.cobrado === null || o.cobrado === undefined ? "—" : (
+                                <Typography component="span" variant="body2" color={cobradoMenor(o) ? "error" : "inherit"}>
+                                    {dinero(o.cobrado)}{cobradoMenor(o) ? " (menos de lo que se pidió)" : ""}
+                                </Typography>
+                            ))}
                             {fila("Creada / vence", `${formatearFecha(o.fecha_creacion)} · ${o.expira_ec || "—"}`)}
                             {fila("Pagada", o.pagado_ec)}
                             {fila("Referencia de pago", o.referencia_pago)}
@@ -189,13 +222,14 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                             </Typography>
                         ) : null}
                         <Table size="small" sx={{ mb: 2 }}>
-                            <TableHead><TableRow><TableCell>Creado</TableCell><TableCell>Link</TableCell><TableCell>Pasarela</TableCell><TableCell align="right">Monto</TableCell></TableRow></TableHead>
+                            <TableHead><TableRow><TableCell>Creado</TableCell><TableCell>Link</TableCell><TableCell>Pasarela</TableCell><TableCell align="right">Pedido</TableCell><TableCell align="right">Pagado</TableCell></TableRow></TableHead>
                             <TableBody>
                                 {datos.links.map((l) => (
                                     <TableRow key={l.token_pago}>
                                         <TableCell>{formatearFecha(l.fecha_creacion)}</TableCell>
                                         <TableCell><Link href={l.link_pago} target="_blank" rel="noreferrer">{String(l.link_pago || "").slice(0, 40)}…</Link></TableCell>
                                         <TableCell>{textoMetodo(l.metodo, true)}: {l.estado_pasarela || (o.metodo_pago === "TRANSFERENCIA" ? "intento anterior, sin pago" : "sin aviso")}</TableCell>
+                                        <TableCell align="right">{l.monto_pedido ? dinero(l.monto_pedido) : "—"}</TableCell>
                                         <TableCell align="right">{l.monto_pasarela ? dinero(l.monto_pasarela) : "—"}</TableCell>
                                     </TableRow>
                                 ))}
@@ -227,7 +261,7 @@ export default function Ordenes({ rango, notificar }) {
         try {
             const r = await OrdenesCasa593({ ...params, page: pagination.pageIndex + 1, limit: pagination.pageSize });
             setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null,
-                metodosActivos: r?.metodosActivos !== false });
+                metodosActivos: r?.metodosActivos !== false, totalesActivos: r?.totalesActivos !== false });
         } catch (err) {
             notificar(err?.response?.status === 403 ? "No tienes permiso para ver estos datos" : "No se pudieron cargar las órdenes", "error");
         } finally {
@@ -307,7 +341,7 @@ export default function Ordenes({ rango, notificar }) {
                 Metodo: !o.metodo_pago && !o.link_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
                 Telefono: o.telefono, Cliente: o.nombre, Correo: o.correo, Cedula: o.cedula, Paquete: o.paquete_nombre, Votos: o.votos,
-                Precio: o.monto, Cobrado: o.cobrado, Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
+                Precio: o.monto, Cargos: o.cargos, Total_a_cobrar: o.total_a_cobrar, Cobrado: o.cobrado, Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
             })), "casa593_ordenes");
         } catch (_e) {
             notificar("No se pudo exportar", "error");
@@ -316,6 +350,12 @@ export default function Ordenes({ rango, notificar }) {
 
     return (
         <Box>
+            {resp.totalesActivos === false ? (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    Para ver el <b>total a cobrar</b> de cada orden falta aplicar en la base de datos la actualización
+                    <b> 2026-10-21-casa593-totales</b>. Mientras tanto se ve el precio y lo cobrado por la pasarela.
+                </Alert>
+            ) : null}
             {!resp.metodosActivos ? (
                 <Alert severity="warning" sx={{ mb: 2 }}>
                     Banco Pichincha, Banco Guayaquil y transferencia no están activos en el servidor (falta aplicar la actualización de la base de datos

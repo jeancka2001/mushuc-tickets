@@ -12,7 +12,10 @@ export const registraPagos = async (parms) => {
     let parmspro = {
         ...parms,
         "id_usuario": parseInt(id || 0),
-        "id_operador": parseInt(idop || 0)
+        "id_operador": parseInt(idop || 0),
+        // Panel (admin / vendedor): un comprobante repetido queda en "Comprobar" para revision. El cliente desde
+        // la pagina, en cambio, no puede volver a subir el mismo comprobante en otra compra suya (ver RegistrarPagos)
+        "accion_admin": parms.accion_admin !== undefined ? Boolean(parms.accion_admin) : clienteInfo() != null
     }
     try {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraPagos", parmspro, {

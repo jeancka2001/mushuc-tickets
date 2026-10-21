@@ -18,6 +18,7 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { Emailcontec } from "utils/Emails"
 import { formatearNumero } from "utils/Emails/index"
 import { logWithCallback } from "utilsstile.js/style"
+import { metaRegistro } from "utils/metaPixel";
 const ResgistroView = (prop) => {
     const { setDatoToas, abrir } = prop
     let usedispatch = useDispatch()
@@ -242,6 +243,8 @@ const ResgistroView = (prop) => {
                         window.location.reload()
                         return
                     }
+                    // Pixel de Meta: cliente nuevo registrado (apagado / sin permiso de cookies no hace nada)
+                    metaRegistro()
                     let usuario = getDatosUsuariosLocalStorag()
                     const { data } = await Authsucrito({ email: email, password: password },)
                     var hoy = new Date();

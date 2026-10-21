@@ -5,6 +5,7 @@ import { Host, token } from "./constantes";
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag";
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
+import { datosCompraMeta, metaInfoPago } from "./metaPixel";
 /** reportar Pago */
 export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
@@ -150,6 +151,16 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         datos.email = "pending.aprobacion@no-mail.local"
     }
 
+    // Pixel de Meta: datos para que el backend informe la compra cuando quede pagada, y el aviso de que
+    // eligio metodo de pago. Solo compras del propio cliente con permiso de cookies (si no, no manda nada).
+    try {
+        const meta = await datosCompraMeta()
+        if (meta) {
+            datos.meta = meta
+            metaInfoPago(metodo, datos.valores && datos.valores.total, Eventoinfo)
+        }
+    } catch (_e) { /* el pixel nunca frena la compra */ }
+
     try {
 
         logWithCallback(datos)
@@ -215,7 +226,8 @@ export const OCRApi = async (parms) => {
             let datos = await BuscarTransacion({
                 "numeroTransaccion": numeroDocumento
             })
-            if (datos?.success) {
+            // Las compras anuladas no cuentan (el backend devuelve cuantas compras activas lo tienen)
+            if (datos?.success && (datos.activas === undefined || Number(datos.activas) > 0)) {
                 esDuplicado = true;
                 // En lugar de rechazar, marca para revisión manual pero permite registrar
             }

@@ -31,6 +31,7 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { CanjearBoletoRegistro } from "utils/boletos/Queryboleto";
 import ConsiliarView from "views/Components/MODAL/ModalConsilia";
 import { BuscarTransacion } from "utils/pagos/Queripagos";
+import { estadoComprobante } from "utils/comprobanteRepetido";
 import { ActualizarnumeroTransacion } from "utils/pagos/Queripagos";
 import SweetAlert from "react-bootstrap-sweetalert";
 import { infoTarjeta } from "utils/pagos/Queripagos";
@@ -1053,23 +1054,19 @@ export default function DetalleCompraView() {
         }).catch(erro => {
             logWithCallback(erro)
         })
-        nombres.forma_pago == "Deposito" ?
-            nombres.numerTransacion != null && nombres.numerTransacion != "null" ?
+        // Las compras ANULADAS ya no cuentan como repetido: si se anula la otra, esta se puede aprobar normal
+        ;(nombres.forma_pago == "Deposito" || nombres.forma_pago == "Transferencia") ?
+            nombres.numerTransacion != null && nombres.numerTransacion != "null" && String(nombres.numerTransacion).trim() !== "" ?
                 BuscarTransacion({
                     "numeroTransaccion": nombres.numerTransacion
                 }).then(ouput => {
                     if (ouput.success) {
-                        if (ouput.data) {
-                            let comprobanteSpan = document.getElementById('comprobante');
-                            comprobanteSpan.classList.add('label-danger');
-                            comprobanteSpan.textContent = 'Comprobante repetdo';
-                            setRepetido(ouput.data)
-                        }
-                        else {
-                            let comprobanteSpan = document.getElementById('comprobante');
-                            comprobanteSpan.classList.add('label-success');
-                            comprobanteSpan.textContent = 'Comprobante único';
-                        }
+                        let comprobanteSpan = document.getElementById('comprobante');
+                        if (!comprobanteSpan) return
+                        const estado = estadoComprobante(ouput, nombres.id)
+                        if (ouput.data) setRepetido(ouput.data)
+                        comprobanteSpan.classList.add(estado.clase);
+                        comprobanteSpan.textContent = estado.texto;
                         return 
                     }
                 }).catch(err => { 
@@ -1150,7 +1147,7 @@ export default function DetalleCompraView() {
                                 {re.length > 0 ?
                                     re.map((e, i) => {
                                         return (
-                                            <option value={e.id} key={i}>{e.id} : {e.cedula}</option>)
+                                            <option value={e.id} key={i}>{e.id} : {e.cedula}{e.estado_pago ? " (" + e.estado_pago + ")" : ""}</option>)
                                     }) : ""}
                             </select>
                             <label className="form-label" id="cedulare">{$("#registro").val()}</label>
@@ -1293,7 +1290,10 @@ export default function DetalleCompraView() {
             "numeroTransaccion": nombres.numerTransacion,
             "cedula": nombres.cedula,
             "estado": "Pagado",
-            "bancos": nombres.banco
+            "bancos": nombres.banco,
+            // aprobacion desde el panel: si el comprobante sigue en otra compra activa el backend no aprueba y dice cual
+            "accion_admin": true,
+            "aprobacion_manual": true
         }
         const esPagoManual = nombres.forma_pago == "Deposito" || nombres.forma_pago == "Transferencia"
         const reporteAprobado = esPagoManual ? {
@@ -1376,8 +1376,9 @@ export default function DetalleCompraView() {
                                     history(-1)
                                     return
                                 }
-                                //  $.alert("No se registro")
+                                $.alert(ouput?.message || "No se pudo aprobar el pago, intenta nuevamente")
                             }).catch(err => {
+                                $.alert("Hubo un error aprobando la transferencia")
                             })
                         }
                     },
@@ -1397,7 +1398,8 @@ export default function DetalleCompraView() {
             "id": nombres.id,
             "numeroTransaccion": nombres.numerTransacion,
             "cedula": nombres.cedula,
-            "estado": "Comprobar"
+            "estado": "Comprobar",
+            "accion_admin": true
         }
         $.confirm({
             title: 'Desea cambiar a comprobar',
