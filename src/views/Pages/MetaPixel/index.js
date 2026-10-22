@@ -8,6 +8,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { GuardarConfigMeta, ProbarConexionMeta, VerConfigMeta } from "utils/MetaPixelQuery";
+import PixelesPorConcierto from "./PixelesPorConcierto";
 
 /* Ajustes > Pixel de Meta (Facebook / Instagram).
    Aqui se pegan el ID del pixel y el token de la API de Conversiones; el cambio aplica en ~15 s sin reiniciar
@@ -103,7 +104,7 @@ export default function MetaPixelView() {
     const e = datos.estado;
     return (
         <Box p={{ xs: 1, md: 2 }} maxWidth={820}>
-            <Typography variant="h5" mb={0.5}>Pixel de Meta (Facebook / Instagram)</Typography>
+            <Typography variant="h5" mb={0.5}>Pixeles de publicidad (Meta / TikTok)</Typography>
             <Typography variant="body2" color="text.secondary" mb={2}>
                 Mide las visitas y ventas de tus anuncios. Solo funciona con clientes que aceptan las cookies, nunca en el panel,
                 y la compra se informa desde el servidor cuando queda pagada (cualquier método de pago).
@@ -123,11 +124,12 @@ export default function MetaPixelView() {
                 {datos.testEventCode ? <Chip label="Modo prueba" color="warning" /> : null}
             </Box>
 
+            <Typography variant="subtitle1" mb={1}>Pixel general de Meta (recibe todos los conciertos)</Typography>
             <Card variant="outlined" sx={{ mb: 2 }}>
                 <CardContent>
                     <FormControlLabel
                         control={<Switch checked={form.activo} onChange={(ev) => cambiar("activo", ev.target.checked)} />}
-                        label={form.activo ? "Activado" : "Desactivado (no se carga el pixel ni se envía nada a Meta)"}
+                        label={form.activo ? "Activado" : "Desactivado (el pixel general no se carga ni envía nada; los pixeles por concierto tienen su propio interruptor)"}
                     />
 
                     <TextField
@@ -188,6 +190,8 @@ export default function MetaPixelView() {
                     </Typography>
                 </CardContent>
             </Card>
+
+            <PixelesPorConcierto notificar={notificar} />
 
             {e ? (
                 <Card variant="outlined" sx={{ mb: 2 }}>

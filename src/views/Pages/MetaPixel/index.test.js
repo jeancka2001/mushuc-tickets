@@ -21,6 +21,11 @@ beforeEach(() => {
     q.VerConfigMeta.mockResolvedValue(CONFIG)
     q.GuardarConfigMeta.mockResolvedValue({ success: true, message: "Pixel de Meta guardado y activado" })
     q.ProbarConexionMeta.mockResolvedValue({ success: true, message: "Meta recibió el evento de prueba." })
+    q.ListarPixelesEvento.mockResolvedValue({ success: true, migracion: true, data: [] })
+    q.ListarConciertosParaPixel.mockResolvedValue([{ codigoEvento: "ANUEL1", nombre: "ANUEL AA", fecha: "2026-11-14" }])
+    q.CrearPixelEvento.mockResolvedValue({ success: true, message: "Pixel agregado al concierto" })
+    q.EditarPixelEvento.mockResolvedValue({ success: true, message: "Pixel actualizado" })
+    q.ProbarPixelEvento.mockResolvedValue({ success: true, message: "Meta recibió el evento de prueba." })
 })
 
 test("muestra el estado, el ID y el resumen; el token no se muestra, solo su final", async () => {
@@ -62,4 +67,37 @@ test("sin la tabla en la base de datos avisa que falta la actualizacion", async 
     render(<MetaPixelView />)
     expect(await screen.findByText(/2026-10-21-meta-configuracion/)).toBeInTheDocument()
     expect(screen.getByText("Pixel: apagado")).toBeInTheDocument()
+})
+
+test("pixeles por concierto: lista sin mostrar tokens y agrega el de TikTok de Anuel", async () => {
+    const u = userEvent.setup()
+    q.ListarPixelesEvento.mockResolvedValue({ success: true, migracion: true, data: [
+        { id: 1, codigoEvento: "ANUEL1", plataforma: "META", nombre: "Promotor Anuel", pixelId: "999188486531738", activo: true, tieneToken: true, tokenFinal: "XYZ9", testEventCode: "" },
+    ] })
+    render(<MetaPixelView />)
+    expect(await screen.findByText("999188486531738")).toBeInTheDocument()
+    expect(screen.getByText("Sí (…XYZ9)")).toBeInTheDocument()
+    expect(screen.getAllByText("ANUEL AA").length).toBeGreaterThan(0)
+
+    await u.click(screen.getByLabelText("Plataforma"))
+    await u.click(await screen.findByRole("option", { name: "TikTok" }))
+    await u.click(screen.getByLabelText("Concierto"))
+    await u.click(await screen.findByRole("option", { name: "ANUEL AA (ANUEL1)" }))
+    await u.type(screen.getByLabelText("ID del pixel del concierto"), "dbcj7grc77u0o9vij5n0")
+    await u.click(screen.getByRole("button", { name: "Agregar pixel" }))
+    await waitFor(() => expect(q.CrearPixelEvento).toHaveBeenCalledWith(expect.objectContaining({
+        codigoEvento: "ANUEL1", plataforma: "TIKTOK", pixelId: "DBCJ7GRC77U0O9VIJ5N0", capiToken: "", activo: true,
+    })))
+})
+
+test("pixeles por concierto: probar un pixel de Meta muestra la respuesta", async () => {
+    const u = userEvent.setup()
+    q.ListarPixelesEvento.mockResolvedValue({ success: true, migracion: true, data: [
+        { id: 1, codigoEvento: "ANUEL1", plataforma: "META", nombre: "", pixelId: "999188486531738", activo: true, tieneToken: true, tokenFinal: "XYZ9", testEventCode: "TEST7" },
+    ] })
+    render(<MetaPixelView />)
+    await screen.findByText("999188486531738")
+    await u.click(screen.getByRole("button", { name: "Probar" }))
+    expect(await screen.findByText("Meta recibió el evento de prueba.")).toBeInTheDocument()
+    expect(q.ProbarPixelEvento).toHaveBeenCalledWith(1)
 })

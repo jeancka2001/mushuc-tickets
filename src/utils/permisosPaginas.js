@@ -31,7 +31,7 @@ export const PAGINAS = [
     { clave: "tokens_api", nombre: "Tokens API", seccion: "Ajustes", rutas: ["/Tokens-API"] },
     { clave: "metodos_pago", nombre: "Métodos de pago", seccion: "Ajustes", rutas: ["/Metodos-Pago"] },
     { clave: "webhook_logs", nombre: "Log webhooks", seccion: "Ajustes", rutas: ["/Webhook-Logs"] },
-    { clave: "meta_pixel", nombre: "Pixel de Meta (Facebook / Instagram)", seccion: "Ajustes", rutas: ["/Pixel-Meta"] },
+    { clave: "meta_pixel", nombre: "Pixeles de publicidad (Meta / TikTok)", seccion: "Ajustes", rutas: ["/Pixel-Meta"] },
     { clave: "permisos", nombre: "Permisos de páginas", seccion: "Ajustes", rutas: ["/Permisos-Paginas"] },
 ]
 

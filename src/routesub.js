@@ -491,7 +491,7 @@ var routes = [
         // ID del pixel y token de la API de Conversiones de Meta (por defecto solo admin: tiene un token)
         path: "/Pixel-Meta",
         layout: "/admin",
-        name: "Pixel de Meta",
+        name: "Pixeles (Meta / TikTok)",
         mini: "*",
         component: MetaPixelView,
         permiso: ["admin"]

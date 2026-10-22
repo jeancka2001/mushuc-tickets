@@ -5,7 +5,7 @@ import { Host, token } from "./constantes";
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag";
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
-import { datosCompraMeta, metaInfoPago } from "./metaPixel";
+import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada } from "./metaPixel";
 /** reportar Pago */
 export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
@@ -154,7 +154,8 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
     // Pixel de Meta: datos para que el backend informe la compra cuando quede pagada, y el aviso de que
     // eligio metodo de pago. Solo compras del propio cliente con permiso de cookies (si no, no manda nada).
     try {
-        const meta = await datosCompraMeta()
+        // con el concierto: si tiene su propio pixel (Ajustes > Pixeles por concierto) tambien cuenta
+        const meta = await datosCompraMeta(Eventoinfo && Eventoinfo.codigoEvento)
         if (meta) {
             datos.meta = meta
             metaInfoPago(metodo, datos.valores && datos.valores.total, Eventoinfo)
@@ -185,6 +186,10 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         // se arrastre a la siguiente venta (Modalefectivo/ModalReporte no lo
         // limpiaban; ModalPago si, en cada camino exitoso).
         if (data && data.success) LimpiarDescuentoVenta()
+        // Pixeles: orden registrada (TikTok del concierto). Solo si hubo permiso de cookies (datos.meta). Nunca frena.
+        if (data && data.success && datos.meta) {
+            try { metaOrdenRegistrada(Eventoinfo, datos.valores && datos.valores.total, data.idRegistro) } catch (_e) { }
+        }
         clienteInfo() != null ? GeneraComprobante(datos) : ""
         return { ...data, id: data.idRegistro, ...datos };
         // await EnviarDetalleCompra(email, parm)

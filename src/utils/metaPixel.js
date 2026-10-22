@@ -1,21 +1,22 @@
-// Pixel de Meta (Facebook / Instagram) para la pagina publica.
+// Pixeles de publicidad de la pagina publica: Meta (Facebook / Instagram) y TikTok.
 //
-// APAGADO hasta que se configure el ID del pixel en el BACKEND (MS-LOGIN, variable META_PIXEL_ID;
-// ver function/metaCapi.js). La pagina lo pregunta a /api/v1/meta/config: no hace falta volver a
-// compilar el front para activarlo ni para cambiarlo.
+//  - Pixel GENERAL de Meta (Ajustes > Pixeles): recibe todo el sitio.
+//  - Pixeles POR CONCIERTO (Ajustes > Pixeles > "Pixeles por concierto"): el pixel de Meta o de TikTok de un
+//    organizador recibe SOLO lo de su concierto (visita a su pagina, ver el evento, pasar a pagar, metodo de pago,
+//    orden registrada). Se envia con trackSingle / ttq.instance(id), asi un pixel nunca recibe lo de otro.
+//  - La pagina pregunta que pixeles hay a /api/v1/meta/config: se activan o cambian desde Ajustes, sin
+//    volver a compilar el front. Sin nada configurado no se carga ningun script.
 //
 // Reglas (manejo de datos):
 //  - Solo carga si el cliente ACEPTO las cookies de analitica y publicidad en el banner (tickets_cookies_consent).
-//    Si despues las rechaza, se le dice a Meta que no use mas sus datos (fbq consent revoke).
+//    Si despues las rechaza, se le dice a Meta y a TikTok que no usen mas sus datos.
 //  - Nunca en el panel (/admin, /auth) ni con una sesion del panel abierta (admin / vendedor):
 //    las ventas del personal no son compras de anuncios.
-//  - El "Purchase" NO se envia desde aqui: muchos pagos se confirman despues (transferencia aprobada,
-//    banco, webhooks), cuando el cliente ya cerro la pagina. Lo envia el backend por la API de
-//    Conversiones apenas la compra queda pagada, con los datos que se guardan al crearla (datosCompraMeta).
 //  - Solo los eventos de este archivo: se apaga la configuracion automatica de Meta (autoConfig), que por
 //    defecto registra clics en botones y datos de la pagina por su cuenta.
-//  - Un solo pixel para todo el sitio: cada evento lleva el concierto (content_ids = codigoEvento,
-//    content_name = nombre), asi en Meta se separan conversiones y publicos por concierto.
+//  - El "Purchase" de Meta NO se envia desde aqui: muchos pagos se confirman despues (transferencia aprobada,
+//    banco, webhooks), cuando el cliente ya cerro la pagina. Lo envia el backend por la API de Conversiones
+//    apenas la compra queda pagada, con los datos que se guardan al crearla (datosCompraMeta).
 //  - Nada de esto puede romper la pagina: cada funcion atrapa sus errores.
 import { AxioBoleteria } from "./index";
 import { clienteInfo } from "./DatosUsuarioLocalStorag";
@@ -23,9 +24,10 @@ import { clienteInfo } from "./DatosUsuarioLocalStorag";
 // Misma clave que views/Components/Cookies (no se importa de ahi para no traer un componente a utils)
 const CLAVE_CONSENTIMIENTO = "tickets_cookies_consent";
 const CLAVE_FBCLID = "meta_fbclid";
-const MAX_PENDIENTES = 20;
+const ID_META = /^\d{5,25}$/;
+const ID_TIKTOK = /^[A-Za-z0-9]{10,40}$/;
 
-const estado = { config: null, inicio: null, activo: false, pendientes: [] };
+const estado = { config: null, metaListo: false, metaIniciados: new Set(), tiktokIniciados: new Set(), iniciado: false };
 
 const consentimiento = () => {
     try { return (JSON.parse(localStorage.getItem(CLAVE_CONSENTIMIENTO)) || {}).analitica === true; } catch (e) { return false; }
@@ -35,23 +37,35 @@ const sesionDelPanel = () => {
 };
 const rutaDelPanel = () => /^\/(admin|auth)(\/|$)/i.test(window.location.pathname || "");
 const permitido = () => consentimiento() && !sesionDelPanel() && !rutaDelPanel();
+const codigoNormal = (c) => String(c || "").trim().toUpperCase();
 
-// Si el cliente llego desde un anuncio (?fbclid=...), se recuerda en la sesion para atribuir la compra
+// Si el cliente llego desde un anuncio de Meta (?fbclid=...), se recuerda en la sesion para atribuir la compra
 // aunque navegue dentro de la pagina (React no recarga y el parametro se pierde de la URL).
 try {
     const fbclid = new URLSearchParams(window.location.search).get("fbclid");
     if (fbclid) sessionStorage.setItem(CLAVE_FBCLID, JSON.stringify({ fbclid, t: Date.now() }));
 } catch (e) { /* sin sessionStorage */ }
 
-// ID del pixel configurado en el backend (null = apagado). Se pide una sola vez.
-const pixelConfigurado = () => {
+// Pixeles configurados en el backend. Se piden una sola vez.
+// { general: "id" | null, eventos: { CODIGO: { meta: [ids], tiktok: [ids] } } }
+const pixelesConfigurados = () => {
     if (!estado.config) {
         estado.config = AxioBoleteria.get("api/v1/meta/config")
-            .then(({ data }) => (data && data.activo && /^\d{5,25}$/.test(String(data.pixelId)) ? String(data.pixelId) : null))
-            .catch(() => null);
+            .then(({ data }) => {
+                const eventos = {};
+                Object.entries((data && data.eventos) || {}).forEach(([cod, p]) => {
+                    const meta = (Array.isArray(p && p.meta) ? p.meta : []).map(String).filter((id) => ID_META.test(id));
+                    const tiktok = (Array.isArray(p && p.tiktok) ? p.tiktok : []).map(String).filter((id) => ID_TIKTOK.test(id));
+                    if (meta.length || tiktok.length) eventos[codigoNormal(cod)] = { meta, tiktok };
+                });
+                const general = data && data.activo && ID_META.test(String(data.pixelId)) ? String(data.pixelId) : null;
+                return { general, eventos };
+            })
+            .catch(() => ({ general: null, eventos: {} }));
     }
     return estado.config;
 };
+const delEvento = (cfg, codigo) => cfg.eventos[codigoNormal(codigo)] || { meta: [], tiktok: [] };
 
 // Codigo base oficial de Meta (fbevents.js), cargado de forma asincrona: no frena la pagina.
 const cargarScriptMeta = () => {
@@ -64,56 +78,103 @@ const cargarScriptMeta = () => {
     /* eslint-enable */
 };
 
-const enviar = (evento, datos, eventId) => {
-    if (typeof window.fbq !== "function") return;
-    const limpio = {};
-    Object.entries(datos || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== "" && !(typeof v === "number" && isNaN(v))) limpio[k] = v; });
-    if (eventId) window.fbq("track", evento, limpio, { eventID: String(eventId) });
-    else window.fbq("track", evento, limpio);
+// Codigo base oficial de TikTok, SIN cargar ningun pixel (cada uno se carga con ttq.load cuando hace falta)
+const cargarScriptTiktok = () => {
+    /* eslint-disable */
+    !function (w, d, t) {
+        if (w[t] && w[t].load) return;
+        w.TiktokAnalyticsObject = t; var ttq = w[t] = w[t] || []; ttq.methods = ["page", "track", "identify", "instances", "debug", "on", "off", "once", "ready", "alias", "group", "enableCookie", "disableCookie", "holdConsent", "revokeConsent", "grantConsent"], ttq.setAndDefer = function (t, e) { t[e] = function () { t.push([e].concat(Array.prototype.slice.call(arguments, 0))) } }; for (var i = 0; i < ttq.methods.length; i++)ttq.setAndDefer(ttq, ttq.methods[i]); ttq.instance = function (t) {
+            for (
+                var e = ttq._i[t] || [], n = 0; n < ttq.methods.length; n++)ttq.setAndDefer(e, ttq.methods[n]); return e
+        }, ttq.load = function (e, n) { var r = "https://analytics.tiktok.com/i18n/pixel/events.js", o = n && n.partner; ttq._i = ttq._i || {}, ttq._i[e] = [], ttq._i[e]._u = r, ttq._t = ttq._t || {}, ttq._t[e] = +new Date, ttq._o = ttq._o || {}, ttq._o[e] = n || {}; n = document.createElement("script"); n.type = "text/javascript", n.async = !0, n.src = r + "?sdkid=" + e + "&lib=" + t; e = document.getElementsByTagName("script")[0]; e.parentNode.insertBefore(n, e) };
+    }(window, document, "ttq");
+    /* eslint-enable */
 };
 
-// Carga el pixel si esta configurado y permitido. Una sola vez; envia el PageView inicial.
-export const iniciarMetaPixel = () => {
-    try {
-        if (estado.activo) return Promise.resolve(true);
-        if (!permitido()) return Promise.resolve(false);
-        if (!estado.inicio) {
-            estado.inicio = pixelConfigurado().then((pixelId) => {
-                if (!pixelId || !permitido()) { estado.inicio = null; return false; }
-                cargarScriptMeta();
-                window.fbq("consent", "grant");
-                // Sin "eventos automaticos" de Meta (clics en botones, datos de la pagina): solo se envian los
-                // eventos definidos en este archivo. Tiene que ir ANTES del init.
-                window.fbq("set", "autoConfig", false, pixelId);
-                window.fbq("init", pixelId);
-                window.fbq("track", "PageView");
-                estado.activo = true;
-                estado.pendientes.splice(0).forEach(([ev, d, id]) => enviar(ev, d, id));
-                return true;
-            }).catch(() => { estado.inicio = null; return false; });
-        }
-        return estado.inicio;
-    } catch (e) {
-        return Promise.resolve(false);
+const asegurarMeta = (id) => {
+    if (typeof window.fbq !== "function") cargarScriptMeta();
+    if (!estado.metaListo) { window.fbq("consent", "grant"); estado.metaListo = true; }
+    if (!estado.metaIniciados.has(id)) {
+        // Sin "eventos automaticos" de Meta; tiene que ir ANTES del init
+        window.fbq("set", "autoConfig", false, id);
+        window.fbq("init", id);
+        estado.metaIniciados.add(id);
+    }
+};
+const asegurarTiktok = (id) => {
+    cargarScriptTiktok();
+    if (!estado.tiktokIniciados.has(id)) {
+        window.ttq.load(id);
+        estado.tiktokIniciados.add(id);
     }
 };
 
-// Evento estandar de Meta (ViewContent, AddToCart, InitiateCheckout, AddPaymentInfo, CompleteRegistration...)
-export const eventoMeta = (evento, datos = {}, eventId = null) => {
-    try {
-        if (!permitido()) return;
-        if (estado.activo) { enviar(evento, datos, eventId); return; }
-        if (estado.pendientes.length < MAX_PENDIENTES) estado.pendientes.push([evento, datos, eventId]);
-        iniciarMetaPixel();
-    } catch (e) { /* nunca rompe la pagina */ }
+const limpiar = (datos) => {
+    const limpio = {};
+    Object.entries(datos || {}).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== "" && !(typeof v === "number" && isNaN(v))) limpio[k] = v; });
+    return limpio;
+};
+const enviarMeta = (id, evento, datos, eventId) => {
+    asegurarMeta(id);
+    if (eventId) window.fbq("trackSingle", id, evento, limpiar(datos), { eventID: String(eventId) });
+    else window.fbq("trackSingle", id, evento, limpiar(datos));
+};
+const enviarTiktok = (id, evento, datos, eventId) => {
+    asegurarTiktok(id);
+    const instancia = window.ttq.instance(id);
+    if (evento === "page") { instancia.page(); return; }
+    if (eventId) instancia.track(evento, limpiar(datos), { event_id: String(eventId) });
+    else instancia.track(evento, limpiar(datos));
 };
 
-// Cambio de pagina dentro de React (no hay recarga): PageView. La primera la manda iniciarMetaPixel.
-export const paginaVistaMeta = () => {
+// Codigo del concierto de la URL de un anuncio: ?evento=CODIGO o #CODIGO
+const codigoDeUrl = () => {
+    try {
+        return codigoNormal(new URLSearchParams(window.location.search).get("evento") || window.location.hash.replace("#", ""));
+    } catch (e) { return ""; }
+};
+
+// Visita: PageView al pixel general y, si la URL es de un concierto, a sus pixeles (Meta y TikTok).
+export const paginaVistaMeta = async () => {
+    try {
+        if (!permitido()) return false;
+        const cfg = await pixelesConfigurados();
+        if (!permitido()) return false;
+        let envio = false;
+        if (cfg.general) { enviarMeta(cfg.general, "PageView"); envio = true; }
+        const codigo = codigoDeUrl();
+        if (codigo) {
+            const p = delEvento(cfg, codigo);
+            p.meta.filter((id) => id !== cfg.general).forEach((id) => { enviarMeta(id, "PageView"); envio = true; });
+            p.tiktok.forEach((id) => { enviarTiktok(id, "page"); envio = true; });
+        }
+        if (envio) estado.iniciado = true;
+        return envio;
+    } catch (e) {
+        return false;
+    }
+};
+
+// Primera carga (por ejemplo, cuando el cliente acaba de aceptar las cookies)
+export const iniciarMetaPixel = async () => {
+    try {
+        if (estado.iniciado) return true;
+        return await paginaVistaMeta();
+    } catch (e) {
+        return false;
+    }
+};
+
+// Evento al pixel general y a los del concierto (codigoEvento). tiktok: { evento, datos } para TikTok, o null.
+export const eventoMeta = async (evento, datos = {}, eventId = null, codigoEvento = null, tiktok = null) => {
     try {
         if (!permitido()) return;
-        if (estado.activo) window.fbq("track", "PageView");
-        else iniciarMetaPixel();
+        const cfg = await pixelesConfigurados();
+        if (!permitido()) return;
+        const p = codigoEvento ? delEvento(cfg, codigoEvento) : { meta: [], tiktok: [] };
+        const meta = [...new Set([cfg.general, ...p.meta].filter(Boolean))];
+        if (evento) meta.forEach((id) => enviarMeta(id, evento, datos, eventId));
+        if (tiktok) p.tiktok.forEach((id) => enviarTiktok(id, tiktok.evento, tiktok.datos, eventId));
     } catch (e) { /* nunca rompe la pagina */ }
 };
 
@@ -121,12 +182,13 @@ export const paginaVistaMeta = () => {
 export const actualizarConsentimientoMeta = (acepta) => {
     try {
         if (acepta) {
-            if (estado.activo && typeof window.fbq === "function") window.fbq("consent", "grant");
-            else iniciarMetaPixel();
+            if (estado.metaListo && typeof window.fbq === "function") window.fbq("consent", "grant");
+            if (window.ttq && typeof window.ttq.grantConsent === "function") window.ttq.grantConsent();
+            iniciarMetaPixel();
             return;
         }
-        estado.pendientes = [];
         if (typeof window.fbq === "function") window.fbq("consent", "revoke");
+        if (window.ttq && typeof window.ttq.revokeConsent === "function") window.ttq.revokeConsent();
     } catch (e) { /* nunca rompe la pagina */ }
 };
 
@@ -138,17 +200,19 @@ const leerCookie = (nombre) => {
 };
 
 // Datos para que el backend envie el Purchase cuando la compra quede pagada (se mandan al crear la compra).
-// null si el pixel esta apagado, no hay permiso de cookies o es una venta del panel.
-export const datosCompraMeta = async () => {
+// null si no hay pixel general ni del concierto, no hay permiso de cookies o es una venta del panel.
+export const datosCompraMeta = async (codigoEvento = null) => {
     try {
         if (!permitido()) return null;
-        if (!(await pixelConfigurado())) return null;
+        const cfg = await pixelesConfigurados();
+        const p = codigoEvento ? delEvento(cfg, codigoEvento) : { meta: [], tiktok: [] };
+        if (!cfg.general && !p.meta.length && !p.tiktok.length) return null;
         let fbc = leerCookie("_fbc");
         if (!fbc) {
             const guardado = JSON.parse(sessionStorage.getItem(CLAVE_FBCLID) || "null");
             if (guardado && guardado.fbclid) fbc = `fb.1.${guardado.t}.${guardado.fbclid}`;
         }
-        return { fbp: leerCookie("_fbp") || undefined, fbc: fbc || undefined, url: window.location.href };
+        return { fbp: leerCookie("_fbp") || undefined, fbc: fbc || undefined, ttp: leerCookie("_ttp") || undefined, url: window.location.href };
     } catch (e) {
         return null;
     }
@@ -159,45 +223,66 @@ const numero = (v) => {
     const n = parseFloat(v);
     return Number.isFinite(n) ? Math.round(n * 100) / 100 : undefined;
 };
+const codigoDe = (evento) => String((evento && evento.codigoEvento) || "");
 
-// El cliente abre un evento para comprar
+// El cliente abre un evento para comprar (para los pixeles del concierto tambien cuenta como visita a su pagina)
 export const metaVerEvento = (evento) => {
     if (!evento) return;
-    eventoMeta("ViewContent", {
-        content_ids: [String(evento.codigoEvento || "")],
-        content_name: evento.nombreConcierto,
-        content_type: "product",
-        currency: "USD",
+    const codigo = codigoDe(evento);
+    const datos = { content_ids: [codigo], content_name: evento.nombreConcierto, content_type: "product", currency: "USD" };
+    (async () => {
+        try {
+            if (!permitido()) return;
+            const cfg = await pixelesConfigurados();
+            if (!permitido()) return;
+            const p = delEvento(cfg, codigo);
+            p.meta.filter((id) => id !== cfg.general).forEach((id) => enviarMeta(id, "PageView"));
+            p.tiktok.forEach((id) => enviarTiktok(id, "page"));
+        } catch (e) { /* nunca rompe la pagina */ }
+    })();
+    eventoMeta("ViewContent", datos, null, codigo, {
+        evento: "ViewContent",
+        datos: { contents: [{ content_id: codigo, content_name: evento.nombreConcierto }], content_type: "product", currency: "USD" },
     });
 };
 
+const contenidos = (codigo, lista) => lista.map((i) => ({ id: `${codigo || "evento"}-${i.localidad}`, quantity: parseInt(i.cantidad, 10) || 1 }));
+const contenidosTiktok = (codigo, evento, lista) => lista.map((i) => ({
+    content_id: `${codigo || "evento"}-${i.localidad}`, content_name: (evento && evento.nombreConcierto) || undefined,
+    quantity: parseInt(i.cantidad, 10) || 1, price: numero(i.valor),
+}));
+
 // El cliente confirmo sus entradas y pasa a pagar. items: el carrito (getVerTienda)
 export const metaIniciarCompra = (evento, items = []) => {
+    const codigo = codigoDe(evento);
     const lista = Array.isArray(items) ? items.filter((i) => Number(i && i.cantidad) > 0) : [];
     const cantidad = lista.reduce((a, i) => a + (parseInt(i.cantidad, 10) || 0), 0);
-    const valor = lista.reduce((a, i) => a + (parseFloat(i.valor) || 0) * (parseInt(i.cantidad, 10) || 0), 0);
+    const valor = numero(lista.reduce((a, i) => a + (parseFloat(i.valor) || 0) * (parseInt(i.cantidad, 10) || 0), 0)) || undefined;
     const datos = {
-        content_ids: [String((evento && evento.codigoEvento) || "")],
-        content_name: evento && evento.nombreConcierto,
-        content_type: "product",
-        contents: lista.map((i) => ({ id: `${(evento && evento.codigoEvento) || "evento"}-${i.localidad}`, quantity: parseInt(i.cantidad, 10) || 1 })),
-        num_items: cantidad || undefined,
-        value: numero(valor) || undefined,
-        currency: "USD",
+        content_ids: [codigo], content_name: evento && evento.nombreConcierto, content_type: "product",
+        contents: contenidos(codigo, lista), num_items: cantidad || undefined, value: valor, currency: "USD",
     };
-    eventoMeta("AddToCart", datos);
-    eventoMeta("InitiateCheckout", datos);
+    const tiktok = { contents: contenidosTiktok(codigo, evento, lista), content_type: "product", value: valor, currency: "USD" };
+    eventoMeta("AddToCart", datos, null, codigo, { evento: "AddToCart", datos: tiktok });
+    eventoMeta("InitiateCheckout", datos, null, codigo, { evento: "InitiateCheckout", datos: tiktok });
 };
 
 // El cliente eligio como pagar y se registra la compra
 export const metaInfoPago = (metodo, total, evento) => {
-    eventoMeta("AddPaymentInfo", {
-        content_ids: [String((evento && evento.codigoEvento) || "")],
-        content_category: metodo,
-        value: numero(total),
-        currency: "USD",
+    const codigo = codigoDe(evento);
+    eventoMeta("AddPaymentInfo", { content_ids: [codigo], content_category: metodo, value: numero(total), currency: "USD" }, null, codigo, {
+        evento: "AddPaymentInfo", datos: { contents: [{ content_id: codigo }], content_type: "product", value: numero(total), currency: "USD" },
     });
 };
 
-// Registro de un cliente nuevo
+// La compra quedo registrada (todavia sin pagar). Solo TikTok: su "compra pagada" necesita la API de eventos
+// de TikTok (token que no esta configurado). La compra pagada de Meta la envia el backend.
+export const metaOrdenRegistrada = (evento, total, idCompra) => {
+    const codigo = codigoDe(evento);
+    eventoMeta(null, {}, idCompra ? `compra-${idCompra}` : null, codigo, {
+        evento: "PlaceAnOrder", datos: { contents: [{ content_id: codigo, content_name: evento && evento.nombreConcierto }], content_type: "product", value: numero(total), currency: "USD" },
+    });
+};
+
+// Registro de un cliente nuevo (solo pixel general: no es de un concierto)
 export const metaRegistro = () => eventoMeta("CompleteRegistration", { status: true });
