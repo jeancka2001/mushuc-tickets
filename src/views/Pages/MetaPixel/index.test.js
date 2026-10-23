@@ -101,3 +101,16 @@ test("pixeles por concierto: probar un pixel de Meta muestra la respuesta", asyn
     expect(await screen.findByText("Meta recibió el evento de prueba.")).toBeInTheDocument()
     expect(q.ProbarPixelEvento).toHaveBeenCalledWith(1)
 })
+
+test("pixel general de TikTok: guarda el ID (en mayusculas) y el interruptor", async () => {
+    const u = userEvent.setup()
+    q.GuardarTiktokGeneral.mockResolvedValue({ success: true, message: "Pixel general de TikTok guardado y activado" })
+    q.VerConfigMeta.mockResolvedValue({ ...CONFIG, tiktok: { migracion: true, activo: false, pixelId: "", origen: null, funcionando: false } })
+    render(<MetaPixelView />)
+    expect(await screen.findByText("TikTok general: apagado")).toBeInTheDocument()
+    await u.type(screen.getByLabelText("ID del pixel general de TikTok"), "dbcj7grc77u0o9vij5n0")
+    const interruptores = screen.getAllByRole("checkbox")
+    await u.click(interruptores.find((c) => c.closest("label")?.textContent.includes("el pixel general de TikTok no se carga")))
+    await u.click(screen.getByRole("button", { name: "Guardar TikTok" }))
+    await waitFor(() => expect(q.GuardarTiktokGeneral).toHaveBeenCalledWith({ activo: true, pixelId: "DBCJ7GRC77U0O9VIJ5N0" }))
+})

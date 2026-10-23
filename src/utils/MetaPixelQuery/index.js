@@ -72,3 +72,9 @@ export const ListarConciertosParaPixel = async () => {
         .filter((e) => e && e.codigoEvento && !vistos.has(e.codigoEvento) && vistos.add(e.codigoEvento))
         .map((e) => ({ codigoEvento: String(e.codigoEvento).toUpperCase(), nombre: e.nombreConcierto || e.codigoEvento, fecha: e.fechaConcierto || "" }))
 }
+
+// Pixel GENERAL de TikTok (recibe toda la pagina): { activo, pixelId }
+export const GuardarTiktokGeneral = async (datos) => {
+    const { data } = await axios.put(`${BASE}/tiktok`, datos, { headers: headers() })
+    return data
+}

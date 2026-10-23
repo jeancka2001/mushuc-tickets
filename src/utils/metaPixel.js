@@ -1,6 +1,6 @@
 // Pixeles de publicidad de la pagina publica: Meta (Facebook / Instagram) y TikTok.
 //
-//  - Pixel GENERAL de Meta (Ajustes > Pixeles): recibe todo el sitio.
+//  - Pixeles GENERALES de Meta y de TikTok (Ajustes > Pixeles): reciben todo el sitio.
 //  - Pixeles POR CONCIERTO (Ajustes > Pixeles > "Pixeles por concierto"): el pixel de Meta o de TikTok de un
 //    organizador recibe SOLO lo de su concierto (visita a su pagina, ver el evento, pasar a pagar, metodo de pago,
 //    orden registrada). Se envia con trackSingle / ttq.instance(id), asi un pixel nunca recibe lo de otro.
@@ -47,7 +47,7 @@ try {
 } catch (e) { /* sin sessionStorage */ }
 
 // Pixeles configurados en el backend. Se piden una sola vez.
-// { general: "id" | null, eventos: { CODIGO: { meta: [ids], tiktok: [ids] } } }
+// { general: "id" | null, tiktokGeneral: "id" | null, eventos: { CODIGO: { meta: [ids], tiktok: [ids] } } }
 const pixelesConfigurados = () => {
     if (!estado.config) {
         estado.config = AxioBoleteria.get("api/v1/meta/config")
@@ -59,9 +59,10 @@ const pixelesConfigurados = () => {
                     if (meta.length || tiktok.length) eventos[codigoNormal(cod)] = { meta, tiktok };
                 });
                 const general = data && data.activo && ID_META.test(String(data.pixelId)) ? String(data.pixelId) : null;
-                return { general, eventos };
+                const tiktokGeneral = data && ID_TIKTOK.test(String(data.tiktokPixelId || "")) ? String(data.tiktokPixelId) : null;
+                return { general, tiktokGeneral, eventos };
             })
-            .catch(() => ({ general: null, eventos: {} }));
+            .catch(() => ({ general: null, tiktokGeneral: null, eventos: {} }));
     }
     return estado.config;
 };
@@ -142,11 +143,12 @@ export const paginaVistaMeta = async () => {
         if (!permitido()) return false;
         let envio = false;
         if (cfg.general) { enviarMeta(cfg.general, "PageView"); envio = true; }
+        if (cfg.tiktokGeneral) { enviarTiktok(cfg.tiktokGeneral, "page"); envio = true; }
         const codigo = codigoDeUrl();
         if (codigo) {
             const p = delEvento(cfg, codigo);
             p.meta.filter((id) => id !== cfg.general).forEach((id) => { enviarMeta(id, "PageView"); envio = true; });
-            p.tiktok.forEach((id) => { enviarTiktok(id, "page"); envio = true; });
+            p.tiktok.filter((id) => id !== cfg.tiktokGeneral).forEach((id) => { enviarTiktok(id, "page"); envio = true; });
         }
         if (envio) estado.iniciado = true;
         return envio;
@@ -174,7 +176,7 @@ export const eventoMeta = async (evento, datos = {}, eventId = null, codigoEvent
         const p = codigoEvento ? delEvento(cfg, codigoEvento) : { meta: [], tiktok: [] };
         const meta = [...new Set([cfg.general, ...p.meta].filter(Boolean))];
         if (evento) meta.forEach((id) => enviarMeta(id, evento, datos, eventId));
-        if (tiktok) p.tiktok.forEach((id) => enviarTiktok(id, tiktok.evento, tiktok.datos, eventId));
+        if (tiktok) [...new Set([cfg.tiktokGeneral, ...p.tiktok].filter(Boolean))].forEach((id) => enviarTiktok(id, tiktok.evento, tiktok.datos, eventId));
     } catch (e) { /* nunca rompe la pagina */ }
 };
 
@@ -206,7 +208,7 @@ export const datosCompraMeta = async (codigoEvento = null) => {
         if (!permitido()) return null;
         const cfg = await pixelesConfigurados();
         const p = codigoEvento ? delEvento(cfg, codigoEvento) : { meta: [], tiktok: [] };
-        if (!cfg.general && !p.meta.length && !p.tiktok.length) return null;
+        if (!cfg.general && !cfg.tiktokGeneral && !p.meta.length && !p.tiktok.length) return null;
         let fbc = leerCookie("_fbc");
         if (!fbc) {
             const guardado = JSON.parse(sessionStorage.getItem(CLAVE_FBCLID) || "null");
@@ -237,7 +239,7 @@ export const metaVerEvento = (evento) => {
             if (!permitido()) return;
             const p = delEvento(cfg, codigo);
             p.meta.filter((id) => id !== cfg.general).forEach((id) => enviarMeta(id, "PageView"));
-            p.tiktok.forEach((id) => enviarTiktok(id, "page"));
+            p.tiktok.filter((id) => id !== cfg.tiktokGeneral).forEach((id) => enviarTiktok(id, "page"));
         } catch (e) { /* nunca rompe la pagina */ }
     })();
     eventoMeta("ViewContent", datos, null, codigo, {
@@ -284,5 +286,5 @@ export const metaOrdenRegistrada = (evento, total, idCompra) => {
     });
 };
 
-// Registro de un cliente nuevo (solo pixel general: no es de un concierto)
-export const metaRegistro = () => eventoMeta("CompleteRegistration", { status: true });
+// Registro de un cliente nuevo (solo pixeles generales: no es de un concierto)
+export const metaRegistro = () => eventoMeta("CompleteRegistration", { status: true }, null, null, { evento: "CompleteRegistration", datos: {} });

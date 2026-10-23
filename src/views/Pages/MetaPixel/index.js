@@ -9,6 +9,7 @@ import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { GuardarConfigMeta, ProbarConexionMeta, VerConfigMeta } from "utils/MetaPixelQuery";
 import PixelesPorConcierto from "./PixelesPorConcierto";
+import TiktokGeneral from "./TiktokGeneral";
 
 /* Ajustes > Pixel de Meta (Facebook / Instagram).
    Aqui se pegan el ID del pixel y el token de la API de Conversiones; el cambio aplica en ~15 s sin reiniciar
@@ -190,6 +191,8 @@ export default function MetaPixelView() {
                     </Typography>
                 </CardContent>
             </Card>
+
+            <TiktokGeneral tiktok={datos.tiktok} notificar={notificar} onGuardado={cargar} />
 
             <PixelesPorConcierto notificar={notificar} />
 

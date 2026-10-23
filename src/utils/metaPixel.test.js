@@ -9,8 +9,9 @@ const GENERAL = "123456789012345"
 const ANUEL_META = "999188486531738"
 const ANUEL_TIKTOK = "DBCJ7GRC77U0O9VIJ5N0"
 const aceptar = (si = true) => localStorage.setItem(CONSENTIMIENTO, JSON.stringify({ analitica: si }))
-const config = ({ general = GENERAL, eventos = {} } = {}) =>
-  AxioBoleteria.get.mockResolvedValue({ data: { success: true, activo: !!general, pixelId: general, eventos } })
+const TIKTOK_GENERAL = "CGENERAL1234567890AB"
+const config = ({ general = GENERAL, tiktokGeneral = null, eventos = {} } = {}) =>
+  AxioBoleteria.get.mockResolvedValue({ data: { success: true, activo: !!general, pixelId: general, tiktokPixelId: tiktokGeneral, eventos } })
 const conAnuel = (general = GENERAL) => config({ general, eventos: { ANUEL1: { meta: [ANUEL_META], tiktok: [ANUEL_TIKTOK] } } })
 
 // El modulo guarda estado (pixeles ya cargados): cada test lo carga de nuevo
@@ -146,4 +147,19 @@ test("si el cliente rechaza las cookies despues, se revoca en Meta y TikTok y no
   meta.metaVerEvento({ codigoEvento: "ANUEL1", nombreConcierto: "ANUEL AA" })
   await esperar()
   expect(fbq().length).toBe(antes)
+})
+
+test("pixel general de TikTok: recibe la visita y los eventos de TODOS los conciertos; el de Anuel solo los suyos", async () => {
+  aceptar()
+  config({ general: null, tiktokGeneral: TIKTOK_GENERAL, eventos: { ANUEL1: { meta: [], tiktok: [ANUEL_TIKTOK] } } })
+  expect(await meta.iniciarMetaPixel()).toBe(true)
+  meta.metaVerEvento({ codigoEvento: "OTRO", nombreConcierto: "Otro" })
+  meta.metaVerEvento({ codigoEvento: "ANUEL1", nombreConcierto: "ANUEL AA" })
+  meta.metaRegistro()
+  await esperar()
+  const general = tiktok(TIKTOK_GENERAL).map((a) => (a[0] === "track" ? a[1] : a[0]))
+  expect(general).toEqual(["page", "ViewContent", "ViewContent", "CompleteRegistration"])
+  expect(tiktok(ANUEL_TIKTOK).map((a) => (a[0] === "track" ? a[1] : a[0]))).toEqual(["page", "ViewContent"])
+  expect(window.fbq).toBeUndefined() // sin pixel de Meta configurado no se carga Meta
+  expect(await meta.datosCompraMeta("OTRO")).toMatchObject({ url: "http://localhost/" })
 })

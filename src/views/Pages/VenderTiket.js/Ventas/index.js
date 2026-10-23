@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { clienteInfo, DatosUsuariosLocalStorag, getCedula, getDatosUsuariosLocalStorag, setDatosUser, UpdateDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { DatosUsuariocliente, Eventolocalidad, Metodos, ComisionesPago } from "utils/constantes";
 import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery";
+import { metodosVisibles } from "utils/metodosVenta";
 import ModalPago from "views/Components/MODAL/ModalPago";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import { borrarseleccion } from "StoreRedux/Slice/sillasSlice";
@@ -77,6 +78,9 @@ function ventasView() {
     }
     const intervalolista = useRef(null)
     const [select, setSelecte] = useState("")
+    // Metodos que ESTE vendedor puede usar (usuario_metodos_pago). null = cargando.
+    // { restringido, metodos: [...] } o { error: true } (el backend igual valida la venta)
+    const [permisosMetodos, setPermisosMetodos] = useState(null)
     let [evento, setEvento] = useState([])
     let [eventocoret, setEventoCortesia] = useState([])
     const [buscandoCliente, setBuscandoCliente] = useState(false)
@@ -532,7 +536,12 @@ console.log("fin")
     useEffect(() => {
         ListarMetodosPagoActivos(id).then((resp) => {
             if (Array.isArray(resp?.data)) sessionStorage.setItem(ComisionesPago, JSON.stringify(resp.data))
-        }).catch(() => {})
+            if (resp?.success && Array.isArray(resp.data)) {
+                setPermisosMetodos({ restringido: resp.restringido === true, metodos: resp.data.map((m) => m.metodo) })
+            } else {
+                setPermisosMetodos({ error: true })
+            }
+        }).catch(() => setPermisosMetodos({ error: true }))
 
         let metodo = sessionStorage.getItem(Metodos)
         sessionStorage.setItem(Metodos, "Transferencia")
@@ -551,6 +560,17 @@ console.log("fin")
     useEffect(() => {
         ListaPrecioset(GetValores())
     }, [sillas])
+    const opcionesMetodo = metodosVisibles(permisosMetodos)
+    useEffect(() => {
+        if (!permisosMetodos || !permisosMetodos.restringido) return
+        const actual = sessionStorage.getItem(Metodos) || ""
+        if (opcionesMetodo.some((o) => o.valor === actual)) return
+        const primero = opcionesMetodo[0] ? opcionesMetodo[0].valor : ""
+        setSelecte(primero)
+        if (primero) sessionStorage.setItem(Metodos, primero)
+        else sessionStorage.removeItem(Metodos)
+        ListaPrecioset(GetValores())
+    }, [permisosMetodos])
     function detenervelocidad() {
         let sillasatos = verAsientos()
         let user = getDatosUsuariosLocalStorag()
@@ -1076,32 +1096,18 @@ console.log("fin")
                             <option value={""}>
 
                             </option>
-                            <option value={"Tarjeta"}>
-                                Tarjeta credito
-                            </option>
-                            <option value={"Duna"}>
-                                Banco pichincha /Deuna
-                            </option>
-                            <option value={"Payphone"}>
-                                Payphone
-                            </option>
-                            <option value={"Transferencia"}>
-                                Transferencia
-                            </option>
-                            {<option value={"Efectivo-Local"}>
-                                Efectivo-Local
-                            </option>}
-                            {<option value={"Tarjeta-Local"}>
-                                Tarjeta-Local
-                            </option>}
-                            {<option value={"Efectivo-QR"}>
-                                Efectivo-QR
-                            </option>}
+                            {/* Solo los metodos que este vendedor tiene autorizados (Editar usuario). Sin restriccion: todos */}
+                            {opcionesMetodo.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
                             <option className=" d-none" value={"Recaidacion Terceros"}>
                                 Recaidacion Terceros
                             </option>
-                            <option className="" value={"Efectivo"}>Efectivo Speed</option>
                         </select>
+                        {permisosMetodos && permisosMetodos.restringido && opcionesMetodo.length === 0 ? (
+                            <small className="text-danger d-block">No tienes métodos de pago asignados. Pídeselo al administrador.</small>
+                        ) : null}
+                        {permisosMetodos && permisosMetodos.error ? (
+                            <small className="text-warning d-block">No se pudieron cargar tus métodos de pago. Si eliges uno que no tienes autorizado, la venta se rechazará.</small>
+                        ) : null}
                     </div>
                 </div>
                 <div className=" table-responsive d-none d-sm-none d-md-block">
