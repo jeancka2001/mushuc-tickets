@@ -78,3 +78,9 @@ export const GuardarTiktokGeneral = async (datos) => {
     const { data } = await axios.put(`${BASE}/tiktok`, datos, { headers: headers() })
     return data
 }
+
+// Evento de PRUEBA al pixel general de TikTok (necesita su token y su codigo de prueba)
+export const ProbarTiktokGeneral = async () => {
+    const { data } = await axios.post(`${BASE}/tiktok/probar`, {}, { headers: headers() })
+    return data
+}

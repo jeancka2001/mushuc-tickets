@@ -16,6 +16,24 @@ import { cambiarMetodo } from "utils/pagos/Queripagos";
 import { OCRApi } from "utils/Querycomnet";
 import { Emailcontec } from "utils/Emails/index";
 import { logWithCallback } from "utilsstile.js/style";
+import { vigilarPagoCompra } from "utils/metaPixel";
+
+// Pixeles: al subir el comprobante, se vigila si la compra queda pagada mientras el cliente sigue en la pagina
+// (el OCR puede aprobarla al instante, o un admin al rato). Solo del propio cliente con permiso de cookies.
+const vigilarCompraDelComprobante = (compra) => {
+    try {
+        let info = compra && compra.info_concierto
+        if (typeof info === "string") info = JSON.parse(info)
+        const item = Array.isArray(info) ? info[0] || {} : {}
+        vigilarPagoCompra({
+            idCompra: compra && compra.id,
+            cedula: compra && compra.cedula,
+            total: compra && compra.total_pago,
+            evento: { codigoEvento: (compra && compra.codigoEvento) || item.CODIGEVENTO || item.codigoEvento || "", nombreConcierto: item.nombreConcierto || (compra && compra.nombreConcierto) || "" },
+            inmediato: true,
+        })
+    } catch (_e) { /* el pixel nunca frena el pago */ }
+}
 // OCR habilitado para validar comprobantes previo al registro de pago.
 const OCR_HABILITADO = true;
 const ModalConfima = (prop) => {
@@ -195,6 +213,7 @@ const ModalConfima = (prop) => {
 
                             registraPagos(reporte).then(ouput => {
                                 if (ouput.success) {
+                                    vigilarCompraDelComprobante(modal.estado)
                                     finalizarEnvio()
                                     usedispatch(setModal({ nombre: '', estado: '' }))
                                     usedispatch(setToastes({
@@ -252,6 +271,7 @@ const ModalConfima = (prop) => {
                         }
                         registraPagos(reporte).then(ouput => {
                             if (ouput.success) {
+                                vigilarCompraDelComprobante(modal.estado)
                                 finalizarEnvio()
                                 usedispatch(setModal({ nombre: '', estado: '' }))
                                 usedispatch(setToastes({
@@ -326,6 +346,7 @@ const ModalConfima = (prop) => {
 
                     registraPagos(reporte).then(ouput => {
                         if (ouput.success) {
+                            vigilarCompraDelComprobante(modal.estado)
                             finalizarEnvio()
                             usedispatch(setModal({ nombre: '', estado: '' }))
                                     usedispatch(setToastes({ show: true, message: 'Comprobante registrado. Tu pago queda pendiente de validación manual y tus boletos se emitirán cuando sea aprobado.', color: 'bg-success', estado: 'Comprobante en revisión' }))

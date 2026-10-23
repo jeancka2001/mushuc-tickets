@@ -14,9 +14,13 @@
 //    las ventas del personal no son compras de anuncios.
 //  - Solo los eventos de este archivo: se apaga la configuracion automatica de Meta (autoConfig), que por
 //    defecto registra clics en botones y datos de la pagina por su cuenta.
-//  - El "Purchase" de Meta NO se envia desde aqui: muchos pagos se confirman despues (transferencia aprobada,
-//    banco, webhooks), cuando el cliente ya cerro la pagina. Lo envia el backend por la API de Conversiones
-//    apenas la compra queda pagada, con los datos que se guardan al crearla (datosCompraMeta).
+//  - La COMPRA PAGADA (Meta "Purchase", TikTok "CompletePayment") se avisa de dos formas, con el mismo id
+//    ("compra-<id>") para que Meta y TikTok la cuenten UNA sola vez:
+//      1) Desde aqui, si se confirma mientras el cliente sigue en la pagina (tarjeta pagada rapido, transferencia
+//         aprobada por el OCR o por un admin rapido): vigilarPagoCompra consulta el estado cada 15 s los primeros
+//         5 minutos y luego cada 60 s, hasta 30 minutos, solo con la pestana visible.
+//      2) Desde el backend con el token (API de Conversiones / Events API), aunque el cliente ya haya cerrado la
+//         pagina, con los datos que se guardan al crear la compra (datosCompraMeta).
 //  - Nada de esto puede romper la pagina: cada funcion atrapa sus errores.
 import { AxioBoleteria } from "./index";
 import { clienteInfo } from "./DatosUsuarioLocalStorag";
@@ -288,3 +292,80 @@ export const metaOrdenRegistrada = (evento, total, idCompra) => {
 
 // Registro de un cliente nuevo (solo pixeles generales: no es de un concierto)
 export const metaRegistro = () => eventoMeta("CompleteRegistration", { status: true }, null, null, { evento: "CompleteRegistration", datos: {} });
+
+// ---------- Compra pagada (mientras el cliente sigue en la pagina) ----------
+const CLAVE_VIGILANCIA = "pixeles_compras_vigiladas";
+const VIGILANCIA_MAX_MS = 30 * 60 * 1000;
+const VIGILANCIA_MAX_COMPRAS = 5;
+// 15 s los primeros 5 minutos (tarjeta / OCR suelen confirmarse rapido); despues, cada 60 s
+const intervaloVigilancia = (edadMs) => (edadMs < 5 * 60 * 1000 ? 15000 : 60000);
+const temporizadores = {};
+
+const leerVigiladas = () => {
+    try { const l = JSON.parse(sessionStorage.getItem(CLAVE_VIGILANCIA) || "[]"); return Array.isArray(l) ? l : []; } catch (e) { return []; }
+};
+const guardarVigiladas = (lista) => {
+    try { sessionStorage.setItem(CLAVE_VIGILANCIA, JSON.stringify(lista)); } catch (e) { /* sin sessionStorage */ }
+};
+const dejarDeVigilar = (id) => {
+    clearTimeout(temporizadores[id]);
+    delete temporizadores[id];
+    guardarVigiladas(leerVigiladas().filter((v) => String(v.id) !== String(id)));
+};
+const programarRevision = (id, ms) => {
+    clearTimeout(temporizadores[id]);
+    temporizadores[id] = setTimeout(() => { revisarCompra(id); }, ms);
+};
+
+// Avisa la compra pagada a los pixeles (generales y del concierto). Mismo id que usa el backend.
+export const metaCompraPagada = (evento, total, idCompra) => {
+    const codigo = codigoDe(evento);
+    const valor = numero(total);
+    eventoMeta("Purchase", {
+        content_ids: [codigo], content_name: evento && evento.nombreConcierto, content_type: "product",
+        value: valor, currency: "USD", order_id: idCompra ? String(idCompra) : undefined,
+    }, idCompra ? `compra-${idCompra}` : null, codigo, {
+        evento: "CompletePayment",
+        datos: { contents: [{ content_id: codigo, content_name: evento && evento.nombreConcierto }], content_type: "product", value: valor, currency: "USD" },
+    });
+};
+
+const revisarCompra = async (id) => {
+    const v = leerVigiladas().find((x) => String(x.id) === String(id));
+    if (!v) return;
+    const edad = Date.now() - Number(v.inicio || 0);
+    if (edad > VIGILANCIA_MAX_MS || !permitido()) { dejarDeVigilar(id); return; }
+    // Pestana en segundo plano: no se consulta (se vuelve a intentar mas tarde)
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") { programarRevision(id, intervaloVigilancia(edad)); return; }
+    try {
+        const { data } = await AxioBoleteria.get(`api/v1/meta/estado_compra/${encodeURIComponent(id)}`, { params: { cedula: v.cedula } });
+        if (data && data.encontrada && data.pagado) {
+            dejarDeVigilar(id);
+            metaCompraPagada({ codigoEvento: v.codigoEvento, nombreConcierto: v.nombre }, v.total, id);
+            return;
+        }
+        if (data && (data.encontrada === false || data.cerrada)) { dejarDeVigilar(id); return; }
+    } catch (e) { /* sin conexion: se reintenta */ }
+    programarRevision(id, intervaloVigilancia(edad));
+};
+
+// Empieza a vigilar una compra recien registrada (o con comprobante recien subido). inmediato: primera consulta en 2 s
+// (la transferencia aprobada por el OCR ya esta pagada al terminar de subir el comprobante).
+export const vigilarPagoCompra = ({ idCompra, cedula, total, evento, inmediato = false } = {}) => {
+    try {
+        if (!permitido() || !idCompra || !String(cedula || "").trim()) return;
+        const lista = leerVigiladas().filter((x) => String(x.id) !== String(idCompra));
+        const nueva = { id: String(idCompra), cedula: String(cedula).trim(), total: numero(total) || 0,
+            codigoEvento: codigoDe(evento), nombre: (evento && evento.nombreConcierto) || "", inicio: Date.now() };
+        guardarVigiladas([...lista, nueva].slice(-VIGILANCIA_MAX_COMPRAS));
+        programarRevision(nueva.id, inmediato ? 2000 : 15000);
+    } catch (e) { /* nunca rompe la pagina */ }
+};
+
+// Si el cliente recarga la pagina, se retoman las compras que seguian pendientes (dentro de los 30 minutos)
+try {
+    leerVigiladas().forEach((v) => {
+        if (Date.now() - Number(v.inicio || 0) < VIGILANCIA_MAX_MS) programarRevision(v.id, 3000);
+        else dejarDeVigilar(v.id);
+    });
+} catch (e) { /* sin sessionStorage */ }

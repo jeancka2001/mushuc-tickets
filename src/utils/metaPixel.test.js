@@ -163,3 +163,95 @@ test("pixel general de TikTok: recibe la visita y los eventos de TODOS los conci
   expect(window.fbq).toBeUndefined() // sin pixel de Meta configurado no se carga Meta
   expect(await meta.datosCompraMeta("OTRO")).toMatchObject({ url: "http://localhost/" })
 })
+
+describe("compra pagada mientras el cliente sigue en la pagina", () => {
+  afterEach(() => { jest.useRealTimers() })
+  // Jest 27 (CRA) no tiene advanceTimersByTimeAsync: se avanza de a 1 s dejando correr las promesas entre pasos
+  const avanzar = async (ms) => {
+    for (let t = 0; t < ms; t += 1000) {
+      jest.advanceTimersByTime(Math.min(1000, ms - t))
+      for (let i = 0; i < 20; i++) await Promise.resolve()
+    }
+  }
+  const conEstado = (respuestas) => {
+    // la primera llamada GET es la configuracion; las demas, el estado de la compra
+    AxioBoleteria.get.mockImplementation(async (url) => {
+      if (url === "api/v1/meta/config") return { data: { success: true, activo: true, pixelId: GENERAL, tiktokPixelId: null, eventos: { ANUEL1: { meta: [ANUEL_META], tiktok: [ANUEL_TIKTOK] } } } }
+      return { data: respuestas.length > 1 ? respuestas.shift() : respuestas[0] }
+    })
+  }
+  const evento = { codigoEvento: "ANUEL1", nombreConcierto: "ANUEL AA" }
+
+  test("consulta cada 15 s; cuando queda pagada avisa Purchase (Meta) y CompletePayment (TikTok) con el id de la compra, una sola vez", async () => {
+    jest.useFakeTimers()
+    aceptar()
+    conEstado([{ success: true, encontrada: true, pagado: false }, { success: true, encontrada: true, pagado: true }])
+    meta.vigilarPagoCompra({ idCompra: 72313, cedula: "0912345678", total: 434.7, evento })
+    await avanzar(15000) // 1a consulta: pendiente
+    expect(fbq().some((a) => a.includes("Purchase"))).toBe(false)
+    await avanzar(15000) // 2a consulta: pagada
+    const compras = fbq().filter((a) => a[0] === "trackSingle" && a[2] === "Purchase")
+    expect(compras.map((a) => a[1]).sort()).toEqual([ANUEL_META, GENERAL].sort())
+    expect(compras[0][4]).toEqual({ eventID: "compra-72313" })
+    expect(compras[0][3]).toMatchObject({ value: 434.7, currency: "USD", order_id: "72313" })
+    expect(tiktok(ANUEL_TIKTOK).find((a) => a[1] === "CompletePayment")[3]).toEqual({ event_id: "compra-72313" })
+    const consultas = AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra")).length
+    await avanzar(5 * 60 * 1000)
+    expect(AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra")).length).toBe(consultas) // ya no consulta mas
+    expect(AxioBoleteria.get.mock.calls.find(([url]) => url.includes("estado_compra"))[1]).toEqual({ params: { cedula: "0912345678" } })
+  })
+
+  test("comprobante aprobado al instante (OCR): la primera consulta es a los 2 s", async () => {
+    jest.useFakeTimers()
+    aceptar()
+    conEstado([{ success: true, encontrada: true, pagado: true }])
+    meta.vigilarPagoCompra({ idCompra: 9, cedula: "1", total: 10, evento, inmediato: true })
+    await avanzar(2000)
+    expect(fbq().some((a) => a[2] === "Purchase")).toBe(true)
+  })
+
+  test("despues de 5 minutos consulta cada 60 s, y a los 30 minutos deja de vigilar", async () => {
+    jest.useFakeTimers()
+    aceptar()
+    conEstado([{ success: true, encontrada: true, pagado: false }])
+    meta.vigilarPagoCompra({ idCompra: 9, cedula: "1", total: 10, evento })
+    const consultas = () => AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra")).length
+    await avanzar(5 * 60 * 1000)
+    expect(consultas()).toBe(20) // cada 15 s
+    await avanzar(5 * 60 * 1000)
+    expect(consultas()).toBe(25) // cada 60 s
+    await avanzar(30 * 60 * 1000)
+    const final = consultas()
+    await avanzar(10 * 60 * 1000)
+    expect(consultas()).toBe(final)
+    expect(final).toBeLessThanOrEqual(46)
+  })
+
+  test("compra anulada o de otra cedula: deja de vigilar sin avisar nada; sin permiso de cookies no vigila", async () => {
+    jest.useFakeTimers()
+    aceptar()
+    conEstado([{ success: true, encontrada: false }])
+    meta.vigilarPagoCompra({ idCompra: 9, cedula: "1", total: 10, evento })
+    await avanzar(60000)
+    expect(AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra"))).toHaveLength(1)
+    expect(fbq().some((a) => a[2] === "Purchase")).toBe(false)
+    aceptar(false)
+    meta.vigilarPagoCompra({ idCompra: 10, cedula: "1", total: 10, evento })
+    await avanzar(60000)
+    expect(AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra/10"))).toHaveLength(0)
+  })
+
+  test("pestana en segundo plano: no consulta hasta que vuelve a estar visible", async () => {
+    jest.useFakeTimers()
+    aceptar()
+    conEstado([{ success: true, encontrada: true, pagado: false }])
+    const vis = jest.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    meta.vigilarPagoCompra({ idCompra: 9, cedula: "1", total: 10, evento })
+    await avanzar(60000)
+    expect(AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra"))).toHaveLength(0)
+    vis.mockReturnValue("visible")
+    await avanzar(15000)
+    expect(AxioBoleteria.get.mock.calls.filter(([url]) => url.includes("estado_compra"))).toHaveLength(1)
+    vis.mockRestore()
+  })
+})

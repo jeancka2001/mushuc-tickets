@@ -5,7 +5,7 @@ import { Host, token } from "./constantes";
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag";
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
-import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada } from "./metaPixel";
+import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada, vigilarPagoCompra } from "./metaPixel";
 /** reportar Pago */
 export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
@@ -189,6 +189,8 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         // Pixeles: orden registrada (TikTok del concierto). Solo si hubo permiso de cookies (datos.meta). Nunca frena.
         if (data && data.success && datos.meta) {
             try { metaOrdenRegistrada(Eventoinfo, datos.valores && datos.valores.total, data.idRegistro) } catch (_e) { }
+            // Si se paga mientras el cliente sigue en la pagina, se avisa la compra pagada a los pixeles
+            try { vigilarPagoCompra({ idCompra: data.idRegistro, cedula: datos.cedula, total: datos.valores && datos.valores.total, evento: Eventoinfo }) } catch (_e) { }
         }
         clienteInfo() != null ? GeneraComprobante(datos) : ""
         return { ...data, id: data.idRegistro, ...datos };

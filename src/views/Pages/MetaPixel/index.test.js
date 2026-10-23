@@ -97,7 +97,7 @@ test("pixeles por concierto: probar un pixel de Meta muestra la respuesta", asyn
     ] })
     render(<MetaPixelView />)
     await screen.findByText("999188486531738")
-    await u.click(screen.getByRole("button", { name: "Probar" }))
+    await u.click(screen.getByRole("button", { name: "Probar 999188486531738" }))
     expect(await screen.findByText("Meta recibió el evento de prueba.")).toBeInTheDocument()
     expect(q.ProbarPixelEvento).toHaveBeenCalledWith(1)
 })
@@ -113,4 +113,22 @@ test("pixel general de TikTok: guarda el ID (en mayusculas) y el interruptor", a
     await u.click(interruptores.find((c) => c.closest("label")?.textContent.includes("el pixel general de TikTok no se carga")))
     await u.click(screen.getByRole("button", { name: "Guardar TikTok" }))
     await waitFor(() => expect(q.GuardarTiktokGeneral).toHaveBeenCalledWith({ activo: true, pixelId: "DBCJ7GRC77U0O9VIJ5N0" }))
+})
+
+test("pixel general de TikTok con token: lo manda solo si se pego uno (vacio = se mantiene) y se puede probar", async () => {
+    const u = userEvent.setup()
+    q.GuardarTiktokGeneral.mockResolvedValue({ success: true, message: "Pixel general de TikTok guardado y activado" })
+    q.ProbarTiktokGeneral.mockResolvedValue({ success: true, message: "TikTok recibió el evento de prueba." })
+    q.VerConfigMeta.mockResolvedValue({ ...CONFIG, tiktok: { migracion: true, migracionToken: true, activo: true, pixelId: "DBDN2GRC77UFSQ3BRQM0",
+        origen: "ajustes", funcionando: true, tieneToken: true, tokenFinal: "WXYZ", tokenOrigen: "ajustes", testEventCode: "", comprasFuncionando: true } })
+    render(<MetaPixelView />)
+    expect(await screen.findByText("Compras pagadas a TikTok: funcionando")).toBeInTheDocument()
+    expect(screen.getByLabelText("Token de la Events API de TikTok (opcional)")).toHaveAttribute("placeholder", expect.stringContaining("…WXYZ"))
+    await u.type(screen.getByLabelText("Código de prueba de TikTok (opcional)"), "TEST99")
+    await u.click(screen.getByRole("button", { name: "Guardar TikTok" }))
+    await waitFor(() => expect(q.GuardarTiktokGeneral).toHaveBeenCalledWith({
+        activo: true, pixelId: "DBDN2GRC77UFSQ3BRQM0", token: "", borrarToken: false, testEventCode: "TEST99",
+    }))
+    await u.click(screen.getByRole("button", { name: "Probar TikTok" }))
+    expect(await screen.findByText("TikTok recibió el evento de prueba.")).toBeInTheDocument()
 })
