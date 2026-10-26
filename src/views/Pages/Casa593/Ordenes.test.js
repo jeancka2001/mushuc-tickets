@@ -326,3 +326,54 @@ test("botones del panel: leer comprobantes con OCR (no aprueba) y revisar pagos 
     expect(notificar).toHaveBeenCalledWith("Deuna: 12 revisadas, 2 estaban pagadas y se acreditaron (o-a, o-b)", "success")
     window.confirm.mockRestore()
 })
+
+test("la hora de creacion sale ya convertida a Ecuador (creada_ec); sin ella se convierte en el navegador", async () => {
+    q.OrdenesCasa593.mockResolvedValue({ success: true, total: 1, paquetes: [], porMetodo: POR_METODO, metodosActivos: true, data: [
+        { orden_id: "o-hora", estado: "PENDIENTE", metodo_pago: "DEUNA", link_pago: "https://deuna/x", nombre: "Ana Paz", telefono: "+593991", monto: 2.49,
+            fecha_creacion: "2026-10-24T04:26:26.000Z", creada_ec: "2026-10-23 18:26" },
+    ] })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    const fila = await filaLista("o-hora")
+    expect(within(fila).getByText("2026-10-23 18:26")).toBeInTheDocument()
+    expect(within(fila).getByText("Ana Paz")).toBeInTheDocument()
+})
+
+test("detalle de una orden de la pagina web: se ve el nombre del cliente (viene en la orden, no en los vinculos)", async () => {
+    const u = userEvent.setup()
+    q.OrdenCasa593.mockResolvedValue({ success: true, links: [], cliente: null,
+        orden: { orden_id: "o-trf-rev", origen: "WEB", cliente_nombre: "Laura Carrera", cliente_correo: "laura@x.com", cliente_cedula: "0912345678",
+            estado: "PENDIENTE", metodo_pago: "TRANSFERENCIA", telefono: "", monto: 5, votos: 30, creada_ec: "2026-10-23 18:26" } })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await u.click(within(await filaLista("o-trf-rev")).getByRole("button", { name: "Ver detalle" }))
+    const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
+    expect(await within(dialogo).findByText("Orden o-trf-rev · Laura Carrera", { exact: false })).toBeInTheDocument()
+    expect(within(dialogo).getByText("laura@x.com · 0912345678")).toBeInTheDocument()
+    expect(within(dialogo).getByText("2026-10-23 18:26", { exact: false })).toBeInTheDocument()
+})
+
+test("analizar pago: muestra lo que se envio a Deuna, lo que respondio y la conclusion; con pago confirmado ofrece Reacreditar", async () => {
+    const u = userEvent.setup()
+    jest.spyOn(window, "confirm").mockReturnValue(true)
+    q.OrdenCasa593.mockResolvedValue({ success: true, links: [{ token_pago: "dn-1", link_pago: "https://deuna/1", metodo: "DEUNA", estado_pasarela: null }], cliente: null,
+        orden: { orden_id: "o-anu", estado: "ANULADA", metodo_pago: "DEUNA", telefono: "+593991", monto: 0.99, votos: 5 } })
+    q.OrdenesCasa593.mockResolvedValue({ success: true, total: 1, paquetes: [], porMetodo: POR_METODO, metodosActivos: true, data: [
+        { orden_id: "o-anu", estado: "ANULADA", metodo_pago: "DEUNA", link_pago: "https://deuna/1", nombre: "Ana", telefono: "+593991", monto: 0.99, fecha_creacion: "2026-10-24T00:00:00Z" } ] })
+    q.AnalizarPagoCasa593.mockResolvedValue({ success: true, conclusion: "La pasarela confirma el pago (DEUNA) y la orden esta ANULADA: pulsa Reacreditar para acreditarla.",
+        resultados: [{ metodo: "DEUNA", token: "dn-1", estado: "SUCCESS", pagado: true, montoCentavos: 185, cubreElPrecio: true, referencia: "DEUNA-578868406154",
+            enviado: { servicio: "Deuna", operacion: "POST /payment/info", cuerpo: { idTransacionReference: "dn-1", idType: "0" } },
+            respuesta: { status: "SUCCESS", amount: 1.85 }, avisoDeuna: null }] })
+    q.ReacreditarOrdenCasa593.mockResolvedValue({ success: true, message: "Votos acreditados" })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await u.click(within(await filaLista("o-anu")).getByRole("button", { name: "Ver detalle" }))
+    const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
+    await u.click(await within(dialogo).findByRole("button", { name: /Analizar pago/, hidden: true }))
+    await waitFor(() => expect(q.AnalizarPagoCasa593).toHaveBeenCalledWith("o-anu"))
+    expect(await within(dialogo).findByText(/La pasarela confirma el pago/)).toBeInTheDocument()
+    expect(within(dialogo).getByText(/POST \/payment\/info/)).toBeInTheDocument()
+    expect(within(dialogo).getByText("No llegó ningún aviso a nuestro servidor")).toBeInTheDocument()
+    expect(within(dialogo).getByText(/cubre el precio de la orden/)).toBeInTheDocument()
+    expect(q.ReacreditarOrdenCasa593).not.toHaveBeenCalled() // analizar nunca acredita por si solo
+    await u.click(within(dialogo).getAllByRole("button", { name: "Reacreditar", hidden: true })[0])
+    await waitFor(() => expect(q.ReacreditarOrdenCasa593).toHaveBeenCalledWith("o-anu"))
+    window.confirm.mockRestore()
+})

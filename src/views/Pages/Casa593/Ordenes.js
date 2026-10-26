@@ -12,7 +12,7 @@ import ReplayIcon from "@mui/icons-material/Replay";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
-    AnularOrdenCasa593, AprobarTransferenciaConAviso, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593, OrdenesCasa593,
+    AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593, OrdenesCasa593,
     ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
 } from "utils/Casa593AdminQuery";
 import { chipEstado, dinero, ESTADOS_ORDEN, exportarExcel, formatearFecha, linkAvisoAprobada, textoMetodo } from "./comunes";
@@ -72,7 +72,7 @@ function CeldaPago({ o }) {
 }
 
 const COLUMNAS = [
-    { accessorKey: "fecha_creacion", header: "Creada", size: 130, Cell: ({ cell }) => formatearFecha(cell.getValue()) },
+    { accessorKey: "fecha_creacion", header: "Creada", size: 130, Cell: ({ row }) => row.original.creada_ec || formatearFecha(row.original.fecha_creacion) },
     { accessorKey: "estado", header: "Estado", size: 150, Cell: ({ cell }) => chipEstado(cell.getValue()) },
     {
         accessorKey: "nombre", header: "Cliente", size: 190,
@@ -168,10 +168,57 @@ function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar, onGuard
     );
 }
 
+// Resultado de "Analizar pago": lo que se le envio a la pasarela, lo que respondio y lo que el sistema concluye (solo consulta)
+function AnalisisPago({ analisis, estadoOrden, onReacreditar, ordenId }) {
+    const hayPago = analisis.resultados.some((r) => r.cubreElPrecio);
+    const json = (v) => (v === null || v === undefined ? "—" : JSON.stringify(v, null, 2));
+    return (
+        <Box mb={2}>
+            <Alert severity={hayPago ? "success" : analisis.resultados.length && analisis.resultados.every((r) => r.error) ? "error" : "info"} sx={{ mb: 1 }}
+                action={hayPago && estadoOrden !== "ACREDITADO" ? <Button color="warning" size="small" onClick={() => onReacreditar(ordenId)}>Reacreditar</Button> : null}>
+                {analisis.conclusion}
+            </Alert>
+            {analisis.resultados.map((r) => (
+                <Box key={r.token} sx={{ border: "1px solid #ddd", borderRadius: 1, p: 1.5, mb: 1 }}>
+                    <Typography variant="subtitle2">{textoMetodo(r.metodo, true)} · transacción {r.token}</Typography>
+                    <Table size="small" sx={{ mb: 1 }}><TableBody>
+                        <TableRow><TableCell sx={{ width: 190, color: "text.secondary" }}>Estado según la pasarela</TableCell>
+                            <TableCell>{r.error ? `Sin respuesta${r.error.http ? ` (HTTP ${r.error.http})` : ""}` : r.estado || "—"}{r.pagado ? " ✅" : ""}</TableCell></TableRow>
+                        <TableRow><TableCell sx={{ color: "text.secondary" }}>Monto pagado</TableCell>
+                            <TableCell>{r.montoCentavos === null || r.montoCentavos === undefined ? "—" : dinero(r.montoCentavos / 100)}
+                                {r.pagado ? (r.cubreElPrecio ? " · cubre el precio de la orden" : " · MENOR al precio de la orden") : ""}</TableCell></TableRow>
+                        {r.referencia ? <TableRow><TableCell sx={{ color: "text.secondary" }}>Referencia / fecha</TableCell><TableCell>{r.referencia}{r.fechaPago ? ` · ${r.fechaPago}` : ""}</TableCell></TableRow> : null}
+                        {r.avisoDeuna !== undefined ? <TableRow><TableCell sx={{ color: "text.secondary" }}>Aviso (webhook) de Deuna</TableCell>
+                            <TableCell>{r.avisoDeuna ? `${r.avisoDeuna.status} · ${r.avisoDeuna.amount} · ${r.avisoDeuna.customerFullName || ""}` : "No llegó ningún aviso a nuestro servidor"}</TableCell></TableRow> : null}
+                    </TableBody></Table>
+                    <Typography variant="caption" color="text.secondary">Lo que se envió</Typography>
+                    <Box component="pre" sx={{ bgcolor: "#1e1e1e", color: "#d4d4d4", p: 1, borderRadius: 1, overflowX: "auto", fontSize: "0.8em", maxHeight: 120, m: 0, mb: 1 }}>{json(r.enviado)}</Box>
+                    <Typography variant="caption" color="text.secondary">{r.error ? "Error que devolvió" : "Lo que respondió"}</Typography>
+                    <Box component="pre" sx={{ bgcolor: "#1e1e1e", color: "#d4d4d4", p: 1, borderRadius: 1, overflowX: "auto", fontSize: "0.8em", maxHeight: 200, m: 0 }}>{json(r.error || r.respuesta)}</Box>
+                </Box>
+            ))}
+        </Box>
+    );
+}
+
 function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, version = 0 }) {
     const [datos, setDatos] = useState(null);
     const [ampliada, setAmpliada] = useState(false);
+    const [analisis, setAnalisis] = useState(null);
+    const [analizando, setAnalizando] = useState(false);
+    const analizar = async () => {
+        setAnalizando(true);
+        try {
+            const r = await AnalizarPagoCasa593(ordenId);
+            setAnalisis(r?.success ? r : { error: r?.message || "No se pudo analizar el pago" });
+        } catch (_e) {
+            setAnalisis({ error: "No se pudo analizar el pago" });
+        } finally {
+            setAnalizando(false);
+        }
+    };
     useEffect(() => {
+        setAnalisis(null);
         setDatos(null);
         if (ordenId) OrdenCasa593(ordenId).then(setDatos).catch(() => setDatos({ success: false }));
     }, [ordenId, version]);
@@ -180,7 +227,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
     return (
         <Dialog open={!!ordenId} onClose={onClose} maxWidth="md" fullWidth>
             <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                Orden {ordenId}
+                <span>Orden {ordenId}{o?.cliente_nombre || datos?.cliente?.nombre ? ` · ${o?.cliente_nombre || datos.cliente.nombre}` : ""}</span>
                 <IconButton onClick={onClose}><CloseIcon /></IconButton>
             </DialogTitle>
             <DialogContent dividers>
@@ -189,8 +236,8 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                         <Table size="small" sx={{ mb: 2 }}><TableBody>
                             {fila("Estado", chipEstado(o.estado))}
                             {fila("Método de pago", o.metodo_pago || o.link_pago ? textoMetodo(o.metodo_pago) : "—")}
-                            {fila("Cliente", `${datos.cliente?.nombre || "—"} · ${o.telefono}`)}
-                            {fila("Correo / cédula", `${datos.cliente?.correo || "—"} · ${datos.cliente?.cedula || "—"}`)}
+                            {fila("Cliente", <><b>{o.cliente_nombre || datos.cliente?.nombre || "—"}</b>{o.telefono ? ` · ${o.telefono}` : ""}{["WEB", "PRUEBA"].includes(o.origen) ? " · desde la página de La Casa 593" : ""}</>)}
+                            {fila("Correo / cédula", `${o.cliente_correo || datos.cliente?.correo || "—"} · ${o.cliente_cedula || datos.cliente?.cedula || "—"}`)}
                             {fila("Paquete", `${o.paquete_nombre || "—"} (${o.votos} votos)`)}
                             {fila("Precio (La Casa 593)", dinero(o.monto))}
                             {fila("Cargos", o.cargos === null || o.cargos === undefined ? "—" : (
@@ -204,7 +251,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                                     {dinero(o.cobrado)}{cobradoMenor(o) ? " (menos de lo que se pidió)" : ""}
                                 </Typography>
                             ))}
-                            {fila("Creada / vence", `${formatearFecha(o.fecha_creacion)} · ${o.expira_ec || "—"}`)}
+                            {fila("Creada / vence", `${o.creada_ec || formatearFecha(o.fecha_creacion)} · ${o.expira_ec || "—"}`)}
                             {fila("Pagada", o.pagado_ec)}
                             {fila("Referencia de pago", o.referencia_pago)}
                             {o.comprobante_url ? fila("Comprobante", (
@@ -217,7 +264,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                                 </Box>
                             )) : null}
                             {o.motivo_rechazo ? fila("Último rechazo", o.motivo_rechazo) : null}
-                            {o.revisado_por ? fila("Revisado por (id)", `${o.revisado_por} · ${formatearFecha(o.revisado_en)}`)
+                            {o.revisado_por ? fila("Revisado por (id)", `${o.revisado_por} · ${o.revisado_ec || formatearFecha(o.revisado_en)}`)
                                 : aprobadaPorOcr(o) ? fila("Revisado por", "Automático (validación del comprobante)") : null}
                             {fila("Votos acreditados / saldo", o.votos_acreditados != null ? `${o.votos_acreditados} · saldo ${o.saldo_votos ?? "—"}` : null)}
                             {fila("Intentos del cron", o.intentos_acreditar ? `${o.intentos_acreditar} (último ${o.ultimo_intento_ec || "—"})` : 0)}
@@ -234,6 +281,19 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
 
                         {o.estado !== "EN_REVISION" && ANULABLES.includes(o.estado) ? (
                             <Box mb={2}><Button variant="outlined" color="error" onClick={() => onAnular(o.orden_id)}>Anular orden</Button></Box>
+                        ) : null}
+
+                        {datos.links?.length || ["DEUNA", "PAGOPLUX", "RECAUDACION"].includes(o.metodo_pago) ? (
+                            <Box mb={2}>
+                                <Button variant="outlined" color="info" disabled={analizando} onClick={analizar}>
+                                    {analizando ? "Consultando..." : "Analizar pago en la pasarela (Deuna / banco)"}
+                                </Button>
+                                <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
+                                    Solo consulta: muestra lo que se le pregunta a la pasarela y lo que responde. No cambia ni acredita nada.
+                                </Typography>
+                                {analisis?.error ? <Alert severity="error" sx={{ mt: 1 }}>{analisis.error}</Alert> : null}
+                                {analisis?.resultados ? <Box mt={1}><AnalisisPago analisis={analisis} estadoOrden={o.estado} onReacreditar={onReacreditar} ordenId={o.orden_id} /></Box> : null}
+                            </Box>
                         ) : null}
 
                         {REACREDITABLES.includes(o.estado) ? (
@@ -256,7 +316,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                             <TableBody>
                                 {datos.links.map((l) => (
                                     <TableRow key={l.token_pago}>
-                                        <TableCell>{formatearFecha(l.fecha_creacion)}</TableCell>
+                                        <TableCell>{l.creado_ec || formatearFecha(l.fecha_creacion)}</TableCell>
                                         <TableCell><Link href={l.link_pago} target="_blank" rel="noreferrer">{String(l.link_pago || "").slice(0, 40)}…</Link></TableCell>
                                         <TableCell>{textoMetodo(l.metodo, true)}: {l.estado_pasarela || (o.metodo_pago === "TRANSFERENCIA" ? "intento anterior, sin pago" : "sin aviso")}</TableCell>
                                         <TableCell align="right">{l.monto_pedido ? dinero(l.monto_pedido) : "—"}</TableCell>
@@ -439,7 +499,7 @@ export default function Ordenes({ rango, notificar }) {
         try {
             const filas = await TodasLasPaginas(OrdenesCasa593, params);
             exportarExcel(filas.map((o) => ({
-                Orden: o.orden_id, Creada: formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[o.estado]?.texto || o.estado,
+                Orden: o.orden_id, Creada: o.creada_ec || formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[o.estado]?.texto || o.estado,
                 Metodo: !o.metodo_pago && !o.link_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
                 Numero_comprobante: o.numero_comprobante || "", Comprobante_repetido: o.comprobante_repetido || "",
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",

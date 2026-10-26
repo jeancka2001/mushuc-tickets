@@ -122,6 +122,8 @@ export const ProbarAvisoCasa593 = (modo) => post("/integracion/probar", { modo }
 export const AnularOrdenCasa593 = (ordenId, motivo) => post(`/ordenes/${encodeURIComponent(ordenId)}/anular`, { motivo })
 // Guardar el N° de comprobante de una transferencia sin aprobarla: { success, numero, duplicado, message }
 export const GuardarComprobanteCasa593 = (ordenId, numero) => post(`/ordenes/${encodeURIComponent(ordenId)}/comprobante`, { numero })
+// Analizar el pago de una orden en la pasarela (Deuna / banco / tarjeta): { conclusion, resultados: [{ metodo, enviado, respuesta, estado, pagado, montoCentavos, error, avisoDeuna }] }. Solo consulta
+export const AnalizarPagoCasa593 = (ordenId) => post(`/ordenes/${encodeURIComponent(ordenId)}/analizar_pago`)
 // Leer con el OCR los comprobantes sin N° (no aprueba nada): { leidos, conNumero, sinNumero, noLeidos, repetidos, quedan }
 export const LeerComprobantesOcrCasa593 = (limite = 20) => post("/comprobantes/leer_ocr", { limite })
 // Volver a preguntar a Deuna por las ordenes anuladas / pendientes de los ultimos dias: { revisadas, acreditadas: [ordenId], conProblema }
