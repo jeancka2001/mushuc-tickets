@@ -52,6 +52,14 @@ function RastreoMeta() {
   return null;
 }
 
+// Una direccion con solo un codigo (ej. /4K93VK, como la que se pone en un aviso push) abre ese concierto: /?evento=4K93VK.
+// Cualquier otra direccion desconocida vuelve al inicio, como antes.
+function RedirigirCodigoOInicio() {
+  const location = useLocation();
+  const m = location.pathname.match(/^\/([A-Za-z0-9]{4,12})\/?$/);
+  return <Navigate to={m ? `/?evento=${m[1].toUpperCase()}` : "/"} replace />;
+}
+
 function ExternalRedirect(e) {
 
   window.location.href = `https://api.whatsapp.com/send?phone=593980009000&text=${e.e}`;
@@ -99,7 +107,7 @@ root.render(
           element={<ExternalRedirect e="Quiero comprar boletos para el show de La Mofle" />}
         />
         <Route path="/" element={<Indexflas />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<RedirigirCodigoOInicio />} />
       </Routes>
     </BrowserRouter>
     <ToastViews />

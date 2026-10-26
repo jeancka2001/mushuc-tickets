@@ -26,6 +26,15 @@ const ESTADOS = [
     { valor: "anulado", texto: "Anulado" },
 ];
 const FORM_INICIAL = { titulo: "", cuerpo: "", url: "/" };
+
+// El enlace puede escribirse solo con el codigo del concierto (4K93VK o /4K93VK): se convierte en /?evento=4K93VK, que es lo que abre el concierto
+const RUTAS_DEL_SITIO = ["admin", "auth", "compra", "bingo", "password", "asignar-asiento", "jessi", "mofle"];
+export const normalizarEnlace = (texto) => {
+    const t = String(texto || "").trim();
+    const m = t.match(/^\/?([A-Za-z0-9]{4,12})$/);
+    if (m && !RUTAS_DEL_SITIO.includes(m[1].toLowerCase())) return `/?evento=${m[1].toUpperCase()}`;
+    return t || "/";
+};
 const FILTROS_INICIAL = { destino: "todos", codigoEvento: "", sinCompra: false, compraEvento: "", estados: [], desde: "", hasta: "", cedulas: "" };
 
 // Lo que se manda al servidor segun lo elegido
@@ -115,7 +124,7 @@ export default function NotificacionesPushView() {
             if (!pushSoportado()) return notificar("Este navegador no soporta notificaciones", "bg-warning", "Aviso");
             const s = await suscribirPush({ pedirPermiso: true, permitirPanel: true });
             if (!s.ok || !s.endpoint) return notificar(s.motivo === "rechazado" ? "Bloqueaste las notificaciones en este navegador" : "No se pudo activar en este navegador", "bg-warning", "Aviso");
-            const r = await EnviarPush({ titulo: form.titulo.trim(), cuerpo: form.cuerpo.trim(), url: form.url.trim() || "/", endpointPrueba: s.endpoint });
+            const r = await EnviarPush({ titulo: form.titulo.trim(), cuerpo: form.cuerpo.trim(), url: normalizarEnlace(form.url), endpointPrueba: s.endpoint });
             notificar(r?.success ? (r.enviados ? "Prueba enviada: debería aparecer en unos segundos" : "No se pudo entregar la prueba") : (r?.message || "No se pudo enviar"), r?.success && r.enviados ? "bg-success" : "bg-warning");
             await cargar();
         } catch (_e) { notificar("No se pudo enviar la prueba", "bg-danger", "Error"); } finally { setTrabajando(""); }
@@ -126,7 +135,7 @@ export default function NotificacionesPushView() {
         if (!window.confirm(`Se enviará este aviso a ${n} navegador(es) (${describirFiltro(claveFiltro)}):\n\n${form.titulo.trim()}\n${form.cuerpo.trim()}\n\nNo se puede deshacer. ¿Enviar?`)) return;
         setTrabajando("envio");
         try {
-            const r = await EnviarPush({ titulo: form.titulo.trim(), cuerpo: form.cuerpo.trim(), url: form.url.trim() || "/", filtro });
+            const r = await EnviarPush({ titulo: form.titulo.trim(), cuerpo: form.cuerpo.trim(), url: normalizarEnlace(form.url), filtro });
             notificar(r?.message || (r?.success ? "Enviado" : "No se pudo enviar"), r?.success ? "bg-success" : "bg-warning");
             if (r?.success) { setForm(FORM_INICIAL); setVista(null); }
             await cargar();
@@ -171,7 +180,7 @@ export default function NotificacionesPushView() {
                         <TextField label="Mensaje" fullWidth size="small" margin="dense" multiline minRows={2} value={form.cuerpo} inputProps={{ maxLength: 300 }}
                             onChange={(e) => cambiar("cuerpo", e.target.value)} helperText={`${form.cuerpo.length}/300`} />
                         <TextField label="Enlace al tocar el aviso" fullWidth size="small" margin="dense" value={form.url} onChange={(e) => cambiar("url", e.target.value)}
-                            helperText="/ = la página principal, o /?evento=CÓDIGO para abrir un concierto" />
+                            helperText="/ = la página principal. Para abrir un concierto escribe solo su código (ej. 4K93VK): se convierte en /?evento=4K93VK" />
 
                         <Typography variant="subtitle1" mt={2} mb={1}>2. ¿A quién?</Typography>
                         <FormControl size="small" fullWidth sx={{ mb: 1 }}>

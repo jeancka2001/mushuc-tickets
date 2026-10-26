@@ -10,7 +10,7 @@ jest.mock("utils/pushNotificaciones", () => ({ pushSoportado: jest.fn(), suscrib
 const mockDispatch = jest.fn()
 const q = require("utils/PushQuery")
 const P = require("utils/pushNotificaciones")
-const { default: Vista, armarFiltro, describirFiltro } = require("./index")
+const { default: Vista, armarFiltro, describirFiltro, normalizarEnlace } = require("./index")
 
 const RESUMEN = (extra = {}) => ({
     success: true, tabla: true, claves: { configuradas: true, origen: "ajustes" }, activas: 120, conCompra: 30,
@@ -31,6 +31,19 @@ const elegirDestino = async (u, texto) => {
 beforeEach(() => {
     jest.clearAllMocks()
     q.ResumenPush.mockResolvedValue(RESUMEN())
+})
+
+describe("enlace del aviso", () => {
+    test("solo el codigo del concierto se convierte en el enlace que abre el concierto", () => {
+        expect(normalizarEnlace("/4K93VK")).toBe("/?evento=4K93VK")
+        expect(normalizarEnlace("4k93vk")).toBe("/?evento=4K93VK")
+        expect(normalizarEnlace("/?evento=4K93VK")).toBe("/?evento=4K93VK")
+        expect(normalizarEnlace("/#4K93VK")).toBe("/#4K93VK")
+        expect(normalizarEnlace("https://tickets.com.ec/?desc=ABC")).toBe("https://tickets.com.ec/?desc=ABC")
+        expect(normalizarEnlace("")).toBe("/")
+        expect(normalizarEnlace("/")).toBe("/")
+        expect(normalizarEnlace("/admin")).toBe("/admin") // rutas del sitio: no son codigos
+    })
 })
 
 describe("armar el filtro", () => {
