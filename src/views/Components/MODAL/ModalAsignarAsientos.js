@@ -9,6 +9,7 @@ import MesaochoView from "views/Pages/Mesas/Plantillas/Mesasocho"
 import MesadiesView from "views/Pages/Mesas/Plantillas/Mesasdies"
 import "views/Pages/Mesas/mesas.css"
 import { displayMesaNombre } from "utils/constantes"
+import { elegidosPorElCliente } from "./asientosElegidos"
 
 // Renderiza una mesa individual usando las mismas plantillas visuales que la página de venta,
 // pero con callbacks adaptados al estado local del modal (sin Redux ni sessionStorage).
@@ -102,6 +103,8 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
     // que el admin acaba de hacer clic para agregar" (amarillo), ya que ambos
     // terminan en selectedIds pero antes se veian iguales (los dos amarillos).
     const [seatsOriginales, setSeatsOriginales] = useState(new Set())
+    // Lo que el cliente eligio al comprar: cuales se preseleccionaron y cuales ya los tiene otra persona
+    const [aviso, setAviso] = useState(null)
     const [activeIdx, setActiveIdx] = useState(0)
     const [secciones, setSecciones] = useState({})
     const [orden, setOrden] = useState({})
@@ -133,6 +136,7 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
         setLoading(true)
         setSelectedIds(new Set())
         setSeatsOriginales(new Set())
+        setAviso(null)
         setFilas([])
         setFilasMesa([])
         try {
@@ -158,6 +162,10 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                     .filter(x => Number(x.id_registraCompra) === Number(compra.id))
                     .map(x => Number(x.id ?? x.idsilla ?? x.id_silla))
             )
+            // Asientos que eligio el cliente y quedaron libres porque la reserva se libero antes de aprobar el pago: se vuelven a marcar
+            const elegidos = elegidosPorElCliente({ items, idSillas: localidadItem?.id_sillas, yaSeleccionados: preSelected, compraId: compra.id, cantidad: cantidadRequerida })
+            elegidos.aSeleccionar.forEach(a => preSelected.add(a.id))
+            setAviso(elegidos.aSeleccionar.length || elegidos.tomados.length ? elegidos : null)
             setSelectedIds(preSelected)
             setSeatsOriginales(new Set(preSelected))
 
@@ -298,6 +306,20 @@ export default function ModalAsignarAsientos({ compra, onClose, onSuccess }) {
                                             Localidad #{loc.id_localidad} ({loc.cantidad} asientos)
                                         </button>
                                     ))}
+                                </div>
+                            )}
+
+                            {aviso && aviso.tomados.length > 0 && (
+                                <div className="alert alert-danger py-2">
+                                    <b>Asientos que eligió el cliente y ya no están libres:</b>{" "}
+                                    {aviso.tomados.map((t, i) => (<span key={t.id}>{i > 0 ? ", " : ""}{t.nombre}{t.compra ? ` (compra #${t.compra})` : ` (${String(t.estado).toLowerCase()})`}</span>))}.
+                                    {" "}No se pueden asignar: elige otros asientos en el mapa.
+                                </div>
+                            )}
+                            {aviso && aviso.aSeleccionar.length > 0 && (
+                                <div className="alert alert-info py-2">
+                                    Se marcaron los asientos que eligió el cliente y siguen libres: <b>{aviso.aSeleccionar.map(a => a.nombre).join(", ")}</b>.
+                                    {" "}Revisa y pulsa «Confirmar asignación».
                                 </div>
                             )}
 

@@ -122,6 +122,9 @@ export const ProbarAvisoCasa593 = (modo) => post("/integracion/probar", { modo }
 export const AnularOrdenCasa593 = (ordenId, motivo) => post(`/ordenes/${encodeURIComponent(ordenId)}/anular`, { motivo })
 // Guardar el N° de comprobante de una transferencia sin aprobarla: { success, numero, duplicado, message }
 export const GuardarComprobanteCasa593 = (ordenId, numero) => post(`/ordenes/${encodeURIComponent(ordenId)}/comprobante`, { numero })
+// Aprobacion automatica de transferencias: { activo, porServidor, porPagina, topes: { maxUsd, maxPorDia, bancos } }. Cambiarla: solo admin
+export const AprobacionAutomaticaCasa593 = () => get("/transferencia_auto")
+export const GuardarAprobacionAutomaticaCasa593 = (activo) => post("/transferencia_auto", { activo })
 // Analizar el pago de una orden en la pasarela (Deuna / banco / tarjeta): { conclusion, resultados: [{ metodo, enviado, respuesta, estado, pagado, montoCentavos, error, avisoDeuna }] }. Solo consulta
 export const AnalizarPagoCasa593 = (ordenId) => post(`/ordenes/${encodeURIComponent(ordenId)}/analizar_pago`)
 // Leer con el OCR los comprobantes sin N° (no aprueba nada): { leidos, conNumero, sinNumero, noLeidos, repetidos, quedan }
