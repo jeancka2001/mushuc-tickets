@@ -231,3 +231,98 @@ test("sin la migracion de totales avisa que falta para ver el total a cobrar", a
     render(<Ordenes rango={RANGO} notificar={notificar} />)
     expect(await screen.findByText(/2026-10-21-casa593-totales/)).toBeInTheDocument()
 })
+
+test("comprobante repetido: el numero sale en rojo en la lista con a donde esta repetido; sin repetir sale normal", async () => {
+    q.OrdenesCasa593.mockResolvedValue({ success: true, total: 2, paquetes: [], porMetodo: POR_METODO, metodosActivos: true, data: [
+        { orden_id: "o-rep", estado: "EN_REVISION", metodo_pago: "TRANSFERENCIA", comprobante_url: "https://x/1.jpg", numero_comprobante: "113222845",
+            comprobante_repetido: "la compra de tickets #71902 (Pagado)", nombre: "Ana", telefono: "+593991", monto: 5, fecha_creacion: "2026-10-15T15:00:00Z" },
+        { orden_id: "o-ok", estado: "EN_REVISION", metodo_pago: "TRANSFERENCIA", comprobante_url: "https://x/2.jpg", numero_comprobante: "555666777",
+            comprobante_repetido: null, nombre: "Leo", telefono: "+593992", monto: 5, fecha_creacion: "2026-10-15T15:00:00Z" },
+    ] })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    const rep = within(await filaLista("o-rep")).getByText("113222845 · repetido")
+    expect(rep.closest(".MuiChip-colorError")).toBeTruthy()
+    const ok = within(await filaLista("o-ok")).getByText("555666777")
+    expect(ok.closest(".MuiChip-colorError")).toBeNull()
+})
+
+test("una orden ANULADA se puede reacreditar (por si el pago llego despues)", async () => {
+    const u = userEvent.setup()
+    jest.spyOn(window, "confirm").mockReturnValue(true)
+    q.OrdenesCasa593.mockResolvedValue({ success: true, total: 1, paquetes: [], porMetodo: POR_METODO, metodosActivos: true, data: [
+        { orden_id: "o-anu", estado: "ANULADA", metodo_pago: "DEUNA", link_pago: "https://deuna/x", nombre: "Ana", telefono: "+593991", monto: 2.49, fecha_creacion: "2026-10-15T15:00:00Z" },
+    ] })
+    q.ReacreditarOrdenCasa593.mockResolvedValue({ success: true, message: "Votos acreditados" })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await u.click(within(await filaLista("o-anu")).getByRole("button", { name: "Reacreditar" }))
+    await waitFor(() => expect(q.ReacreditarOrdenCasa593).toHaveBeenCalledWith("o-anu"))
+    window.confirm.mockRestore()
+})
+
+test("transferencia por revisar: guardar el numero sin aprobar, y anularla (con motivo) aunque no tenga numero", async () => {
+    const u = userEvent.setup()
+    jest.spyOn(window, "prompt").mockReturnValue("Comprobante falso")
+    q.OrdenCasa593.mockResolvedValue({ success: true, links: [], cliente: null,
+        orden: { orden_id: "o-trf-rev", estado: "EN_REVISION", metodo_pago: "TRANSFERENCIA", telefono: "+593994", monto: 5, votos: 30, respuesta_pago: { ocr: {} } } })
+    q.GuardarComprobanteCasa593.mockResolvedValue({ success: true, duplicado: { id: "o9", texto: "la orden de votos o9 (ACREDITADO)" },
+        message: "Numero guardado, pero el comprobante 998877 ya se uso en la orden de votos o9 (ACREDITADO)" })
+    q.AnularOrdenCasa593.mockResolvedValue({ success: true, message: "Orden anulada" })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await u.click(within(await filaLista("o-trf-rev")).getByRole("button", { name: "Ver detalle" }))
+    const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
+    const campo = await within(dialogo).findByLabelText("N° de comprobante del banco")
+    expect(within(dialogo).getByRole("button", { name: "Guardar número", hidden: true })).toBeDisabled() // sin numero no se puede guardar
+    await u.type(campo, "998877")
+    await u.click(within(dialogo).getByRole("button", { name: "Guardar número", hidden: true }))
+    await waitFor(() => expect(q.GuardarComprobanteCasa593).toHaveBeenCalledWith("o-trf-rev", "998877"))
+    // si ya esta repetido avisa como advertencia y NO aprueba nada
+    expect(notificar).toHaveBeenCalledWith(expect.stringContaining("ya se uso en la orden de votos o9"), "warning")
+    expect(q.AprobarTransferenciaCasa593).not.toHaveBeenCalled()
+
+    await u.click(within(dialogo).getByRole("button", { name: "Anular orden", hidden: true }))
+    await waitFor(() => expect(q.AnularOrdenCasa593).toHaveBeenCalledWith("o-trf-rev", "Comprobante falso"))
+    window.prompt.mockRestore()
+})
+
+test("anular: si el admin cancela el motivo no se anula nada", async () => {
+    const u = userEvent.setup()
+    jest.spyOn(window, "prompt").mockReturnValue(null)
+    q.OrdenCasa593.mockResolvedValue({ success: true, links: [], cliente: null,
+        orden: { orden_id: "o-trf-rev", estado: "PENDIENTE", metodo_pago: "TRANSFERENCIA", telefono: "+593994", monto: 5, votos: 30 } })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await u.click(within(await filaLista("o-trf-rev")).getByRole("button", { name: "Ver detalle" }))
+    const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
+    await u.click(await within(dialogo).findByRole("button", { name: "Anular orden", hidden: true }))
+    expect(q.AnularOrdenCasa593).not.toHaveBeenCalled()
+    window.prompt.mockRestore()
+})
+
+test("comprobante: al hacer clic en la foto se abre ampliada", async () => {
+    const u = userEvent.setup()
+    q.OrdenCasa593.mockResolvedValue({ success: true, links: [], cliente: null,
+        orden: { orden_id: "o-trf-rev", estado: "ACREDITADO", metodo_pago: "TRANSFERENCIA", telefono: "+593994", monto: 5, votos: 30, comprobante_url: "https://inbox.send.ec/x.jpg" } })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await u.click(within(await filaLista("o-trf-rev")).getByRole("button", { name: "Ver detalle" }))
+    const dialogo = await screen.findByRole("dialog", { hidden: true }, { timeout: 4000 })
+    await u.click(await within(dialogo).findByAltText("Comprobante", { hidden: true }))
+    expect(await screen.findByAltText("Comprobante ampliado", { hidden: true })).toBeInTheDocument()
+})
+
+test("botones del panel: leer comprobantes con OCR (no aprueba) y revisar pagos Deuna, cada uno pide confirmar y resume el resultado", async () => {
+    const u = userEvent.setup()
+    jest.spyOn(window, "confirm").mockReturnValueOnce(false).mockReturnValue(true)
+    q.LeerComprobantesOcrCasa593.mockResolvedValue({ success: true, leidos: 20, conNumero: 17, sinNumero: 1, noLeidos: 2, repetidos: [{ ordenId: "o1" }], quedan: 4 })
+    q.RevisarPagosDeunaCasa593.mockResolvedValue({ success: true, revisadas: 12, acreditadas: ["o-a", "o-b"], conProblema: [] })
+    render(<Ordenes rango={RANGO} notificar={notificar} />)
+    await filaLista("o-ppx")
+    await u.click(screen.getByRole("button", { name: "Leer comprobantes con OCR" }))
+    expect(q.LeerComprobantesOcrCasa593).not.toHaveBeenCalled() // el admin no confirmo
+    await u.click(screen.getByRole("button", { name: "Leer comprobantes con OCR" }))
+    await waitFor(() => expect(q.LeerComprobantesOcrCasa593).toHaveBeenCalledWith(20))
+    expect(notificar).toHaveBeenCalledWith("OCR: 20 leídos, 17 con número, 1 REPETIDOS (en rojo), 2 no se pudieron leer · Quedan 4: vuelve a pulsar", "warning")
+
+    await u.click(screen.getByRole("button", { name: "Revisar pagos Deuna" }))
+    await waitFor(() => expect(q.RevisarPagosDeunaCasa593).toHaveBeenCalledWith(3))
+    expect(notificar).toHaveBeenCalledWith("Deuna: 12 revisadas, 2 estaban pagadas y se acreditaron (o-a, o-b)", "success")
+    window.confirm.mockRestore()
+})

@@ -12,12 +12,16 @@ import ReplayIcon from "@mui/icons-material/Replay";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import {
-    AprobarTransferenciaConAviso, OrdenCasa593, OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, TodasLasPaginas,
+    AnularOrdenCasa593, AprobarTransferenciaConAviso, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593, OrdenesCasa593,
+    ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
 } from "utils/Casa593AdminQuery";
 import { chipEstado, dinero, ESTADOS_ORDEN, exportarExcel, formatearFecha, linkAvisoAprobada, textoMetodo } from "./comunes";
 
-// Estados en los que tiene sentido volver a comprobar el pago
-const REACREDITABLES = ["PAGADO", "ERROR_ACREDITAR", "MONTO_NO_COINCIDE", "PENDIENTE"];
+// Estados en los que tiene sentido volver a comprobar el pago. ANULADA incluida: un pago hecho por el link despues de que
+// la orden se anulo igual se acredita (el servidor siempre le pregunta a la pasarela antes de acreditar)
+const REACREDITABLES = ["PAGADO", "ERROR_ACREDITAR", "MONTO_NO_COINCIDE", "PENDIENTE", "ANULADA"];
+// Estados en los que un admin puede anular la orden
+const ANULABLES = ["PENDIENTE", "EN_REVISION", "MONTO_NO_COINCIDE"];
 
 // Transferencia acreditada sin un admin que la revisara: la aprobo sola la validacion del comprobante (OCR)
 export const aprobadaPorOcr = (o) => o.metodo_pago === "TRANSFERENCIA" && String(o.referencia_pago || "").startsWith("TRF-")
@@ -76,6 +80,19 @@ const COLUMNAS = [
             <Typography variant="caption" color="text.secondary">{["WEB", "PRUEBA"].includes(row.original.origen) ? (row.original.correo || row.original.telefono) : row.original.telefono}</Typography></>),
     },
     { accessorKey: "metodo_pago", header: "Pago", size: 150, Cell: ({ row }) => <CeldaPago o={row.original} /> },
+    {
+        accessorKey: "numero_comprobante", header: "N° comprobante", size: 140,
+        Cell: ({ row }) => {
+            const o = row.original;
+            if (!o.numero_comprobante) return o.metodo_pago === "TRANSFERENCIA" && o.comprobante_url ? <Typography variant="caption" color="text.secondary">sin número</Typography> : "—";
+            if (!o.comprobante_repetido) return o.numero_comprobante;
+            return (
+                <Tooltip title={`Comprobante repetido: ya está en ${o.comprobante_repetido}`}>
+                    <Chip size="small" color="error" label={`${o.numero_comprobante} · repetido`} sx={{ maxWidth: "100%" }} />
+                </Tooltip>
+            );
+        },
+    },
     { accessorKey: "paquete_nombre", header: "Paquete", size: 120 },
     { accessorKey: "votos", header: "Votos", size: 70 },
     { accessorKey: "monto", header: "Precio", size: 80, Cell: ({ cell }) => dinero(cell.getValue()) },
@@ -120,7 +137,7 @@ export function LecturaComprobante({ lectura, montoOrden }) {
     );
 }
 
-function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar }) {
+function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar, onGuardarNumero, onAnular }) {
     // Se sugiere el numero que leyo el OCR; el admin lo confirma con el banco
     const [referencia, setReferencia] = useState(orden.respuesta_pago?.ocr?.numero || "");
     const ref = referencia.trim();
@@ -142,19 +159,22 @@ function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar }) {
             <Box display="flex" gap={1} flexWrap="wrap" alignItems="center">
                 <TextField size="small" label="N° de comprobante del banco" value={referencia} inputProps={{ maxLength: 60 }}
                     onChange={(e) => setReferencia(e.target.value)} />
+                <Button variant="outlined" disabled={ref.length < 3} onClick={() => onGuardarNumero(orden.orden_id, ref)}>Guardar número</Button>
                 <Button variant="contained" color="success" disabled={ref.length < 3} onClick={() => onAprobar(orden.orden_id, ref, orden)}>Aprobar y acreditar</Button>
                 <Button variant="outlined" color="error" onClick={() => onRechazar(orden.orden_id)}>Rechazar</Button>
+                <Button variant="outlined" color="error" onClick={() => onAnular(orden.orden_id)}>Anular orden</Button>
             </Box>
         </Alert>
     );
 }
 
-function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }) {
+function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, version = 0 }) {
     const [datos, setDatos] = useState(null);
+    const [ampliada, setAmpliada] = useState(false);
     useEffect(() => {
         setDatos(null);
         if (ordenId) OrdenCasa593(ordenId).then(setDatos).catch(() => setDatos({ success: false }));
-    }, [ordenId]);
+    }, [ordenId, version]);
     const o = datos?.orden;
     const fila = (titulo, valor) => (<TableRow><TableCell sx={{ width: 190, color: "text.secondary" }}>{titulo}</TableCell><TableCell>{valor ?? "—"}</TableCell></TableRow>);
     return (
@@ -192,7 +212,8 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                                     <Link href={o.comprobante_url} target="_blank" rel="noreferrer">Abrir comprobante</Link>
                                     {/* Foto que el cliente envio por WhatsApp; si el link no es una imagen se oculta */}
                                     <Box component="img" src={o.comprobante_url} alt="Comprobante" onError={(e) => { e.currentTarget.style.display = "none"; }}
-                                        sx={{ display: "block", mt: 1, maxWidth: "100%", maxHeight: 380, borderRadius: 1, border: "1px solid #ddd" }} />
+                                        onClick={() => setAmpliada(true)} title="Clic para ampliar"
+                                        sx={{ display: "block", mt: 1, maxWidth: "100%", maxHeight: 380, borderRadius: 1, border: "1px solid #ddd", cursor: "zoom-in" }} />
                                 </Box>
                             )) : null}
                             {o.motivo_rechazo ? fila("Último rechazo", o.motivo_rechazo) : null}
@@ -204,7 +225,16 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
 
                         {o.metodo_pago === "TRANSFERENCIA" ? <LecturaComprobante lectura={o.respuesta_pago} montoOrden={o.monto} /> : null}
 
-                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id} orden={o} duplicado={datos.duplicado} onAprobar={onAprobar} onRechazar={onRechazar} /> : null}
+                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "")} orden={o} duplicado={datos.duplicado}
+                            onAprobar={onAprobar} onRechazar={onRechazar} onGuardarNumero={onGuardarNumero} onAnular={onAnular} /> : null}
+
+                        {o.estado !== "EN_REVISION" && datos.duplicado ? (
+                            <Alert severity="error" sx={{ mb: 2 }}>El N° de comprobante <b>{o.respuesta_pago?.ocr?.numero}</b> ya se usó en <b>{datos.duplicado.texto}</b>.</Alert>
+                        ) : null}
+
+                        {o.estado !== "EN_REVISION" && ANULABLES.includes(o.estado) ? (
+                            <Box mb={2}><Button variant="outlined" color="error" onClick={() => onAnular(o.orden_id)}>Anular orden</Button></Box>
+                        ) : null}
 
                         {REACREDITABLES.includes(o.estado) ? (
                             <Box mb={2}><Button variant="contained" color="warning" startIcon={<ReplayIcon />} onClick={() => onReacreditar(o.orden_id)}>
@@ -243,6 +273,15 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar }
                     </>
                 )}
             </DialogContent>
+            <Dialog open={ampliada} onClose={() => setAmpliada(false)} maxWidth="lg" fullWidth>
+                <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    Comprobante de la orden {ordenId}
+                    <IconButton aria-label="Cerrar comprobante" onClick={() => setAmpliada(false)}><CloseIcon /></IconButton>
+                </DialogTitle>
+                <DialogContent dividers sx={{ textAlign: "center" }}>
+                    {o?.comprobante_url ? <Box component="img" src={o.comprobante_url} alt="Comprobante ampliado" sx={{ maxWidth: "100%", maxHeight: "85vh" }} /> : null}
+                </DialogContent>
+            </Dialog>
         </Dialog>
     );
 }
@@ -254,6 +293,8 @@ export default function Ordenes({ rango, notificar }) {
     const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, metodosActivos: true });
     const [cargando, setCargando] = useState(false);
     const [detalle, setDetalle] = useState(null);
+    const [versionDetalle, setVersionDetalle] = useState(0);
+    const [trabajando, setTrabajando] = useState("");
 
     const params = { ...rango, ...filtros };
     const cargar = async () => {
@@ -333,12 +374,74 @@ export default function Ordenes({ rango, notificar }) {
         }
     };
 
+    const anular = async (ordenId) => {
+        const motivo = window.prompt(`Anular la orden ${ordenId}. Motivo (lo ves tú en el panel):`, "Comprobante no válido");
+        if (motivo === null) return;
+        try {
+            const r = await AnularOrdenCasa593(ordenId, motivo);
+            notificar(`Orden ${ordenId}: ${r?.message || (r?.success ? "anulada" : "no se pudo anular")}`, r?.success ? "success" : "warning");
+            setDetalle(null);
+            cargar();
+        } catch (_e) {
+            notificar("No se pudo anular la orden", "error");
+        }
+    };
+
+    // Guarda el N° de comprobante sin aprobar; si ya se uso en otra orden o compra lo avisa (queda marcado en rojo)
+    const guardarNumero = async (ordenId, numero) => {
+        try {
+            const r = await GuardarComprobanteCasa593(ordenId, numero);
+            notificar(`Orden ${ordenId}: ${r?.message || (r?.success ? "número guardado" : "no se pudo guardar")}`, r?.success ? (r.duplicado ? "warning" : "success") : "warning");
+            setVersionDetalle((v) => v + 1);
+            cargar();
+        } catch (_e) {
+            notificar("No se pudo guardar el número de comprobante", "error");
+        }
+    };
+
+    // Lee con el OCR los comprobantes sin numero. NUNCA aprueba: solo escribe el numero para que un admin apruebe a mano
+    const leerComprobantes = async () => {
+        if (!window.confirm("Se leerán con el OCR (de a 20) los comprobantes de transferencia que aún no tienen número.\nNo se aprueba nada: queda para que lo apruebes tú, con el número escrito y marcado en rojo si está repetido.\n¿Continuar?")) return;
+        setTrabajando("ocr");
+        try {
+            const r = await LeerComprobantesOcrCasa593(20);
+            if (!r?.success) return notificar(r?.message || "No se pudieron leer los comprobantes", "warning");
+            const repetidos = (r.repetidos || []).length;
+            notificar(`OCR: ${r.leidos} leídos, ${r.conNumero} con número${repetidos ? `, ${repetidos} REPETIDOS (en rojo)` : ""}, ${r.noLeidos} no se pudieron leer`
+                + (r.quedan ? ` · Quedan ${r.quedan}: vuelve a pulsar` : ""), repetidos || r.noLeidos ? "warning" : "success");
+            cargar();
+        } catch (_e) {
+            notificar("No se pudieron leer los comprobantes", "error");
+        } finally {
+            setTrabajando("");
+        }
+    };
+
+    // Vuelve a preguntar a Deuna por las ordenes anuladas / pendientes. Solo acredita las que Deuna confirma como pagadas
+    const revisarDeuna = async () => {
+        if (!window.confirm("Se le volverá a preguntar a Deuna por las órdenes ANULADAS o PENDIENTES de los últimos 3 días.\nSolo se acreditan las que Deuna confirme como pagadas. ¿Continuar?")) return;
+        setTrabajando("deuna");
+        try {
+            const r = await RevisarPagosDeunaCasa593(3);
+            if (!r?.success) return notificar(r?.message || "No se pudo revisar Deuna", "warning");
+            const n = (r.acreditadas || []).length;
+            notificar(n ? `Deuna: ${r.revisadas} revisadas, ${n} estaban pagadas y se acreditaron (${r.acreditadas.join(", ")})` : `Deuna: ${r.revisadas} revisadas, ninguna tiene pago`,
+                n ? "success" : "info");
+            cargar();
+        } catch (_e) {
+            notificar("No se pudo revisar Deuna", "error");
+        } finally {
+            setTrabajando("");
+        }
+    };
+
     const exportar = async () => {
         try {
             const filas = await TodasLasPaginas(OrdenesCasa593, params);
             exportarExcel(filas.map((o) => ({
                 Orden: o.orden_id, Creada: formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[o.estado]?.texto || o.estado,
                 Metodo: !o.metodo_pago && !o.link_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
+                Numero_comprobante: o.numero_comprobante || "", Comprobante_repetido: o.comprobante_repetido || "",
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
                 Telefono: o.telefono, Cliente: o.nombre, Correo: o.correo, Cedula: o.cedula, Paquete: o.paquete_nombre, Votos: o.votos,
                 Precio: o.monto, Cargos: o.cargos, Total_a_cobrar: o.total_a_cobrar, Cobrado: o.cobrado, Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
@@ -405,6 +508,12 @@ export default function Ordenes({ rango, notificar }) {
                 <TextField size="small" label="Buscar (orden, teléfono, nombre, correo, cédula, referencia)" sx={{ minWidth: 380 }}
                     value={buscarTexto} onChange={(e) => setBuscarTexto(e.target.value)} />
                 <Button variant="outlined" startIcon={<FileDownloadIcon />} onClick={exportar}>Excel</Button>
+                {resp.metodosActivos ? (
+                    <>
+                        <Button variant="outlined" color="info" disabled={!!trabajando} onClick={leerComprobantes}>{trabajando === "ocr" ? "Leyendo..." : "Leer comprobantes con OCR"}</Button>
+                        <Button variant="outlined" color="warning" disabled={!!trabajando} onClick={revisarDeuna}>{trabajando === "deuna" ? "Revisando..." : "Revisar pagos Deuna"}</Button>
+                    </>
+                ) : null}
             </Box>
             <MaterialReactTable
                 columns={COLUMNAS}
@@ -436,7 +545,8 @@ export default function Ordenes({ rango, notificar }) {
                 )}
                 muiTableProps={{ sx: { tableLayout: "fixed" } }}
             />
-            <DetalleOrden ordenId={detalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar} onRechazar={rechazar} />
+            <DetalleOrden ordenId={detalle} version={versionDetalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar}
+                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} />
         </Box>
     );
 }

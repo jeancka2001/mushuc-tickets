@@ -116,3 +116,13 @@ export const NuevoSecretoCasa593 = () => post("/integracion/secreto")
 export const CrearTokenCasa593 = (modo, nombre) => post("/integracion/token", { modo, nombre })
 export const RevocarTokenCasa593 = (id) => post(`/integracion/token/${encodeURIComponent(id)}/revocar`)
 export const ProbarAvisoCasa593 = (modo) => post("/integracion/probar", { modo })
+
+// ---------- Acciones sobre ordenes (panel Casa 593 -> Ordenes) ----------
+// Anular una orden pendiente / por revisar (con o sin N° de comprobante). Si ya estaba pagada por su link, el servidor la acredita en vez de anularla.
+export const AnularOrdenCasa593 = (ordenId, motivo) => post(`/ordenes/${encodeURIComponent(ordenId)}/anular`, { motivo })
+// Guardar el N° de comprobante de una transferencia sin aprobarla: { success, numero, duplicado, message }
+export const GuardarComprobanteCasa593 = (ordenId, numero) => post(`/ordenes/${encodeURIComponent(ordenId)}/comprobante`, { numero })
+// Leer con el OCR los comprobantes sin N° (no aprueba nada): { leidos, conNumero, sinNumero, noLeidos, repetidos, quedan }
+export const LeerComprobantesOcrCasa593 = (limite = 20) => post("/comprobantes/leer_ocr", { limite })
+// Volver a preguntar a Deuna por las ordenes anuladas / pendientes de los ultimos dias: { revisadas, acreditadas: [ordenId], conProblema }
+export const RevisarPagosDeunaCasa593 = (dias = 3) => post("/deuna/revisar", { dias })
