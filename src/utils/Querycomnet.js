@@ -6,6 +6,7 @@ import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalSto
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
 import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada, vigilarPagoCompra } from "./metaPixel";
+import { ofrecerPush } from "./pushNotificaciones";
 /** reportar Pago */
 export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
@@ -191,6 +192,10 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
             try { metaOrdenRegistrada(Eventoinfo, datos.valores && datos.valores.total, data.idRegistro) } catch (_e) { }
             // Si se paga mientras el cliente sigue en la pagina, se avisa la compra pagada a los pixeles
             try { vigilarPagoCompra({ idCompra: data.idRegistro, cedula: datos.cedula, total: datos.valores && datos.valores.total, evento: Eventoinfo }) } catch (_e) { }
+        }
+        // Avisos push: se le ofrece "avisarme cuando mis boletos esten listos" (no en ventas del panel; nunca frena la compra)
+        if (data && data.success && clienteInfo() == null) {
+            try { setTimeout(() => ofrecerPush({ motivo: "compra", idCompra: data.idRegistro, cedula: datos.cedula, codigoEvento: Eventoinfo && (Eventoinfo.codigoEvento || Eventoinfo.codigo) }), 2500) } catch (_e) { }
         }
         clienteInfo() != null ? GeneraComprobante(datos) : ""
         return { ...data, id: data.idRegistro, ...datos };

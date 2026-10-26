@@ -40,6 +40,7 @@ const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresio
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
+const NotificacionesPushView = Loadable(lazy(() => import("views/Pages/NotificacionesPush")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -494,6 +495,15 @@ var routes = [
         name: "Pixeles (Meta / TikTok)",
         mini: "*",
         component: MetaPixelView,
+        permiso: ["admin"]
+      },
+      {
+        // Avisos push a los clientes (por defecto solo admin)
+        path: "/Notificaciones-Push",
+        layout: "/admin",
+        name: "Notificaciones push",
+        mini: "*",
+        component: NotificacionesPushView,
         permiso: ["admin"]
       },
       {

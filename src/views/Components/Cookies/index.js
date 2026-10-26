@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react"
 import { actualizarConsentimientoMeta } from "utils/metaPixel"
+import { darseDeBajaPush, pushSoportado } from "utils/pushNotificaciones"
 
 /* Consentimiento de cookies. El valor por defecto (todo lo no esencial denegado)
    se fija en public/index.html antes de cargar GTM; aquí solo se actualiza. */
@@ -72,6 +73,22 @@ export const ConsentimientoCookies = () => {
   )
 }
 
+// Retirar las notificaciones push de este navegador (el permiso tambien se puede quitar desde la configuracion del navegador)
+const ControlNotificaciones = () => {
+  const [estado, setEstado] = useState("")
+  if (!pushSoportado() || window.Notification.permission !== "granted") return null
+  const desactivar = async () => {
+    const r = await darseDeBajaPush()
+    setEstado(r.ok ? "Listo: ya no recibirás notificaciones en este navegador." : "No se pudo desactivar. Quítalas desde la configuración de tu navegador.")
+  }
+  return (
+    <p>
+      <button type="button" className="btn btn-sm btn-outline-secondary" onClick={desactivar}>Desactivar notificaciones en este navegador</button>
+      {estado ? <span className="ml-2">{estado}</span> : null}
+    </p>
+  )
+}
+
 export const ModalCookies = () => (
   <div className="modal fade" id="cookiesModal" role="dialog" aria-labelledby="cookiesModalLabel" aria-hidden="true">
     <div className="modal-dialog modal-lg" role="document">
@@ -109,6 +126,13 @@ export const ModalCookies = () => (
               para medir los anuncios.
             </li>
             <li>
+              <b>Notificaciones (requieren tu permiso):</b> si aceptas el aviso que te mostramos al ver un concierto o comprar, y luego
+              confirmas en tu navegador, te enviamos notificaciones sobre ese concierto (novedades y últimas entradas), promociones y, si
+              compraste, el aviso de que tus boletos están listos. Para esto guardamos un identificador técnico de tu navegador y, si compras,
+              tu número de cédula asociado a esa compra. No usamos este permiso para nada más y no lo compartimos con terceros distintos del
+              servicio de notificaciones de tu navegador (Google, Mozilla, Apple o Microsoft), que solo transporta el mensaje.
+            </li>
+            <li>
               <b>De terceros en el pago:</b> las pasarelas de pago (PagoPlux, Payphone, Deuna) pueden usar sus propias
               cookies cuando realizas un pago en sus páginas, bajo sus propias políticas.
             </li>
@@ -120,10 +144,18 @@ export const ModalCookies = () => (
             También puedes borrar o bloquear las cookies desde la configuración de tu navegador; si bloqueas las
             necesarias, algunas funciones (como comprar) pueden dejar de funcionar.
           </p>
+          <p>
+            <b>Notificaciones:</b> nunca se activan sin tu permiso. Si dices “Ahora no”, volveremos a preguntarte con más espera cada vez
+            (2, 7 y 30 días) y, tras la cuarta negativa, no te preguntaremos más. Puedes retirar tu permiso cuando quieras: con el botón de
+            abajo (si lo tienes activo en este navegador), desde el candado junto a la dirección del sitio o desde la configuración de
+            notificaciones de tu navegador.
+          </p>
+          <ControlNotificaciones />
           <h6 className="font-weight-bold">4. Conservación</h6>
           <p>
             Las cookies de sesión se eliminan al cerrar el navegador. Tu decisión sobre cookies se guarda hasta que la
-            cambies o borres los datos del navegador. Las cookies de Google Analytics duran hasta 2 años y las del Pixel de Meta hasta 90 días.
+            cambies o borres los datos del navegador. Las cookies de Google Analytics duran hasta 2 años y las del Pixel de Meta hasta 90 días. Tu suscripción a
+            notificaciones se conserva hasta que la retires o hasta que tu navegador deje de aceptarla; si los avisos dejan de poder entregarse a tu navegador, la desactivamos.
           </p>
           <h6 className="font-weight-bold">5. Cambios y contacto</h6>
           <p className="mb-0">
