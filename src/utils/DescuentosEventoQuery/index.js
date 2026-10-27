@@ -72,10 +72,23 @@ export const ReporteDescuentosEvento = async (codigoEvento) => {
 
 // `cedula` es opcional: si se manda, el backend tambien revisa el tope de
 // usos por cedula (usos_por_cedula) ademas de vigencia/max_usos.
-export const InfoDescuentoLink = async (codigo, cedula) => {
+// `codigoEvento` es opcional: lo manda la casilla "Codigo de descuento" de un evento para que el
+// backend rechace un codigo que pertenece a otro evento.
+export const InfoDescuentoLink = async (codigo, cedula, codigoEvento) => {
+    const params = {}
+    if (cedula) params.cedula = String(cedula).trim()
+    if (codigoEvento) params.codigoEvento = String(codigoEvento).trim()
     const { data } = await axios.get(`${BASE}/descuento_link/${encodeURIComponent(codigo)}`, {
         headers: headersConUsuario(),
-        params: cedula ? { cedula: String(cedula).trim() } : undefined,
+        params: Object.keys(params).length ? params : undefined,
+    })
+    return data
+}
+
+/* Propone un codigo libre (al azar) para el formulario de descuentos. No lo reserva. */
+export const GenerarCodigoDescuento = async () => {
+    const { data } = await axios.post(`${BASE}/evento_descuentos/generar_codigo`, {}, {
+        headers: headersConUsuario(),
     })
     return data
 }

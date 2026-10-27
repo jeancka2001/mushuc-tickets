@@ -16,7 +16,8 @@ import { ConsentimientoCookies, ModalCookies } from "views/Components/Cookies";
 import ModalReembolsos from "views/Components/Reembolsos";
 import ModalLogin from "./ModalLogin";
 import { getDatosUsuariosLocalStorag, getCliente } from "utils/DatosUsuarioLocalStorag";
-import { GetMetodo, getVerTienda, LimpiarLocalStore, Limpiarseleccion } from "utils/CarritoLocalStorang";
+import { GetMetodo, getVerTienda, LimpiarLocalStore, Limpiarseleccion, GuardarDescuentoLinkPublico } from "utils/CarritoLocalStorang";
+import CodigoDescuento from "views/Components/CodigoDescuento";
 import { listarpreciolocalidad } from "utils/Querypanel";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
 import { cargarMapa, cargarMapaCustom } from "utils/MapaQuery/index.js";
@@ -972,18 +973,8 @@ const IndexFlas = () => {
       const info = resp?.data
       if (resp?.success && info?.valido) {
         setDescuentoLink({ ...info, codigo: codigoDesc })
-        sessionStorage.setItem("descuentoVentaSel", JSON.stringify({ codigo: codigoDesc }))
-        sessionStorage.setItem("descuentoLinkPublico", JSON.stringify({
-          codigo: codigoDesc,
-          nombre: info.nombre,
-          mensaje_motivo: info.mensaje_motivo || null,
-          porcentaje: Number(info.porcentaje),
-          codigoEvento: info.codigoEvento,
-          // 'base' o 'final' -- ver obtenerAplicaSobreDescuentoLink en
-          // CarritoLocalStorang.js (GetValores usa esto para saber si reduce
-          // el precio del boleto antes de IVA/comisiones, o el total final).
-          aplica_sobre: info.aplica_sobre === "base" ? "base" : "final",
-        }))
+        // Guarda el descuento para GetValores/la compra (mismo que usa el codigo escrito a mano)
+        GuardarDescuentoLinkPublico(info, codigoDesc)
         setAlert(
           <SweetAlert
             success
@@ -1466,6 +1457,7 @@ const IndexFlas = () => {
                                         className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => abrir(e)}>
                                         Comprar Entrada
                                       </p>
+                                      <CodigoDescuento codigoEvento={e.codigoEvento} />
                                       {e.codigoEvento === "UG34CO" && (
                                         <div className="mt-4">
                                           {/* Video de YouTube del evento - debajo del botón Comprar */}
@@ -1979,6 +1971,7 @@ const IndexFlas = () => {
                                       <p data-toggle="modal" data-target="#carritocoompra" data-backdrop="static" data-keyboard="false"
                                         className="evento btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => userauthi.login ? abrir(e) : usedispatch(setModal({ nombre: 'loginpage', estado: e }))} >
                                         {e.estado == "ACTIVO" ? "Comprar Entrada" : "RESERVAR"}</p>
+                                      {e.estado == "ACTIVO" && <CodigoDescuento codigoEvento={e.codigoEvento} />}
                                     </div>
                                   </div>
                                 </div>

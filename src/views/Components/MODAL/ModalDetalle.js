@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Spinner, InputGroup } from "react-bootstrap"
 import { GetMetodo, GetValores } from 'utils/CarritoLocalStorang';
+import { FilasSubtotal, FilasTotal } from 'views/Components/DesgloseDescuento';
+import CodigoDescuento from 'views/Components/CodigoDescuento';
 import { Envio, Envioadmin, DatosUsuariocliente } from 'utils/constantes';
 import { getDatosUsuariosLocalStorag } from 'utils/DatosUsuarioLocalStorag';
 import { DatosUsuariosLocalStorag, getCliente } from 'utils/DatosUsuarioLocalStorag';
@@ -660,11 +662,7 @@ function ModalDetalle(props) {
                             lineHeight: 1
                         }}>
                             <tbody>
-                                <tr>
-                                    <th scope="row"></th>
-                                    <td className='text-end' >Subtotal:</td>
-                                    <td className='text-center'>${parseFloat(listaPrecio.subtotal).toFixed(2)}</td>
-                                </tr>
+                                <FilasSubtotal precios={listaPrecio} />
                                 <tr className={hidecomision}>
                                     <th scope="row"></th>
                                     <td className={hidecomision + " text-end"} >Comisión Bancaria:</td>
@@ -680,22 +678,7 @@ function ModalDetalle(props) {
                                     <td className='text-end' >Iva %:</td>
                                     <td className='text-center'>${parseFloat(listaPrecio.iva).toFixed(2)}</td>
                                 </tr>
-                                {Number(listaPrecio.descuento_porcentaje) > 0 && (
-                                    <tr>
-                                        <th scope="row"></th>
-                                        <td className='text-end'><small className="text-success">Descuento aplicado</small></td>
-                                        <td className='text-center'><small className="text-success">-{Number(listaPrecio.descuento_porcentaje)}%</small></td>
-                                    </tr>
-                                )}
-                                <tr>
-
-                                    <th scope="row"></th>
-                                    <td className='text-end' >
-                                        {codigoEvento == "VHFFR4" || codigoEvento == "ANNKV7" || Number(listaPrecio.descuento_porcentaje) > 0 ?
-
-                                            "Total con Descuento" : "Total"}</td>
-                                    <td className='text-center'>${parseFloat(listaPrecio.total_con_descuento ?? listaPrecio.total).toFixed(2)}</td>
-                                </tr >
+                                <FilasTotal precios={listaPrecio} etiquetaTotal={codigoEvento == "VHFFR4" || codigoEvento == "ANNKV7" ? "Total con Descuento" : "Total"} />
                                 {codigoEvento == "9EGM42" || codigoEvento == "ANNKV7" ?
                                     <tr className="d-none">
                                         <th scope="row d-none"></th>
@@ -705,6 +688,7 @@ function ModalDetalle(props) {
                             </tbody>
                         </table>
                     </div>
+                    <CodigoDescuento codigoEvento={codigoEvento} onCambio={() => ListaPrecioset(GetValores())} />
                     <div className="row p-1 d-none float-rigth">
                         <div className="col-6 col-lg-8 text-end d-flex align-items-end flex-column  ">
                             <div>

@@ -12,6 +12,7 @@ import {
   linkPublicoDescuento,
   acortarLinkDescuento,
   GuardarLinkCortoDescuento,
+  GenerarCodigoDescuento,
 } from "utils/DescuentosEventoQuery";
 import { GetUserList } from "utils/QueryUser";
 
@@ -34,12 +35,18 @@ const FORM_VACIO = {
   // IVA/comision bancaria (sobre el precio ya reducido).
   aplica_sobre: "final",
   ofrecer_link: false,
+  // Codigo que escribe el cliente en el evento (y que va dentro del link/QR). Vacio = se genera solo.
+  codigo: "",
   fecha_inicio: "",
   fecha_fin: "",
   max_usos: "",
   usos_por_cedula: "1",
   usuarios: [],
 };
+
+// Mismas reglas que el servidor (DescuentosEvento.controller.js): MAYUSCULAS, sin espacios, 4 a 24 caracteres
+const CODIGO_VALIDO = /^[A-Z0-9][A-Z0-9_-]{3,23}$/;
+const limpiarCodigo = (v) => String(v ?? "").trim().toUpperCase().replace(/\s+/g, "");
 
 // 'YYYY-MM-DD HH:mm:ss' (MySQL) -> 'YYYY-MM-DDTHH:mm' (input datetime-local)
 const aInputDateTime = (v) => {
@@ -144,6 +151,8 @@ function DescuentosPanel({ codigoEvento }) {
       activo: !!d.activo,
       aplica_sobre: d.aplica_sobre === "base" ? "base" : "final",
       ofrecer_link: !!d.codigo_link,
+      codigo: d.codigo_link || "",
+      _link_corto: d.link_corto || null,
       fecha_inicio: aInputDateTime(d.fecha_inicio),
       fecha_fin: aInputDateTime(d.fecha_fin),
       max_usos: d.max_usos == null ? "" : String(d.max_usos),
@@ -153,6 +162,23 @@ function DescuentosPanel({ codigoEvento }) {
     });
 
   const cerrarForm = () => setForm(null);
+
+  // El codigo de un descuento cuyo link/QR ya se compartio no se puede cambiar (romperia esos enlaces)
+  const codigoBloqueado = !!(form && form._codigo_link && form._link_corto);
+  const [generandoCodigo, setGenerandoCodigo] = useState(false);
+  const generarCodigo = async () => {
+    setGenerandoCodigo(true);
+    try {
+      const data = await GenerarCodigoDescuento();
+      if (data?.success && data.codigo) setForm((f) => ({ ...f, codigo: data.codigo }));
+      else toast(data?.message || "No se pudo generar el código", false);
+    } catch (error) {
+      logWithCallback(error);
+      toast("No se pudo generar el código", false);
+    } finally {
+      setGenerandoCodigo(false);
+    }
+  };
 
   const setCampo = (campo, valor) => setForm((f) => ({ ...f, [campo]: valor }));
 
@@ -172,6 +198,10 @@ function DescuentosPanel({ codigoEvento }) {
     if (!(pct > 0 && pct <= 100)) return toast("El porcentaje debe estar entre 0 y 100", false);
 
     const yaTeniaLink = !!form._codigo_link;
+    const codigoEscrito = form.ofrecer_link ? limpiarCodigo(form.codigo) : "";
+    if (codigoEscrito && !CODIGO_VALIDO.test(codigoEscrito)) {
+      return toast("El código debe tener de 4 a 24 caracteres: solo letras, números, guion o guion bajo", false);
+    }
     const parms = {
       ...(form.id ? { id: form.id } : { codigoEvento }),
       nombre,
@@ -191,6 +221,8 @@ function DescuentosPanel({ codigoEvento }) {
       // desmarco el link en un descuento que si tenia.
       generar_link: form.ofrecer_link && !yaTeniaLink,
       quitar_link: !form.ofrecer_link && yaTeniaLink,
+      // Solo se manda si lo escribieron (o generaron); vacio = el servidor genera uno solo / conserva el actual
+      ...(codigoEscrito ? { codigo: codigoEscrito } : {}),
     };
 
     setGuardando(true);
@@ -266,11 +298,11 @@ function DescuentosPanel({ codigoEvento }) {
     }
   };
 
-  const copiarLink = (url) => {
+  const copiarLink = (url, mensaje = "Link copiado") => {
     if (!url) return;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).then(
-        () => toast("Link copiado"),
+        () => toast(mensaje),
         () => toast("No se pudo copiar", false)
       );
     } else {
@@ -409,12 +441,40 @@ function DescuentosPanel({ codigoEvento }) {
                   checked={form.ofrecer_link}
                   onChange={(e) => setCampo("ofrecer_link", e.target.checked)}
                 />
-                <span>Ofrecer por link / QR público</span>
+                <span>Ofrecer por link / QR público y código de descuento</span>
               </label>
             </div>
 
             {form.ofrecer_link && (
               <div className="row g-2 mx-0 mb-2 p-2 rounded" style={{ background: "#f6f7fb" }}>
+                <div className="col-12">
+                  <label className="form-label mb-1">Código de descuento</label>
+                  <div className="input-group input-group-sm">
+                    <input
+                      type="text"
+                      className="form-control"
+                      style={{ textTransform: "uppercase" }}
+                      maxLength={24}
+                      value={form.codigo}
+                      disabled={codigoBloqueado}
+                      onChange={(e) => setCampo("codigo", limpiarCodigo(e.target.value))}
+                      placeholder="Ej: TICKETS1234 (vacío = se genera solo)"
+                    />
+                    <button
+                      type="button"
+                      className="btn btn-outline-secondary"
+                      disabled={codigoBloqueado || generandoCodigo}
+                      onClick={generarCodigo}
+                    >
+                      {generandoCodigo ? "..." : "Generar"}
+                    </button>
+                  </div>
+                  <small className="text-muted">
+                    {codigoBloqueado
+                      ? "Este código ya se compartió en un link/QR, por eso no se puede cambiar."
+                      : "Es el que el cliente escribe en el evento (y va dentro del link/QR). No se puede repetir en ningún otro descuento."}
+                  </small>
+                </div>
                 <div className="col-6 col-md-3">
                   <label className="form-label mb-1">Válido desde</label>
                   <input
@@ -602,7 +662,17 @@ function DescuentosPanel({ codigoEvento }) {
                   <td>
                     {d.codigo_link ? (
                       <div className="d-flex flex-column gap-1">
-                        <code>{d.codigo_link}</code>
+                        <div className="d-flex align-items-center gap-1">
+                          <small className="text-muted">Código:</small>
+                          <code>{d.codigo_link}</code>
+                          <button
+                            className="btn btn-sm btn-link p-0"
+                            title="Copiar el código"
+                            onClick={() => copiarLink(d.codigo_link, "Código copiado")}
+                          >
+                            Copiar
+                          </button>
+                        </div>
                         <div className="d-flex gap-1">
                           <button
                             className="btn btn-sm btn-outline-primary"

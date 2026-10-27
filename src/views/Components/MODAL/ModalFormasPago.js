@@ -4,6 +4,8 @@ import { useDispatch, useSelector } from "react-redux"
 import { addususcritor, setModal, setSpinersli } from "StoreRedux/Slice/SuscritorSlice"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"
 import { GetMetodo, GetValores, getVerTienda } from "utils/CarritoLocalStorang"
+import { FilasSubtotal, FilasTotal } from "views/Components/DesgloseDescuento"
+import CodigoDescuento from "views/Components/CodigoDescuento"
 import { DatosUsuariocliente, DatosUsuarioLocalStorang, Metodos, ComisionesPago } from "utils/constantes"
 import { clienteInfo, getCedula, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { buscarcliente } from "utils/Querypanelsigui"
@@ -488,11 +490,7 @@ export default function FormasPagoMopadal() {
                                 <tbody style={{
                                     lineHeight: 1
                                 }}>
-                                    <tr>
-                                        <th scope="row"></th>
-                                        <td className='text-end' >Subtotal:</td>
-                                        <td className='text-center'>${parseFloat(listaPrecio.subtotal).toFixed(2)}</td>
-                                    </tr>
+                                    <FilasSubtotal precios={listaPrecio} />
 
                                     <tr>
                                         <th scope="row"></th>
@@ -509,22 +507,14 @@ export default function FormasPagoMopadal() {
                                         {<td className={" text-end"} >Comisión Bancaria:</td>}
                                         {<td className={" text-center"}>${parseFloat(listaPrecio.comision_bancaria).toFixed(2)}</td>}
                                     </tr>
-                                    {Number(listaPrecio.descuento_porcentaje) > 0 && (
-                                        <tr>
-                                            <th scope="row"></th>
-                                            <td className='text-end'><small className="text-success">Descuento aplicado</small></td>
-                                            <td className='text-center'><small className="text-success">-{Number(listaPrecio.descuento_porcentaje)}%</small></td>
-                                        </tr>
-                                    )}
-                                    <tr>
-
-                                        <th scope="row"></th>
-                                        <td className='text-end' >Total</td>
-                                        <td className='text-center'>${parseFloat(listaPrecio.total_con_descuento ?? listaPrecio.total).toFixed(2)}</td>
-                                    </tr >
+                                    <FilasTotal precios={listaPrecio} />
                                 </tbody>
                             </table>
                         </div>
+                        <CodigoDescuento
+                            codigoEvento={(() => { try { return JSON.parse(sessionStorage.getItem("infoevento") || "{}")?.codigoEvento } catch (_e) { return "" } })()}
+                            onCambio={() => ListaPrecioset(GetValores())}
+                        />
                         <div className="row p-1 d-none float-rigth">
                             <div className="col-6 col-lg-8 text-end d-flex align-items-end flex-column  ">
                                 <div>

@@ -483,6 +483,9 @@ export function GetValores() {
         const porcentajeDescuentoLink = descuentoActivo.porcentaje
         const aplicaSobreDescuentoLink = descuentoActivo.aplicaSobre
         const descuentaPrecioBase = porcentajeDescuentoLink > 0 && aplicaSobreDescuentoLink === "base"
+        // Valor de cada linea ANTES de aplicar el descuento al precio base: sirve para mostrar
+        // "precio normal" vs "precio con descuento" (no cambia ningun calculo).
+        const valoresSinDescuento = []
         tag.map(tienda2 => {
             const factorBoletos = Number(tienda2?.localidaEspacio?.factor_boletos || tienda2?.factor_boletos || 1)
             const cantidadAsientos = parseInt(tienda2.cantidad) || 0
@@ -506,6 +509,7 @@ export function GetValores() {
                     tienda2.valor = (valorUnitario * cantidadCobro)
                 }
             }
+            valoresSinDescuento.push(tienda2.valor)
             if (descuentaPrecioBase) {
                 tienda2.valor = tienda2.valor * (1 - porcentajeDescuentoLink / 100)
             }
@@ -517,14 +521,19 @@ export function GetValores() {
         // metodos de pago (ComisionBoletoPanel.js), este metodo actual queda
         // en $0 de comision_boleto aunque la localidad si la tenga configurada.
         const cobraComisionBoleto = aplicaComisionBoletoParaMetodo(metodo)
-        tag.map(tienda => {
+        let subtotalSinDescuento = 0
+        let subtotalGravableSinDescuento = 0
+        tag.map((tienda, indiceLinea) => {
             let comisioreal = cobraComisionBoleto ? tienda.localidaEspacio["comision_boleto"] : 0
             const cantidadBoletosEmitidos = parseInt(tienda.cantidad || 0)
             let valores = tienda.valor
             subtotal += valores
             descrption = tienda.nombreConcierto
+            const valorLineaSinDescuento = valoresSinDescuento[indiceLinea] ?? valores
+            subtotalSinDescuento += valorLineaSinDescuento
             const localidadSinExtras = LOCALIDADES_SIN_EXTRAS.some(l => l.codigoEvento === evento.codigoEvento && l.localidad === tienda.localidad)
             if (!eventoSinExtras && !localidadSinExtras) {
+                subtotalGravableSinDescuento += valorLineaSinDescuento
                 subtotalGravable += valores
                 sumcomision += cantidadBoletosEmitidos * parseFloat(comisioreal)
             }
@@ -564,6 +573,16 @@ export function GetValores() {
             ? Math.round(total * (1 - porcentajeDescuentoLink / 100) * 100) / 100
             : parseFloat(total.toFixed(2))
 
+        // Lo que se pagaria SIN el descuento (mismas formulas de arriba, con el precio original):
+        // con el precio base descontado el desglose ya viene reducido, y el cliente tiene que poder
+        // ver cuanto era antes. Solo se usa para mostrar en pantalla.
+        const gravableSinDescuento = subtotalGravableSinDescuento
+        const ivaSinDescuento = parseInt(ivados) == 0 ? (gravableSinDescuento * parseFloat(ivados)) : gravableSinDescuento * parseFloat(ivaConfigurado)
+        const comisionBancariaSinDescuento = gravableSinDescuento > 0 ? (gravableSinDescuento + ivaSinDescuento) * porcentajeBancario : 0
+        const totalSinDescuento = gravableSinDescuento + comision + ivaSinDescuento + comisionBancariaSinDescuento + recargoEspecial + (subtotalSinDescuento - gravableSinDescuento)
+        const hayDescuento = porcentajeDescuentoLink > 0
+        const totalSinDescuentoRedondeado = parseFloat(totalSinDescuento.toFixed(2))
+
         let precios = {
             sumcomision: parseFloat(sumcomision).toFixed(2),
             comision_bancaria: comisionBancaria.toFixed(2),
@@ -583,6 +602,15 @@ export function GetValores() {
             // payload que se manda al backend.
             descuento_porcentaje: porcentajeDescuentoLink,
             total_con_descuento: totalConDescuentoLink,
+            // Desglose "antes y despues" para pintar el descuento (solo pantalla):
+            //  - 'base': el descuento ya esta dentro de subtotal/iva/comision_bancaria; subtotal_sin_descuento
+            //    es el precio normal de los boletos y descuento_monto_base lo que se rebaja de ese precio.
+            //  - 'final': subtotal/iva/comisiones son los normales y el % se resta del total.
+            descuento_aplica_sobre: hayDescuento ? (descuentaPrecioBase ? "base" : "final") : null,
+            subtotal_sin_descuento: parseFloat(subtotalSinDescuento.toFixed(2)),
+            descuento_monto_base: descuentaPrecioBase ? parseFloat((subtotalSinDescuento - subtotal).toFixed(2)) : 0,
+            total_sin_descuento: totalSinDescuentoRedondeado,
+            descuento_monto: hayDescuento ? Math.max(0, parseFloat((totalSinDescuentoRedondeado - totalConDescuentoLink).toFixed(2))) : 0,
         }
         sessionStorage.setItem(Valorcarrito, JSON.stringify(precios))
         return precios
@@ -616,6 +644,34 @@ export function LimpiarLocalStore() {
 export function LimpiarDescuentoVenta() {
     sessionStorage.removeItem("descuentoVentaSel")
     sessionStorage.removeItem("descuentoLinkPublico")
+}
+
+// Deja guardado el descuento de un link (?desc=CODIGO) o de un codigo escrito por el cliente. `info` es lo que
+// devuelve InfoDescuentoLink (data). Es lo unico que GetValores y la compra leen, asi que link y codigo funcionan igual.
+export function GuardarDescuentoLinkPublico(info, codigo) {
+    sessionStorage.setItem("descuentoVentaSel", JSON.stringify({ codigo }))
+    sessionStorage.setItem("descuentoLinkPublico", JSON.stringify({
+        codigo,
+        nombre: info.nombre,
+        mensaje_motivo: info.mensaje_motivo || null,
+        porcentaje: Number(info.porcentaje),
+        codigoEvento: info.codigoEvento,
+        // 'base' o 'final' -- ver obtenerAplicaSobreDescuentoLink
+        aplica_sobre: info.aplica_sobre === "base" ? "base" : "final",
+    }))
+}
+
+// Descuento por link/codigo que hay guardado ahora (o null). Con `codigoEvento` solo devuelve el de ese evento.
+export function ObtenerDescuentoLinkPublico(codigoEvento) {
+    try {
+        const d = JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null")
+        if (!d || !d.codigo) return null
+        const norm = (v) => String(v || "").replace(/_/g, "")
+        if (codigoEvento && d.codigoEvento && norm(d.codigoEvento) !== norm(codigoEvento)) return null
+        return d
+    } catch (_error) {
+        return null
+    }
 }
 export function Limpiarseleccion() {
     // BUG FIX: antes esto solo borraba las claves de sessionStorage, sin
