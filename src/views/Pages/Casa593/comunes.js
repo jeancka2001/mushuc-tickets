@@ -11,6 +11,34 @@ export const linkAvisoAprobada = (telefono, votos) => {
 
 export const dinero = (v) => (v === null || v === undefined || v === "" ? "—" : `$ ${Number(v).toFixed(2)}`);
 
+// ---------- Contacto con el cliente (WhatsApp / correo) ----------
+const soloDigitos = (t) => String(t || "").replace(/\D/g, "");
+export const tieneTelefono = (t) => soloDigitos(t).length >= 8;
+export const linkWhatsApp = (telefono, texto = "") =>
+    `https://wa.me/${soloDigitos(telefono)}${texto ? `?text=${encodeURIComponent(texto)}` : ""}`;
+const centavosATexto = (c) => `$${(Number(c || 0) / 100).toFixed(2)}`;
+// Mensaje para pedir lo que falta de una transferencia incompleta (p. ej. llegaron $1.00 de $1.60)
+export const textoPedirDiferencia = ({ nombre, ordenId, recibidoCentavos, esperadoCentavos }) => {
+    const falta = Math.max(0, Number(esperadoCentavos || 0) - Number(recibidoCentavos || 0));
+    return `Hola${nombre ? ` ${String(nombre).trim().split(/\s+/)[0]}` : ""} 👋 Recibimos tu transferencia para La Casa 593 (orden ${ordenId}) por ${centavosATexto(recibidoCentavos)}, ` +
+        `pero el total era ${centavosATexto(esperadoCentavos)}: faltan ${centavosATexto(falta)}. ¿Puedes transferir la diferencia y enviarnos el comprobante por este medio? ¡Gracias!`;
+};
+export const linkPedirDiferenciaWhatsApp = (datos, telefono) => linkWhatsApp(telefono, textoPedirDiferencia(datos));
+export const linkPedirDiferenciaCorreo = (datos, correo) =>
+    `mailto:${String(correo || "").trim()}?subject=${encodeURIComponent(`Orden ${datos.ordenId} de La Casa 593: falta parte del pago`)}&body=${encodeURIComponent(textoPedirDiferencia(datos))}`;
+
+// ---------- Estilo compartido de las tablas del panel (mismos colores del tema, mas aire y jerarquia) ----------
+export const estiloTabla = {
+    muiTablePaperProps: { elevation: 0, sx: { border: "1px solid", borderColor: "divider", borderRadius: 2, overflow: "hidden" } },
+    muiTableHeadCellProps: { sx: { fontWeight: 700, fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.04em", color: "text.secondary", bgcolor: "action.hover" } },
+    muiTableBodyCellProps: { sx: { fontVariantNumeric: "tabular-nums", py: 1.25 } },
+    muiTableBodyRowProps: { hover: true },
+};
+
+// Bloque con titulo para agrupar contenido (sin tarjetas anidadas: solo una linea y espacio)
+export const bloque = { mb: 3 };
+export const tituloBloque = { fontWeight: 700, fontSize: "0.8rem", textTransform: "uppercase", letterSpacing: "0.04em", color: "text.secondary", mb: 1 };
+
 // fecha_creacion llega como fecha ISO; pagado_ec / expira_ec ya vienen en hora de Ecuador como texto
 export const formatearFecha = (valor) => {
     if (!valor) return "—";

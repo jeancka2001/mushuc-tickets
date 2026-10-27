@@ -2,7 +2,7 @@ jest.mock("axios", () => ({ post: jest.fn(), get: jest.fn() }))
 jest.mock("utils/DatosUsuarioLocalStorag", () => ({ getUsuario: () => "token-sesion" }))
 
 const axios = require("axios")
-const { AprobarTransferenciaCasa593, AprobarTransferenciaConAviso } = require("./index")
+const { AprobarTransferenciaCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593 } = require("./index")
 
 const DUPLICADO = { success: false, codigo: "COMPROBANTE_DUPLICADO", mensaje: "El comprobante 123456 ya se usó en la compra de tickets #501 (Pagado)" }
 const URL = "https://api.t-ickets.com/ms_login/api/v1/casa593_admin/ordenes/o%2F1/aprobar_transferencia"
@@ -37,4 +37,23 @@ test("comprobante ya usado y el admin confirma: se aprueba con forzar", async ()
     axios.post.mockResolvedValueOnce({ data: DUPLICADO }).mockResolvedValueOnce({ data: { success: true, votosAcreditados: 30 } })
     expect(await AprobarTransferenciaConAviso("o/1", "123456")).toEqual({ success: true, votosAcreditados: 30 })
     expect(axios.post.mock.calls[1][1]).toEqual({ referencia: "123456", forzar: true })
+})
+
+test("pago incompleto: el monto, la confirmacion y el comentario viajan en la misma peticion (tambien al confirmar un comprobante repetido)", async () => {
+    const extra = { montoRecibidoCentavos: 100, aceptarDiferencia: true, comentario: "Faltó el cargo" }
+    axios.post.mockResolvedValue({ data: { success: true } })
+    await AprobarTransferenciaConAviso("o/1", "123456", extra)
+    expect(axios.post.mock.calls[0][1]).toEqual({ referencia: "123456", ...extra })
+    axios.post.mockClear()
+    window.confirm.mockReturnValue(true)
+    axios.post.mockResolvedValueOnce({ data: DUPLICADO }).mockResolvedValueOnce({ data: { success: true } })
+    await AprobarTransferenciaConAviso("o/1", "123456", extra)
+    expect(axios.post.mock.calls[1][1]).toEqual({ referencia: "123456", forzar: true, ...extra })
+})
+
+test("comentar una orden manda solo el texto a su direccion", async () => {
+    axios.post.mockResolvedValue({ data: { success: true } })
+    await ComentarOrdenCasa593("o/1", "Le escribí por WhatsApp")
+    expect(axios.post.mock.calls[0][0]).toBe("https://api.t-ickets.com/ms_login/api/v1/casa593_admin/ordenes/o%2F1/comentarios")
+    expect(axios.post.mock.calls[0][1]).toEqual({ texto: "Le escribí por WhatsApp" })
 })

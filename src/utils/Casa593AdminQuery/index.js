@@ -37,19 +37,27 @@ export const ReacreditarOrdenCasa593 = async (ordenId) => {
 // Transferencia: el admin confirma que el dinero llego (con el numero de comprobante) y se acreditan los votos.
 // Sirve para ordenes "por revisar" (comprobante enviado por el bot) o pendientes (venta desde la pagina).
 // forzar: el admin ya vio el aviso de "comprobante ya usado" y confirma que es otro pago
-export const AprobarTransferenciaCasa593 = async (ordenId, referencia, forzar = false) => {
+// extra (pago incompleto): { montoRecibidoCentavos, aceptarDiferencia, comentario } -- el servidor no aprueba un pago por
+// menos de lo pedido sin aceptarDiferencia + comentario (y si no cubre el precio del paquete, solo un admin)
+export const AprobarTransferenciaCasa593 = async (ordenId, referencia, forzar = false, extra = null) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/aprobar_transferencia`,
-        forzar ? { referencia, forzar: true } : { referencia }, { headers: headers() })
+        { referencia, ...(forzar ? { forzar: true } : {}), ...(extra || {}) }, { headers: headers() })
     return data
 }
 
 // Aprueba y, si el N° de comprobante ya se uso (en otra orden de votos o en una compra de tickets), avisa y solo
 // sigue si el admin confirma que es otro pago. cancelado: true si no confirmo.
-export const AprobarTransferenciaConAviso = async (ordenId, referencia) => {
-    const r = await AprobarTransferenciaCasa593(ordenId, referencia)
+export const AprobarTransferenciaConAviso = async (ordenId, referencia, extra = null) => {
+    const r = await AprobarTransferenciaCasa593(ordenId, referencia, false, extra)
     if (r?.codigo !== "COMPROBANTE_DUPLICADO") return r
     const ok = window.confirm(`⚠️ ${r.mensaje || r.message}.\n\nRevisa en el banco que sea OTRA transferencia distinta.\n¿Aprobar igual? (queda registrado que lo aprobaste con el aviso)`)
-    return ok ? AprobarTransferenciaCasa593(ordenId, referencia, true) : { ...r, cancelado: true }
+    return ok ? AprobarTransferenciaCasa593(ordenId, referencia, true, extra) : { ...r, cancelado: true }
+}
+
+// Comentario de equipo en una orden. Solo se agregan: ningun comentario se edita ni se borra
+export const ComentarOrdenCasa593 = async (ordenId, texto) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/comentarios`, { texto }, { headers: headers() })
+    return data
 }
 export const RechazarTransferenciaCasa593 = async (ordenId, motivo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/rechazar_transferencia`, { motivo }, { headers: headers() })

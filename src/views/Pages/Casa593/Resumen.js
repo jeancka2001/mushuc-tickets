@@ -1,14 +1,17 @@
 import { Alert, Box, Card, CardContent, Grid, LinearProgress, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import { chipEstado, chipAlta, dinero } from "./comunes";
 
-function Tarjeta({ titulo, valor, detalle, color, ayuda }) {
+const NUMERO = { fontVariantNumeric: "tabular-nums" };
+
+// Cifra principal: las que mas se miran al abrir el panel
+function Principal({ titulo, valor, detalle, color, ayuda }) {
     return (
-        <Grid item xs={6} sm={4} md={3} lg={2}>
+        <Grid item xs={12} sm={6} md={3}>
             <Tooltip title={ayuda || ""} placement="top">
-                <Card variant="outlined" sx={{ height: "100%" }}>
-                    <CardContent sx={{ p: 1.5, "&:last-child": { pb: 1.5 } }}>
-                        <Typography variant="caption" color="text.secondary">{titulo}</Typography>
-                        <Typography variant="h6" sx={{ color: color || "inherit", lineHeight: 1.3 }}>{valor}</Typography>
+                <Card variant="outlined" sx={{ height: "100%", borderRadius: 2 }}>
+                    <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
+                        <Typography variant="body2" color="text.secondary">{titulo}</Typography>
+                        <Typography variant="h5" sx={{ ...NUMERO, fontWeight: 700, color: color || "inherit", lineHeight: 1.3, mt: 0.5 }}>{valor}</Typography>
                         {detalle ? <Typography variant="caption" color="text.secondary">{detalle}</Typography> : null}
                     </CardContent>
                 </Card>
@@ -17,11 +20,24 @@ function Tarjeta({ titulo, valor, detalle, color, ayuda }) {
     );
 }
 
+// Cifra secundaria: van juntas en una sola tarjeta, separadas por una linea fina
+function Dato({ titulo, valor, detalle, color, ayuda }) {
+    return (
+        <Tooltip title={ayuda || ""} placement="top">
+            <Box sx={{ px: 2, py: 1.25 }}>
+                <Typography variant="caption" color="text.secondary" display="block">{titulo}</Typography>
+                <Typography variant="subtitle1" sx={{ ...NUMERO, fontWeight: 600, color: color || "inherit", lineHeight: 1.3 }}>{valor}</Typography>
+                {detalle ? <Typography variant="caption" color="text.secondary">{detalle}</Typography> : null}
+            </Box>
+        </Tooltip>
+    );
+}
+
 function Seccion({ titulo, children }) {
     return (
-        <Card variant="outlined" sx={{ height: "100%" }}>
-            <CardContent>
-                <Typography variant="subtitle1" mb={1}>{titulo}</Typography>
+        <Card variant="outlined" sx={{ height: "100%", borderRadius: 2 }}>
+            <CardContent sx={{ p: 2.5 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700 }} mb={1.5}>{titulo}</Typography>
                 {children}
             </CardContent>
         </Card>
@@ -35,32 +51,39 @@ export default function Resumen({ datos }) {
     return (
         <Box>
             {t.en_revision > 0 ? (
-                <Alert severity="info" sx={{ mb: 2 }}>
+                <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
                     Hay <b>{t.en_revision}</b> {t.en_revision === 1 ? "transferencia" : "transferencias"} por revisar. Revisa el comprobante
                     en la pestaña <b>Órdenes</b> (estado "Transferencia por revisar") y apruébala o recházala.
                 </Alert>
             ) : null}
             {t.con_problema > 0 ? (
-                <Alert severity="warning" sx={{ mb: 2 }}>
+                <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
                     Hay <b>{t.con_problema}</b> {t.con_problema === 1 ? "compra pagada" : "compras pagadas"} sin acreditar o con el monto
                     distinto. Revísalas en la pestaña <b>Órdenes</b> (filtro de estado) y usa <b>Reacreditar</b>.
                 </Alert>
             ) : null}
 
-            <Grid container spacing={1.5} mb={2}>
-                <Tarjeta titulo="Órdenes creadas" valor={t.ordenes} detalle={`${t.pendientes} pendientes · ${t.anuladas} anuladas`} />
-                <Tarjeta titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" detalle={`Conversión ${t.conversion_pct}%`}
+            <Grid container spacing={2} mb={2}>
+                <Principal titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" detalle={`Conversión ${t.conversion_pct}% · ${t.ordenes} órdenes creadas`}
                     ayuda="Órdenes acreditadas / órdenes creadas" />
-                <Tarjeta titulo="Votos vendidos" valor={t.votos_vendidos} />
-                <Tarjeta titulo="Para La Casa 593" valor={dinero(t.monto_casa593)} ayuda="Precio de los paquetes (lo que se liquida a La Casa 593)" />
-                <Tarjeta titulo="Cobrado (pasarela)" valor={dinero(t.cobrado_pasarela)} ayuda="Lo que pagaron los clientes en PagoPlux, con el cargo por servicio" />
-                <Tarjeta titulo="Cargos por servicio" valor={dinero(t.cargos_servicio)} color="#1565c0" ayuda="Cobrado por la pasarela menos lo de La Casa 593" />
-                <Tarjeta titulo="Ticket promedio" valor={dinero(t.ticket_promedio)} />
-                <Tarjeta titulo="Compradores" valor={t.compradores} />
-                <Tarjeta titulo="Clientes vinculados" valor={t.clientes_vinculados} detalle={`${t.clientes_nuevos} nuevos en el rango`} />
-                <Tarjeta titulo="Con problema" valor={t.con_problema} color={t.con_problema > 0 ? "#d32f2f" : undefined}
-                    ayuda="Pagadas sin acreditar, error al acreditar o monto distinto" />
+                <Principal titulo="Votos vendidos" valor={t.votos_vendidos} detalle={`${t.compradores} compradores`} />
+                <Principal titulo="Para La Casa 593" valor={dinero(t.monto_casa593)} ayuda="Precio de los paquetes (lo que se liquida a La Casa 593)" />
+                <Principal titulo="Cobrado (pasarela)" valor={dinero(t.cobrado_pasarela)} detalle={`Cargos por servicio ${dinero(t.cargos_servicio)}`}
+                    ayuda="Lo que pagaron los clientes en PagoPlux, con el cargo por servicio" />
             </Grid>
+
+            <Card variant="outlined" sx={{ mb: 3, borderRadius: 2 }}>
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(6, 1fr)" },
+                    "& > *": { borderLeft: "1px solid", borderColor: "divider" }, "& > *:first-of-type": { borderLeft: 0 } }}>
+                    <Dato titulo="Órdenes creadas" valor={t.ordenes} detalle={`${t.pendientes} pendientes · ${t.anuladas} anuladas`} />
+                    <Dato titulo="Cargos por servicio" valor={dinero(t.cargos_servicio)} color="#1565c0" ayuda="Cobrado por la pasarela menos lo de La Casa 593" />
+                    <Dato titulo="Ticket promedio" valor={dinero(t.ticket_promedio)} />
+                    <Dato titulo="Compradores" valor={t.compradores} />
+                    <Dato titulo="Clientes vinculados" valor={t.clientes_vinculados} detalle={`${t.clientes_nuevos} nuevos en el rango`} />
+                    <Dato titulo="Con problema" valor={t.con_problema} color={t.con_problema > 0 ? "#d32f2f" : undefined}
+                        ayuda="Pagadas sin acreditar, error al acreditar o monto distinto" />
+                </Box>
+            </Card>
 
             <Grid container spacing={2}>
                 <Grid item xs={12} md={7}>
@@ -72,10 +95,10 @@ export default function Resumen({ datos }) {
                             </TableRow></TableHead>
                             <TableBody>
                                 {(datos.porPaquete || []).map((p) => (
-                                    <TableRow key={p.paquete}>
-                                        <TableCell>{p.paquete}</TableCell><TableCell align="right">{p.ordenes}</TableCell>
-                                        <TableCell align="right">{p.acreditadas}</TableCell><TableCell align="right">{p.votos}</TableCell>
-                                        <TableCell align="right">{dinero(p.monto)}</TableCell>
+                                    <TableRow key={p.paquete} hover>
+                                        <TableCell>{p.paquete}</TableCell><TableCell align="right" sx={NUMERO}>{p.ordenes}</TableCell>
+                                        <TableCell align="right" sx={NUMERO}>{p.acreditadas}</TableCell><TableCell align="right" sx={NUMERO}>{p.votos}</TableCell>
+                                        <TableCell align="right" sx={NUMERO}>{dinero(p.monto)}</TableCell>
                                     </TableRow>
                                 ))}
                                 {!(datos.porPaquete || []).length ? <TableRow><TableCell colSpan={5} align="center">Sin ventas en el rango</TableCell></TableRow> : null}
@@ -88,15 +111,15 @@ export default function Resumen({ datos }) {
                         <Table size="small">
                             <TableBody>
                                 {(datos.porEstado || []).map((e) => (
-                                    <TableRow key={e.estado}>
+                                    <TableRow key={e.estado} hover>
                                         <TableCell>{chipEstado(e.estado)}</TableCell>
-                                        <TableCell align="right">{e.ordenes}</TableCell>
-                                        <TableCell align="right">{dinero(e.monto)}</TableCell>
+                                        <TableCell align="right" sx={NUMERO}>{e.ordenes}</TableCell>
+                                        <TableCell align="right" sx={NUMERO}>{dinero(e.monto)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
                         </Table>
-                        <Typography variant="subtitle2" mt={2} mb={0.5}>Altas desde el chat</Typography>
+                        <Typography variant="subtitle2" mt={2.5} mb={0.5}>Altas desde el chat</Typography>
                         <Box display="flex" gap={1} flexWrap="wrap">
                             {(datos.altas || []).length ? datos.altas.map((a) => (
                                 <Box key={a.estado} display="flex" alignItems="center" gap={0.5}>{chipAlta(a.estado)} <b>{a.total}</b></Box>
@@ -107,10 +130,10 @@ export default function Resumen({ datos }) {
                 <Grid item xs={12} md={7}>
                     <Seccion titulo="Ventas pagadas por día">
                         {(datos.porDia || []).length ? datos.porDia.map((d) => (
-                            <Box key={d.dia} display="flex" alignItems="center" gap={1} mb={0.5}>
-                                <Typography variant="caption" sx={{ width: 80 }}>{d.dia}</Typography>
-                                <Box flex={1}><LinearProgress variant="determinate" value={(d.monto / maxDia) * 100} sx={{ height: 10, borderRadius: 1 }} /></Box>
-                                <Typography variant="caption" sx={{ width: 150, textAlign: "right" }}>
+                            <Box key={d.dia} display="flex" alignItems="center" gap={1} mb={0.75}>
+                                <Typography variant="caption" sx={{ width: 80, ...NUMERO }}>{d.dia}</Typography>
+                                <Box flex={1}><LinearProgress variant="determinate" value={(d.monto / maxDia) * 100} sx={{ height: 8, borderRadius: 4 }} /></Box>
+                                <Typography variant="caption" sx={{ width: 150, textAlign: "right", ...NUMERO }}>
                                     {dinero(d.monto)} · {d.acreditadas}/{d.ordenes}
                                 </Typography>
                             </Box>
@@ -122,13 +145,13 @@ export default function Resumen({ datos }) {
                         <Table size="small">
                             <TableBody>
                                 {(datos.topCompradores || []).map((c) => (
-                                    <TableRow key={c.telefono}>
+                                    <TableRow key={c.telefono} hover>
                                         <TableCell>
                                             <div>{c.nombre || "—"}</div>
                                             <Typography variant="caption" color="text.secondary">{c.telefono}</Typography>
                                         </TableCell>
-                                        <TableCell align="right">{c.compras} compras · {c.votos} votos</TableCell>
-                                        <TableCell align="right">{dinero(c.monto)}</TableCell>
+                                        <TableCell align="right" sx={NUMERO}>{c.compras} compras · {c.votos} votos</TableCell>
+                                        <TableCell align="right" sx={NUMERO}>{dinero(c.monto)}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>

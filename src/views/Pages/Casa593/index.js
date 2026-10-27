@@ -38,18 +38,22 @@ export default function Casa593View() {
     if (!permitido) return <Box p={2}><Alert severity="error">No tienes acceso a La Casa 593. Pídele a un administrador que te la active en Ajustes &gt; Permisos de páginas.</Alert></Box>;
 
     return (
-        <Box p={2}>
-            <Typography variant="h5">La Casa 593</Typography>
-            <Typography variant="body2" color="text.secondary" mb={2}>
+        <Box p={{ xs: 2, md: 3 }}>
+            <Typography variant="h5" sx={{ fontWeight: 700, letterSpacing: "-0.01em" }}>La Casa 593</Typography>
+            <Typography variant="body2" color="text.secondary" mb={2.5} sx={{ maxWidth: "70ch" }}>
                 Compras de votos, clientes y altas del bot de WhatsApp. En "Vender votos" puedes comprar y dar votos para un cliente.
             </Typography>
 
-            <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1} mb={2}>
+            <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1.5} mb={2.5}
+                sx={{ p: 1.5, borderRadius: 2, border: "1px solid", borderColor: "divider" }}>
                 <FiltroFechas rango={rango} setRango={setRango} />
                 <Button variant="outlined" startIcon={<RefreshIcon />} onClick={() => setRecarga((n) => n + 1)}>Actualizar</Button>
             </Box>
 
-            <Tabs value={pestana} onChange={(_e, v) => setPestana(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}>
+            <Tabs value={pestana} onChange={(_e, v) => setPestana(v)} variant="scrollable" scrollButtons="auto"
+                sx={{ mb: 3, borderBottom: 1, borderColor: "divider", minHeight: 44,
+                    "& .MuiTab-root": { textTransform: "none", fontWeight: 600, fontSize: "0.9rem", minHeight: 44 },
+                    "& .MuiTabs-indicator": { height: 3, borderRadius: "3px 3px 0 0" } }}>
                 <Tab label="Resumen" />
                 <Tab label="Vender votos" />
                 <Tab label="Órdenes" />

@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import {
-    Alert, Box, Button, Chip, Dialog, DialogContent, DialogTitle, FormControl, IconButton, InputLabel, Link, MenuItem,
-    Select, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
+    Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Chip, Dialog, DialogContent, DialogTitle, FormControl, IconButton, InputLabel, Link,
+    MenuItem, Select, Tab, Table, TableBody, TableCell, TableHead, TableRow, Tabs, TextField, Tooltip, Typography,
 } from "@mui/material";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import CloseIcon from "@mui/icons-material/Close";
@@ -11,17 +11,24 @@ import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import ReplayIcon from "@mui/icons-material/Replay";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
+import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
+import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
-    AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593, OrdenesCasa593,
-    ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
+    AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
+    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
 } from "utils/Casa593AdminQuery";
-import { chipEstado, dinero, ESTADOS_ORDEN, exportarExcel, formatearFecha, linkAvisoAprobada, textoMetodo } from "./comunes";
+import {
+    bloque, chipEstado, dinero, ESTADOS_ORDEN, estiloTabla, exportarExcel, formatearFecha, linkAvisoAprobada, linkPedirDiferenciaCorreo, linkPedirDiferenciaWhatsApp,
+    linkWhatsApp, textoMetodo, tieneTelefono, tituloBloque,
+} from "./comunes";
 
 // Estados en los que tiene sentido volver a comprobar el pago. ANULADA incluida: un pago hecho por el link despues de que
 // la orden se anulo igual se acredita (el servidor siempre le pregunta a la pasarela antes de acreditar)
 const REACREDITABLES = ["PAGADO", "ERROR_ACREDITAR", "MONTO_NO_COINCIDE", "PENDIENTE", "ANULADA"];
 // Estados en los que un admin puede anular la orden
 const ANULABLES = ["PENDIENTE", "EN_REVISION", "MONTO_NO_COINCIDE"];
+// Respuestas del servidor al aprobar que piden corregir algo (la ventana de la orden se queda abierta)
+const AVISOS_APROBAR = ["MONTO_MENOR", "NO_AUTORIZADO_DIFERENCIA", "COMENTARIO_REQUERIDO", "MONTO_INVALIDO"];
 
 // Transferencia acreditada sin un admin que la revisara: la aprobo sola la validacion del comprobante (OCR)
 export const aprobadaPorOcr = (o) => o.metodo_pago === "TRANSFERENCIA" && String(o.referencia_pago || "").startsWith("TRF-")
@@ -44,6 +51,15 @@ export const textoDesglose = (d) => {
 const cobradoMenor = (o) => o.cobrado !== null && o.cobrado !== undefined && o.total_a_cobrar !== null && o.total_a_cobrar !== undefined
     && Math.round(Number(o.cobrado) * 100) < Math.round(Number(o.total_a_cobrar) * 100);
 
+// Transferencia cuyo comprobante muestra menos de lo que se pidio (p. ej. $1.00 de $1.60): { recibidoCentavos, esperadoCentavos, faltaCentavos } o null
+export const pagoIncompleto = (o) => {
+    if (o.metodo_pago !== "TRANSFERENCIA" || ["ACREDITADO", "PAGADO"].includes(o.estado)) return null;
+    if (o.total_a_cobrar === null || o.total_a_cobrar === undefined || o.ocr_monto_centavos === null || o.ocr_monto_centavos === undefined) return null;
+    const esperado = Math.round(Number(o.total_a_cobrar) * 100);
+    const recibido = Number(o.ocr_monto_centavos);
+    return recibido > 0 && recibido < esperado ? { recibidoCentavos: recibido, esperadoCentavos: esperado, faltaCentavos: esperado - recibido } : null;
+};
+
 // Pestanas: metodo de pago (y "por revisar" = transferencias con comprobante esperando a un admin)
 export const PESTANAS_METODO = [
     { valor: "", texto: "Todas" },
@@ -55,8 +71,22 @@ export const PESTANAS_METODO = [
     { valor: "SIN_METODO", texto: "Sin pagar aún" },
 ];
 
+// Comentarios: tipo -> texto y color de la etiqueta
+const TIPOS_COMENTARIO = {
+    COMENTARIO: { texto: "Comentario", color: "primary" },
+    RECHAZO: { texto: "Rechazo", color: "warning" },
+    ANULACION: { texto: "Anulación", color: "default" },
+    DIFERENCIA: { texto: "Pago incompleto", color: "info" },
+};
+const etiquetaComentario = (tipo, pequena = true) => {
+    const t = TIPOS_COMENTARIO[tipo] || TIPOS_COMENTARIO.COMENTARIO;
+    return <Chip size={pequena ? "small" : "medium"} variant="outlined" color={t.color} label={t.texto} sx={{ height: 20, fontSize: "0.7rem" }} />;
+};
+const quienYCuando = (c) => [c.usuario, c.creado_ec].filter(Boolean).join(" · ");
+
 function CeldaPago({ o }) {
     if (!o.metodo_pago && !o.link_pago) return "—";
+    const falta = pagoIncompleto(o);
     return (
         <Box>
             <div>{textoMetodo(o.metodo_pago, true)}{aprobadaPorOcr(o) ? <Chip size="small" label="auto" color="secondary" sx={{ ml: 0.5, height: 18 }} /> : null}</div>
@@ -67,7 +97,27 @@ function CeldaPago({ o }) {
                     </Typography>
                 </Tooltip>
             ) : null}
+            {falta ? (
+                <Tooltip title={`El comprobante muestra ${centavosADinero(falta.recibidoCentavos)} y se pidieron ${centavosADinero(falta.esperadoCentavos)}`}>
+                    <Chip size="small" color="warning" label={`Faltan ${centavosADinero(falta.faltaCentavos)}`} sx={{ mt: 0.5, height: 20, fontWeight: 600 }} />
+                </Tooltip>
+            ) : null}
         </Box>
+    );
+}
+
+// Ultimo comentario de la orden (rechazos y anulaciones incluidos); el resto se ve al pasar el mouse y en el detalle
+function CeldaComentario({ o }) {
+    const c = o.comentario_ultimo;
+    if (!c) return "—";
+    const mas = Math.max(0, Number(o.comentarios_total || 0) - 1);
+    return (
+        <Tooltip title={<Box><b>{(TIPOS_COMENTARIO[c.tipo] || TIPOS_COMENTARIO.COMENTARIO).texto}</b>{quienYCuando(c) ? ` · ${quienYCuando(c)}` : ""}<div>{c.texto}</div>{mas ? <i>y {mas} más en el detalle</i> : null}</Box>}>
+            <Box>
+                <Typography variant="caption" sx={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.35 }}>{c.texto}</Typography>
+                {mas ? <Typography variant="caption" color="text.secondary">+{mas} más</Typography> : null}
+            </Box>
+        </Tooltip>
     );
 }
 
@@ -102,6 +152,7 @@ const COLUMNAS = [
         accessorKey: "cobrado", header: "Cobrado", size: 80,
         Cell: ({ row }) => <Typography component="span" variant="body2" color={cobradoMenor(row.original) ? "error" : "inherit"}>{dinero(row.original.cobrado)}</Typography>,
     },
+    { accessorKey: "comentario_ultimo", header: "Comentario", size: 210, Cell: ({ row }) => <CeldaComentario o={row.original} /> },
     { accessorKey: "pagado_ec", header: "Pagada", size: 130, Cell: ({ cell }) => cell.getValue() || "—" },
     { accessorKey: "orden_id", header: "Orden", size: 140 },
 ];
@@ -116,8 +167,8 @@ export function LecturaComprobante({ lectura, montoOrden }) {
     if (!lectura || !lectura.ocr) return null;
     const v = lectura.validacion || {};
     return (
-        <Box mb={2}>
-            <Typography variant="subtitle2" mb={0.5}>Lectura del comprobante (OCR del bot)</Typography>
+        <Box sx={bloque}>
+            <Typography sx={tituloBloque}>Lectura del comprobante (OCR del bot)</Typography>
             <Alert severity={v.automatica ? "success" : v.valido ? "info" : "warning"} sx={{ mb: 1 }}>
                 {v.automatica ? "Aprobada automáticamente: " : v.valido ? "Pasó la validación (la aprobación automática está apagada): " : "Quedó para revisión manual: "}
                 <b>{v.motivo || "—"}</b>
@@ -137,12 +188,53 @@ export function LecturaComprobante({ lectura, montoOrden }) {
     );
 }
 
-function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar, onGuardarNumero, onAnular }) {
+// Botones para escribirle al cliente: WhatsApp (si hay telefono) y correo (si hay correo). Con `diferencia` el mensaje ya pide lo que falta
+function ContactoCliente({ telefono, correo, nombre, ordenId, diferencia = null, tamano = "small" }) {
+    const datos = diferencia ? { nombre, ordenId, recibidoCentavos: diferencia.recibidoCentavos, esperadoCentavos: diferencia.esperadoCentavos } : null;
+    const hayTel = tieneTelefono(telefono);
+    const hayCorreo = /\S+@\S+/.test(String(correo || ""));
+    if (!hayTel && !hayCorreo) return <Typography variant="body2" color="text.secondary">Esta orden no tiene teléfono ni correo del cliente.</Typography>;
+    return (
+        <Box display="flex" gap={1} flexWrap="wrap">
+            {hayTel ? (
+                <Button size={tamano} variant="outlined" color="success" startIcon={<WhatsAppIcon />} target="_blank" rel="noreferrer"
+                    href={datos ? linkPedirDiferenciaWhatsApp(datos, telefono) : linkWhatsApp(telefono)}>
+                    {datos ? `Pedir los ${centavosADinero(diferencia.faltaCentavos)} por WhatsApp` : "Escribir por WhatsApp"}
+                </Button>
+            ) : null}
+            {hayCorreo ? (
+                <Button size={tamano} variant="outlined" startIcon={<EmailOutlinedIcon />} href={datos ? linkPedirDiferenciaCorreo(datos, correo) : `mailto:${String(correo).trim()}`}>
+                    {datos ? "Pedir lo que falta por correo" : "Escribir por correo"}
+                </Button>
+            ) : null}
+        </Box>
+    );
+}
+
+function RevisarTransferencia({ orden, duplicado, esperadoCentavos, ocrMontoCentavos, contacto, onAprobar, onRechazar, onGuardarNumero, onAnular }) {
     // Se sugiere el numero que leyo el OCR; el admin lo confirma con el banco
     const [referencia, setReferencia] = useState(orden.respuesta_pago?.ocr?.numero || "");
+    // Monto que de verdad llego: lo que leyo el OCR; si no hay lectura, lo pedido. El revisor lo corrige con el estado de cuenta
+    const [monto, setMonto] = useState(ocrMontoCentavos ? (ocrMontoCentavos / 100).toFixed(2) : esperadoCentavos ? (esperadoCentavos / 100).toFixed(2) : "");
+    const [comentario, setComentario] = useState("");
+    const [confirmando, setConfirmando] = useState(false);
     const ref = referencia.trim();
+    const recibido = monto.trim() === "" ? null : Math.round(parseFloat(monto.replace(",", ".")) * 100);
+    const montoValido = recibido === null || (Number.isFinite(recibido) && recibido > 0);
+    const falta = esperadoCentavos && recibido !== null && montoValido && recibido < esperadoCentavos ? esperadoCentavos - recibido : 0;
+    const precioCentavos = Math.round(Number(orden.monto || 0) * 100);
+    const cubrePrecio = recibido !== null && recibido >= precioCentavos;
+    const diferencia = falta ? { recibidoCentavos: recibido, esperadoCentavos, faltaCentavos: falta } : null;
+
+    const aprobar = () => {
+        if (falta) { setConfirmando(true); return; }
+        // Solo se manda el monto cuando es distinto del pedido (si no, es la aprobacion de siempre)
+        onAprobar(orden.orden_id, ref, orden, esperadoCentavos && recibido !== null && montoValido && recibido !== esperadoCentavos ? { montoRecibidoCentavos: recibido } : undefined);
+    };
+    const aceptarDiferencia = () => onAprobar(orden.orden_id, ref, orden, { montoRecibidoCentavos: recibido, aceptarDiferencia: true, comentario: comentario.trim() });
+
     return (
-        <Alert severity="info" sx={{ mb: 2 }} icon={false}>
+        <Alert severity="info" sx={{ mb: 3, borderRadius: 2 }} icon={false}>
             <Typography variant="subtitle2" mb={1}>Transferencia por revisar</Typography>
             {duplicado ? (
                 <Alert severity="error" sx={{ mb: 1 }}>
@@ -150,8 +242,9 @@ function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar, onGuard
                     Revisa en el banco que sea otra transferencia antes de aprobar.
                 </Alert>
             ) : null}
-            <Typography variant="body2" mb={1}>
-                Busca en el banco una transferencia de <b>{dinero(orden.monto)}</b> (sin cargo por servicio). Si llegó, escribe el número de
+            <Typography variant="body2" mb={1.5}>
+                Busca en el banco una transferencia de <b>{esperadoCentavos ? centavosADinero(esperadoCentavos) : dinero(orden.monto)}</b>
+                {esperadoCentavos && esperadoCentavos !== precioCentavos ? ` (el paquete cuesta ${dinero(orden.monto)} y el resto son cargos)` : ""}. Si llegó, escribe el número de
                 comprobante y aprueba: los votos se acreditan al cliente. Si no llegó o la foto no sirve, recházala: la compra vuelve a
                 pendiente y el cliente puede pagar de nuevo.
                 {orden.expira_ec ? <><br /><b>Revísala antes de que venza la compra ({orden.expira_ec})</b>: vencida, La Casa 593 puede no aceptar el pago.</> : null}
@@ -159,11 +252,42 @@ function RevisarTransferencia({ orden, duplicado, onAprobar, onRechazar, onGuard
             <Box display="flex" gap={1} flexWrap="wrap" alignItems="center">
                 <TextField size="small" label="N° de comprobante del banco" value={referencia} inputProps={{ maxLength: 60 }}
                     onChange={(e) => setReferencia(e.target.value)} />
+                {esperadoCentavos ? (
+                    <TextField size="small" label="Monto que llegó (USD)" value={monto} sx={{ width: 170 }} error={!montoValido}
+                        inputProps={{ inputMode: "decimal", maxLength: 10 }} onChange={(e) => { setMonto(e.target.value); setConfirmando(false); }} />
+                ) : null}
                 <Button variant="outlined" disabled={ref.length < 3} onClick={() => onGuardarNumero(orden.orden_id, ref)}>Guardar número</Button>
-                <Button variant="contained" color="success" disabled={ref.length < 3} onClick={() => onAprobar(orden.orden_id, ref, orden)}>Aprobar y acreditar</Button>
+                <Button variant="contained" color="success" disabled={ref.length < 3 || !montoValido} onClick={aprobar}>Aprobar y acreditar</Button>
                 <Button variant="outlined" color="error" onClick={() => onRechazar(orden.orden_id)}>Rechazar</Button>
                 <Button variant="outlined" color="error" onClick={() => onAnular(orden.orden_id)}>Anular orden</Button>
             </Box>
+
+            {diferencia ? (
+                <Alert severity="warning" sx={{ mt: 2 }} icon={false}>
+                    <Typography variant="subtitle2" gutterBottom>Pago incompleto: llegaron {centavosADinero(recibido)} de {centavosADinero(esperadoCentavos)} (faltan {centavosADinero(falta)})</Typography>
+                    <Typography variant="body2" mb={1.5}>
+                        {cubrePrecio
+                            ? <>Lo recibido <b>cubre el precio del paquete</b> ({dinero(orden.monto)}): La Casa 593 recibiría el valor completo y solo faltaría parte de nuestros cargos. Puedes pedir la diferencia al cliente o aceptar el pago así.</>
+                            : <>Lo recibido <b>no cubre ni el precio del paquete</b> ({dinero(orden.monto)}): lo que falta lo pondríamos nosotros ante La Casa 593. Pídele la diferencia al cliente; solo un administrador puede aceptarlo así.</>}
+                    </Typography>
+                    <ContactoCliente {...contacto} ordenId={orden.orden_id} diferencia={diferencia} />
+                    {confirmando ? (
+                        <Box mt={2}>
+                            <TextField fullWidth multiline minRows={2} size="small" label="Comentario obligatorio (queda guardado en la orden)" value={comentario} inputProps={{ maxLength: 500 }}
+                                placeholder="Ej: El cliente avisó que faltó el cargo; se acepta por ser cliente frecuente"
+                                onChange={(e) => setComentario(e.target.value)} />
+                            <Box display="flex" gap={1} mt={1}>
+                                <Button variant="contained" color="warning" disabled={comentario.trim().length < 3} onClick={aceptarDiferencia}>Aceptar pago incompleto y acreditar</Button>
+                                <Button onClick={() => setConfirmando(false)}>Cancelar</Button>
+                            </Box>
+                        </Box>
+                    ) : (
+                        <Typography variant="caption" color="text.secondary" display="block" mt={1.5}>
+                            Al pulsar "Aprobar y acreditar" se te pedirá un comentario para aceptar el pago incompleto.
+                        </Typography>
+                    )}
+                </Alert>
+            ) : null}
         </Alert>
     );
 }
@@ -179,7 +303,7 @@ function AnalisisPago({ analisis, estadoOrden, onReacreditar, ordenId }) {
                 {analisis.conclusion}
             </Alert>
             {analisis.resultados.map((r) => (
-                <Box key={r.token} sx={{ border: "1px solid #ddd", borderRadius: 1, p: 1.5, mb: 1 }}>
+                <Box key={r.token} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, p: 1.5, mb: 1 }}>
                     <Typography variant="subtitle2">{textoMetodo(r.metodo, true)} · transacción {r.token}</Typography>
                     <Table size="small" sx={{ mb: 1 }}><TableBody>
                         <TableRow><TableCell sx={{ width: 190, color: "text.secondary" }}>Estado según la pasarela</TableCell>
@@ -201,7 +325,59 @@ function AnalisisPago({ analisis, estadoOrden, onReacreditar, ordenId }) {
     );
 }
 
-function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, version = 0 }) {
+// Los cuatro montos de la orden en una franja: lo que recibe La Casa 593, los cargos, lo que se le pidio al cliente y lo que de verdad se cobro
+function FranjaMontos({ o }) {
+    const celda = (titulo, valor, extra = null, color = "inherit") => (
+        <Box sx={{ p: 1.5, minWidth: 0 }}>
+            <Typography variant="caption" color="text.secondary" display="block">{titulo}</Typography>
+            <Typography component="div" variant="h6" sx={{ fontVariantNumeric: "tabular-nums", lineHeight: 1.3, color }}>{valor}</Typography>
+            {extra}
+        </Box>
+    );
+    const sinTotal = o.total_a_cobrar === null || o.total_a_cobrar === undefined;
+    return (
+        <Box sx={{ ...bloque, display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }, border: "1px solid", borderColor: "divider", borderRadius: 2,
+            "& > div:not(:first-of-type)": { borderLeft: { sm: "1px solid" }, borderColor: "divider" } }}>
+            {celda("Precio (La Casa 593)", dinero(o.monto))}
+            {celda("Cargos", o.cargos === null || o.cargos === undefined ? "—" : dinero(o.cargos),
+                o.cargos !== null && o.cargos !== undefined && o.desglose_cobro ? <Typography variant="caption" color="text.secondary" display="block">({textoDesglose(o.desglose_cobro)})</Typography> : null)}
+            {celda("Total a cobrar", sinTotal ? "—" : dinero(o.total_a_cobrar),
+                sinTotal ? <Typography variant="caption" color="text.secondary" display="block">Sin registrar: el cliente aún no eligió cómo pagar, o es una orden anterior</Typography> : null)}
+            {celda("Cobrado", o.cobrado === null || o.cobrado === undefined ? "—" : <>{dinero(o.cobrado)}{cobradoMenor(o) ? " (menos de lo que se pidió)" : ""}</>, null, cobradoMenor(o) ? "error.main" : "inherit")}
+        </Box>
+    );
+}
+
+// Todo lo escrito de la orden (rechazos y anulaciones incluidos) + caja para agregar. Los comentarios no se editan ni se borran.
+function ComentariosOrden({ comentarios, ordenId, onComentar }) {
+    const [texto, setTexto] = useState("");
+    const [guardando, setGuardando] = useState(false);
+    const enviar = async () => {
+        setGuardando(true);
+        try { if (await onComentar(ordenId, texto.trim())) setTexto(""); } finally { setGuardando(false); }
+    };
+    return (
+        <Box sx={bloque}>
+            <Typography sx={tituloBloque}>Comentarios{comentarios.length ? ` (${comentarios.length})` : ""}</Typography>
+            <Box display="flex" gap={1} alignItems="flex-start" mb={1.5}>
+                <TextField fullWidth size="small" multiline minRows={2} label="Agregar un comentario" value={texto} inputProps={{ maxLength: 1000 }}
+                    placeholder="Ej: Le escribí por WhatsApp y va a transferir lo que falta" onChange={(e) => setTexto(e.target.value)} />
+                <Button variant="contained" disabled={guardando || texto.trim().length < 2} onClick={enviar} sx={{ whiteSpace: "nowrap" }}>Guardar comentario</Button>
+            </Box>
+            {comentarios.length ? comentarios.map((c, i) => (
+                <Box key={c.id || i} sx={{ py: 1, borderTop: i ? "1px solid" : 0, borderColor: "divider" }}>
+                    <Box display="flex" alignItems="center" gap={1} flexWrap="wrap">
+                        {etiquetaComentario(c.tipo)}
+                        <Typography variant="caption" color="text.secondary">{quienYCuando(c) || "Registro anterior de la orden"}</Typography>
+                    </Box>
+                    <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{c.texto}</Typography>
+                </Box>
+            )) : <Typography variant="body2" color="text.secondary">Aún no hay comentarios. Los que se escriban (y los motivos de rechazo o anulación) quedan guardados y no se pueden borrar.</Typography>}
+        </Box>
+    );
+}
+
+function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, version = 0 }) {
     const [datos, setDatos] = useState(null);
     const [ampliada, setAmpliada] = useState(false);
     const [analisis, setAnalisis] = useState(null);
@@ -224,67 +400,85 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
     }, [ordenId, version]);
     const o = datos?.orden;
     const fila = (titulo, valor) => (<TableRow><TableCell sx={{ width: 190, color: "text.secondary" }}>{titulo}</TableCell><TableCell>{valor ?? "—"}</TableCell></TableRow>);
+    const nombre = o ? (o.cliente_nombre || datos.cliente?.nombre || "") : "";
+    const correo = o ? (o.cliente_correo || datos.cliente?.correo || "") : "";
+    const contacto = o ? { telefono: o.telefono, correo, nombre } : null;
+    const incompleto = o ? pagoIncompleto({ ...o, ocr_monto_centavos: datos.ocr_monto_centavos }) : null;
     return (
-        <Dialog open={!!ordenId} onClose={onClose} maxWidth="md" fullWidth>
-            <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span>Orden {ordenId}{o?.cliente_nombre || datos?.cliente?.nombre ? ` · ${o?.cliente_nombre || datos.cliente.nombre}` : ""}</span>
-                <IconButton onClick={onClose}><CloseIcon /></IconButton>
+        <Dialog open={!!ordenId} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+            <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+                <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap">
+                    <span>Orden {ordenId}{nombre ? ` · ${nombre}` : ""}</span>
+                    {o ? chipEstado(o.estado) : null}
+                </Box>
+                <IconButton onClick={onClose} aria-label="Cerrar"><CloseIcon /></IconButton>
             </DialogTitle>
             <DialogContent dividers>
                 {!datos ? <Typography color="text.secondary">Cargando...</Typography> : !o ? <Alert severity="error">No se pudo cargar la orden</Alert> : (
                     <>
-                        <Table size="small" sx={{ mb: 2 }}><TableBody>
-                            {fila("Estado", chipEstado(o.estado))}
-                            {fila("Método de pago", o.metodo_pago || o.link_pago ? textoMetodo(o.metodo_pago) : "—")}
-                            {fila("Cliente", <><b>{o.cliente_nombre || datos.cliente?.nombre || "—"}</b>{o.telefono ? ` · ${o.telefono}` : ""}{["WEB", "PRUEBA"].includes(o.origen) ? " · desde la página de La Casa 593" : ""}</>)}
-                            {fila("Correo / cédula", `${o.cliente_correo || datos.cliente?.correo || "—"} · ${o.cliente_cedula || datos.cliente?.cedula || "—"}`)}
-                            {fila("Paquete", `${o.paquete_nombre || "—"} (${o.votos} votos)`)}
-                            {fila("Precio (La Casa 593)", dinero(o.monto))}
-                            {fila("Cargos", o.cargos === null || o.cargos === undefined ? "—" : (
-                                <>{dinero(o.cargos)}{o.desglose_cobro ? <Typography component="span" variant="caption" color="text.secondary"> ({textoDesglose(o.desglose_cobro)})</Typography> : null}</>
-                            ))}
-                            {fila("Total a cobrar", o.total_a_cobrar === null || o.total_a_cobrar === undefined
-                                ? <Typography component="span" variant="body2" color="text.secondary">— (sin registrar: el cliente aún no eligió cómo pagar, o es una orden anterior)</Typography>
-                                : <b>{dinero(o.total_a_cobrar)}</b>)}
-                            {fila("Cobrado", o.cobrado === null || o.cobrado === undefined ? "—" : (
-                                <Typography component="span" variant="body2" color={cobradoMenor(o) ? "error" : "inherit"}>
-                                    {dinero(o.cobrado)}{cobradoMenor(o) ? " (menos de lo que se pidió)" : ""}
-                                </Typography>
-                            ))}
-                            {fila("Creada / vence", `${o.creada_ec || formatearFecha(o.fecha_creacion)} · ${o.expira_ec || "—"}`)}
-                            {fila("Pagada", o.pagado_ec)}
-                            {fila("Referencia de pago", o.referencia_pago)}
-                            {o.comprobante_url ? fila("Comprobante", (
-                                <Box>
-                                    <Link href={o.comprobante_url} target="_blank" rel="noreferrer">Abrir comprobante</Link>
-                                    {/* Foto que el cliente envio por WhatsApp; si el link no es una imagen se oculta */}
-                                    <Box component="img" src={o.comprobante_url} alt="Comprobante" onError={(e) => { e.currentTarget.style.display = "none"; }}
-                                        onClick={() => setAmpliada(true)} title="Clic para ampliar"
-                                        sx={{ display: "block", mt: 1, maxWidth: "100%", maxHeight: 380, borderRadius: 1, border: "1px solid #ddd", cursor: "zoom-in" }} />
-                                </Box>
-                            )) : null}
-                            {o.motivo_rechazo ? fila("Último rechazo", o.motivo_rechazo) : null}
-                            {o.revisado_por ? fila("Revisado por (id)", `${o.revisado_por} · ${o.revisado_ec || formatearFecha(o.revisado_en)}`)
-                                : aprobadaPorOcr(o) ? fila("Revisado por", "Automático (validación del comprobante)") : null}
-                            {fila("Votos acreditados / saldo", o.votos_acreditados != null ? `${o.votos_acreditados} · saldo ${o.saldo_votos ?? "—"}` : null)}
-                            {fila("Intentos del cron", o.intentos_acreditar ? `${o.intentos_acreditar} (último ${o.ultimo_intento_ec || "—"})` : 0)}
-                        </TableBody></Table>
+                        <FranjaMontos o={o} />
+
+                        {incompleto ? (
+                            <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
+                                El comprobante muestra <b>{centavosADinero(incompleto.recibidoCentavos)}</b> y se pidieron <b>{centavosADinero(incompleto.esperadoCentavos)}</b>: faltan <b>{centavosADinero(incompleto.faltaCentavos)}</b>.
+                                {o.estado === "EN_REVISION" ? " Pídele la diferencia al cliente o acepta el pago incompleto más abajo." : ""}
+                                {o.estado !== "EN_REVISION" ? <Box mt={1}><ContactoCliente {...contacto} ordenId={o.orden_id} diferencia={incompleto} /></Box> : null}
+                            </Alert>
+                        ) : null}
+
+                        <Box sx={bloque}>
+                            <Typography sx={tituloBloque}>Cliente y contacto</Typography>
+                            <Table size="small" sx={{ mb: 1.5 }}><TableBody>
+                                {fila("Cliente", <><b>{nombre || "—"}</b>{o.telefono ? ` · ${o.telefono}` : ""}{["WEB", "PRUEBA"].includes(o.origen) ? " · desde la página de La Casa 593" : ""}</>)}
+                                {fila("Correo / cédula", `${correo || "—"} · ${o.cliente_cedula || datos.cliente?.cedula || "—"}`)}
+                            </TableBody></Table>
+                            <ContactoCliente {...contacto} ordenId={o.orden_id} />
+                        </Box>
+
+                        <Box sx={bloque}>
+                            <Typography sx={tituloBloque}>Orden y pago</Typography>
+                            <Table size="small"><TableBody>
+                                {fila("Método de pago", o.metodo_pago || o.link_pago ? textoMetodo(o.metodo_pago) : "—")}
+                                {fila("Paquete", `${o.paquete_nombre || "—"} (${o.votos} votos)`)}
+                                {fila("Creada / vence", `${o.creada_ec || formatearFecha(o.fecha_creacion)} · ${o.expira_ec || "—"}`)}
+                                {fila("Pagada", o.pagado_ec)}
+                                {fila("Referencia de pago", o.referencia_pago)}
+                                {o.revisado_por ? fila("Revisado por (id)", `${o.revisado_por} · ${o.revisado_ec || formatearFecha(o.revisado_en)}`)
+                                    : aprobadaPorOcr(o) ? fila("Revisado por", "Automático (validación del comprobante)") : null}
+                                {fila("Votos acreditados / saldo", o.votos_acreditados != null ? `${o.votos_acreditados} · saldo ${o.saldo_votos ?? "—"}` : null)}
+                                {fila("Intentos del cron", o.intentos_acreditar ? `${o.intentos_acreditar} (último ${o.ultimo_intento_ec || "—"})` : 0)}
+                            </TableBody></Table>
+                        </Box>
+
+                        {o.comprobante_url ? (
+                            <Box sx={bloque}>
+                                <Typography sx={tituloBloque}>Comprobante</Typography>
+                                <Link href={o.comprobante_url} target="_blank" rel="noreferrer">Abrir comprobante</Link>
+                                {/* Foto que el cliente envio por WhatsApp; si el link no es una imagen se oculta */}
+                                <Box component="img" src={o.comprobante_url} alt="Comprobante" onError={(e) => { e.currentTarget.style.display = "none"; }}
+                                    onClick={() => setAmpliada(true)} title="Clic para ampliar"
+                                    sx={{ display: "block", mt: 1, maxWidth: "100%", maxHeight: 380, borderRadius: 2, border: "1px solid", borderColor: "divider", cursor: "zoom-in" }} />
+                            </Box>
+                        ) : null}
 
                         {o.metodo_pago === "TRANSFERENCIA" ? <LecturaComprobante lectura={o.respuesta_pago} montoOrden={o.monto} /> : null}
 
                         {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "")} orden={o} duplicado={datos.duplicado}
+                            esperadoCentavos={datos.esperado_centavos} ocrMontoCentavos={datos.ocr_monto_centavos} contacto={contacto}
                             onAprobar={onAprobar} onRechazar={onRechazar} onGuardarNumero={onGuardarNumero} onAnular={onAnular} /> : null}
 
                         {o.estado !== "EN_REVISION" && datos.duplicado ? (
-                            <Alert severity="error" sx={{ mb: 2 }}>El N° de comprobante <b>{o.respuesta_pago?.ocr?.numero}</b> ya se usó en <b>{datos.duplicado.texto}</b>.</Alert>
+                            <Alert severity="error" sx={{ mb: 3 }}>El N° de comprobante <b>{o.respuesta_pago?.ocr?.numero}</b> ya se usó en <b>{datos.duplicado.texto}</b>.</Alert>
                         ) : null}
 
                         {o.estado !== "EN_REVISION" && ANULABLES.includes(o.estado) ? (
-                            <Box mb={2}><Button variant="outlined" color="error" onClick={() => onAnular(o.orden_id)}>Anular orden</Button></Box>
+                            <Box sx={bloque}><Button variant="outlined" color="error" onClick={() => onAnular(o.orden_id)}>Anular orden</Button></Box>
                         ) : null}
 
+                        <ComentariosOrden comentarios={datos.comentarios || []} ordenId={o.orden_id} onComentar={onComentar} />
+
                         {datos.links?.length || ["DEUNA", "PAGOPLUX", "RECAUDACION"].includes(o.metodo_pago) ? (
-                            <Box mb={2}>
+                            <Box sx={bloque}>
                                 <Button variant="outlined" color="info" disabled={analizando} onClick={analizar}>
                                     {analizando ? "Consultando..." : "Analizar pago en la pasarela (Deuna / banco)"}
                                 </Button>
@@ -297,39 +491,45 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                         ) : null}
 
                         {REACREDITABLES.includes(o.estado) ? (
-                            <Box mb={2}><Button variant="contained" color="warning" startIcon={<ReplayIcon />} onClick={() => onReacreditar(o.orden_id)}>
+                            <Box sx={bloque}><Button variant="contained" color="warning" startIcon={<ReplayIcon />} onClick={() => onReacreditar(o.orden_id)}>
                                 Reacreditar (comprobar pago y avisar a La Casa 593)
                             </Button></Box>
                         ) : null}
 
-                        <Typography variant="subtitle2" mb={0.5}>
-                            {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? `Links de pago de intentos anteriores (${datos.links.length})` : `Links de pago generados (${datos.links.length})`}
-                        </Typography>
-                        {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? (
-                            <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
-                                El cliente eligió antes tarjeta o Banco Pichincha en esta misma compra y luego pagó por transferencia. Si alguna vez paga uno
-                                de estos links, la compra igual se acredita una sola vez.
+                        <Box sx={bloque}>
+                            <Typography sx={tituloBloque}>
+                                {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? `Links de pago de intentos anteriores (${datos.links.length})` : `Links de pago generados (${datos.links.length})`}
                             </Typography>
-                        ) : null}
-                        <Table size="small" sx={{ mb: 2 }}>
-                            <TableHead><TableRow><TableCell>Creado</TableCell><TableCell>Link</TableCell><TableCell>Pasarela</TableCell><TableCell align="right">Pedido</TableCell><TableCell align="right">Pagado</TableCell></TableRow></TableHead>
-                            <TableBody>
-                                {datos.links.map((l) => (
-                                    <TableRow key={l.token_pago}>
-                                        <TableCell>{l.creado_ec || formatearFecha(l.fecha_creacion)}</TableCell>
-                                        <TableCell><Link href={l.link_pago} target="_blank" rel="noreferrer">{String(l.link_pago || "").slice(0, 40)}…</Link></TableCell>
-                                        <TableCell>{textoMetodo(l.metodo, true)}: {l.estado_pasarela || (o.metodo_pago === "TRANSFERENCIA" ? "intento anterior, sin pago" : "sin aviso")}</TableCell>
-                                        <TableCell align="right">{l.monto_pedido ? dinero(l.monto_pedido) : "—"}</TableCell>
-                                        <TableCell align="right">{l.monto_pasarela ? dinero(l.monto_pasarela) : "—"}</TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-
-                        <Typography variant="subtitle2" mb={0.5}>Respuesta de La Casa 593</Typography>
-                        <Box component="pre" sx={{ bgcolor: "#1e1e1e", color: "#d4d4d4", p: 1.5, borderRadius: 1, overflowX: "auto", fontSize: "0.8em", maxHeight: 220 }}>
-                            {JSON.stringify(o.respuesta_casa593, null, 2) || "—"}
+                            {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? (
+                                <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
+                                    El cliente eligió antes tarjeta o Banco Pichincha en esta misma compra y luego pagó por transferencia. Si alguna vez paga uno
+                                    de estos links, la compra igual se acredita una sola vez.
+                                </Typography>
+                            ) : null}
+                            <Table size="small">
+                                <TableHead><TableRow><TableCell>Creado</TableCell><TableCell>Link</TableCell><TableCell>Pasarela</TableCell><TableCell align="right">Pedido</TableCell><TableCell align="right">Pagado</TableCell></TableRow></TableHead>
+                                <TableBody>
+                                    {datos.links.map((l) => (
+                                        <TableRow key={l.token_pago}>
+                                            <TableCell>{l.creado_ec || formatearFecha(l.fecha_creacion)}</TableCell>
+                                            <TableCell><Link href={l.link_pago} target="_blank" rel="noreferrer">{String(l.link_pago || "").slice(0, 40)}…</Link></TableCell>
+                                            <TableCell>{textoMetodo(l.metodo, true)}: {l.estado_pasarela || (o.metodo_pago === "TRANSFERENCIA" ? "intento anterior, sin pago" : "sin aviso")}</TableCell>
+                                            <TableCell align="right">{l.monto_pedido ? dinero(l.monto_pedido) : "—"}</TableCell>
+                                            <TableCell align="right">{l.monto_pasarela ? dinero(l.monto_pasarela) : "—"}</TableCell>
+                                        </TableRow>
+                                    ))}
+                                </TableBody>
+                            </Table>
                         </Box>
+
+                        <Accordion disableGutters elevation={0} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 2, "&:before": { display: "none" } }}>
+                            <AccordionSummary expandIcon={<ExpandMoreIcon />}><Typography variant="subtitle2">Respuesta de La Casa 593</Typography></AccordionSummary>
+                            <AccordionDetails>
+                                <Box component="pre" sx={{ bgcolor: "#1e1e1e", color: "#d4d4d4", p: 1.5, borderRadius: 1, overflowX: "auto", fontSize: "0.8em", maxHeight: 220, m: 0 }}>
+                                    {JSON.stringify(o.respuesta_casa593, null, 2) || "—"}
+                                </Box>
+                            </AccordionDetails>
+                        </Accordion>
                     </>
                 )}
             </DialogContent>
@@ -403,11 +603,14 @@ export default function Ordenes({ rango, notificar }) {
 
     // Al aprobar se ofrece avisarle al cliente por WhatsApp (el bot no puede escribirle solo)
     const [avisoAprobada, setAvisoAprobada] = useState(null);
-    const aprobar = async (ordenId, referencia, orden = null) => {
-        if (!window.confirm(`¿Confirmas que la transferencia llegó (comprobante ${referencia})?\nSe acreditan los votos al cliente.`)) return;
+    // extra (pago incompleto): { montoRecibidoCentavos, aceptarDiferencia, comentario }. Aceptar la diferencia ya se confirmo en el formulario
+    const aprobar = async (ordenId, referencia, orden = null, extra = null) => {
+        if (!extra?.aceptarDiferencia && !window.confirm(`¿Confirmas que la transferencia llegó (comprobante ${referencia})?\nSe acreditan los votos al cliente.`)) return;
         try {
-            const r = await AprobarTransferenciaConAviso(ordenId, referencia);
+            const r = extra ? await AprobarTransferenciaConAviso(ordenId, referencia, extra) : await AprobarTransferenciaConAviso(ordenId, referencia);
             if (r?.cancelado) return notificar(`Orden ${ordenId}: no se aprobó (comprobante ya usado)`, "info");
+            // El servidor pide corregir algo (monto, comentario o permiso): la orden sigue abierta para corregirlo
+            if (AVISOS_APROBAR.includes(r?.codigo)) return notificar(`Orden ${ordenId}: ${r.message || r.mensaje}`, "warning");
             const avisado = r?.success && r?.aviso?.ok;
             notificar(`Orden ${ordenId}: ${r?.message || (r?.success ? "aprobada" : "no se pudo aprobar")}` + (avisado ? " · Se le avisó al cliente por WhatsApp ✅" : ""),
                 r?.success ? "success" : "warning");
@@ -422,7 +625,7 @@ export default function Ordenes({ rango, notificar }) {
         }
     };
     const rechazar = async (ordenId) => {
-        const motivo = window.prompt("Motivo del rechazo (lo ves tú en el panel):", "No llegó la transferencia");
+        const motivo = window.prompt("Motivo del rechazo (queda guardado como comentario de la orden):", "No llegó la transferencia");
         if (motivo === null) return;
         try {
             const r = await RechazarTransferenciaCasa593(ordenId, motivo);
@@ -435,7 +638,7 @@ export default function Ordenes({ rango, notificar }) {
     };
 
     const anular = async (ordenId) => {
-        const motivo = window.prompt(`Anular la orden ${ordenId}. Motivo (lo ves tú en el panel):`, "Comprobante no válido");
+        const motivo = window.prompt(`Anular la orden ${ordenId}. Motivo (queda guardado como comentario de la orden):`, "Comprobante no válido");
         if (motivo === null) return;
         try {
             const r = await AnularOrdenCasa593(ordenId, motivo);
@@ -456,6 +659,19 @@ export default function Ordenes({ rango, notificar }) {
             cargar();
         } catch (_e) {
             notificar("No se pudo guardar el número de comprobante", "error");
+        }
+    };
+
+    // Comentario del equipo en la orden. Solo se agregan: no se editan ni se borran
+    const comentar = async (ordenId, texto) => {
+        try {
+            const r = await ComentarOrdenCasa593(ordenId, texto);
+            notificar(r?.success ? `Orden ${ordenId}: comentario guardado` : `Orden ${ordenId}: ${r?.message || "no se pudo guardar el comentario"}`, r?.success ? "success" : "warning");
+            if (r?.success) { setVersionDetalle((v) => v + 1); cargar(); }
+            return !!r?.success;
+        } catch (_e) {
+            notificar("No se pudo guardar el comentario", "error");
+            return false;
         }
     };
 
@@ -505,6 +721,7 @@ export default function Ordenes({ rango, notificar }) {
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
                 Telefono: o.telefono, Cliente: o.nombre, Correo: o.correo, Cedula: o.cedula, Paquete: o.paquete_nombre, Votos: o.votos,
                 Precio: o.monto, Cargos: o.cargos, Total_a_cobrar: o.total_a_cobrar, Cobrado: o.cobrado, Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
+                Comentario: o.comentario_ultimo ? o.comentario_ultimo.texto : "",
             })), "casa593_ordenes");
         } catch (_e) {
             notificar("No se pudo exportar", "error");
@@ -534,22 +751,23 @@ export default function Ordenes({ rango, notificar }) {
                     {avisoAprobada.motivo ? <> (No se le pudo avisar solo: {avisoAprobada.motivo}.)</> : null}
                 </Alert>
             ) : null}
-            <Tabs value={pestana} onChange={(_e, v) => cambiarPestana(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}>
+            <Tabs value={pestana} onChange={(_e, v) => cambiarPestana(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2, minHeight: 40,
+                "& .MuiTab-root": { textTransform: "none", fontWeight: 600, minHeight: 40, py: 0.5 }, "& .MuiTabs-indicator": { height: 3, borderRadius: "3px 3px 0 0" } }}>
                 {PESTANAS_METODO.filter((p) => resp.metodosActivos || !p.valor).map((p) => {
                     const n = conteoDe(p);
                     return <Tab key={p.valor || "todas"} value={p.valor} label={n === null ? p.texto : `${p.texto} (${n})`}
-                        sx={p.valor === "REVISAR" && n ? { color: "info.main", fontWeight: 600 } : undefined} />;
+                        sx={p.valor === "REVISAR" && n ? { color: "info.main", fontWeight: 700 } : undefined} />;
                 })}
             </Tabs>
-            <Box display="flex" gap={1.5} mb={2} flexWrap="wrap" alignItems="center">
-                <FormControl size="small" sx={{ minWidth: 190 }}>
+            <Box display="flex" gap={1.5} mb={2} flexWrap="wrap" alignItems="center" sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover" }}>
+                <FormControl size="small" sx={{ minWidth: 190, bgcolor: "background.paper" }}>
                     <InputLabel>Estado</InputLabel>
                     <Select label="Estado" value={filtros.estado} onChange={(e) => cambiarFiltro("estado", e.target.value)}>
                         <MenuItem value="">Todos</MenuItem>
                         {Object.entries(ESTADOS_ORDEN).map(([k, v]) => <MenuItem key={k} value={k}>{v.texto}</MenuItem>)}
                     </Select>
                 </FormControl>
-                <FormControl size="small" sx={{ minWidth: 150 }}>
+                <FormControl size="small" sx={{ minWidth: 150, bgcolor: "background.paper" }}>
                     <InputLabel>Origen</InputLabel>
                     <Select label="Origen" value={filtros.origen} onChange={(e) => cambiarFiltro("origen", e.target.value)}>
                         <MenuItem value="">Todos</MenuItem>
@@ -558,14 +776,14 @@ export default function Ordenes({ rango, notificar }) {
                         <MenuItem value="PRUEBA">Pruebas de la API</MenuItem>
                     </Select>
                 </FormControl>
-                <FormControl size="small" sx={{ minWidth: 160 }}>
+                <FormControl size="small" sx={{ minWidth: 160, bgcolor: "background.paper" }}>
                     <InputLabel>Paquete</InputLabel>
                     <Select label="Paquete" value={filtros.paquete} onChange={(e) => cambiarFiltro("paquete", e.target.value)}>
                         <MenuItem value="">Todos</MenuItem>
                         {resp.paquetes.map((p) => <MenuItem key={p} value={p}>{p}</MenuItem>)}
                     </Select>
                 </FormControl>
-                <TextField size="small" label="Buscar (orden, teléfono, nombre, correo, cédula, referencia)" sx={{ minWidth: 380 }}
+                <TextField size="small" label="Buscar (orden, teléfono, nombre, correo, cédula, referencia)" sx={{ minWidth: 380, flex: 1, bgcolor: "background.paper" }}
                     value={buscarTexto} onChange={(e) => setBuscarTexto(e.target.value)} />
                 <Button variant="outlined" startIcon={<FileDownloadIcon />} onClick={exportar}>Excel</Button>
                 {resp.metodosActivos ? (
@@ -588,25 +806,38 @@ export default function Ordenes({ rango, notificar }) {
                 enableSorting={false}
                 enableRowActions
                 positionActionsColumn="last"
-                renderRowActions={({ row }) => (
-                    <Box display="flex">
-                        <Tooltip title="Ver detalle"><IconButton size="small" onClick={() => setDetalle(row.original.orden_id)}><VisibilityIcon fontSize="small" /></IconButton></Tooltip>
-                        {row.original.estado === "EN_REVISION" ? (
-                            <Tooltip title="Revisar transferencia"><IconButton size="small" color="info" onClick={() => setDetalle(row.original.orden_id)}><FactCheckIcon fontSize="small" /></IconButton></Tooltip>
-                        ) : null}
-                        {row.original.metodo_pago === "TRANSFERENCIA" && row.original.estado === "ACREDITADO" ? (
-                            <Tooltip title="Avisar al cliente por WhatsApp"><IconButton size="small" color="success" target="_blank" rel="noreferrer"
-                                href={linkAvisoAprobada(row.original.telefono, row.original.votos_acreditados || row.original.votos)}><WhatsAppIcon fontSize="small" /></IconButton></Tooltip>
-                        ) : null}
-                        {REACREDITABLES.includes(row.original.estado) && row.original.estado !== "PENDIENTE" ? (
-                            <Tooltip title="Reacreditar"><IconButton size="small" color="warning" onClick={() => reacreditar(row.original.orden_id)}><ReplayIcon fontSize="small" /></IconButton></Tooltip>
-                        ) : null}
-                    </Box>
-                )}
+                renderRowActions={({ row }) => {
+                    const o = row.original;
+                    const falta = pagoIncompleto(o);
+                    const avisoTransferencia = o.metodo_pago === "TRANSFERENCIA" && o.estado === "ACREDITADO";
+                    return (
+                        <Box display="flex">
+                            <Tooltip title="Ver detalle"><IconButton size="small" onClick={() => setDetalle(o.orden_id)}><VisibilityIcon fontSize="small" /></IconButton></Tooltip>
+                            {o.estado === "EN_REVISION" ? (
+                                <Tooltip title="Revisar transferencia"><IconButton size="small" color="info" onClick={() => setDetalle(o.orden_id)}><FactCheckIcon fontSize="small" /></IconButton></Tooltip>
+                            ) : null}
+                            {avisoTransferencia ? (
+                                <Tooltip title="Avisar al cliente por WhatsApp"><IconButton size="small" color="success" target="_blank" rel="noreferrer"
+                                    href={linkAvisoAprobada(o.telefono, o.votos_acreditados || o.votos)}><WhatsAppIcon fontSize="small" /></IconButton></Tooltip>
+                            ) : tieneTelefono(o.telefono) ? (
+                                <Tooltip title={falta ? `Pedir los ${centavosADinero(falta.faltaCentavos)} que faltan por WhatsApp` : "Escribir por WhatsApp"}>
+                                    <IconButton size="small" color={falta ? "warning" : "default"} target="_blank" rel="noreferrer"
+                                        href={falta ? linkPedirDiferenciaWhatsApp({ nombre: o.nombre, ordenId: o.orden_id, ...falta }, o.telefono) : linkWhatsApp(o.telefono)}>
+                                        <WhatsAppIcon fontSize="small" />
+                                    </IconButton>
+                                </Tooltip>
+                            ) : null}
+                            {REACREDITABLES.includes(o.estado) && o.estado !== "PENDIENTE" ? (
+                                <Tooltip title="Reacreditar"><IconButton size="small" color="warning" onClick={() => reacreditar(o.orden_id)}><ReplayIcon fontSize="small" /></IconButton></Tooltip>
+                            ) : null}
+                        </Box>
+                    );
+                }}
                 muiTableProps={{ sx: { tableLayout: "fixed" } }}
+                {...estiloTabla}
             />
             <DetalleOrden ordenId={detalle} version={versionDetalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar}
-                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} />
+                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} />
         </Box>
     );
 }

@@ -5,6 +5,8 @@ import "@testing-library/jest-dom"
 
 jest.mock("utils/Casa593AdminQuery")
 const q = require("utils/Casa593AdminQuery")
+// El detalle de la orden es una ventana MUI pesada: con toda la bateria corriendo en paralelo 5 s no alcanzan
+jest.setTimeout(20000)
 const { default: Ordenes, aprobadaPorOcr, textoDesglose } = require("./Ordenes")
 
 const RANGO = { desde: "2026-10-01", hasta: "2026-10-15" }

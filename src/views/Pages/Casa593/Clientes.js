@@ -4,7 +4,7 @@ import { MRT_Localization_ES } from "material-react-table/locales/es";
 import { Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from "@mui/material";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import { AltasCasa593, ClientesCasa593, TodasLasPaginas } from "utils/Casa593AdminQuery";
-import { chipAlta, dinero, ESTADOS_ALTA, exportarExcel, formatearFecha } from "./comunes";
+import { chipAlta, dinero, ESTADOS_ALTA, estiloTabla, exportarExcel, formatearFecha } from "./comunes";
 
 // Tabla paginada desde el servidor, reutilizada por Clientes y Altas
 function TablaServidor({ columnas, consulta, params, notificar, nombreExcel, aFila }) {
@@ -38,6 +38,7 @@ function TablaServidor({ columnas, consulta, params, notificar, nombreExcel, aFi
                 state={{ pagination, isLoading: cargando }}
                 enableGlobalFilter={false} enableColumnFilters={false} enableSorting={false}
                 muiTableProps={{ sx: { tableLayout: "fixed" } }}
+                {...estiloTabla}
             />
         </>
     );
