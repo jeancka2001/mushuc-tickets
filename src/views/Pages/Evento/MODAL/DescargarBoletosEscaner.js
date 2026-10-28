@@ -5,6 +5,7 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
+import { cabecerasSesion } from "utils/BoletosFisicosQuery";
 import { FORMATOS_ESCANER, construirArchivo, nombreSeguro } from "./boletosFisicosDescarga";
 
 /* Descargar los codigos para los escaneres (solo admin): los boletos fisicos tal como se subieron (cada archivo con su
@@ -27,7 +28,7 @@ function DescargarBoletosEscaner({ codigoEvento, version = 0 }) {
   useEffect(() => {
     if (!codigoEvento) return;
     let vivo = true;
-    AxioBoleteria.get("api/v1/boletos_fisicos/descargas", { params: { codigoEvento } })
+    AxioBoleteria.get("api/v1/boletos_fisicos/descargas", { headers: cabecerasSesion(), params: { codigoEvento } })
       .then(({ data }) => {
         if (!vivo || !data?.success) return;
         setOrigenes(data);
@@ -46,7 +47,7 @@ function DescargarBoletosEscaner({ codigoEvento, version = 0 }) {
   const descargarFisicos = async () => {
     setOcupado("fisicos");
     try {
-      const { data } = await AxioBoleteria.post("api/v1/boletos_fisicos/exportar", { codigoEvento, archivos });
+      const { data } = await AxioBoleteria.post("api/v1/boletos_fisicos/exportar", { codigoEvento, archivos }, { headers: cabecerasSesion() });
       if (!data?.success) { aviso(data?.message || "No se pudo preparar la descarga", "bg-danger", "Error"); return; }
       if (!data.data.length) { aviso("No hay boletos en los archivos elegidos", "bg-warning", "Aviso"); return; }
       // Siempre un solo archivo con los codigos de todos los archivos elegidos
@@ -64,7 +65,7 @@ function DescargarBoletosEscaner({ codigoEvento, version = 0 }) {
   const descargarDigitales = async () => {
     setOcupado("digitales");
     try {
-      const { data } = await AxioBoleteria.post("api/v1/boletos_fisicos/exportar_digitales", { codigoEvento, localidades, solo_vendidos: soloVendidos });
+      const { data } = await AxioBoleteria.post("api/v1/boletos_fisicos/exportar_digitales", { codigoEvento, localidades, solo_vendidos: soloVendidos }, { headers: cabecerasSesion() });
       if (!data?.success) { aviso(data?.message || "No se pudo preparar la descarga", "bg-danger", "Error"); return; }
       if (!data.data.length) { aviso(soloVendidos ? "Todavía no hay boletos digitales vendidos en esas localidades" : "No hay boletos digitales", "bg-warning", "Aviso"); return; }
       const { blob, extension } = construirArchivo(data.data, formato, { hojaPorSeccion: hojaPorLocalidad && formato === "xlsx" });

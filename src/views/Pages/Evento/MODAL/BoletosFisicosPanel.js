@@ -5,6 +5,7 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
+import { cabecerasSesion } from "utils/BoletosFisicosQuery";
 import { filasParaEnviar, leerArchivoBoletos } from "./boletosFisicosArchivo";
 import DescargarBoletosEscaner from "./DescargarBoletosEscaner";
 
@@ -64,7 +65,7 @@ function BoletosFisicosPanel({ codigoEvento }) {
   // Boletos uno por uno (solo admin; si el servidor no lo tiene o no es admin, no se muestra)
   const cargarDetalle = useCallback(() => {
     if (!codigoEvento) return;
-    AxioBoleteria.get("api/v1/boletos_fisicos/detalle", { params: { codigoEvento, buscar: buscado, pagina: paginaDetalle, limite: POR_PAGINA } })
+    AxioBoleteria.get("api/v1/boletos_fisicos/detalle", { headers: cabecerasSesion(), params: { codigoEvento, buscar: buscado, pagina: paginaDetalle, limite: POR_PAGINA } })
       .then(({ data }) => setDetalle(data?.success ? data : null))
       .catch(() => setDetalle(null));
   }, [codigoEvento, buscado, paginaDetalle]);
@@ -82,7 +83,7 @@ function BoletosFisicosPanel({ codigoEvento }) {
         codigoEvento,
         solo_actualizar: leido.formato === "lista",
         filas: filasParaEnviar(leido.filas),
-      });
+      }, { headers: cabecerasSesion() });
       if (!data?.success) {
         setErrorComparar(data?.message || "No se pudo comparar con los boletos guardados");
         return;
@@ -133,7 +134,7 @@ function BoletosFisicosPanel({ codigoEvento }) {
         filas: filasParaEnviar(archivo.filas),
         ...(modo === "todo" ? { actualizar: true } : {}),
         ...(modo === "solo_actualizar" ? { solo_actualizar: true } : {}),
-      });
+      }, { headers: cabecerasSesion() });
       if (data?.success) {
         const r = data.data || {};
         const partes = [];

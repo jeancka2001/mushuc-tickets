@@ -101,12 +101,12 @@ describe("panel", () => {
     expect(await screen.findByRole("tab", { name: "Actualizar registros (1)" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByText("2845")).toBeInTheDocument()
     expect(screen.getByText("Fila 1 Asiento 2845")).toBeInTheDocument()
-    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/comparar", expect.objectContaining({ codigoEvento: "4K93VK", solo_actualizar: false }))
+    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/comparar", expect.objectContaining({ codigoEvento: "4K93VK", solo_actualizar: false }), expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }) }))
 
     await u.click(screen.getByRole("button", { name: "Guardar 1 nuevos y actualizar 1" }))
     await waitFor(() => expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/importar", expect.objectContaining({
       codigoEvento: "4K93VK", archivo_origen: "anuel.xlsx", actualizar: true,
-    })))
+    }), expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }) })))
   })
 
   test("lista de la impresora: solo actualiza (no crea), y muestra los codigos que no estan cargados", async () => {
@@ -123,7 +123,7 @@ describe("panel", () => {
     await u.click(screen.getByRole("tab", { name: "No encontrados (1)" }))
     expect(screen.getByText(/1671152531/)).toBeInTheDocument()
     await u.click(screen.getByRole("button", { name: "Actualizar 3 registros" }))
-    await waitFor(() => expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/importar", expect.objectContaining({ solo_actualizar: true })))
+    await waitFor(() => expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/importar", expect.objectContaining({ solo_actualizar: true }), expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }) })))
     const enviado = AxioBoleteria.post.mock.calls.find(([url]) => url.includes("importar"))[1]
     expect(enviado.filas[0]).toEqual({ codigo_barras: "7614459927", seccion_referencia: "GENERAL [GENERAL]", impreso_como: "Reserva impresa como CORTESIA", reservado_a: "ACTIVACIONES YANKE" })
   })
@@ -137,7 +137,7 @@ describe("panel", () => {
     render(<BoletosFisicosPanel codigoEvento="4K93VK" />)
     await subir(u, [["Codigo de barras", "Seccion", "Fila/Asiento"], ["1", "GENERAL", "1"], ["2", "GENERAL", "2"]])
     await u.click(await screen.findByRole("button", { name: "Guardar boletos" }))
-    await waitFor(() => expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/importar", expect.not.objectContaining({ actualizar: true })))
+    await waitFor(() => expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/importar", expect.not.objectContaining({ actualizar: true }), expect.objectContaining({ headers: expect.objectContaining({ Authorization: expect.stringMatching(/^Bearer /) }) })))
   })
 
   test("lista de boletos uno por uno con a quien se reservo", async () => {

@@ -10,6 +10,9 @@ const headers = () => ({
     'Authorization': `Bearer ${getUsuario()}`,
 })
 
+// Sesion del usuario para las llamadas de administrador hechas con AxioBoleteria (que no la manda sola)
+export const cabecerasSesion = () => ({ Authorization: `Bearer ${getUsuario()}` })
+
 export const PERFILES_PERSONAL = ["admin", "super_admin", "vendedores", "vendedor_secundario"]
 export const esPersonal = () => {
     try { return PERFILES_PERSONAL.includes(String(clienteInfo()?.perfil || "").trim().toLowerCase()) } catch (_e) { return false }

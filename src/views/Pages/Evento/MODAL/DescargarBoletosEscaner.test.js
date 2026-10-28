@@ -14,6 +14,8 @@ const { AxioBoleteria } = require("utils/index")
 const FileSaver = require("file-saver").default
 const DescargarBoletosEscaner = require("./DescargarBoletosEscaner").default
 
+// Las rutas de administrador necesitan la sesion del usuario
+const CON_SESION = { headers: { Authorization: expect.stringMatching(/^Bearer /) } }
 const FILAS = [
   { codigo_barras: "8500035218", seccion: "GENERAL [GENERAL]", fila_asiento: "Asiento 1" },
   { codigo_barras: "3064604634", seccion: "GENERAL [GENERAL]", fila_asiento: "Asiento 2" },
@@ -89,7 +91,7 @@ describe("panel de descarga", () => {
     await u.click(await screen.findByLabelText(/extra\.csv/)) // desmarca el segundo
     await u.click(screen.getByRole("button", { name: "Descargar boletos físicos (300)" }))
     await waitFor(() => expect(FileSaver.saveAs).toHaveBeenCalled())
-    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/exportar", { codigoEvento: "ABC", archivos: ["anuel.xlsx"] })
+    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/exportar", { codigoEvento: "ABC", archivos: ["anuel.xlsx"] }, CON_SESION)
     expect(FileSaver.saveAs.mock.calls[0][1]).toBe("boletos_fisicos_ABC.xlsx")
   })
 
@@ -101,7 +103,7 @@ describe("panel de descarga", () => {
     render(<DescargarBoletosEscaner codigoEvento="ABC" />)
     await u.click(await screen.findByRole("button", { name: "Descargar boletos físicos (350)" }))
     await waitFor(() => expect(FileSaver.saveAs).toHaveBeenCalledTimes(1))
-    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/exportar", { codigoEvento: "ABC", archivos: ["anuel.xlsx", "extra.csv"] })
+    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/exportar", { codigoEvento: "ABC", archivos: ["anuel.xlsx", "extra.csv"] }, CON_SESION)
     expect(FileSaver.saveAs.mock.calls[0][1]).toBe("boletos_fisicos_ABC.xlsx")
   })
 
@@ -112,7 +114,7 @@ describe("panel de descarga", () => {
     await u.click(await screen.findByLabelText(/GENERAL/))
     await u.click(screen.getByRole("button", { name: "Descargar boletos digitales (40)" }))
     await waitFor(() => expect(FileSaver.saveAs).toHaveBeenCalled())
-    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/exportar_digitales", { codigoEvento: "ABC", localidades: ["VIP"], solo_vendidos: true })
+    expect(AxioBoleteria.post).toHaveBeenCalledWith("api/v1/boletos_fisicos/exportar_digitales", { codigoEvento: "ABC", localidades: ["VIP"], solo_vendidos: true }, CON_SESION)
     expect(FileSaver.saveAs.mock.calls[0][1]).toBe("boletos_digitales_ABC.xlsx")
   })
 })
