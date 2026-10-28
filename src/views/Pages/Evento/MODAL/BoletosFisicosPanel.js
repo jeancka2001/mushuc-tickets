@@ -6,6 +6,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 import { filasParaEnviar, leerArchivoBoletos } from "./boletosFisicosArchivo";
+import DescargarBoletosEscaner from "./DescargarBoletosEscaner";
 
 /* Inventario de boletos impresos de antemano para este evento. Se suben
    archivos Excel/CSV con columnas "Codigo de barras" / "Seccion" /
@@ -49,6 +50,7 @@ function BoletosFisicosPanel({ codigoEvento }) {
   const [buscar, setBuscar] = useState("");
   const [buscado, setBuscado] = useState("");
   const [paginaDetalle, setPaginaDetalle] = useState(1);
+  const [versionDescarga, setVersionDescarga] = useState(0);
 
   const cargarInventario = useCallback(() => {
     if (!codigoEvento) return;
@@ -142,6 +144,7 @@ function BoletosFisicosPanel({ codigoEvento }) {
         limpiarArchivo();
         cargarInventario();
         cargarDetalle();
+        setVersionDescarga((v) => v + 1);
       } else {
         aviso(data?.message || "No se pudieron guardar los boletos", "bg-danger", "Error");
       }
@@ -298,6 +301,8 @@ function BoletosFisicosPanel({ codigoEvento }) {
           </table>
         </div>
       )}
+
+      <DescargarBoletosEscaner codigoEvento={codigoEvento} version={versionDescarga} />
 
       {detalle && (detalle.total > 0 || buscado) && (
         <div className="mt-3">

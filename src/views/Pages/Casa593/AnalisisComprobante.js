@@ -132,8 +132,7 @@ export function RepetidosDialog({ abierto, onClose, onAbrirOrden }) {
                 {error ? <Alert severity="error">{error}</Alert> : !datos ? <Box display="flex" gap={1} alignItems="center"><CircularProgress size={18} /><Typography>Analizando todas las compras...</Typography></Box> : (
                     <>
                         <Typography variant="body2" color="text.secondary" mb={2}>
-                            Números de comprobante que aparecen en más de una orden de votos o compra de tickets (pagadas o no). <b>Grave</b> = lo usaron
-                            clientes distintos y alguno ya está pagado; <b>Revisar</b> = clientes distintos sin pagar; <b>Leve</b> = el mismo cliente reintentando.
+                            <b>Grave</b>: clientes distintos y alguno pagado · <b>Revisar</b>: clientes distintos sin pagar · <b>Leve</b>: el mismo cliente.
                         </Typography>
                         {!datos.total ? <Alert severity="success">No hay comprobantes repetidos.</Alert> : (
                             <>

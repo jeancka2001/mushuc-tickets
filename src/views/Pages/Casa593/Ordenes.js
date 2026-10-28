@@ -246,15 +246,12 @@ function RevisarTransferencia({ orden, duplicado, esperadoCentavos, ocrMontoCent
             {duplicado ? (
                 <Alert severity="error" sx={{ mb: 1 }}>
                     El N° de comprobante que leyó el OCR (<b>{orden.respuesta_pago?.ocr?.numero}</b>) ya se usó en <b>{duplicado.texto}</b>.
-                    Revisa en el banco que sea otra transferencia antes de aprobar.
                 </Alert>
             ) : null}
             <Typography variant="body2" mb={1.5}>
                 Busca en el banco una transferencia de <b>{esperadoCentavos ? centavosADinero(esperadoCentavos) : dinero(orden.monto)}</b>
-                {esperadoCentavos && esperadoCentavos !== precioCentavos ? ` (el paquete cuesta ${dinero(orden.monto)} y el resto son cargos)` : ""}. Si llegó, escribe el número de
-                comprobante y aprueba: los votos se acreditan al cliente. Si no llegó o la foto no sirve, recházala: la compra vuelve a
-                pendiente y el cliente puede pagar de nuevo.
-                {orden.expira_ec ? <><br /><b>Revísala antes de que venza la compra ({orden.expira_ec})</b>: vencida, La Casa 593 puede no aceptar el pago.</> : null}
+                {esperadoCentavos && esperadoCentavos !== precioCentavos ? ` (paquete ${dinero(orden.monto)} + cargos)` : ""}.
+                {orden.expira_ec ? <> Vence: <b>{orden.expira_ec}</b>.</> : null}
             </Typography>
             <Box display="flex" gap={1} flexWrap="wrap" alignItems="center">
                 <TextField size="small" label="N° de comprobante del banco" value={referencia} inputProps={{ maxLength: 60 }}
@@ -274,8 +271,8 @@ function RevisarTransferencia({ orden, duplicado, esperadoCentavos, ocrMontoCent
                     <Typography variant="subtitle2" gutterBottom>Pago incompleto: llegaron {centavosADinero(recibido)} de {centavosADinero(esperadoCentavos)} (faltan {centavosADinero(falta)})</Typography>
                     <Typography variant="body2" mb={1.5}>
                         {cubrePrecio
-                            ? <>Lo recibido <b>cubre el precio del paquete</b> ({dinero(orden.monto)}): La Casa 593 recibiría el valor completo y solo faltaría parte de nuestros cargos. Puedes pedir la diferencia al cliente o aceptar el pago así.</>
-                            : <>Lo recibido <b>no cubre ni el precio del paquete</b> ({dinero(orden.monto)}): lo que falta lo pondríamos nosotros ante La Casa 593. Pídele la diferencia al cliente; solo un administrador puede aceptarlo así.</>}
+                            ? <>Lo recibido <b>cubre el precio del paquete</b> ({dinero(orden.monto)}); solo faltan cargos.</>
+                            : <>Lo recibido <b>no cubre ni el precio del paquete</b> ({dinero(orden.monto)}); solo un administrador puede aceptarlo así.</>}
                     </Typography>
                     <ContactoCliente {...contacto} ordenId={orden.orden_id} diferencia={diferencia} />
                     {confirmando ? (
@@ -288,11 +285,7 @@ function RevisarTransferencia({ orden, duplicado, esperadoCentavos, ocrMontoCent
                                 <Button onClick={() => setConfirmando(false)}>Cancelar</Button>
                             </Box>
                         </Box>
-                    ) : (
-                        <Typography variant="caption" color="text.secondary" display="block" mt={1.5}>
-                            Al pulsar "Aprobar y acreditar" se te pedirá un comentario para aceptar el pago incompleto.
-                        </Typography>
-                    )}
+                    ) : null}
                 </Alert>
             ) : null}
         </Alert>
@@ -349,7 +342,7 @@ function FranjaMontos({ o }) {
             {celda("Cargos", o.cargos === null || o.cargos === undefined ? "—" : dinero(o.cargos),
                 o.cargos !== null && o.cargos !== undefined && o.desglose_cobro ? <Typography variant="caption" color="text.secondary" display="block">({textoDesglose(o.desglose_cobro)})</Typography> : null)}
             {celda("Total a cobrar", sinTotal ? "—" : dinero(o.total_a_cobrar),
-                sinTotal ? <Typography variant="caption" color="text.secondary" display="block">Sin registrar: el cliente aún no eligió cómo pagar, o es una orden anterior</Typography> : null)}
+                sinTotal ? <Typography variant="caption" color="text.secondary" display="block">Sin registrar</Typography> : null)}
             {celda("Cobrado", o.cobrado === null || o.cobrado === undefined ? "—" : <>{dinero(o.cobrado)}{cobradoMenor(o) ? " (menos de lo que se pidió)" : ""}</>, null, cobradoMenor(o) ? "error.main" : "inherit")}
         </Box>
     );
@@ -368,7 +361,7 @@ function ComentariosOrden({ comentarios, ordenId, onComentar }) {
             <Typography sx={tituloBloque}>Comentarios{comentarios.length ? ` (${comentarios.length})` : ""}</Typography>
             <Box display="flex" gap={1} alignItems="flex-start" mb={1.5}>
                 <TextField fullWidth size="small" multiline minRows={2} label="Agregar un comentario" value={texto} inputProps={{ maxLength: 1000 }}
-                    placeholder="Ej: Le escribí por WhatsApp y va a transferir lo que falta" onChange={(e) => setTexto(e.target.value)} />
+                    onChange={(e) => setTexto(e.target.value)} />
                 <Button variant="contained" disabled={guardando || texto.trim().length < 2} onClick={enviar} sx={{ whiteSpace: "nowrap" }}>Guardar comentario</Button>
             </Box>
             {comentarios.length ? comentarios.map((c, i) => (
@@ -379,7 +372,7 @@ function ComentariosOrden({ comentarios, ordenId, onComentar }) {
                     </Box>
                     <Typography variant="body2" sx={{ mt: 0.5, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{c.texto}</Typography>
                 </Box>
-            )) : <Typography variant="body2" color="text.secondary">Aún no hay comentarios. Los que se escriban (y los motivos de rechazo o anulación) quedan guardados y no se pueden borrar.</Typography>}
+            )) : <Typography variant="body2" color="text.secondary">Aún no hay comentarios.</Typography>}
         </Box>
     );
 }
@@ -428,8 +421,8 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
 
                         {datos.cuenta_externa ? (
                             <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
-                                <b>Pago a una cuenta de COMPUTECNICSNET S.A. (Speed, otra empresa).</b> Estos pagos tardan en llegar y pueden ser falsos: no se aprueban
-                                solos. Antes de aprobar, verifica en el banco de Speed que el dinero ya llegó.
+                                <b>Cuenta de COMPUTECNICSNET S.A. (Speed, otra empresa).</b> Estos pagos no se aprueban
+                                solos: verifica en su banco que el dinero llegó.
                             </Alert>
                         ) : null}
 
@@ -502,9 +495,6 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                                 <Button variant="outlined" color="info" disabled={analizando} onClick={analizar}>
                                     {analizando ? "Consultando..." : "Analizar pago en la pasarela (Deuna / banco)"}
                                 </Button>
-                                <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                                    Solo consulta: muestra lo que se le pregunta a la pasarela y lo que responde. No cambia ni acredita nada.
-                                </Typography>
                                 {analisis?.error ? <Alert severity="error" sx={{ mt: 1 }}>{analisis.error}</Alert> : null}
                                 {analisis?.resultados ? <Box mt={1}><AnalisisPago analisis={analisis} estadoOrden={o.estado} onReacreditar={onReacreditar} ordenId={o.orden_id} /></Box> : null}
                             </Box>
@@ -512,7 +502,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
 
                         {REACREDITABLES.includes(o.estado) ? (
                             <Box sx={bloque}><Button variant="contained" color="warning" startIcon={<ReplayIcon />} onClick={() => onReacreditar(o.orden_id)}>
-                                Reacreditar (comprobar pago y avisar a La Casa 593)
+                                Reacreditar
                             </Button></Box>
                         ) : null}
 
@@ -520,12 +510,6 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                             <Typography sx={tituloBloque}>
                                 {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? `Links de pago de intentos anteriores (${datos.links.length})` : `Links de pago generados (${datos.links.length})`}
                             </Typography>
-                            {o.metodo_pago === "TRANSFERENCIA" && datos.links.length ? (
-                                <Typography variant="caption" color="text.secondary" display="block" mb={0.5}>
-                                    El cliente eligió antes tarjeta o Banco Pichincha en esta misma compra y luego pagó por transferencia. Si alguna vez paga uno
-                                    de estos links, la compra igual se acredita una sola vez.
-                                </Typography>
-                            ) : null}
                             <Table size="small">
                                 <TableHead><TableRow><TableCell>Creado</TableCell><TableCell>Link</TableCell><TableCell>Pasarela</TableCell><TableCell align="right">Pedido</TableCell><TableCell align="right">Pagado</TableCell></TableRow></TableHead>
                                 <TableBody>
@@ -760,22 +744,19 @@ export default function Ordenes({ rango, notificar }) {
         <Box>
             {resp.totalesActivos === false ? (
                 <Alert severity="info" sx={{ mb: 2 }}>
-                    Para ver el <b>total a cobrar</b> de cada orden falta aplicar en la base de datos la actualización
-                    <b> 2026-10-21-casa593-totales</b>. Mientras tanto se ve el precio y lo cobrado por la pasarela.
+                    Falta aplicar la actualización <b>2026-10-21-casa593-totales</b> para ver el total a cobrar.
                 </Alert>
             ) : null}
             {!resp.metodosActivos ? (
                 <Alert severity="warning" sx={{ mb: 2 }}>
-                    Banco Pichincha, Banco Guayaquil y transferencia no están activos en el servidor (falta aplicar la actualización de la base de datos
-                    <b> 2026-10-11-casa593-metodos-pago</b>). Mientras tanto todas las órdenes se ven como pagadas con tarjeta.
+                    Banco Pichincha, Banco Guayaquil y transferencia no están activos en el servidor (falta la actualización <b>2026-10-11-casa593-metodos-pago</b>).
                 </Alert>
             ) : null}
             {avisoAprobada ? (
                 <Alert severity="success" sx={{ mb: 2 }} onClose={() => setAvisoAprobada(null)}
                     action={<Button color="success" variant="outlined" size="small" startIcon={<WhatsAppIcon />} target="_blank" rel="noreferrer"
                         href={linkAvisoAprobada(avisoAprobada.telefono, avisoAprobada.votos)}>Avisar por WhatsApp</Button>}>
-                    Orden {avisoAprobada.ordenId} aprobada: <b>+{avisoAprobada.votos} votos</b> para {avisoAprobada.telefono}. Avísale al cliente para
-                    que vuelva al chat del bot y los dé.
+                    Orden {avisoAprobada.ordenId} aprobada: <b>+{avisoAprobada.votos} votos</b> para {avisoAprobada.telefono}.
                     {avisoAprobada.motivo ? <> (No se le pudo avisar solo: {avisoAprobada.motivo}.)</> : null}
                 </Alert>
             ) : null}
