@@ -17,6 +17,7 @@ import ModalReembolsos from "views/Components/Reembolsos";
 import ModalLogin from "./ModalLogin";
 import { getDatosUsuariosLocalStorag, getCliente } from "utils/DatosUsuarioLocalStorag";
 import { GetMetodo, getVerTienda, LimpiarLocalStore, Limpiarseleccion, GuardarDescuentoLinkPublico } from "utils/CarritoLocalStorang";
+import { quitarDescuentoDeLaDireccion } from "utils/descuentoAlCargar";
 import CodigoDescuento from "views/Components/CodigoDescuento";
 import { listarpreciolocalidad } from "utils/Querypanel";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
@@ -966,6 +967,8 @@ const IndexFlas = () => {
   useEffect(() => {
     const codigoDesc = new URLSearchParams(window.location.search).get("desc")
     if (!codigoDesc) return
+    // Ya se leyo: se quita ?desc= de la direccion para que recargar la pagina reinicie el descuento
+    quitarDescuentoDeLaDireccion()
     // Si ya hay datos del comprador (cliente logueado) se manda su cedula
     // para que tampoco se muestre un descuento que esa cedula ya uso.
     let cedulaComprador = ""

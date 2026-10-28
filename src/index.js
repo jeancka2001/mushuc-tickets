@@ -28,6 +28,10 @@ import 'react-date-range/dist/theme/default.css';
 import "views/Pages/Suscriptores/Pdfwie.css"
 import Loadable from "views/Components/Loadable/index";
 import AvisoPush from "components/AvisoPush";
+import { reiniciarDescuentoAlCargar } from "utils/descuentoAlCargar";
+
+// Recargar la pagina reinicia el descuento (si la direccion ya no trae ?desc=)
+reiniciarDescuentoAlCargar();
 // PERF: rutas que no son la pagina principal se cargan diferido (cada una en su
 // propio archivo JS), asi el visitante de "/" no descarga su codigo.
 const Compras = Loadable(lazy(() => import('Pages/Compras/index')))
