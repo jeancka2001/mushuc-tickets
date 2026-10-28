@@ -9,7 +9,17 @@ import React from "react"
 export const dinero = (n) => `$${(parseFloat(n) || 0).toFixed(2)}`
 const pctTxt = (n) => `${Number(n) % 1 === 0 ? Number(n) : Number(n).toFixed(2)}%`
 
-export const hayDescuento = (precios) => Number(precios?.descuento_porcentaje) > 0
+const esMontoFijo = (precios) => precios?.descuento_tipo === "monto"
+export const hayDescuento = (precios) =>
+  Number(precios?.descuento_porcentaje) > 0 || (esMontoFijo(precios) && Number(precios?.descuento_monto) > 0)
+
+// "Descuento 10% (sobre el precio final)" o, por monto fijo, "Descuento $10.00 por entrada (3 entradas)"
+const etiquetaDescuento = (precios) => {
+  if (!esMontoFijo(precios)) return `Descuento ${pctTxt(precios.descuento_porcentaje)} (sobre el precio final):`
+  const porCompra = precios.descuento_monto_por === "compra"
+  const entradas = Number(precios.descuento_entradas) || 0
+  return `Descuento ${dinero(precios.descuento_valor_unitario)} ${porCompra ? "por compra" : `por entrada (${entradas} ${entradas === 1 ? "entrada" : "entradas"})`}:`
+}
 const sobreBase = (precios) => precios?.descuento_aplica_sobre === "base"
 
 const Fila = ({ etiqueta, valor, className = "", fuerte = false }) => (
@@ -50,7 +60,7 @@ export function FilasTotal({ precios, etiquetaTotal = "Total" }) {
       <Fila etiqueta="Total sin descuento:" valor={<s className="text-muted">{dinero(precios.total_sin_descuento)}</s>} />
       {!sobreBase(precios) && (
         <Fila
-          etiqueta={<span className="text-success">Descuento {pctTxt(precios.descuento_porcentaje)} (sobre el precio final):</span>}
+          etiqueta={<span className="text-success">{etiquetaDescuento(precios)}</span>}
           valor={<span className="text-success">-{dinero(ahorro)}</span>}
         />
       )}

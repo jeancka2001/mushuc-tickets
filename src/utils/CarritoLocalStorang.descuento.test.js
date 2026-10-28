@@ -9,12 +9,14 @@ const carrito = (precio = 100, cantidad = 1, comision = 2) => [{
   cantidad, valor: precio, localidad: "VIP", nombreConcierto: "Show",
   localidaEspacio: { precio_normal: String(precio), precio_discapacidad: "0", comision_boleto: String(comision) },
 }]
-function preparar({ pct = 0, sobre = "final", metodo = "Efectivo-Local", items = carrito() } = {}) {
+function preparar({ pct = 0, sobre = "final", metodo = "Efectivo-Local", items = carrito(), monto = null } = {}) {
   sessionStorage.clear()
   sessionStorage.setItem("infoevento", JSON.stringify(EVENTO))
   sessionStorage.setItem(CarritoTicket, JSON.stringify(items))
   sessionStorage.setItem(Metodos, metodo)
   if (pct) GuardarDescuentoLinkPublico({ nombre: "Radio", porcentaje: pct, codigoEvento: "ABC123", aplica_sobre: sobre }, "TICKETS1234")
+  // Monto fijo en dolares: { valor, por: "entrada" | "compra" }
+  if (monto) GuardarDescuentoLinkPublico({ nombre: "Radio", tipo_descuento: "monto", monto_descuento: monto.valor, monto_por: monto.por, porcentaje: 0, codigoEvento: "ABC123", aplica_sobre: "final" }, "RADIO10")
 }
 const r2 = (n) => Math.round(n * 100) / 100
 
@@ -94,5 +96,57 @@ describe("guardar y leer el descuento por codigo", () => {
     expect(JSON.parse(sessionStorage.getItem("descuentoVentaSel"))).toEqual({ codigo: "TICKETS1234" })
     LimpiarDescuentoVenta()
     expect(ObtenerDescuentoLinkPublico("ABC123")).toBeNull()
+  })
+})
+
+describe("descuento por MONTO FIJO", () => {
+  test("por entrada: resta el monto por cada entrada cobrada del total final (el cobro al backend sigue siendo el bruto)", () => {
+    preparar({ monto: { valor: 10, por: "entrada" }, items: carrito(100, 3, 2) })
+    const v = GetValores()
+    // 300 + 6 comision + 45 iva = 351 bruto
+    expect(v.total).toBe(351)
+    expect(v.total_sin_descuento).toBe(351)
+    expect(v.total_con_descuento).toBe(321)
+    expect(v.descuento_monto).toBe(30)
+    expect(v).toMatchObject({ descuento_tipo: "monto", descuento_valor_unitario: 10, descuento_monto_por: "entrada", descuento_entradas: 3, descuento_aplica_sobre: "final", descuento_porcentaje: 0 })
+    expect(v.descuento_monto_base).toBe(0)
+    expect(v.subtotal).toBe("300.00")
+  })
+
+  test("por compra: se descuenta una sola vez sin importar cuantas entradas", () => {
+    preparar({ monto: { valor: 10, por: "compra" }, items: carrito(100, 3, 2) })
+    const v = GetValores()
+    expect(v.total_con_descuento).toBe(341)
+    expect(v.descuento_monto).toBe(10)
+    expect(v.descuento_monto_por).toBe("compra")
+  })
+
+  test("nunca deja el total en negativo", () => {
+    preparar({ monto: { valor: 500, por: "entrada" } })
+    const v = GetValores()
+    expect(v.total_con_descuento).toBe(0)
+    expect(v.descuento_monto).toBe(117)
+  })
+
+  test("un monto fijo de OTRO evento no se aplica", () => {
+    preparar({ monto: { valor: 10, por: "entrada" } })
+    sessionStorage.setItem("infoevento", JSON.stringify({ codigoEvento: "OTRO99", iva: "1.15" }))
+    const v = GetValores()
+    expect(v.descuento_tipo).toBeNull()
+    expect(v.total_con_descuento).toBe(v.total)
+    expect(v.descuento_monto).toBe(0)
+  })
+
+  test("sin descuento y con porcentaje siguen igual: sin tipo de monto", () => {
+    preparar()
+    expect(GetValores()).toMatchObject({ descuento_tipo: null, descuento_valor_unitario: 0, descuento_entradas: 0 })
+    preparar({ pct: 10 })
+    expect(GetValores()).toMatchObject({ descuento_tipo: "porcentaje", descuento_aplica_sobre: "final" })
+  })
+
+  test("al guardar el codigo se conservan el tipo, el valor y por entrada/compra", () => {
+    sessionStorage.clear()
+    GuardarDescuentoLinkPublico({ nombre: "Radio", tipo_descuento: "monto", monto_descuento: "10", monto_por: "compra", porcentaje: 0, codigoEvento: "ABC123" }, "RADIO10")
+    expect(ObtenerDescuentoLinkPublico("ABC123")).toMatchObject({ tipo_descuento: "monto", monto_descuento: 10, monto_por: "compra" })
   })
 })

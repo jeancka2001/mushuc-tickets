@@ -74,6 +74,7 @@ import { setSpinersli, setPagination } from "StoreRedux/Slice/SuscritorSlice.js"
 import { logWithCallback } from "utilsstile.js/style.js";
 import { AxioBoleteria } from "utils/index.js";
 import { InfoDescuentoLink } from "utils/DescuentosEventoQuery";
+import { textoDescuento } from "utils/descuentoTexto";
 import { metaVerEvento } from "utils/metaPixel";
 import { ofrecerPush } from "utils/pushNotificaciones";
 // PERF: componentes pesados que no hacen falta para pintar la pagina principal
@@ -984,9 +985,12 @@ const IndexFlas = () => {
             confirmBtnBsStyle="success"
             confirmBtnText="Genial"
           >
-            {info.mensaje_motivo
-              ? info.mensaje_motivo
-              : `Obtuviste un ${Number(info.porcentaje)}% de descuento. Se aplicará automáticamente al finalizar tu compra.`}
+            {/* pre-line: respeta los saltos de linea que escribio el admin en el mensaje */}
+            <span style={{ whiteSpace: "pre-line" }}>
+              {info.mensaje_motivo
+                ? info.mensaje_motivo
+                : `Obtuviste ${textoDescuento(info)}. Se aplicará automáticamente al finalizar tu compra.`}
+            </span>
           </SweetAlert>
         )
       } else {
@@ -1061,9 +1065,9 @@ const IndexFlas = () => {
       />
       {descuentoLink && (
         <div className="alert alert-success text-center mb-0 rounded-0 py-2" style={{ fontSize: "0.95em" }}>
-          🎉 {descuentoLink.mensaje_motivo
+          🎉 <span style={{ whiteSpace: "pre-line" }}>{descuentoLink.mensaje_motivo
             ? descuentoLink.mensaje_motivo
-            : `Tienes un ${Number(descuentoLink.porcentaje)}% de descuento`}
+            : `Tienes ${textoDescuento(descuentoLink)}`}</span>
           {" "}<strong>(se aplica al finalizar la compra)</strong>
         </div>
       )}

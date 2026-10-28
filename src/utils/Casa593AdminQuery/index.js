@@ -139,3 +139,13 @@ export const AnalizarPagoCasa593 = (ordenId) => post(`/ordenes/${encodeURICompon
 export const LeerComprobantesOcrCasa593 = (limite = 20) => post("/comprobantes/leer_ocr", { limite })
 // Volver a preguntar a Deuna por las ordenes anuladas / pendientes de los ultimos dias: { revisadas, acreditadas: [ordenId], conProblema }
 export const RevisarPagosDeunaCasa593 = (dias = 3) => post("/deuna/revisar", { dias })
+
+// ---------- Comprobantes repetidos, correo al cliente y galeria de comprobantes ----------
+// Quien mas uso el N° de comprobante de una orden (otros clientes, pagados o no): { veredicto, gravedad, conclusion, recomendacion, coincidencias, resumen }. Solo consulta
+export const AnalizarComprobanteCasa593 = (ordenId) => get(`/ordenes/${encodeURIComponent(ordenId)}/analisis_comprobante`)
+// Todos los N° de comprobante usados en mas de una orden / compra, del mas grave al menos: { total, altas, medias, bajas, grupos }
+export const ComprobantesRepetidosCasa593 = () => get("/comprobantes/repetidos")
+// Correo al cliente de la orden (el servidor toma el destinatario de la orden): { success, destino, message }
+export const EnviarCorreoCasa593 = (ordenId, asunto, mensaje) => post(`/ordenes/${encodeURIComponent(ordenId)}/enviar_correo`, { asunto, mensaje })
+// Galeria "Comprobantes de pago -> Casa 593": { data: [{ orden_id, comprobante_url, estado, numero_comprobante, comprobante_repetido, foto_repetida, cuenta_externa, ... }] }
+export const ComprobantesCasa593 = (params) => get("/comprobantes", params)

@@ -21,6 +21,7 @@ import { Metodos, ComisionesPago } from 'utils/constantes';
 import { logWithCallback } from 'utilsstile.js/style';
 import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery';
 import { ListarDescuentosVendedor, InfoDescuentoLink } from 'utils/DescuentosEventoQuery';
+import { textoDescuento } from 'utils/descuentoTexto';
 import SeccionFisicosVenta, { useBoletosFisicosVenta } from 'views/Components/BoletosFisicos/SeccionFisicosVenta';
 let { atencion, diners, visas, paypal } = bancos
 
@@ -152,7 +153,7 @@ function ModalPago(props) {
     // siempre de ahi, para no duplicar la formula (y no volver a ignorar
     // aplica_sobre como pasaba antes).
     const totalConDescuentoTxt = (() => {
-        const pctActivo = descuentoVendSel ? Number(descuentoVendSel.porcentaje) : (descLinkPublico ? Number(descLinkPublico.porcentaje) : 0)
+        const pctActivo = descuentoVendSel ? Number(descuentoVendSel.porcentaje) : (descLinkPublico ? (descLinkPublico.tipo_descuento === 'monto' ? Number(descLinkPublico.monto_descuento) : Number(descLinkPublico.porcentaje)) : 0)
         if (!pctActivo) return null
         const neto = parseFloat(GetValores()?.total_con_descuento || 0)
         return neto ? neto.toFixed(2) : null
@@ -930,9 +931,9 @@ function ModalPago(props) {
                         {descuentosVend.length === 0 && descLinkPublico && (
                             <div className='pb-3'>
                                 <div className='alert alert-success py-2 mb-0' style={{ fontSize: '0.95em' }}>
-                                    🎉 {descLinkPublico.mensaje_motivo
+                                    🎉 <span style={{ whiteSpace: 'pre-line' }}>{descLinkPublico.mensaje_motivo
                                         ? descLinkPublico.mensaje_motivo
-                                        : `Descuento del ${Number(descLinkPublico.porcentaje)}% aplicado`}
+                                        : `Descuento de ${textoDescuento(descLinkPublico).replace(' de descuento', '')} aplicado`}</span>
                                 </div>
                             </div>
                         )}

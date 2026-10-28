@@ -23,6 +23,15 @@ export const textoPedirDiferencia = ({ nombre, ordenId, recibidoCentavos, espera
     return `Hola${nombre ? ` ${String(nombre).trim().split(/\s+/)[0]}` : ""} 👋 Recibimos tu transferencia para La Casa 593 (orden ${ordenId}) por ${centavosATexto(recibidoCentavos)}, ` +
         `pero el total era ${centavosATexto(esperadoCentavos)}: faltan ${centavosATexto(falta)}. ¿Puedes transferir la diferencia y enviarnos el comprobante por este medio? ¡Gracias!`;
 };
+export const textoPedirComprobanteRepetido = ({ nombre, ordenId, numero, paquete, monto }) =>
+    `Hola${nombre ? ` ${String(nombre).trim().split(/\s+/)[0]}` : ""} 👋 Revisamos tu pago de La Casa 593 (orden ${ordenId}${paquete ? `, ${paquete}` : ""}${monto ? `, ${centavosATexto(monto * 100)}` : ""}).
+
+` +
+    `El número de comprobante${numero ? ` ${numero}` : ""} ya fue usado en otra compra, por eso todavía no podemos acreditar tus votos.
+
+` +
+    `Por favor respóndenos a este correo con la foto del comprobante de TU transferencia (debe verse tu nombre, la fecha, el monto y el número de comprobante). ` +
+    `Tu orden sigue reservada con el mismo paquete, no hace falta comprar otra. ¡Gracias!`;
 export const linkPedirDiferenciaWhatsApp = (datos, telefono) => linkWhatsApp(telefono, textoPedirDiferencia(datos));
 export const linkPedirDiferenciaCorreo = (datos, correo) =>
     `mailto:${String(correo || "").trim()}?subject=${encodeURIComponent(`Orden ${datos.ordenId} de La Casa 593: falta parte del pago`)}&body=${encodeURIComponent(textoPedirDiferencia(datos))}`;

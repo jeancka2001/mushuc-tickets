@@ -2,7 +2,7 @@ jest.mock("axios", () => ({ post: jest.fn(), get: jest.fn() }))
 jest.mock("utils/DatosUsuarioLocalStorag", () => ({ getUsuario: () => "token-sesion" }))
 
 const axios = require("axios")
-const { AprobarTransferenciaCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593 } = require("./index")
+const { AprobarTransferenciaCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, EnviarCorreoCasa593, AnalizarComprobanteCasa593, ComprobantesRepetidosCasa593, ComprobantesCasa593 } = require("./index")
 
 const DUPLICADO = { success: false, codigo: "COMPROBANTE_DUPLICADO", mensaje: "El comprobante 123456 ya se usó en la compra de tickets #501 (Pagado)" }
 const URL = "https://api.t-ickets.com/ms_login/api/v1/casa593_admin/ordenes/o%2F1/aprobar_transferencia"
@@ -56,4 +56,21 @@ test("comentar una orden manda solo el texto a su direccion", async () => {
     await ComentarOrdenCasa593("o/1", "Le escribí por WhatsApp")
     expect(axios.post.mock.calls[0][0]).toBe("https://api.t-ickets.com/ms_login/api/v1/casa593_admin/ordenes/o%2F1/comentarios")
     expect(axios.post.mock.calls[0][1]).toEqual({ texto: "Le escribí por WhatsApp" })
+})
+
+test("correo al cliente: solo viajan asunto y mensaje (el destinatario lo pone el servidor desde la orden)", async () => {
+    axios.post.mockResolvedValue({ data: { success: true } })
+    await EnviarCorreoCasa593("o/1", "Asunto", "Mensaje de prueba")
+    expect(axios.post.mock.calls[0][0]).toBe("https://api.t-ickets.com/ms_login/api/v1/casa593_admin/ordenes/o%2F1/enviar_correo")
+    expect(axios.post.mock.calls[0][1]).toEqual({ asunto: "Asunto", mensaje: "Mensaje de prueba" })
+})
+
+test("analisis de comprobantes y galeria: direcciones y filtros (los vacios no se mandan)", async () => {
+    axios.get.mockResolvedValue({ data: { success: true } })
+    await AnalizarComprobanteCasa593("o/1")
+    await ComprobantesRepetidosCasa593()
+    await ComprobantesCasa593({ desde: "2026-10-01", hasta: "", estado: "" })
+    const base = "https://api.t-ickets.com/ms_login/api/v1/casa593_admin"
+    expect(axios.get.mock.calls.map((c) => c[0])).toEqual([`${base}/ordenes/o%2F1/analisis_comprobante`, `${base}/comprobantes/repetidos`, `${base}/comprobantes`])
+    expect(axios.get.mock.calls[2][1].params).toEqual({ desde: "2026-10-01" })
 })

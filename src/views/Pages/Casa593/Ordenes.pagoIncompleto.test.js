@@ -95,7 +95,9 @@ describe("detalle: pago incompleto", () => {
         expect(within(dialogo).getByLabelText("Monto que llegó (USD)")).toHaveValue("1.00")
         const wa = within(dialogo).getAllByRole("link", { name: /Pedir los \$ 0\.60 por WhatsApp/, hidden: true })[0]
         expect(decodeURIComponent(wa.getAttribute("href"))).toContain("Hola Laura")
-        expect(within(dialogo).getAllByRole("link", { name: /Pedir lo que falta por correo/, hidden: true })[0].getAttribute("href")).toContain("mailto:laura@x.com")
+        // el correo ya no abre tu programa de correo (mailto): sale desde el sistema, con el boton de abajo
+        expect(within(dialogo).getAllByRole("button", { name: /Pedir lo que falta por correo/, hidden: true }).length).toBeGreaterThan(0)
+        expect(within(dialogo).queryAllByRole("link", { name: /Pedir lo que falta por correo/, hidden: true })).toHaveLength(0)
         expect(within(dialogo).getByRole("link", { name: "Escribir por WhatsApp", hidden: true }).getAttribute("href")).toBe("https://wa.me/593994123456")
     })
 

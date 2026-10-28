@@ -19,7 +19,8 @@ import Integracion from "./Integracion";
 
 export default function Casa593View() {
     const permitido = puedoVer("casa593");
-    const [pestana, setPestana] = useState(0);
+    // Si vienen de Comprobantes de pago -> Casa 593 con una orden elegida, se abre directo en Órdenes
+    const [pestana, setPestana] = useState(() => { try { return sessionStorage.getItem("casa593_abrir_orden") ? 2 : 0; } catch (_e) { return 0; } });
     const [rango, setRango] = useState({ desde: RANGOS[2].desde(), hasta: RANGOS[2].hasta() });
     const [resumen, setResumen] = useState(null);
     const [error, setError] = useState(null);

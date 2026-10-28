@@ -47,7 +47,7 @@ test("codigo valido: se consulta con cedula y evento, se guarda como el del link
   expect(InfoDescuentoLink).toHaveBeenCalledWith("TICKETS1234", "0502922180", "ABC123")
   expect(JSON.parse(sessionStorage.getItem("descuentoLinkPublico"))).toMatchObject({ codigo: "TICKETS1234", porcentaje: 10, aplica_sobre: "base", codigoEvento: "ABC123" })
   expect(JSON.parse(sessionStorage.getItem("descuentoVentaSel"))).toEqual({ codigo: "TICKETS1234" })
-  expect(screen.getByText(/aplicado \(10% de descuento\)/)).toBeTruthy()
+  expect(screen.getByText(/10% de descuento/)).toBeTruthy()
 })
 
 test("codigo invalido: muestra el motivo y no guarda nada", async () => {
@@ -95,4 +95,36 @@ test("si un vendedor eligio un descuento a mano, la casilla no se muestra", () =
   sessionStorage.setItem("descuentoVentaSel", JSON.stringify({ id: 7, porcentaje: 5 }))
   const { container } = montar()
   expect(container.innerHTML).toBe("")
+})
+
+test("descuento por MONTO FIJO: se guarda el tipo, el valor y por entrada/compra, y se muestra con dolares", async () => {
+  InfoDescuentoLink.mockResolvedValue({ success: true, data: { valido: true, tipo_descuento: "monto", monto_descuento: 10, monto_por: "entrada", porcentaje: 0, codigoEvento: "ABC123", nombre: "Radio", aplica_sobre: "final" } })
+  montar()
+  abrirYEscribir("radio10")
+  fireEvent.click(screen.getByText("Aplicar"))
+  await waitFor(() => expect(sessionStorage.getItem("descuentoLinkPublico")).not.toBeNull())
+  expect(JSON.parse(sessionStorage.getItem("descuentoLinkPublico"))).toMatchObject({ codigo: "RADIO10", tipo_descuento: "monto", monto_descuento: 10, monto_por: "entrada", porcentaje: 0 })
+  expect(screen.getByText(/\$10\.00 de descuento por entrada/)).toBeTruthy()
+})
+
+test("Escape cierra la casilla y Cancelar tambien; el codigo escrito no se conserva", () => {
+  montar()
+  fireEvent.click(screen.getByText(/Código de descuento/))
+  fireEvent.change(screen.getByPlaceholderText(/Escribe o pega/), { target: { value: "ABCD" } })
+  fireEvent.keyDown(screen.getByPlaceholderText(/Escribe o pega/), { key: "Escape" })
+  expect(screen.queryByPlaceholderText(/Escribe o pega/)).toBeNull()
+  fireEvent.click(screen.getByText(/Código de descuento/))
+  expect(screen.getByPlaceholderText(/Escribe o pega/).value).toBe("")
+  fireEvent.click(screen.getByText("Cancelar"))
+  expect(screen.queryByPlaceholderText(/Escribe o pega/)).toBeNull()
+})
+
+test("el error queda anunciado (role alert) y unido al campo", async () => {
+  InfoDescuentoLink.mockResolvedValue({ success: false, data: { valido: false, motivo: "Este descuento ya caducó" } })
+  montar()
+  abrirYEscribir("VIEJO123")
+  fireEvent.click(screen.getByText("Aplicar"))
+  const aviso = await screen.findByRole("alert")
+  expect(aviso.textContent).toBe("Este descuento ya caducó")
+  expect(screen.getByPlaceholderText(/Escribe o pega/).getAttribute("aria-describedby")).toBe(aviso.id)
 })

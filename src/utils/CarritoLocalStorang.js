@@ -8,6 +8,7 @@ import {
 import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style"
 import { sub } from "date-fns"
+import { montoDescontado } from "./descuentoTexto"
 let PViten = []
 let PVsilla = []
 
@@ -363,6 +364,21 @@ export function aplicaComisionBoletoParaMetodo(metodo) {
 // descuentoVentaSel:{id, porcentaje, aplica_sobre} (ModalPago.js lo completa
 // con el detalle de ListarDescuentosVendedor al elegirlo) -- se resuelve mas
 // abajo en obtenerDescuentoActivo(), junto con este de link publico.
+// Descuento por MONTO FIJO guardado del link / codigo ({ montoUnitario, montoPor }) o null. Solo vale para el evento actual.
+function obtenerMontoDescuentoLink() {
+    try {
+        const link = JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null")
+        if (!link || link.tipo_descuento !== "monto") return null
+        const evento = JSON.parse(sessionStorage.getItem("infoevento") || "null")
+        if (link.codigoEvento && evento?.codigoEvento && String(link.codigoEvento) !== String(evento.codigoEvento)) return null
+        const montoUnitario = Number(link.monto_descuento)
+        if (!Number.isFinite(montoUnitario) || montoUnitario <= 0) return null
+        return { montoUnitario, montoPor: link.monto_por === "compra" ? "compra" : "entrada" }
+    } catch (_error) {
+        return null
+    }
+}
+
 function obtenerPorcentajeDescuentoLink() {
     try {
         const link = JSON.parse(sessionStorage.getItem("descuentoLinkPublico") || "null")
@@ -416,6 +432,11 @@ function obtenerDescuentoActivo() {
             }
         }
     } catch (_error) { /* noop */ }
+    // Monto fijo en dolares (solo por link / codigo): siempre se resta del total final
+    const montoLink = obtenerMontoDescuentoLink()
+    if (montoLink) {
+        return { porcentaje: 0, aplicaSobre: "final", tipo: "monto", ...montoLink }
+    }
     const pctLink = obtenerPorcentajeDescuentoLink()
     if (pctLink > 0) {
         return { porcentaje: pctLink, aplicaSobre: obtenerAplicaSobreDescuentoLink() }
@@ -483,6 +504,9 @@ export function GetValores() {
         const porcentajeDescuentoLink = descuentoActivo.porcentaje
         const aplicaSobreDescuentoLink = descuentoActivo.aplicaSobre
         const descuentaPrecioBase = porcentajeDescuentoLink > 0 && aplicaSobreDescuentoLink === "base"
+        const descuentoEsMonto = descuentoActivo.tipo === "monto"
+        // Entradas que se cobran (con factor de boletos, un paquete cuenta como 1): lo que multiplica un monto "por entrada"
+        let entradasCobradas = 0
         // Valor de cada linea ANTES de aplicar el descuento al precio base: sirve para mostrar
         // "precio normal" vs "precio con descuento" (no cambia ningun calculo).
         const valoresSinDescuento = []
@@ -491,6 +515,7 @@ export function GetValores() {
             const cantidadAsientos = parseInt(tienda2.cantidad) || 0
             const cantidadCobro = factorBoletos > 1 ? Math.ceil(cantidadAsientos / factorBoletos) : cantidadAsientos
             tienda2.cantidad_cobro = cantidadCobro
+            entradasCobradas += cantidadCobro
             //tienda2.localidaEspacio.descuento>0
             if (false) {
                 let descuento = "1." + tienda2.localidaEspacio.descuento
@@ -569,9 +594,15 @@ export function GetValores() {
         // RegistraCompra.controller.js).
         // `total_con_descuento` es solo para PINTAR el precio real en
         // pantalla (ModalFormasPago.js) antes de llegar a ModalPago.
-        const totalConDescuentoLink = (porcentajeDescuentoLink > 0 && !descuentaPrecioBase)
-            ? Math.round(total * (1 - porcentajeDescuentoLink / 100) * 100) / 100
-            : parseFloat(total.toFixed(2))
+        // Monto fijo: se resta del total BRUTO (el mismo que recibe el backend) sin bajar de $0, igual que calcularDescuentoMonto
+        const montoFijoDescontado = descuentoEsMonto
+            ? montoDescontado({ bruto: parseFloat(total.toFixed(2)), montoUnitario: descuentoActivo.montoUnitario, montoPor: descuentoActivo.montoPor, entradas: entradasCobradas })
+            : 0
+        const totalConDescuentoLink = descuentoEsMonto
+            ? Math.round((parseFloat(total.toFixed(2)) - montoFijoDescontado) * 100) / 100
+            : (porcentajeDescuentoLink > 0 && !descuentaPrecioBase)
+                ? Math.round(total * (1 - porcentajeDescuentoLink / 100) * 100) / 100
+                : parseFloat(total.toFixed(2))
 
         // Lo que se pagaria SIN el descuento (mismas formulas de arriba, con el precio original):
         // con el precio base descontado el desglose ya viene reducido, y el cliente tiene que poder
@@ -580,7 +611,7 @@ export function GetValores() {
         const ivaSinDescuento = parseInt(ivados) == 0 ? (gravableSinDescuento * parseFloat(ivados)) : gravableSinDescuento * parseFloat(ivaConfigurado)
         const comisionBancariaSinDescuento = gravableSinDescuento > 0 ? (gravableSinDescuento + ivaSinDescuento) * porcentajeBancario : 0
         const totalSinDescuento = gravableSinDescuento + comision + ivaSinDescuento + comisionBancariaSinDescuento + recargoEspecial + (subtotalSinDescuento - gravableSinDescuento)
-        const hayDescuento = porcentajeDescuentoLink > 0
+        const hayDescuento = porcentajeDescuentoLink > 0 || (descuentoEsMonto && montoFijoDescontado > 0)
         const totalSinDescuentoRedondeado = parseFloat(totalSinDescuento.toFixed(2))
 
         let precios = {
@@ -601,6 +632,11 @@ export function GetValores() {
             // arriba: usar SOLO para mostrar en pantalla, nunca para armar el
             // payload que se manda al backend.
             descuento_porcentaje: porcentajeDescuentoLink,
+            // 'monto' = valor fijo en dolares (por entrada o por compra); null si no hay descuento por monto
+            descuento_tipo: descuentoEsMonto ? "monto" : (porcentajeDescuentoLink > 0 ? "porcentaje" : null),
+            descuento_valor_unitario: descuentoEsMonto ? descuentoActivo.montoUnitario : 0,
+            descuento_monto_por: descuentoEsMonto ? descuentoActivo.montoPor : null,
+            descuento_entradas: descuentoEsMonto ? entradasCobradas : 0,
             total_con_descuento: totalConDescuentoLink,
             // Desglose "antes y despues" para pintar el descuento (solo pantalla):
             //  - 'base': el descuento ya esta dentro de subtotal/iva/comision_bancaria; subtotal_sin_descuento
@@ -655,6 +691,10 @@ export function GuardarDescuentoLinkPublico(info, codigo) {
         nombre: info.nombre,
         mensaje_motivo: info.mensaje_motivo || null,
         porcentaje: Number(info.porcentaje),
+        // monto fijo en dolares ('monto') o porcentaje (por defecto)
+        tipo_descuento: info.tipo_descuento === "monto" ? "monto" : "porcentaje",
+        monto_descuento: info.tipo_descuento === "monto" ? Number(info.monto_descuento) : null,
+        monto_por: info.monto_por === "compra" ? "compra" : "entrada",
         codigoEvento: info.codigoEvento,
         // 'base' o 'final' -- ver obtenerAplicaSobreDescuentoLink
         aplica_sobre: info.aplica_sobre === "base" ? "base" : "final",

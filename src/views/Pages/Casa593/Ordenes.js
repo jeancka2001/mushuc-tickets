@@ -17,8 +17,10 @@ import {
     AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
     OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
 } from "utils/Casa593AdminQuery";
+import CorreoCliente from "./CorreoCliente";
+import { AvisoComprobante, RepetidosDialog } from "./AnalisisComprobante";
 import {
-    bloque, chipEstado, dinero, ESTADOS_ORDEN, estiloTabla, exportarExcel, formatearFecha, linkAvisoAprobada, linkPedirDiferenciaCorreo, linkPedirDiferenciaWhatsApp,
+    bloque, chipEstado, dinero, ESTADOS_ORDEN, estiloTabla, exportarExcel, formatearFecha, linkAvisoAprobada, linkPedirDiferenciaWhatsApp,
     linkWhatsApp, textoMetodo, tieneTelefono, tituloBloque,
 } from "./comunes";
 
@@ -77,6 +79,7 @@ const TIPOS_COMENTARIO = {
     RECHAZO: { texto: "Rechazo", color: "warning" },
     ANULACION: { texto: "Anulación", color: "default" },
     DIFERENCIA: { texto: "Pago incompleto", color: "info" },
+    CONTACTO: { texto: "Correo al cliente", color: "secondary" },
 };
 const etiquetaComentario = (tipo, pequena = true) => {
     const t = TIPOS_COMENTARIO[tipo] || TIPOS_COMENTARIO.COMENTARIO;
@@ -189,7 +192,8 @@ export function LecturaComprobante({ lectura, montoOrden }) {
 }
 
 // Botones para escribirle al cliente: WhatsApp (si hay telefono) y correo (si hay correo). Con `diferencia` el mensaje ya pide lo que falta
-function ContactoCliente({ telefono, correo, nombre, ordenId, diferencia = null, tamano = "small" }) {
+function ContactoCliente({ telefono, correo, nombre, ordenId, diferencia = null, tamano = "small", onEnviado = null }) {
+    const [correoAbierto, setCorreoAbierto] = useState(false);
     const datos = diferencia ? { nombre, ordenId, recibidoCentavos: diferencia.recibidoCentavos, esperadoCentavos: diferencia.esperadoCentavos } : null;
     const hayTel = tieneTelefono(telefono);
     const hayCorreo = /\S+@\S+/.test(String(correo || ""));
@@ -203,10 +207,13 @@ function ContactoCliente({ telefono, correo, nombre, ordenId, diferencia = null,
                 </Button>
             ) : null}
             {hayCorreo ? (
-                <Button size={tamano} variant="outlined" startIcon={<EmailOutlinedIcon />} href={datos ? linkPedirDiferenciaCorreo(datos, correo) : `mailto:${String(correo).trim()}`}>
+                // El correo sale desde el sistema (no abre tu programa de correo): el panel dice si salio o no y deja un comentario
+                <Button size={tamano} variant="outlined" startIcon={<EmailOutlinedIcon />} onClick={() => setCorreoAbierto(true)}>
                     {datos ? "Pedir lo que falta por correo" : "Escribir por correo"}
                 </Button>
             ) : null}
+            {hayCorreo ? <CorreoCliente abierto={correoAbierto} onClose={() => setCorreoAbierto(false)} ordenId={ordenId} correo={String(correo).trim()} nombre={nombre}
+                diferencia={datos ? { recibidoCentavos: diferencia.recibidoCentavos, esperadoCentavos: diferencia.esperadoCentavos } : null} onEnviado={onEnviado} /> : null}
         </Box>
     );
 }
@@ -377,7 +384,7 @@ function ComentariosOrden({ comentarios, ordenId, onComentar }) {
     );
 }
 
-function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, version = 0 }) {
+function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
     const [datos, setDatos] = useState(null);
     const [ampliada, setAmpliada] = useState(false);
     const [analisis, setAnalisis] = useState(null);
@@ -402,7 +409,8 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
     const fila = (titulo, valor) => (<TableRow><TableCell sx={{ width: 190, color: "text.secondary" }}>{titulo}</TableCell><TableCell>{valor ?? "—"}</TableCell></TableRow>);
     const nombre = o ? (o.cliente_nombre || datos.cliente?.nombre || "") : "";
     const correo = o ? (o.cliente_correo || datos.cliente?.correo || "") : "";
-    const contacto = o ? { telefono: o.telefono, correo, nombre } : null;
+    const contacto = o ? { telefono: o.telefono, correo, nombre, onEnviado: onRefrescar } : null;
+    const numeroComprobante = o ? (String(o.referencia_pago || "").startsWith("TRF-") ? String(o.referencia_pago).slice(4) : o.respuesta_pago?.ocr?.numero || "") : "";
     const incompleto = o ? pagoIncompleto({ ...o, ocr_monto_centavos: datos.ocr_monto_centavos }) : null;
     return (
         <Dialog open={!!ordenId} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
@@ -417,6 +425,13 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                 {!datos ? <Typography color="text.secondary">Cargando...</Typography> : !o ? <Alert severity="error">No se pudo cargar la orden</Alert> : (
                     <>
                         <FranjaMontos o={o} />
+
+                        {datos.cuenta_externa ? (
+                            <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
+                                <b>Pago a una cuenta de COMPUTECNICSNET S.A. (Speed, otra empresa).</b> Estos pagos tardan en llegar y pueden ser falsos: no se aprueban
+                                solos. Antes de aprobar, verifica en el banco de Speed que el dinero ya llegó.
+                            </Alert>
+                        ) : null}
 
                         {incompleto ? (
                             <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
@@ -463,11 +478,16 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
 
                         {o.metodo_pago === "TRANSFERENCIA" ? <LecturaComprobante lectura={o.respuesta_pago} montoOrden={o.monto} /> : null}
 
-                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "")} orden={o} duplicado={datos.duplicado}
+                        {datos.duplicados?.length ? (
+                            <AvisoComprobante ordenId={o.orden_id} numero={numeroComprobante} duplicados={datos.duplicados} contacto={contacto}
+                                paquete={o.paquete_nombre} monto={o.monto} onEnviado={onRefrescar} onAbrirOrden={onAbrirOrden} />
+                        ) : null}
+
+                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "")} orden={o} duplicado={datos.duplicados?.length ? null : datos.duplicado}
                             esperadoCentavos={datos.esperado_centavos} ocrMontoCentavos={datos.ocr_monto_centavos} contacto={contacto}
                             onAprobar={onAprobar} onRechazar={onRechazar} onGuardarNumero={onGuardarNumero} onAnular={onAnular} /> : null}
 
-                        {o.estado !== "EN_REVISION" && datos.duplicado ? (
+                        {o.estado !== "EN_REVISION" && datos.duplicado && !datos.duplicados?.length ? (
                             <Alert severity="error" sx={{ mb: 3 }}>El N° de comprobante <b>{o.respuesta_pago?.ocr?.numero}</b> ya se usó en <b>{datos.duplicado.texto}</b>.</Alert>
                         ) : null}
 
@@ -552,7 +572,15 @@ export default function Ordenes({ rango, notificar }) {
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
     const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, metodosActivos: true });
     const [cargando, setCargando] = useState(false);
-    const [detalle, setDetalle] = useState(null);
+    // Desde Comprobantes de pago -> Casa 593 se abre directo la orden elegida (la pagina deja su id en sessionStorage)
+    const [detalle, setDetalle] = useState(() => {
+        try {
+            const id = sessionStorage.getItem("casa593_abrir_orden");
+            if (id) sessionStorage.removeItem("casa593_abrir_orden");
+            return id || null;
+        } catch (_e) { return null; }
+    });
+    const [repetidosAbierto, setRepetidosAbierto] = useState(false);
     const [versionDetalle, setVersionDetalle] = useState(0);
     const [trabajando, setTrabajando] = useState("");
 
@@ -789,6 +817,7 @@ export default function Ordenes({ rango, notificar }) {
                 {resp.metodosActivos ? (
                     <>
                         <Button variant="outlined" color="info" disabled={!!trabajando} onClick={leerComprobantes}>{trabajando === "ocr" ? "Leyendo..." : "Leer comprobantes con OCR"}</Button>
+                        <Button variant="outlined" color="error" startIcon={<FactCheckIcon />} disabled={!!trabajando} onClick={() => setRepetidosAbierto(true)}>Comprobantes repetidos</Button>
                         <Button variant="outlined" color="warning" disabled={!!trabajando} onClick={revisarDeuna}>{trabajando === "deuna" ? "Revisando..." : "Revisar pagos Deuna"}</Button>
                     </>
                 ) : null}
@@ -837,7 +866,9 @@ export default function Ordenes({ rango, notificar }) {
                 {...estiloTabla}
             />
             <DetalleOrden ordenId={detalle} version={versionDetalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar}
-                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} />
+                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar}
+                onRefrescar={() => { setVersionDetalle((v) => v + 1); cargar(); }} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
+            <RepetidosDialog abierto={repetidosAbierto} onClose={() => setRepetidosAbierto(false)} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
         </Box>
     );
 }

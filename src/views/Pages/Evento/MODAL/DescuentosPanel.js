@@ -15,6 +15,7 @@ import {
   GenerarCodigoDescuento,
 } from "utils/DescuentosEventoQuery";
 import { GetUserList } from "utils/QueryUser";
+import { valorDescuento } from "utils/descuentoTexto";
 
 /* Tipos de descuento (%) configurables por evento -- ver
    MS-LOGIN-BOLETERIA/src/function/descuentos.js.
@@ -28,6 +29,11 @@ const FORM_VACIO = {
   id: null,
   nombre: "",
   porcentaje: "",
+  // 'porcentaje' (como siempre) o 'monto' = un valor fijo en dolares, por entrada o por compra. El monto fijo
+  // solo se ofrece por link / codigo y siempre se resta del total final.
+  tipo_descuento: "porcentaje",
+  monto_descuento: "",
+  monto_por: "entrada",
   mensaje_motivo: "",
   activo: true,
   // 'final' (default) = el % resta del total ya armado (como siempre).
@@ -146,7 +152,10 @@ function DescuentosPanel({ codigoEvento }) {
     setForm({
       id: d.id,
       nombre: d.nombre || "",
-      porcentaje: String(d.porcentaje ?? ""),
+      porcentaje: d.tipo_descuento === "monto" ? "" : String(d.porcentaje ?? ""),
+      tipo_descuento: d.tipo_descuento === "monto" ? "monto" : "porcentaje",
+      monto_descuento: d.tipo_descuento === "monto" ? String(d.monto_descuento ?? "") : "",
+      monto_por: d.monto_por === "compra" ? "compra" : "entrada",
       mensaje_motivo: d.mensaje_motivo || "",
       activo: !!d.activo,
       aplica_sobre: d.aplica_sobre === "base" ? "base" : "final",
@@ -193,34 +202,42 @@ function DescuentosPanel({ codigoEvento }) {
   const guardar = async () => {
     if (!form) return;
     const nombre = form.nombre.trim();
+    const esMonto = form.tipo_descuento === "monto";
     const pct = Number(form.porcentaje);
+    const monto = Number(String(form.monto_descuento).replace(",", "."));
     if (!nombre) return toast("Ponle un nombre al descuento", false);
-    if (!(pct > 0 && pct <= 100)) return toast("El porcentaje debe estar entre 0 y 100", false);
+    if (esMonto) {
+      if (!(monto > 0 && monto <= 10000)) return toast("El monto debe ser mayor a $0 y menor a $10,000", false);
+    } else if (!(pct > 0 && pct <= 100)) return toast("El porcentaje debe estar entre 0 y 100", false);
 
     const yaTeniaLink = !!form._codigo_link;
-    const codigoEscrito = form.ofrecer_link ? limpiarCodigo(form.codigo) : "";
+    // Un monto fijo siempre va por link / codigo
+    const ofrecerLink = esMonto || form.ofrecer_link;
+    const codigoEscrito = ofrecerLink ? limpiarCodigo(form.codigo) : "";
     if (codigoEscrito && !CODIGO_VALIDO.test(codigoEscrito)) {
       return toast("El código debe tener de 4 a 24 caracteres: solo letras, números, guion o guion bajo", false);
     }
     const parms = {
       ...(form.id ? { id: form.id } : { codigoEvento }),
       nombre,
-      porcentaje: pct,
+      ...(esMonto
+        ? { tipo_descuento: "monto", monto_descuento: monto, monto_por: form.monto_por === "compra" ? "compra" : "entrada" }
+        : { tipo_descuento: "porcentaje", porcentaje: pct }),
       mensaje_motivo: form.mensaje_motivo.trim(),
       activo: !!form.activo,
-      aplica_sobre: form.aplica_sobre === "base" ? "base" : "final",
-      fecha_inicio: form.ofrecer_link && form.fecha_inicio ? form.fecha_inicio : "",
-      fecha_fin: form.ofrecer_link && form.fecha_fin ? form.fecha_fin : "",
-      max_usos: form.ofrecer_link && form.max_usos !== "" ? parseInt(form.max_usos, 10) : null,
+      aplica_sobre: !esMonto && form.aplica_sobre === "base" ? "base" : "final",
+      fecha_inicio: ofrecerLink && form.fecha_inicio ? form.fecha_inicio : "",
+      fecha_fin: ofrecerLink && form.fecha_fin ? form.fecha_fin : "",
+      max_usos: ofrecerLink && form.max_usos !== "" ? parseInt(form.max_usos, 10) : null,
       usos_por_cedula:
-        form.ofrecer_link && form.usos_por_cedula !== ""
+        ofrecerLink && form.usos_por_cedula !== ""
           ? parseInt(form.usos_por_cedula, 10)
           : null,
-      usuarios: form.usuarios,
+      usuarios: esMonto ? [] : form.usuarios,
       // Generar el codigo si se pidio link y aun no hay; quitarlo si se
       // desmarco el link en un descuento que si tenia.
-      generar_link: form.ofrecer_link && !yaTeniaLink,
-      quitar_link: !form.ofrecer_link && yaTeniaLink,
+      generar_link: ofrecerLink && !yaTeniaLink,
+      quitar_link: !ofrecerLink && yaTeniaLink,
       // Solo se manda si lo escribieron (o generaron); vacio = el servidor genera uno solo / conserva el actual
       ...(codigoEscrito ? { codigo: codigoEscrito } : {}),
     };
@@ -268,7 +285,9 @@ function DescuentosPanel({ codigoEvento }) {
       const data = await GuardarDescuentoEvento({
         id: d.id,
         nombre: d.nombre,
-        porcentaje: Number(d.porcentaje),
+        ...(d.tipo_descuento === "monto"
+          ? { tipo_descuento: "monto", monto_descuento: Number(d.monto_descuento), monto_por: d.monto_por === "compra" ? "compra" : "entrada" }
+          : { porcentaje: Number(d.porcentaje) }),
         mensaje_motivo: d.mensaje_motivo || "",
         activo: !d.activo,
         aplica_sobre: d.aplica_sobre === "base" ? "base" : "final",
@@ -371,21 +390,76 @@ function DescuentosPanel({ codigoEvento }) {
                 placeholder="Ej: Promo radio X"
               />
             </div>
-            <div className="col-6 col-md-3 mb-2">
-              <label className="form-label mb-1">Porcentaje *</label>
-              <div className="input-group input-group-sm">
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  className="form-control"
-                  value={form.porcentaje}
-                  onChange={(e) => setCampo("porcentaje", e.target.value)}
-                />
-                <span className="input-group-text">%</span>
+            <div className="col-12 mb-2">
+              <label className="form-label mb-1 d-block">Tipo de descuento</label>
+              <div className="d-flex flex-wrap gap-3">
+                <label className="d-flex align-items-center gap-2 mb-0" style={{ cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="tipo_descuento"
+                    checked={form.tipo_descuento !== "monto"}
+                    onChange={() => setCampo("tipo_descuento", "porcentaje")}
+                  />
+                  <span>Porcentaje <small className="text-muted">(ej. 10% menos)</small></span>
+                </label>
+                <label className="d-flex align-items-center gap-2 mb-0" style={{ cursor: "pointer" }}>
+                  <input
+                    type="radio"
+                    name="tipo_descuento"
+                    checked={form.tipo_descuento === "monto"}
+                    onChange={() => setForm((f) => ({ ...f, tipo_descuento: "monto", ofrecer_link: true }))}
+                  />
+                  <span>Monto fijo en dólares <small className="text-muted">(ej. $10 menos)</small></span>
+                </label>
               </div>
             </div>
+            {form.tipo_descuento === "monto" ? (
+              <>
+                <div className="col-6 col-md-3 mb-2">
+                  <label className="form-label mb-1" htmlFor="descMonto">Monto a descontar *</label>
+                  <div className="input-group input-group-sm">
+                    <span className="input-group-text">$</span>
+                    <input
+                      id="descMonto"
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      className="form-control"
+                      value={form.monto_descuento}
+                      onChange={(e) => setCampo("monto_descuento", e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="col-6 col-md-3 mb-2">
+                  <label className="form-label mb-1" htmlFor="descMontoPor">Se descuenta</label>
+                  <select
+                    id="descMontoPor"
+                    className="form-control form-control-sm"
+                    value={form.monto_por === "compra" ? "compra" : "entrada"}
+                    onChange={(e) => setCampo("monto_por", e.target.value)}
+                  >
+                    <option value="entrada">Por cada entrada</option>
+                    <option value="compra">Una vez por compra</option>
+                  </select>
+                </div>
+              </>
+            ) : (
+              <div className="col-6 col-md-3 mb-2">
+                <label className="form-label mb-1">Porcentaje *</label>
+                <div className="input-group input-group-sm">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    className="form-control"
+                    value={form.porcentaje}
+                    onChange={(e) => setCampo("porcentaje", e.target.value)}
+                  />
+                  <span className="input-group-text">%</span>
+                </div>
+              </div>
+            )}
             <div className="col-6 col-md-3 mb-2 d-flex align-items-end">
               <label className="d-flex align-items-center gap-2" style={{ cursor: "pointer", marginBottom: 6 }}>
                 <input
@@ -397,6 +471,14 @@ function DescuentosPanel({ codigoEvento }) {
               </label>
             </div>
 
+            {form.tipo_descuento === "monto" ? (
+              <div className="col-12 mb-2">
+                <small className="text-muted">
+                  El monto se resta del <b>total final</b> que paga el cliente (nunca baja de $0). Solo se ofrece por
+                  link / código de descuento: no aparece en la lista de los vendedores.
+                </small>
+              </div>
+            ) : (
             <div className="col-12 mb-2">
               <label className="form-label mb-1 d-block">¿Sobre qué se aplica el %?</label>
               <div className="d-flex flex-wrap gap-3">
@@ -420,6 +502,7 @@ function DescuentosPanel({ codigoEvento }) {
                 </label>
               </div>
             </div>
+            )}
 
             <div className="col-12 mb-2">
               <label className="form-label mb-1">
@@ -427,25 +510,30 @@ function DescuentosPanel({ codigoEvento }) {
               </label>
               <textarea
                 className="form-control form-control-sm"
-                rows={2}
+                rows={3}
+                maxLength={400}
                 value={form.mensaje_motivo}
                 onChange={(e) => setCampo("mensaje_motivo", e.target.value)}
-                placeholder="Ej: Obtuviste un 10% de descuento por ser oyente de Radio X"
+                placeholder="Ej: 🎉 Obtuviste un 10% de descuento por ser oyente de Radio X"
               />
+              <small className="text-muted">
+                Puedes usar emojis y varias líneas (Enter): el cliente lo verá igual que lo escribes. Máximo 400 caracteres.
+              </small>
             </div>
 
             <div className="col-12 mb-1">
               <label className="d-flex align-items-center gap-2" style={{ cursor: "pointer" }}>
                 <input
                   type="checkbox"
-                  checked={form.ofrecer_link}
+                  checked={form.ofrecer_link || form.tipo_descuento === "monto"}
+                  disabled={form.tipo_descuento === "monto"}
                   onChange={(e) => setCampo("ofrecer_link", e.target.checked)}
                 />
-                <span>Ofrecer por link / QR público y código de descuento</span>
+                <span>Ofrecer por link / QR público y código de descuento{form.tipo_descuento === "monto" ? " (obligatorio en un monto fijo)" : ""}</span>
               </label>
             </div>
 
-            {form.ofrecer_link && (
+            {(form.ofrecer_link || form.tipo_descuento === "monto") && (
               <div className="row g-2 mx-0 mb-2 p-2 rounded" style={{ background: "#f6f7fb" }}>
                 <div className="col-12">
                   <label className="form-label mb-1">Código de descuento</label>
@@ -518,6 +606,7 @@ function DescuentosPanel({ codigoEvento }) {
               </div>
             )}
 
+            {form.tipo_descuento !== "monto" && (
             <div className="col-12 mb-2">
               <div className="d-flex justify-content-between align-items-center mb-1">
                 <label className="form-label mb-0">
@@ -601,6 +690,7 @@ function DescuentosPanel({ codigoEvento }) {
                 link).
               </small>
             </div>
+            )}
           </div>
 
           <div className="d-flex gap-2 mt-2">
@@ -642,12 +732,14 @@ function DescuentosPanel({ codigoEvento }) {
                   <td>
                     <div className="fw-bold">{d.nombre}</div>
                     {d.mensaje_motivo && (
-                      <small className="text-muted">{d.mensaje_motivo}</small>
+                      <small className="text-muted" style={{ whiteSpace: "pre-line" }}>{d.mensaje_motivo}</small>
                     )}
                   </td>
-                  <td>{Number(d.porcentaje)}%</td>
+                  <td>{valorDescuento(d)}</td>
                   <td>
-                    {d.aplica_sobre === "base"
+                    {d.tipo_descuento === "monto"
+                      ? <small className="badge bg-secondary">Final</small>
+                      : d.aplica_sobre === "base"
                       ? <small className="badge bg-info text-dark">Base</small>
                       : <small className="badge bg-secondary">Final</small>}
                   </td>
@@ -797,7 +889,7 @@ function DescuentosPanel({ codigoEvento }) {
                             <td><small>{r.nombreCompleto || r.cedula || "—"}</small></td>
                             <td><small>{r.descuento_nombre}</small></td>
                             <td><small>{r.origen === "link" ? `link${r.codigo_link ? " " + r.codigo_link : ""}` : "vendedor"}</small></td>
-                            <td>{Number(r.porcentaje)}%</td>
+                            <td>{Number(r.porcentaje) > 0 ? `${Number(r.porcentaje)}%` : "monto fijo"}</td>
                             <td>${Number(r.monto).toFixed(2)}</td>
                             <td><small>{r.forma_pago || "—"}</small></td>
                             <td><small>{r.anulado ? "Uso anulado" : (r.estado_pago || "—")}</small></td>
