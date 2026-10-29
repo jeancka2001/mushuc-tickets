@@ -83,3 +83,9 @@ export const resumenResultados = (r) => {
     if (!malos.length) return ""
     return malos.map(x => `${x.codigo_barras || "?"}: ${x.message}`).join(" | ")
 }
+
+// Mover cortesias (sillas ocupadas sin compra) a sillas libres de la misma localidad. Solo admin. aplicar=false solo revisa
+export const moverCortesias = async (pedido) => {
+    const { data } = await axios.post(`${BASE}/mover_cortesias`, pedido, { headers: headers() })
+    return data
+}

@@ -2,7 +2,8 @@ import { useState } from "react";
 import "../Mesas/mesas.css"
 
 
-export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {} }) => {
+// onCortesia(idsilla): si viene, un clic en una silla ocupada SIN compra (cortesia) la abre para moverla (devuelve true si la tomo)
+export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {}, onCortesia }) => {
     const [tooltip, setTooltip] = useState(null)
 
     const normalizeSillaInfo = (silla) => {
@@ -91,9 +92,12 @@ export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {} }) => {
                     onMouseEnter={(e) => moveTooltip(e, silla)}
                     onMouseMove={(e) => moveTooltip(e, silla)}
                     onMouseLeave={() => setTooltip(null)}
-                    onClick={() => puedeEditar && succesLimit(silla.idsilla, String(silla.silla), infoSilla.cedula, silla.estado, infoSilla.idRegistro)}
+                    onClick={() => {
+                        if (onCortesia && estadoReal === "ocupado" && !Number(silla.id_registraCompra) && onCortesia(silla.idsilla)) return
+                        if (puedeEditar) succesLimit(silla.idsilla, String(silla.silla), infoSilla.cedula, silla.estado, infoSilla.idRegistro)
+                    }}
                     className={`sillas ${estadoReal}`}
-                    style={{ height: '30px', width: '30px', marginLeft: '1px', cursor: puedeEditar ? 'pointer' : 'not-allowed', display: 'flex', textAlign: 'center', justifyContent: 'center', alignItems: 'center', borderRadius: '0.5rem' }} >
+                    style={{ height: '30px', width: '30px', marginLeft: '1px', cursor: puedeEditar || (onCortesia && estadoReal === "ocupado" && !Number(silla.id_registraCompra)) ? 'pointer' : 'not-allowed', display: 'flex', textAlign: 'center', justifyContent: 'center', alignItems: 'center', borderRadius: '0.5rem' }} >
                     {silla.estado !== "none" && (<div className={'px-3 ' + silla.silla + 'd-flex   text-white justify-content-center  '} >
                         <div className="d-flex justify-content-center">
                             <span style={{ fontSize: '0.7em' }}>    {numero} </span>

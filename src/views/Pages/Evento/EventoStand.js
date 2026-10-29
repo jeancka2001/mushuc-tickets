@@ -11,6 +11,8 @@ import MesasViews from "../Mesas/Plantillas/indice";
 import { SillasView } from "./SillasView.js"
 import { logWithCallback } from "utilsstile.js/style";
 import { displayMesaNombre } from "utils/constantes";
+import MoverCortesias from "./MoverCortesias";
+import { esCortesia } from "./moverCortesiasUtil";
 const EventoStandView = () => {
     let { id } = useParams()
     let usehistory = useNavigate()
@@ -21,6 +23,10 @@ const EventoStandView = () => {
     const [global, setGobal] = useState([])
     const [activeTab, setActiveTab] = useState("PRECIOS");
     const { connected, emit, on } = useSocket();
+    // Mover cortesias de silla (solo admin)
+    const esAdminMover = ["admin", "super_admin"].includes(String(useradmin?.perfil || "").trim().toLowerCase())
+    const [moverAbierto, setMoverAbierto] = useState(false)
+    const [moverInicial, setMoverInicial] = useState(null)
 
     // ── Secciones ──
     const [localidades, setLocalidades] = useState([])
@@ -264,6 +270,14 @@ const EventoStandView = () => {
             }, "error")
         }
     }
+    // Clic en una cortesia (ocupada con nombre y SIN compra): el admin la puede mover a otra silla libre
+    const abrirMoverDesde = (idSilla) => {
+        const sillaItem = items.find((it) => Number(it.id ?? it.idsilla ?? it.id_silla) === Number(idSilla))
+        if (!sillaItem || !esCortesia(sillaItem)) return false
+        setMoverInicial({ idLocalidad: sillaItem.id_localidades, idSilla })
+        setMoverAbierto(true)
+        return true
+    }
     const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {
         if (useradmin.perfil === 'suscriptores') return;
         
@@ -363,8 +377,19 @@ const EventoStandView = () => {
     }, [])
     return (<div>
         {alert}
+        {esAdminMover && (
+            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} items={items} localidades={global.filter((g) => g.typo !== "correlativo")}
+                onClose={() => setMoverAbierto(false)} onMovido={() => Evento()} />
+        )}
         <div className="tab-pane active" id="localidades">
             <p className="d-none">Estado: {connected ? "🟢 Conectado" : "🔴 Desconectado"}</p>
+            {esAdminMover && global.some((g) => g.typo !== "correlativo") && (
+                <div className="mb-2 text-end">
+                    <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setMoverInicial(null); setMoverAbierto(true) }}>
+                        Mover cortesías
+                    </button>
+                </div>
+            )}
             {/* Localidades Nav Tabs */}
             <ul className="nav nav-tabs mb-3">
 
@@ -564,6 +589,7 @@ const EventoStandView = () => {
                                         <SillasView
                                             mapa={e}
                                             succesLimit={succesLimit}
+                                            onCortesia={esAdminMover ? abrirMoverDesde : undefined}
                                         />
                                     </div>
                                 </div>
