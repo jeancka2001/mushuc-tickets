@@ -271,12 +271,13 @@ const EventoStandView = () => {
         }
     }
     // Clic en una cortesia (ocupada con nombre y SIN compra): el admin la puede mover a otra silla libre
+    const sillaDe = (idSilla) => items.find((it) => Number(it.id ?? it.idsilla ?? it.id_silla) === Number(idSilla))
+    const esSillaMovible = (idSilla) => { const it = sillaDe(idSilla); return !!it && esCortesia(it) }
     const abrirMoverDesde = (idSilla) => {
-        const sillaItem = items.find((it) => Number(it.id ?? it.idsilla ?? it.id_silla) === Number(idSilla))
-        if (!sillaItem || !esCortesia(sillaItem)) return false
-        setMoverInicial({ idLocalidad: sillaItem.id_localidades, idSilla })
+        const it = sillaDe(idSilla)
+        if (!it) return
+        setMoverInicial({ idLocalidad: it.id_localidades, idSilla })
         setMoverAbierto(true)
-        return true
     }
     const succesLimit = (me, datos, cedulas, estado, id_registraCompra) => {
         if (useradmin.perfil === 'suscriptores') return;
@@ -590,6 +591,7 @@ const EventoStandView = () => {
                                             mapa={e}
                                             succesLimit={succesLimit}
                                             onCortesia={esAdminMover ? abrirMoverDesde : undefined}
+                                            esMovible={esAdminMover ? esSillaMovible : undefined}
                                         />
                                     </div>
                                 </div>

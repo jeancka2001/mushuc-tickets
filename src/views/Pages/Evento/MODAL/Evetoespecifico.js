@@ -30,6 +30,8 @@ import ExportToExcel from "utils/Exportelemin";
 import { AxioBoleteria, Axiosmikroserdos, boleteriaAxios, mikroAxios } from "utils/index";
 import MesasViews from "views/Pages/Mesas/Plantillas/indice";
 import { SillasView } from "../SillasView";
+import MoverCortesias from "../MoverCortesias";
+import { esCortesia } from "../moverCortesiasUtil";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 require('moment/locale/es.js')
 import ExtendedForms from "views/Forms/ExcelTable";
@@ -56,6 +58,19 @@ const EventoEspecifico = () => {
     // Pestana "Localidades y asientos": se monta al abrirla (lee todos los asientos del evento)
     const [verLocalidadesAsientos, setVerLocalidadesAsientos] = useState(false)
     const [activeTab, setActiveTab] = useState("PRECIOS");
+    // Mover cortesias de silla (solo admin): sillas reales del espacio con su id_registraCompra verdadero
+    const esAdminMover = ["admin", "super_admin"].includes(String(useradmin?.perfil || "").trim().toLowerCase())
+    const [sillasReales, setSillasReales] = useState([])
+    const [moverAbierto, setMoverAbierto] = useState(false)
+    const [moverInicial, setMoverInicial] = useState(null)
+    const sillaReal = (idSilla) => sillasReales.find((it) => Number(it.id ?? it.idsilla ?? it.id_silla) === Number(idSilla))
+    const esSillaMovible = (idSilla) => { const it = sillaReal(idSilla); return !!it && esCortesia(it) }
+    const abrirMoverDesde = (idSilla) => {
+        const it = sillaReal(idSilla)
+        if (!it) return
+        setMoverInicial({ idLocalidad: it.id_localidades, idSilla })
+        setMoverAbierto(true)
+    }
     let valores = useSelector(state => state.SuscritorSlice.modal)
     let [tickes, setTikes] = useState([])
     const paidRegistroIds = new Set(
@@ -486,6 +501,7 @@ const EventoEspecifico = () => {
                 const nombre = listo.filter(e => e.id == el.id_localidades)[0]?.nombre || ''
                 return { ...el, nombreLocalidad: nombre }
             })
+            setSillasReales(filtros)
             const agrupadoPorLocalidadess = filtros.reduce((acc, item) => {
                 if (!acc[item.id_localidades]) {
                     acc[item.id_localidades] = {
@@ -1979,7 +1995,16 @@ console.log("descargando", id);
                                     <div className="tab-pane fade" id="localidades">
                                         <div className="mb-2">
                                             <button onClick={() => Evento(activeTab)} className="btn btn-success">Actualizar</button>
+                                            {esAdminMover && global.some((g) => g.typo !== "correlativo") && (
+                                                <button type="button" className="btn btn-outline-secondary ms-2" onClick={() => { setMoverInicial(null); setMoverAbierto(true) }}>
+                                                    Mover cortesías
+                                                </button>
+                                            )}
                                         </div>
+                                        {esAdminMover && (
+                                            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} items={sillasReales} localidades={global.filter((g) => g.typo !== "correlativo")}
+                                                onClose={() => setMoverAbierto(false)} onMovido={() => Evento(activeTab)} />
+                                        )}
                                         {/* Localidades Nav Tabs */}
                                         <ul className="nav nav-tabs mb-3">
                                             <li className="nav-item">
@@ -2297,6 +2322,8 @@ console.log("descargando", id);
                                                                             mapa={{ ...e, asientos: withPaidAsOccupied(ordenSillasEl[e.fila] ? [...e.asientos].reverse() : e.asientos) }}
                                                                             succesLimit={succesLimit}
                                                                             cedulaPorRegistro={cedulaPorRegistro}
+                                                                            onCortesia={esAdminMover ? abrirMoverDesde : undefined}
+                                                                            esMovible={esAdminMover ? esSillaMovible : undefined}
                                                                         />
                                                                     </div>
                                                                 </div>

@@ -2,8 +2,8 @@ import { useState } from "react";
 import "../Mesas/mesas.css"
 
 
-// onCortesia(idsilla): si viene, un clic en una silla ocupada SIN compra (cortesia) la abre para moverla (devuelve true si la tomo)
-export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {}, onCortesia }) => {
+// esMovible(idsilla) + onCortesia(idsilla): si vienen, un clic en una cortesia (ocupada SIN compra) la abre para moverla
+export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {}, onCortesia, esMovible }) => {
     const [tooltip, setTooltip] = useState(null)
 
     const normalizeSillaInfo = (silla) => {
@@ -93,11 +93,11 @@ export const SillasView = ({ mapa, succesLimit, cedulaPorRegistro = {}, onCortes
                     onMouseMove={(e) => moveTooltip(e, silla)}
                     onMouseLeave={() => setTooltip(null)}
                     onClick={() => {
-                        if (onCortesia && estadoReal === "ocupado" && !Number(silla.id_registraCompra) && onCortesia(silla.idsilla)) return
+                        if (onCortesia && esMovible && esMovible(silla.idsilla)) { onCortesia(silla.idsilla); return }
                         if (puedeEditar) succesLimit(silla.idsilla, String(silla.silla), infoSilla.cedula, silla.estado, infoSilla.idRegistro)
                     }}
                     className={`sillas ${estadoReal}`}
-                    style={{ height: '30px', width: '30px', marginLeft: '1px', cursor: puedeEditar || (onCortesia && estadoReal === "ocupado" && !Number(silla.id_registraCompra)) ? 'pointer' : 'not-allowed', display: 'flex', textAlign: 'center', justifyContent: 'center', alignItems: 'center', borderRadius: '0.5rem' }} >
+                    style={{ height: '30px', width: '30px', marginLeft: '1px', cursor: puedeEditar || (esMovible && esMovible(silla.idsilla)) ? 'pointer' : 'not-allowed', display: 'flex', textAlign: 'center', justifyContent: 'center', alignItems: 'center', borderRadius: '0.5rem' }} >
                     {silla.estado !== "none" && (<div className={'px-3 ' + silla.silla + 'd-flex   text-white justify-content-center  '} >
                         <div className="d-flex justify-content-center">
                             <span style={{ fontSize: '0.7em' }}>    {numero} </span>
