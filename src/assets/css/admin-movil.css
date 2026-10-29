@@ -1,0 +1,117 @@
+/* Panel de administracion en telefonos y tablets chicas.
+   SOLO afecta pantallas de hasta 991px (el escritorio queda exactamente igual) y solo dentro del panel (.wrapper).
+   No cambia la logica: son ajustes de tamano, espacios, desbordes y zonas de toque. */
+
+@media (max-width: 991.98px) {
+  /* Que ni el panel ni el menu abierto muevan la pagina de lado */
+  html.nav-open,
+  html.nav-open body { overflow: hidden; }
+
+  /* ---------- Contenido ---------- */
+  .wrapper .main-panel > .content { padding: 12px 6px 28px; }
+  .wrapper .main-panel .container-fluid { padding-left: 8px; padding-right: 8px; }
+  .wrapper .main-panel img { max-width: 100%; }
+  .wrapper .main-panel h1,
+  .wrapper .main-panel h2,
+  .wrapper .main-panel h3,
+  .wrapper .main-panel h4,
+  .wrapper .main-panel h5,
+  .wrapper .main-panel .card-title { overflow-wrap: anywhere; }
+  .wrapper .main-panel h2 { font-size: 1.5rem; }
+  .wrapper .main-panel h3 { font-size: 1.3rem; }
+  .wrapper .main-panel .card { margin-bottom: 12px; }
+  .wrapper .main-panel .card .card-body { padding-left: 12px; padding-right: 12px; }
+  .wrapper .main-panel .table-responsive { -webkit-overflow-scrolling: touch; }
+
+  /* ---------- Barra superior ---------- */
+  .wrapper .main-panel .navbar { padding-left: 8px; padding-right: 8px; }
+  .wrapper .main-panel .navbar-wrapper { display: flex; align-items: center; min-width: 0; flex: 1 1 auto; }
+  .wrapper .main-panel .navbar .navbar-brand {
+    display: block;
+    max-width: 52vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    margin-left: 6px;
+    font-size: 1rem;
+  }
+  .wrapper .main-panel .navbar .navbar-toggler { min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+  .wrapper .main-panel .navbar-collapse { padding: 8px 0 4px; }
+  /* Buscadores (cedula/correo e id de registro): uno debajo del otro, a todo el ancho */
+  .wrapper .main-panel .navbar-collapse .nav { width: 100%; }
+  .wrapper .main-panel .navbar-collapse .input-group { flex-wrap: wrap; width: 100%; gap: 8px; }
+  .wrapper .main-panel .navbar-collapse .input-group > input {
+    flex: 1 1 calc(100% - 56px);
+    min-width: 0;
+    width: auto;
+    margin-left: 0 !important;
+    min-height: 42px;
+    font-size: 16px;
+  }
+  .wrapper .main-panel .navbar-collapse .input-group > .btn { min-width: 48px; min-height: 42px; margin-bottom: 0; }
+  .wrapper .main-panel .navbar .dropdown-menu { max-width: calc(100vw - 16px); }
+  .wrapper .main-panel .navbar .dropdown-item { padding-top: 10px; padding-bottom: 10px; }
+
+  /* ---------- Menu lateral ---------- */
+  .wrapper .sidebar .sidebar-wrapper {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    padding-bottom: 90px; /* las ultimas opciones no quedan tapadas por la barra del navegador */
+  }
+  .wrapper .sidebar .nav li > a,
+  .wrapper .sidebar .nav .nav-link { padding-top: 12px; padding-bottom: 12px; min-height: 44px; }
+  .wrapper .sidebar .nav li > a p,
+  .wrapper .sidebar .sidebar-normal { white-space: normal; overflow-wrap: anywhere; line-height: 1.25; }
+  .wrapper .sidebar .logo-normal img { max-width: 100%; height: auto !important; max-height: 50px; }
+
+  /* ---------- Botones y formularios ---------- */
+  .wrapper .main-panel .btn { white-space: normal; max-width: 100%; margin-bottom: 6px; }
+  .wrapper .main-panel .input-group .btn,
+  .wrapper .main-panel .btn-group .btn,
+  .wrapper .main-panel td .btn,
+  .wrapper .main-panel th .btn,
+  .wrapper .main-panel .d-flex > .btn,
+  .wrapper .main-panel .modal-footer .btn { margin-bottom: 0; }
+  .wrapper .main-panel .btn:not(.btn-sm):not(.btn-icon):not(.btn-xs) { min-height: 40px; }
+  .wrapper .main-panel .form-control:not(.form-control-sm):not(textarea),
+  .wrapper .main-panel .form-select:not(.form-select-sm) { min-height: 40px; font-size: 16px; } /* 16px: el iPhone no hace zoom al escribir */
+  .wrapper .main-panel textarea.form-control { font-size: 16px; }
+  .wrapper .main-panel .form-label,
+  .wrapper .main-panel label { overflow-wrap: anywhere; }
+
+  /* ---------- Pestanas: se deslizan de lado en vez de apilarse o salirse ---------- */
+  .wrapper .main-panel .nav-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .wrapper .main-panel .nav-tabs .nav-item { flex: 0 0 auto; }
+  .wrapper .main-panel .nav-tabs .nav-link { white-space: nowrap; padding: 10px 14px; }
+
+  /* ---------- Ventanas, avisos y tablas MUI ---------- */
+  .modal-dialog { margin: 8px auto; max-width: calc(100vw - 16px); }
+  .modal-content { overflow-wrap: anywhere; }
+  .modal-footer { flex-wrap: wrap; gap: 6px; }
+  .modal-footer .btn { flex: 1 1 auto; }
+  .MuiDialog-paper { margin: 12px !important; max-width: calc(100% - 24px) !important; }
+  .MuiDialogContent-root { padding-left: 14px !important; padding-right: 14px !important; }
+  .wrapper .main-panel .MuiToolbar-root { flex-wrap: wrap; row-gap: 6px; height: auto; }
+  .wrapper .main-panel .MuiTableContainer-root { -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 520px) {
+  /* Avisos de SweetAlert: no se salen de la pantalla (mide 478px de ancho fijo) */
+  .wrapper .sweet-alert {
+    width: calc(100vw - 20px) !important;
+    max-width: 480px;
+    left: 10px !important;
+    margin-left: 0 !important;
+    padding: 14px !important;
+    box-sizing: border-box;
+  }
+  .wrapper .sweet-alert .btn { margin-bottom: 6px; }
+  .wrapper .main-panel > .content { padding-left: 4px; padding-right: 4px; }
+}

@@ -1,8 +1,9 @@
 import React from "react";
-import { Routes, Route, useNavigate, Navigate } from "react-router-dom";
+import { Routes, Route, useNavigate, Navigate, useLocation } from "react-router-dom";
 // react-bootstrap components
 import "../assets/css/animate.css";
 import "../assets/css/bootstrap.css";
+import "../assets/css/admin-movil.css";
 import Sidebar from "components/Sidebar/Sidebar.js";
 import AdminNavbar from "components/Navbars/AdminNavbar.js";
 import AdminFooter from "components/Footers/AdminFooter.js";
@@ -23,10 +24,12 @@ import image3 from "assets/img/logo-final.png";
 import ToastViews from "views/Components/TOAST/toast";
 import { useEffect, useMemo } from "react";
 import { cargarMisPaginas, filtrarRutas, leerMisPaginas } from "utils/permisosPaginas";
+import { cerrarMenuMovil } from "utils/menuMovil";
 
 function Admin() {
   let user = clienteInfo()
   const history = useNavigate()
+  const ubicacion = useLocation()
   const dispatch = useDispatch()
   const sesionExpiradaFlag = useSelector((state) => state.SuscritorSlice.sesionExpirada)
   const [sidebarImage, setSidebarImage] = React.useState(image3);
@@ -79,6 +82,11 @@ function Admin() {
     cargarMisPaginas().then(setMisPaginas)
 
   }, [])
+
+  // En el telefono, al elegir una opcion del menu este se cierra (antes se quedaba abierto tapando la pagina)
+  useEffect(() => {
+    cerrarMenuMovil()
+  }, [ubicacion.pathname])
 
   // Chequeo periodico: el JWT dura 2h (LoginAdmin.controller.js) y el
   // usuario puede quedarse trabajando con la pestaña abierta mas que eso --
