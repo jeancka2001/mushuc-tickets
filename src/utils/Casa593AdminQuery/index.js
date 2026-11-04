@@ -98,17 +98,24 @@ export const VerificarPago = (telefono, ordenId) => postBot("/ordenes/verificar"
 export const AnularOrden = (telefono, ordenId) => postBot("/ordenes/anular", { telefono, ordenId })
 export const DarVotos = (datos) => postBot("/votos", { ...datos, tipo: "pagado" })
 
-// Trae todas las paginas (hasta `maximo` filas) para exportar a Excel con los filtros actuales
-export const TodasLasPaginas = async (consulta, params = {}, maximo = 5000) => {
+// Trae todas las paginas (hasta `maximo` filas) para exportar a Excel con los filtros actuales.
+// Devuelve { filas, total, completo }: total = lo que dice el servidor; completo = false si quedaron filas fuera (por el tope o por un corte).
+// sin_conteos: las paginas no recalculan los conteos de las pestanas (solo hacen falta en la pantalla).
+export const MAX_EXPORTAR = 100000
+export const TodasLasPaginasInfo = async (consulta, params = {}, maximo = MAX_EXPORTAR) => {
     const filas = []
+    let total = 0
     for (let page = 1; filas.length < maximo; page++) {
-        const r = await consulta({ ...params, page, limit: 500 })
+        const r = await consulta({ ...params, page, limit: 500, sin_conteos: 1 })
         const data = Array.isArray(r?.data) ? r.data : []
+        total = Number(r?.total || total || 0)
         filas.push(...data)
-        if (data.length < 500 || filas.length >= Number(r?.total || 0)) break
+        if (data.length < 500 || filas.length >= total) break
     }
-    return filas.slice(0, maximo)
+    const lista = filas.slice(0, maximo)
+    return { filas: lista, total: Math.max(total, lista.length), completo: lista.length >= total }
 }
+export const TodasLasPaginas = async (consulta, params = {}, maximo = MAX_EXPORTAR) => (await TodasLasPaginasInfo(consulta, params, maximo)).filas
 
 // Cargos por metodo de pago de Casa 593 (cargo del plan, % sobre el precio y valor fijo en centavos).
 // metodos: { PAGOPLUX: { cargoPlan, porcentaje, fijoCentavos }, DEUNA, RECAUDACION, TRANSFERENCIA }

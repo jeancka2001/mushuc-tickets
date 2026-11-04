@@ -16,7 +16,7 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
     AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
-    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, ResolucionPagoCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
+    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, ResolucionPagoCasa593, RevisarPagosDeunaCasa593, TodasLasPaginasInfo,
 } from "utils/Casa593AdminQuery";
 import CorreoCliente from "./CorreoCliente";
 import { AvisoComprobante, RepetidosDialog } from "./AnalisisComprobante";
@@ -834,8 +834,9 @@ export default function Ordenes({ rango, notificar }) {
     };
 
     const exportar = async () => {
+        setTrabajando("excel");
         try {
-            const filas = await TodasLasPaginas(OrdenesCasa593, params);
+            const { filas, total, completo } = await TodasLasPaginasInfo(OrdenesCasa593, params);
             exportarExcel(filas.map((o) => ({
                 Orden: o.orden_id, Creada: o.creada_ec || formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[estadoVisible(o)]?.texto || o.estado,
                 Metodo: !o.metodo_pago && !o.link_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
@@ -848,8 +849,11 @@ export default function Ordenes({ rango, notificar }) {
                 Perdida_por_no_cubrir_precio: o.pago_estado === "INCOMPLETO" ? o.pago_perdida : "", Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
                 Comentario: o.comentario_ultimo ? o.comentario_ultimo.texto : "",
             })), "casa593_ordenes");
+            notificar(completo ? `Excel listo: ${filas.length} órdenes` : `Excel con ${filas.length} de ${total} órdenes: usa los filtros (fechas, estado) para bajar el resto`, completo ? "success" : "warning");
         } catch (_e) {
             notificar("No se pudo exportar", "error");
+        } finally {
+            setTrabajando("");
         }
     };
 
@@ -919,7 +923,7 @@ export default function Ordenes({ rango, notificar }) {
                 </FormControl>
                 <TextField size="small" label="Buscar (orden, teléfono, nombre, correo, cédula, referencia)" sx={{ minWidth: 380, flex: 1, bgcolor: "background.paper" }}
                     value={buscarTexto} onChange={(e) => setBuscarTexto(e.target.value)} />
-                <Button variant="outlined" startIcon={<FileDownloadIcon />} onClick={exportar}>Excel</Button>
+                <Button variant="outlined" startIcon={<FileDownloadIcon />} disabled={trabajando === "excel"} onClick={exportar}>{trabajando === "excel" ? "Preparando Excel..." : "Excel"}</Button>
                 {resp.metodosActivos ? (
                     <>
                         <Button variant="outlined" color="info" disabled={!!trabajando} onClick={leerComprobantes}>{trabajando === "ocr" ? "Leyendo..." : "Leer comprobantes con OCR"}</Button>

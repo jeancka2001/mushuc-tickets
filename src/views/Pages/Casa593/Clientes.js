@@ -3,7 +3,7 @@ import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import { Box, Button, Chip, FormControl, InputLabel, MenuItem, Select, TextField, Typography } from "@mui/material";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
-import { AltasCasa593, ClientesCasa593, TodasLasPaginas } from "utils/Casa593AdminQuery";
+import { AltasCasa593, ClientesCasa593, TodasLasPaginasInfo } from "utils/Casa593AdminQuery";
 import { chipAlta, dinero, ESTADOS_ALTA, estiloTabla, exportarExcel, formatearFecha } from "./comunes";
 
 // Tabla paginada desde el servidor, reutilizada por Clientes y Altas
@@ -23,7 +23,11 @@ function TablaServidor({ columnas, consulta, params, notificar, nombreExcel, aFi
         return () => { vivo = false; };
     }, [clave, pagination.pageIndex, pagination.pageSize]);
     const exportar = async () => {
-        try { exportarExcel((await TodasLasPaginas(consulta, params)).map(aFila), nombreExcel); }
+        try {
+            const { filas, total, completo } = await TodasLasPaginasInfo(consulta, params);
+            exportarExcel(filas.map(aFila), nombreExcel);
+            if (!completo) notificar(`Excel con ${filas.length} de ${total} filas: usa los filtros para bajar el resto`, "warning");
+        }
         catch (_e) { notificar("No se pudo exportar", "error"); }
     };
     return (
