@@ -16,6 +16,7 @@ import { setToastes } from 'StoreRedux/Slice/ToastSlice';
 import { clienteInfo } from 'utils/DatosUsuarioLocalStorag';
 import { index, logWithCallback } from 'utilsstile.js/style';
 import { Consultar_codigos } from 'utils/index';
+import { errorDeRuc, MENSAJE_RUC_INVALIDO, rucValido } from 'utils/identificacion';
 
 function ModalDetalle(props) {
     const {
@@ -78,6 +79,11 @@ function ModalDetalle(props) {
     async function handlePago() {
         let user = { email: datosPerson.email, password: datosPerson.cedula }
         let datos = getDatosUsuariosLocalStorag()
+        // Compra con RUC: tiene que ser un RUC valido para poder facturar
+        if (errorDeRuc(datosPerson.cedula)) {
+            usedispatch(setToastes({ show: true, message: MENSAJE_RUC_INVALIDO, color: 'bg-danger', estado: 'RUC inválido' }))
+            return false
+        }
         if (!clienteauth) {
             const numero = await ValidarWhatsapp()
             if (numero == null) {
@@ -146,7 +152,12 @@ function ModalDetalle(props) {
             ...datosPerson,
             [name]: value
         })
-        if (name === "cedula" && value.length == 10) {
+        // Cedula (10 digitos) o RUC (13): con el RUC completo se valida antes de buscar
+        if (name === "cedula" && value.length == 13 && !rucValido(value)) {
+            setDatoToas({ show: true, message: MENSAJE_RUC_INVALIDO, color: 'bg-danger', estado: 'RUC inválido' })
+            return
+        }
+        if (name === "cedula" && (value.length == 10 || value.length == 13)) {
             setspiner("")
             const datos = await getCedula(value)
             const { name, email, direccion, whatsapp, discapacidad } = datos
@@ -538,16 +549,16 @@ function ModalDetalle(props) {
                             <div className="d-none col-12  border border-bottom mb-3"></div>
 
 
-                            <span>Cédula DNI:</span>
+                            <span>Cédula o RUC:</span>
                             <input type="text"
                                 className="numero form-control form-control-sm"
                                 id="dni"
-                                maxLength={10}
+                                maxLength={13}
                                 disabled={clienteauth}
                                 name='cedula'
                                 value={datosPerson.cedula ? datosPerson.cedula : ''}
                                 onChange={(e) => handelchange(e.target)}
-                                placeholder="Ingrese su numero de identificacion"
+                                placeholder="Ingrese su cédula o RUC"
                             />
 
                             <span>Nombre Completo:</span>

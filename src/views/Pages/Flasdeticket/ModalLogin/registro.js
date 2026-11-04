@@ -19,6 +19,7 @@ import { Emailcontec } from "utils/Emails"
 import { formatearNumero } from "utils/Emails/index"
 import { logWithCallback } from "utilsstile.js/style"
 import { metaRegistro } from "utils/metaPixel";
+import { errorDeRuc, MENSAJE_RUC_INVALIDO, rucValido } from "utils/identificacion";
 const ResgistroView = (prop) => {
     const { setDatoToas, abrir } = prop
     let usedispatch = useDispatch()
@@ -49,8 +50,13 @@ const ResgistroView = (prop) => {
         if (e.target.name == "passwordcomfirma") {
             document.getElementById("passwordcomfirma").classList.remove("is-invalid")
         }
-        if (e.target.name === "cedula" && e.target.value.length == 10) {
-            if (code == "cedula") {
+        // RUC: con los 13 digitos se valida antes de buscar
+        if (code == "ruc" && e.target.name === "cedula" && e.target.value.length == 13 && !rucValido(e.target.value)) {
+            usedispatch(setToastes({ show: true, message: MENSAJE_RUC_INVALIDO, color: 'bg-danger', estado: "RUC inválido" }))
+            return
+        }
+        if (e.target.name === "cedula" && ((code == "cedula" && e.target.value.length == 10) || (code == "ruc" && e.target.value.length == 13))) {
+            if (code == "cedula" || code == "ruc") {
                 try {
                     seTspine("")
                     const busacar = await buscarcliente({ "cedula": e.target.value, "email": "" })
@@ -165,6 +171,11 @@ const ResgistroView = (prop) => {
 
         DatosUsuariosLocalStorag({ ...info, whatsapp: movil })
 
+        // Registro con RUC: tiene que ser un RUC valido (si son 13 digitos)
+        if (errorDeRuc(datos.cedula)) {
+            usedispatch(setToastes({ show: true, message: MENSAJE_RUC_INVALIDO, color: 'bg-danger', estado: "RUC inválido" }))
+            return
+        }
        
         if (!Object.values(Object.fromEntries(form.entries())).some(e => e)) {
             usedispatch(setToastes({
@@ -392,6 +403,7 @@ const ResgistroView = (prop) => {
                                                     </div>
                                                     <Form.Select className="form-control" value={code} onChange={(e) => setCode(e.target.value)} name="perfil" >
                                                         <option value={"cedula"}>Cédula ecuatoriana</option>
+                                                        <option value={"ruc"}>RUC</option>
                                                         <option value={"extranjera"}>Cédula extranjera</option>
                                                         <option value={"pasaporte"}>Pasaporte</option>
                                                     </Form.Select>
@@ -403,16 +415,16 @@ const ResgistroView = (prop) => {
                                                         <span className="input-group-text"><i className="fa fa-search"></i></span>
                                                     </div>
 
-                                                    {code == "cedula" ?
+                                                    {code == "cedula" || code == "ruc" ?
                                                         <input id="cedula" type="text"
                                                             className="form-control numero"
                                                             name="cedula"
                                                             value={datosPerson.cedula}
-                                                            minLength={10}
-                                                            maxLength={10}
+                                                            minLength={code == "ruc" ? 13 : 10}
+                                                            maxLength={code == "ruc" ? 13 : 10}
 
                                                             onChange={(e) => hanbleOnchange(e)}
-                                                            placeholder="cédula" />
+                                                            placeholder={code == "ruc" ? "RUC (13 dígitos)" : "cédula"} />
                                                         : <input id="cedula" type="text"
                                                             className="form-control numero"
                                                             name="cedula"

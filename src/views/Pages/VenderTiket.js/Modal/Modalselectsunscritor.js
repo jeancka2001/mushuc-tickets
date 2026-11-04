@@ -20,6 +20,7 @@ import { Emailcontec, formatearNumero } from "utils/Emails/index"
 import { logWithCallback } from "utilsstile.js/style"
 import { verificarCompraPendiente } from "utils/pagos/Queripagos"
 import { useNavigate } from "react-router-dom"
+import { errorDeRuc, MENSAJE_RUC_INVALIDO, rucValido } from "utils/identificacion"
 //import{R}
 
 export default function ListaSuscritor(prop) {
@@ -104,6 +105,11 @@ export default function ListaSuscritor(prop) {
                 color: 'bg-warning',
                 estado: "hubo un error",
             }))
+            return
+        }
+        const rucMal = errorDeRuc(String($("#cedula").val() || "").trim())
+        if (rucMal) {
+            usedispatch(setToastes({ show: true, message: rucMal, color: 'bg-danger', estado: "RUC inválido" }))
             return
         }
         if ($("#cedula").val() == " ") {
@@ -367,6 +373,11 @@ export default function ListaSuscritor(prop) {
 
             return
         }
+        // RUC: tiene que ser valido antes de buscar
+        if (code == "ruc" && !rucValido(nombre.trim())) {
+            usedispatch(setToastes({ show: true, message: MENSAJE_RUC_INVALIDO, color: 'bg-danger', estado: "RUC inválido" }))
+            return
+        }
         let informacion = {
             "cedula": !isNaN(nombre.trim()) ? nombre.trim() : '',
             "email": isNaN(nombre.trim()) ? nombre.trim() : ''
@@ -502,6 +513,7 @@ export default function ListaSuscritor(prop) {
                                                     </div>
                                                     <Form.Select className="form-control" value={code} onChange={(e) => setCode(e.target.value)} >
                                                         <option value={"cedula"}>Cédula ecuatoriana</option>
+                                                        <option value={"ruc"}>RUC</option>
                                                         <option value={"extranjera"}>Cédula extranjera</option>
                                                         <option value={"pasaporte"}>Pasaporte</option>
                                                     </Form.Select>
@@ -512,7 +524,7 @@ export default function ListaSuscritor(prop) {
                                                     className="form-control numero"
                                                     name="cedula"
                                                     minLength={10}
-                                                    maxLength={code == "cedula" ? 10 : 20}
+                                                    maxLength={code == "cedula" ? 10 : code == "ruc" ? 13 : 20}
                                                     onChange={() => setDausuario({
                                                         nombreCompleto: '',
                                                         ciudad: '',
@@ -521,7 +533,7 @@ export default function ListaSuscritor(prop) {
                                                         resgistro: '',
                                                         password: ''
                                                     })}
-                                                    placeholder={(code == "cedula") ? "Ingrese cédula" : "Ingrese su número de identificación"} required />
+                                                    placeholder={(code == "cedula") ? "Ingrese cédula" : (code == "ruc") ? "Ingrese RUC (13 dígitos)" : "Ingrese su número de identificación"} required />
                                             </div>
 
 

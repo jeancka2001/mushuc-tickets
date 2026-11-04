@@ -24,6 +24,7 @@ import axios from "axios";
 import { logWithCallback } from "utilsstile.js/style";
 import { verificarCompraPendiente } from "utils/pagos/Queripagos";
 import { ListarDescuentosVendedor } from "utils/DescuentosEventoQuery";
+import { errorDeRuc } from "utils/identificacion";
 function ventasView() {
     let usedispatch = useDispatch()
     let history = useNavigate()
@@ -174,6 +175,12 @@ function ventasView() {
 
         resetBeneficiosCliente()
         let nombre = $('#cedula').val()
+        // Venta a un RUC: tiene que ser valido (cedula de 10 digitos y demas identificaciones no cambian)
+        const rucMal = errorDeRuc(String(nombre || "").trim())
+        if (rucMal) {
+            usedispatch(setToastes({ show: true, message: rucMal, color: 'bg-danger', estado: "RUC inválido" }))
+            return
+        }
         let informacion = {
             "cedula": !isNaN(nombre.trim()) ? nombre.trim() : '',
             "email": isNaN(nombre.trim()) ? nombre.trim().replace(/"/g, '@') : ''
@@ -939,7 +946,7 @@ console.log("fin")
                                         name="cedula"
                                         minLength={10}
 
-                                        placeholder={"Ingrese su número de identificación"} required />
+                                        placeholder={"Ingrese cédula o RUC"} required />
                                 </div>
                             </div>
 
