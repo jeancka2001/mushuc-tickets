@@ -50,25 +50,6 @@ export default function Resumen({ datos }) {
     const maxDia = Math.max(1, ...(datos.porDia || []).map((d) => d.monto));
     return (
         <Box>
-            {t.en_revision > 0 ? (
-                <Alert severity="info" sx={{ mb: 2, borderRadius: 2 }}>
-                    Hay <b>{t.en_revision}</b> {t.en_revision === 1 ? "transferencia" : "transferencias"} por revisar. Revisa el comprobante
-                    en la pestaña <b>Órdenes</b> (estado "Transferencia por revisar") y apruébala o recházala.
-                </Alert>
-            ) : null}
-            {t.en_revision_incompletas > 0 ? (
-                <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
-                    Hay <b>{t.en_revision_incompletas}</b> {t.en_revision_incompletas === 1 ? "transferencia" : "transferencias"} por revisar con el <b>pago incompleto</b> (el comprobante
-                    muestra menos de lo pedido). Están en <b>Órdenes</b> → "Por revisar: incompletas": pide la diferencia o acepta el pago incompleto.
-                </Alert>
-            ) : null}
-            {t.con_problema > 0 ? (
-                <Alert severity="warning" sx={{ mb: 2, borderRadius: 2 }}>
-                    Hay <b>{t.con_problema}</b> {t.con_problema === 1 ? "compra pagada" : "compras pagadas"} sin acreditar o con el monto
-                    distinto. Revísalas en la pestaña <b>Órdenes</b> (filtro de estado) y usa <b>Reacreditar</b>.
-                </Alert>
-            ) : null}
-
             <Grid container spacing={2} mb={2}>
                 <Principal titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" detalle={`Conversión ${t.conversion_pct}% · ${t.ordenes} órdenes creadas`}
                     ayuda="Órdenes acreditadas / órdenes creadas" />

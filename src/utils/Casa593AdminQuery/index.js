@@ -69,6 +69,11 @@ export const UnirOrdenesCasa593 = async (ordenId, cuerpo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/unir`, cuerpo, { headers: headers() })
     return data
 }
+// Guardar para despues ("guardar") o recuperar ("recuperar") transferencias por revisar: dejan de contar en el resumen y las listas. Solo admin
+export const GuardarOrdenesCasa593 = async (accion, ordenIds, nota = "") => {
+    const { data } = await axios.post(`${BASE}/ordenes/guardadas`, { accion, ordenIds, nota }, { headers: headers() })
+    return data
+}
 export const RechazarTransferenciaCasa593 = async (ordenId, motivo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/rechazar_transferencia`, { motivo }, { headers: headers() })
     return data

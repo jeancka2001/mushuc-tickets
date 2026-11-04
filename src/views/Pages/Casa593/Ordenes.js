@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import {
@@ -11,11 +11,13 @@ import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import ReplayIcon from "@mui/icons-material/Replay";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
 import PersonSearchIcon from "@mui/icons-material/PersonSearch";
+import ArchiveOutlinedIcon from "@mui/icons-material/ArchiveOutlined";
+import UnarchiveOutlinedIcon from "@mui/icons-material/UnarchiveOutlined";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
-    AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
+    AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, GuardarOrdenesCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
     OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, ResolucionPagoCasa593, RevisarPagosDeunaCasa593, TodasLasPaginasInfo, UnirOrdenesCasa593,
 } from "utils/Casa593AdminQuery";
 import CorreoCliente from "./CorreoCliente";
@@ -518,7 +520,7 @@ function UnirOrdenes({ o, candidatas, onUnir }) {
     );
 }
 
-function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onResolverPago = async () => {}, onUnirOrdenes = async () => ({ success: false }), onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
+function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onResolverPago = async () => {}, onUnirOrdenes = async () => ({ success: false }), onGuardarParaDespues = async () => {}, onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
     const [datos, setDatos] = useState(null);
     const [ampliada, setAmpliada] = useState(false);
     const [analisis, setAnalisis] = useState(null);
@@ -629,9 +631,24 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                                 paquete={o.paquete_nombre} monto={o.monto} onEnviado={onRefrescar} onAbrirOrden={onAbrirOrden} />
                         ) : null}
 
+                        {datos.guardada ? (
+                            <Alert severity="info" sx={{ mb: 3 }} action={<Button color="inherit" size="small" onClick={() => onGuardarParaDespues("recuperar", [o.orden_id])}>Recuperar</Button>}>
+                                Esta orden está <b>guardada para después</b>: no cuenta en el resumen, los contadores, el Excel ni los clientes. Al recuperarla vuelve tal cual estaba.
+                            </Alert>
+                        ) : null}
+
                         {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "") + (datos.unidos_centavos || 0)} orden={o} duplicado={datos.duplicados?.length ? null : datos.duplicado}
                             esperadoCentavos={datos.esperado_centavos} ocrMontoCentavos={datos.ocr_monto_centavos} contacto={contacto}
                             onAprobar={onAprobar} onRechazar={onRechazar} onGuardarNumero={onGuardarNumero} onAnular={onAnular} /> : null}
+
+                        {o.estado === "EN_REVISION" && !datos.guardada && datos.puede_guardar ? (
+                            <Box sx={bloque}>
+                                <Typography variant="body2" color="text.secondary" mb={1}>
+                                    Si todavía no se puede resolver, guárdala para después: se aparta del resumen y de las listas (sin cambiar su estado) y la recuperas cuando quieras desde la pestaña "Guardadas".
+                                </Typography>
+                                <Button variant="outlined" startIcon={<ArchiveOutlinedIcon />} onClick={() => onGuardarParaDespues("guardar", [o.orden_id])}>Guardar para después</Button>
+                            </Box>
+                        ) : null}
 
                         {o.estado !== "EN_REVISION" && datos.duplicado && !datos.duplicados?.length ? (
                             <Alert severity="error" sx={{ mb: 3 }}>El N° de comprobante <b>{o.respuesta_pago?.ocr?.numero}</b> ya se usó en <b>{datos.duplicado.texto}</b>.</Alert>
@@ -704,7 +721,9 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
 }
 
 export default function Ordenes({ rango, notificar }) {
-    const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", origen: "", pago: "", buscar: "" });
+    const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", origen: "", pago: "", guardadas: "", buscar: "" });
+    // Ordenes marcadas en la tabla (por N° de orden) para guardarlas / recuperarlas juntas
+    const [seleccion, setSeleccion] = useState({});
     const [buscarTexto, setBuscarTexto] = useState("");
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
     const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, porPago: null, porRevision: null, metodosActivos: true });
@@ -726,8 +745,9 @@ export default function Ordenes({ rango, notificar }) {
         setCargando(true);
         try {
             const r = await OrdenesCasa593({ ...params, page: pagination.pageIndex + 1, limit: pagination.pageSize });
+            setSeleccion({});
             setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null, porPago: r?.porPago || null, porRevision: r?.porRevision || null,
-                metodosActivos: r?.metodosActivos !== false, totalesActivos: r?.totalesActivos !== false });
+                guardadas: r?.guardadas ?? null, metodosActivos: r?.metodosActivos !== false, totalesActivos: r?.totalesActivos !== false });
         } catch (err) {
             notificar(err?.response?.status === 403 ? "No tienes permiso para ver estos datos" : "No se pudieron cargar las órdenes", "error");
         } finally {
@@ -744,20 +764,49 @@ export default function Ordenes({ rango, notificar }) {
     // "Por revisar" = transferencias EN_REVISION con el pago completo; "Por revisar: incompletas" = las de pago incompleto (estado aparte);
     // las demas pestanas filtran por metodo
     const esPestanaRevision = (v) => v === "REVISAR" || v === "REVISAR_INCOMPLETO";
-    const pestana = !filtros.metodo && filtros.estado === "EN_REVISION" ? "REVISAR"
+    // "Guardadas" = transferencias por revisar apartadas para despues (solo admin): no cuentan en ningun otro lado
+    const enGuardadas = filtros.guardadas === "1";
+    const pestana = enGuardadas ? "GUARDADAS" : !filtros.metodo && filtros.estado === "EN_REVISION" ? "REVISAR"
         : !filtros.metodo && filtros.estado === "REVISAR_INCOMPLETO" ? "REVISAR_INCOMPLETO" : filtros.metodo;
     const cambiarPestana = (valor) => {
         setPagination((p) => ({ ...p, pageIndex: 0 }));
-        setFiltros((f) => (valor === "REVISAR" ? { ...f, metodo: "", estado: "EN_REVISION" }
-            : valor === "REVISAR_INCOMPLETO" ? { ...f, metodo: "", estado: "REVISAR_INCOMPLETO" }
-                : { ...f, metodo: valor, estado: esPestanaRevision(pestana) ? "" : f.estado }));
+        setFiltros((f) => (valor === "GUARDADAS" ? { ...f, metodo: "", estado: "", pago: "", guardadas: "1" }
+            : valor === "REVISAR" ? { ...f, metodo: "", estado: "EN_REVISION", guardadas: "" }
+                : valor === "REVISAR_INCOMPLETO" ? { ...f, metodo: "", estado: "REVISAR_INCOMPLETO", guardadas: "" }
+                    : { ...f, metodo: valor, guardadas: "", estado: esPestanaRevision(pestana) || enGuardadas ? "" : f.estado }));
     };
+    // Las que se pueden marcar: las transferencias por revisar y las guardadas
+    const seleccionables = enGuardadas || ["EN_REVISION", "REVISAR_INCOMPLETO"].includes(filtros.estado);
+    const marcadas = Object.keys(seleccion).filter((id) => seleccion[id]);
     const conteoDe = (p) => {
         if (esPestanaRevision(p.valor)) return resp.porRevision ? resp.porRevision[p.conteo] ?? 0 : (p.valor === "REVISAR" && resp.porMetodo ? resp.porMetodo.EN_REVISION ?? 0 : null);
         if (!resp.porMetodo) return null;
         if (!p.valor) return Object.entries(resp.porMetodo).filter(([k]) => k !== "EN_REVISION").reduce((s, [, n]) => s + n, 0);
         return resp.porMetodo[p.conteo || p.valor] ?? 0;
     };
+
+    // Guardar para despues / recuperar (solo admin: el servidor lo valida). No cambia el estado de la orden
+    const guardarParaDespues = async (accion, ordenIds) => {
+        const guardar = accion === "guardar";
+        const cuantas = ordenIds.length === 1 ? `la orden ${ordenIds[0]}` : `${ordenIds.length} órdenes`;
+        const nota = window.prompt(guardar
+            ? `Se guardará ${cuantas} para después: dejará de contar en el resumen, las listas y el Excel hasta que la recuperes.\nNota (opcional, queda como comentario):`
+            : `Se recuperará ${cuantas}: volverá a verse en las listas y el resumen.\nNota (opcional, queda como comentario):`, "");
+        if (nota === null) return;
+        try {
+            const r = await GuardarOrdenesCasa593(accion, ordenIds, nota);
+            notificar(r?.message || (r?.success ? "Listo" : "No se pudo completar"), r?.success && r.aplicadas ? "success" : "warning");
+            setDetalle(null);
+            setVersionDetalle((v) => v + 1);
+            cargar();
+        } catch (_e) {
+            notificar(guardar ? "No se pudo guardar para después" : "No se pudo recuperar", "error");
+        }
+    };
+
+    // La columna de acciones de la tabla se arma una sola vez: lo que cambia (estado de la lista, pestana) lo lee de aqui
+    const acciones = useRef({});
+    acciones.current = { guardarParaDespues, enGuardadas, hayGuardadas: resp.guardadas !== null && resp.guardadas !== undefined };
 
     const reacreditar = async (ordenId) => {
         if (!window.confirm(`¿Volver a comprobar el pago de la orden ${ordenId} y acreditar los votos?\nNo se acredita dos veces.`)) return;
@@ -837,7 +886,7 @@ export default function Ordenes({ rango, notificar }) {
         const clave = claveCliente(o);
         if (!clave) return notificar("Este cliente no tiene teléfono, correo, cédula ni nombre para buscarlo", "warning");
         setPagination((p) => ({ ...p, pageIndex: 0 }));
-        setFiltros((f) => ({ ...f, estado: "", paquete: "", metodo: "", origen: "", pago: "" }));
+        setFiltros((f) => ({ ...f, estado: "", paquete: "", metodo: "", origen: "", pago: "", guardadas: "" }));
         setBuscarTexto(clave);
     };
 
@@ -967,6 +1016,10 @@ export default function Ordenes({ rango, notificar }) {
                     return <Tab key={p.valor || "todas"} value={p.valor} label={n === null ? p.texto : `${p.texto} (${n})`}
                         sx={esPestanaRevision(p.valor) && n ? { color: p.valor === "REVISAR" ? "info.main" : "warning.main", fontWeight: 700 } : undefined} />;
                 })}
+                {(resp.guardadas !== null && resp.guardadas !== undefined) || enGuardadas ? (
+                    <Tab value="GUARDADAS" icon={<ArchiveOutlinedIcon fontSize="small" />} iconPosition="start" label={`Guardadas${resp.guardadas ? ` (${resp.guardadas})` : ""}`}
+                        sx={{ ml: "auto" }} />
+                ) : null}
             </Tabs>
             <Box display="flex" gap={1.5} mb={2} flexWrap="wrap" alignItems="center" sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover" }}>
                 <FormControl size="small" sx={{ minWidth: 190, bgcolor: "background.paper" }}>
@@ -1006,6 +1059,12 @@ export default function Ordenes({ rango, notificar }) {
                 </FormControl>
                 <TextField size="small" label="Buscar (orden, teléfono, nombre, correo, cédula, referencia)" sx={{ minWidth: 380, flex: 1, bgcolor: "background.paper" }}
                     value={buscarTexto} onChange={(e) => setBuscarTexto(e.target.value)} />
+                {seleccionables && marcadas.length ? (
+                    <Button variant="contained" color={enGuardadas ? "primary" : "info"} startIcon={enGuardadas ? <UnarchiveOutlinedIcon /> : <ArchiveOutlinedIcon />}
+                        onClick={() => guardarParaDespues(enGuardadas ? "recuperar" : "guardar", marcadas)}>
+                        {enGuardadas ? `Recuperar ${marcadas.length} marcadas` : `Guardar ${marcadas.length} para después`}
+                    </Button>
+                ) : null}
                 <Button variant="outlined" startIcon={<FileDownloadIcon />} disabled={trabajando === "excel"} onClick={exportar}>{trabajando === "excel" ? "Preparando Excel..." : "Excel"}</Button>
                 {resp.metodosActivos ? (
                     <>
@@ -1022,7 +1081,10 @@ export default function Ordenes({ rango, notificar }) {
                 manualPagination
                 rowCount={resp.total}
                 onPaginationChange={setPagination}
-                state={{ pagination, isLoading: cargando }}
+                state={{ pagination, isLoading: cargando, rowSelection: seleccion, columnVisibility: { "mrt-row-select": seleccionables } }}
+                enableRowSelection={(row) => row.original.estado === "EN_REVISION"}
+                getRowId={(o) => o.orden_id}
+                onRowSelectionChange={setSeleccion}
                 enableGlobalFilter={false}
                 enableColumnFilters={false}
                 enableSorting={false}
@@ -1039,6 +1101,11 @@ export default function Ordenes({ rango, notificar }) {
                                 onClick={() => verRegistrosDelCliente(o)}><PersonSearchIcon fontSize="small" /></IconButton></span></Tooltip>
                             {o.estado === "EN_REVISION" ? (
                                 <Tooltip title="Revisar transferencia"><IconButton size="small" color="info" onClick={() => setDetalle(o.orden_id)}><FactCheckIcon fontSize="small" /></IconButton></Tooltip>
+                            ) : null}
+                            {o.estado === "EN_REVISION" && acciones.current.hayGuardadas ? (
+                                acciones.current.enGuardadas
+                                    ? <Tooltip title="Recuperar orden"><IconButton size="small" onClick={() => acciones.current.guardarParaDespues("recuperar", [o.orden_id])}><UnarchiveOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+                                    : <Tooltip title="Guardar para después"><IconButton size="small" onClick={() => acciones.current.guardarParaDespues("guardar", [o.orden_id])}><ArchiveOutlinedIcon fontSize="small" /></IconButton></Tooltip>
                             ) : null}
                             {avisoTransferencia ? (
                                 <Tooltip title="Avisar al cliente por WhatsApp"><IconButton size="small" color="success" target="_blank" rel="noreferrer"
@@ -1061,7 +1128,7 @@ export default function Ordenes({ rango, notificar }) {
                 {...estiloTabla}
             />
             <DetalleOrden ordenId={detalle} version={versionDetalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar}
-                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} onResolverPago={resolverPago} onUnirOrdenes={unirOrdenes}
+                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} onResolverPago={resolverPago} onUnirOrdenes={unirOrdenes} onGuardarParaDespues={guardarParaDespues}
                 onRefrescar={() => { setVersionDetalle((v) => v + 1); cargar(); }} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
             <RepetidosDialog abierto={repetidosAbierto} onClose={() => setRepetidosAbierto(false)} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
         </Box>
