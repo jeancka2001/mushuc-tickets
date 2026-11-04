@@ -1,4 +1,4 @@
-import { Alert, Box, Card, CardContent, Grid, LinearProgress, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
+import { Box, Card, CardContent, Grid, LinearProgress, Table, TableBody, TableCell, TableHead, TableRow, Tooltip, Typography } from "@mui/material";
 import { chipEstado, chipAlta, dinero } from "./comunes";
 
 const NUMERO = { fontVariantNumeric: "tabular-nums" };
@@ -51,8 +51,7 @@ export default function Resumen({ datos }) {
     return (
         <Box>
             <Grid container spacing={2} mb={2}>
-                <Principal titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" detalle={`Conversión ${t.conversion_pct}% · ${t.ordenes} órdenes creadas`}
-                    ayuda="Órdenes acreditadas / órdenes creadas" />
+                <Principal titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" />
                 <Principal titulo="Votos vendidos" valor={t.votos_vendidos} detalle={`${t.compradores} compradores`} />
                 <Principal titulo="Para La Casa 593" valor={dinero(t.monto_casa593)} ayuda="Precio de los paquetes (lo que se liquida a La Casa 593)" />
                 <Principal titulo="Cobrado (pasarela)" valor={dinero(t.cobrado_pasarela)} detalle={`Cargos por servicio ${dinero(t.cargos_servicio)}`}
@@ -77,24 +76,13 @@ export default function Resumen({ datos }) {
                                 detalle={datos.cuentas.incompletas ? `Faltan ${dinero(datos.cuentas.faltante)} · cargos sin cobrar ${dinero(datos.cuentas.comision_no_cobrada)}` : "Ninguno"} />
                             <Dato titulo="Pagos excedidos" valor={datos.cuentas.excedidas} detalle={datos.cuentas.excedidas ? `Sobran ${dinero(datos.cuentas.excedente)}` : "Ninguno"} />
                         </Box>
-                        {datos.cuentas.perdida > 0 ? (
-                            <Alert severity="error" sx={{ mt: 1.5, borderRadius: 2 }}>
-                                Hay pagos que ni cubrieron el precio: <b>{dinero(datos.cuentas.perdida)}</b> salen de nuestro lado al pagar a La Casa 593.
-                            </Alert>
-                        ) : null}
-                        {datos.cuentas.por_resolver > 0 ? (
-                            <Alert severity="warning" sx={{ mt: 1.5, borderRadius: 2 }}>
-                                <b>{datos.cuentas.por_resolver}</b> {datos.cuentas.por_resolver === 1 ? "pago con diferencia no tiene" : "pagos con diferencia no tienen"} estado todavía: en <b>Órdenes</b>, filtro "Estado del pago → Por resolver".
-                            </Alert>
-                        ) : null}
                     </CardContent>
                 </Card>
             ) : null}
 
             <Card variant="outlined" sx={{ mb: 3, borderRadius: 2 }}>
-                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(6, 1fr)" },
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(5, 1fr)" },
                     "& > *": { borderLeft: "1px solid", borderColor: "divider" }, "& > *:first-of-type": { borderLeft: 0 } }}>
-                    <Dato titulo="Órdenes creadas" valor={t.ordenes} detalle={`${t.pendientes} pendientes · ${t.anuladas} anuladas`} />
                     <Dato titulo="Cargos por servicio" valor={dinero(t.cargos_servicio)} color="#1565c0" ayuda="Cobrado por la pasarela menos lo de La Casa 593" />
                     <Dato titulo="Ticket promedio" valor={dinero(t.ticket_promedio)} />
                     <Dato titulo="Compradores" valor={t.compradores} />
