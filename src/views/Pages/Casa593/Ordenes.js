@@ -16,7 +16,7 @@ import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
     AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
-    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, ResolucionPagoCasa593, RevisarPagosDeunaCasa593, TodasLasPaginasInfo,
+    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, ResolucionPagoCasa593, RevisarPagosDeunaCasa593, TodasLasPaginasInfo, UnirOrdenesCasa593,
 } from "utils/Casa593AdminQuery";
 import CorreoCliente from "./CorreoCliente";
 import { AvisoComprobante, RepetidosDialog } from "./AnalisisComprobante";
@@ -461,7 +461,63 @@ function EstadoPago({ o, onResolver }) {
     );
 }
 
-function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onResolverPago = async () => {}, onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
+// Unir dos ordenes del mismo cliente que pago en dos transferencias (p. ej. $1.00 + $0.60 de un total de $1.60): el pago de la otra cuenta en esta
+function UnirOrdenes({ o, candidatas, onUnir }) {
+    const [otra, setOtra] = useState("");
+    const [vista, setVista] = useState(null);
+    const [trabajando, setTrabajando] = useState("");
+    useEffect(() => { setOtra(""); setVista(null); }, [o.orden_id]);
+    const elegida = otra.trim();
+    const revisar = async () => {
+        setTrabajando("revisando"); setVista(null);
+        try { setVista(await onUnir(o.orden_id, { otraOrden: elegida, aplicar: false })); } finally { setTrabajando(""); }
+    };
+    const unir = async () => {
+        if (!window.confirm(`¿Unir la orden ${elegida} a la orden ${o.orden_id}?\nLa orden ${elegida} se anula (sin acreditar votos) y su pago cuenta en esta.`)) return;
+        setTrabajando("uniendo");
+        try {
+            const r = await onUnir(o.orden_id, { otraOrden: elegida, aplicar: true, nota: "" });
+            if (!r?.success) setVista(r);
+        } finally { setTrabajando(""); }
+    };
+    const plan = vista && vista.success ? vista.resumen : null;
+    const textoResultado = plan ? (plan.resultado === "COMPLETO" ? "Queda como pago completo"
+        : plan.resultado === "INCOMPLETO" ? `Sigue incompleto: faltan ${centavosADinero(plan.faltaCentavos)}` : `Queda excedido: sobran ${centavosADinero(plan.sobraCentavos)}`) : "";
+    return (
+        <Box sx={bloque}>
+            <Typography sx={tituloBloque}>Unir con otra orden del cliente</Typography>
+            <Typography variant="body2" color="text.secondary" mb={1}>
+                Si el cliente pagó en dos transferencias, une la otra orden: su pago cuenta en esta y la otra se anula sin acreditar votos.
+            </Typography>
+            <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="flex-start">
+                {candidatas.length ? (
+                    <FormControl size="small" sx={{ minWidth: 300 }}>
+                        <InputLabel id="unir-candidata-label">Otra orden del cliente</InputLabel>
+                        <Select labelId="unir-candidata-label" label="Otra orden del cliente" value={candidatas.some((c) => c.orden_id === otra) ? otra : ""}
+                            onChange={(e) => { setOtra(e.target.value); setVista(null); }}>
+                            {candidatas.map((c) => (
+                                <MenuItem key={c.orden_id} value={c.orden_id}>
+                                    {c.orden_id} · {c.paquete_nombre || "paquete"} · {c.monto_centavos ? centavosADinero(c.monto_centavos) : "sin monto"}{c.numero ? ` · comp. ${c.numero}` : ""}
+                                </MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
+                ) : null}
+                <TextField size="small" label="o escribe el N° de la otra orden" sx={{ minWidth: 240 }} value={otra} onChange={(e) => { setOtra(e.target.value); setVista(null); }} />
+                <Button variant="outlined" disabled={!elegida || !!trabajando} onClick={revisar}>{trabajando === "revisando" ? "Revisando..." : "Revisar unión"}</Button>
+                <Button variant="contained" disabled={!plan || !!trabajando} onClick={unir}>{trabajando === "uniendo" ? "Uniendo..." : "Unir órdenes"}</Button>
+            </Box>
+            {vista && !vista.success ? <Alert severity="error" sx={{ mt: 1.5 }}>{vista.message || "No se pudo revisar la unión"}</Alert> : null}
+            {plan ? (
+                <Alert severity={plan.resultado === "COMPLETO" ? "success" : "warning"} sx={{ mt: 1.5 }}>
+                    Se pidieron <b>{centavosADinero(plan.esperadoCentavos)}</b>: llegaron {centavosADinero(plan.actualCentavos)} + {centavosADinero(plan.aportaCentavos)} de la orden {plan.ordenUnida} = <b>{centavosADinero(plan.nuevoCentavos)}</b>. {textoResultado}.
+                </Alert>
+            ) : null}
+        </Box>
+    );
+}
+
+function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onResolverPago = async () => {}, onUnirOrdenes = async () => ({ success: false }), onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
     const [datos, setDatos] = useState(null);
     const [ampliada, setAmpliada] = useState(false);
     const [analisis, setAnalisis] = useState(null);
@@ -503,6 +559,17 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                     <>
                         <FranjaMontos o={o} />
                         <EstadoPago o={o} onResolver={onResolverPago} />
+                        {datos.unida_a ? (
+                            <Alert severity="info" sx={{ mb: 3 }}>Esta orden se unió a la orden <b>{datos.unida_a.orden}</b>: su pago de <b>{centavosADinero(datos.unida_a.montoCentavos)}</b> cuenta allí (aquí no se acreditan votos).
+                                {" "}<Link component="button" type="button" onClick={() => onAbrirOrden(datos.unida_a.orden)}>Ver la orden {datos.unida_a.orden}</Link></Alert>
+                        ) : null}
+                        {datos.pagos_unidos?.length ? (
+                            <Alert severity="success" sx={{ mb: 3 }}>
+                                Pagos unidos a esta orden: {datos.pagos_unidos.map((p) => `${p.orden} (${centavosADinero(p.montoCentavos)}${p.numero ? `, comprobante ${p.numero}` : ""})`).join(" · ")}.
+                            </Alert>
+                        ) : null}
+                        {!datos.unida_a && (incompleto || (o.pago_estado === "INCOMPLETO")) && o.estado !== "ANULADA"
+                            ? <UnirOrdenes o={o} candidatas={datos.candidatas_union || []} onUnir={onUnirOrdenes} /> : null}
 
                         {datos.cuenta_externa ? (
                             <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
@@ -561,7 +628,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                                 paquete={o.paquete_nombre} monto={o.monto} onEnviado={onRefrescar} onAbrirOrden={onAbrirOrden} />
                         ) : null}
 
-                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "")} orden={o} duplicado={datos.duplicados?.length ? null : datos.duplicado}
+                        {o.estado === "EN_REVISION" ? <RevisarTransferencia key={o.orden_id + (o.respuesta_pago?.ocr?.numero || "") + (datos.unidos_centavos || 0)} orden={o} duplicado={datos.duplicados?.length ? null : datos.duplicado}
                             esperadoCentavos={datos.esperado_centavos} ocrMontoCentavos={datos.ocr_monto_centavos} contacto={contacto}
                             onAprobar={onAprobar} onRechazar={onRechazar} onGuardarNumero={onGuardarNumero} onAnular={onAnular} /> : null}
 
@@ -773,6 +840,21 @@ export default function Ordenes({ rango, notificar }) {
         setBuscarTexto(clave);
     };
 
+    // Unir dos ordenes del mismo cliente (pago en dos transferencias). Con aplicar=false solo revisa; devuelve la respuesta del servidor
+    const unirOrdenes = async (ordenId, cuerpo) => {
+        try {
+            const r = await UnirOrdenesCasa593(ordenId, cuerpo);
+            if (cuerpo.aplicar) {
+                notificar(r?.success ? `Orden ${ordenId}: ${r.message}` : `Orden ${ordenId}: ${r?.message || "no se pudo unir"}`, r?.success ? "success" : "warning");
+                if (r?.success) { setVersionDetalle((v) => v + 1); cargar(); }
+            }
+            return r;
+        } catch (_e) {
+            if (cuerpo.aplicar) notificar("No se pudo unir las órdenes", "error");
+            return { success: false, message: "No se pudo conectar. Intenta de nuevo." };
+        }
+    };
+
     // Estado de un pago incompleto / excedido (solo admin: el servidor lo valida)
     const resolverPago = async (ordenId, cuerpo) => {
         try {
@@ -844,7 +926,7 @@ export default function Ordenes({ rango, notificar }) {
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
                 Telefono: o.telefono, Cliente: o.nombre, Correo: o.correo, Cedula: o.cedula, Paquete: o.paquete_nombre, Votos: o.votos,
                 Precio: o.monto, Cargos: o.cargos, Total_a_cobrar: o.total_a_cobrar, Cobrado: o.cobrado,
-                Estado_pago: textoEstadoPago(o), Diferencia: o.pago_estado === "INCOMPLETO" || o.pago_estado === "EXCEDIDO" ? o.pago_diferencia : "",
+                Unida_a: o.unida_a || "", Ordenes_unidas: (o.pagos_unidos || []).join(", "), Estado_pago: textoEstadoPago(o), Diferencia: o.pago_estado === "INCOMPLETO" || o.pago_estado === "EXCEDIDO" ? o.pago_diferencia : "",
                 Resolucion_pago: o.pago_resolucion ? o.pago_resolucion.texto : "", Cargos_no_cobrados: o.pago_estado === "INCOMPLETO" ? o.pago_comision_no_cobrada : "",
                 Perdida_por_no_cubrir_precio: o.pago_estado === "INCOMPLETO" ? o.pago_perdida : "", Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
                 Comentario: o.comentario_ultimo ? o.comentario_ultimo.texto : "",
@@ -978,7 +1060,7 @@ export default function Ordenes({ rango, notificar }) {
                 {...estiloTabla}
             />
             <DetalleOrden ordenId={detalle} version={versionDetalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar}
-                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} onResolverPago={resolverPago}
+                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} onResolverPago={resolverPago} onUnirOrdenes={unirOrdenes}
                 onRefrescar={() => { setVersionDetalle((v) => v + 1); cargar(); }} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
             <RepetidosDialog abierto={repetidosAbierto} onClose={() => setRepetidosAbierto(false)} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
         </Box>

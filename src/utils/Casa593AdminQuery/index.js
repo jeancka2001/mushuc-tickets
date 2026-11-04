@@ -64,6 +64,11 @@ export const ResolucionPagoCasa593 = async (ordenId, cuerpo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/resolucion_pago`, cuerpo, { headers: headers() })
     return data
 }
+// Unir dos ordenes del mismo cliente (pago en dos transferencias): { otraOrden, aplicar, nota }. aplicar=false solo revisa. Solo admin
+export const UnirOrdenesCasa593 = async (ordenId, cuerpo) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/unir`, cuerpo, { headers: headers() })
+    return data
+}
 export const RechazarTransferenciaCasa593 = async (ordenId, motivo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/rechazar_transferencia`, { motivo }, { headers: headers() })
     return data
