@@ -84,6 +84,44 @@ const guardarMisPaginas = (paginas) => {
     try { sessionStorage.setItem(CLAVE_CACHE, JSON.stringify({ id: clienteInfo()?.id, paginas })) } catch (_e) { /* sin cache */ }
 }
 
+/* Secciones (pestanas) de La Casa 593 que se pueden dar por separado (mismas claves que el backend, SECCIONES_CASA593).
+   Se guardan en la misma lista de paginas, junto a "casa593". Con "casa593" y ninguna seccion marcada se ve TODO (como siempre);
+   en cuanto hay alguna marcada, solo esas. */
+export const SECCIONES_CASA593 = [
+    { clave: "casa593_resumen", nombre: "Resumen" },
+    { clave: "casa593_vender", nombre: "Vender votos" },
+    { clave: "casa593_ordenes", nombre: "Órdenes (y comprobantes)" },
+    { clave: "casa593_clientes", nombre: "Clientes" },
+    { clave: "casa593_altas", nombre: "Altas por chat" },
+    { clave: "casa593_cuadre", nombre: "Cuadre con La Casa 593" },
+    { clave: "casa593_comisiones", nombre: "Comisiones y aprobación automática" },
+    { clave: "casa593_integracion", nombre: "Integración API" },
+]
+const CLAVES_SECCIONES_CASA593 = SECCIONES_CASA593.map((s) => s.clave)
+
+// Marcar / desmarcar una clave de una lista de paginas: una seccion de Casa 593 marca tambien la pagina; quitar la pagina quita sus secciones
+export function cambiarClave(lista, clave, si) {
+    const actual = Array.isArray(lista) ? lista : []
+    if (si) {
+        const extra = CLAVES_SECCIONES_CASA593.includes(clave) ? ["casa593"] : []
+        return [...new Set([...actual, ...extra, clave])]
+    }
+    if (clave === "casa593") return actual.filter((c) => c !== "casa593" && !CLAVES_SECCIONES_CASA593.includes(c))
+    return actual.filter((c) => c !== clave)
+}
+
+// Secciones de Casa 593 que ve una lista de paginas (null = sin configuracion: las del rol por defecto -> todas)
+export function seccionesCasa593De(paginas) {
+    if (!Array.isArray(paginas)) return CLAVES_SECCIONES_CASA593
+    if (!paginas.includes("casa593")) return []
+    const marcadas = paginas.filter((c) => CLAVES_SECCIONES_CASA593.includes(c))
+    return marcadas.length ? marcadas : CLAVES_SECCIONES_CASA593
+}
+export function puedoVerSeccionCasa593(clave) {
+    if (!puedoVer("casa593")) return false
+    return seccionesCasa593De(leerMisPaginas()).includes(clave)
+}
+
 // Para revisar dentro de una pagina si el usuario de la sesion la puede usar
 export function puedoVer(clave) {
     const perfil = norm(clienteInfo()?.perfil)

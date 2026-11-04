@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, Snackbar, Tab, Tabs, Typography } from "@mui/material";
 import RefreshIcon from "@mui/icons-material/Refresh";
-import { puedoVer } from "utils/permisosPaginas";
+import { puedoVer, puedoVerSeccionCasa593 } from "utils/permisosPaginas";
 import { ResumenCasa593 } from "utils/Casa593AdminQuery";
 import { FiltroFechas, RANGOS } from "./comunes";
 import Resumen from "./Resumen";
@@ -14,13 +14,27 @@ import AprobacionAutomatica from "./AprobacionAutomatica";
 import Integracion from "./Integracion";
 
 // Panel de La Casa 593: datos del bot de WhatsApp (clientes, compras de votos, altas por chat).
-// Quien la ve se configura en Ajustes > Permisos de paginas (clave "casa593"), por rol o por usuario.
-// Sin configuracion: admin y super_admin, como antes. El backend revisa lo mismo (403 si no).
+// Quien la ve se configura en Ajustes > Permisos de paginas (clave "casa593"), por rol o por usuario, y cada pestana se puede dar
+// por separado (casa593_resumen, casa593_ordenes...). Sin configuracion: admin y super_admin, todo, como antes. El backend revisa lo mismo (403 si no).
+
+// Pestanas y la seccion (permiso) de cada una
+const PESTANAS = [
+    { clave: "casa593_resumen", texto: "Resumen" },
+    { clave: "casa593_vender", texto: "Vender votos" },
+    { clave: "casa593_ordenes", texto: "Órdenes" },
+    { clave: "casa593_clientes", texto: "Clientes" },
+    { clave: "casa593_altas", texto: "Altas por chat" },
+    { clave: "casa593_cuadre", texto: "Cuadre con La Casa 593" },
+    { clave: "casa593_comisiones", texto: "Comisiones" },
+    { clave: "casa593_integracion", texto: "Integración API" },
+];
 
 export default function Casa593View() {
     const permitido = puedoVer("casa593");
-    // Si vienen de Comprobantes de pago -> Casa 593 con una orden elegida, se abre directo en Órdenes
-    const [pestana, setPestana] = useState(() => { try { return sessionStorage.getItem("casa593_abrir_orden") ? 2 : 0; } catch (_e) { return 0; } });
+    const permitidas = PESTANAS.filter((p) => puedoVerSeccionCasa593(p.clave));
+    // Si vienen de Comprobantes de pago -> Casa 593 con una orden elegida, se abre directo en Órdenes (si la puede ver)
+    const [elegida, setPestana] = useState(() => { try { return sessionStorage.getItem("casa593_abrir_orden") ? "casa593_ordenes" : "casa593_resumen"; } catch (_e) { return "casa593_resumen"; } });
+    const pestana = permitidas.some((p) => p.clave === elegida) ? elegida : (permitidas[0] ? permitidas[0].clave : "");
     const [rango, setRango] = useState({ desde: RANGOS[2].desde(), hasta: RANGOS[2].hasta() });
     const [resumen, setResumen] = useState(null);
     const [error, setError] = useState(null);
@@ -29,14 +43,14 @@ export default function Casa593View() {
     const notificar = (texto, tipo = "info") => setAviso({ texto, tipo });
 
     useEffect(() => {
-        if (!permitido || pestana !== 0) return;
+        if (!permitido || pestana !== "casa593_resumen") return;
         ResumenCasa593(rango)
             .then((r) => { setResumen(r?.success ? r : null); setError(r?.success ? null : (r?.message || "No se pudo cargar el resumen")); })
             .catch((err) => setError(err?.response?.status === 403 || err?.response?.status === 401
                 ? "Tu sesión no tiene permiso o expiró. Vuelve a iniciar sesión." : "No se pudo cargar el resumen"));
     }, [rango.desde, rango.hasta, pestana, recarga, permitido]);
 
-    if (!permitido) return <Box p={2}><Alert severity="error">No tienes acceso a La Casa 593. Pídele a un administrador que te la active en Ajustes &gt; Permisos de páginas.</Alert></Box>;
+    if (!permitido || !permitidas.length) return <Box p={2}><Alert severity="error">No tienes acceso a La Casa 593. Pídele a un administrador que te la active en Ajustes &gt; Permisos de páginas.</Alert></Box>;
 
     return (
         <Box p={{ xs: 2, md: 3 }}>
@@ -51,29 +65,22 @@ export default function Casa593View() {
                 <Button variant="outlined" startIcon={<RefreshIcon />} onClick={() => setRecarga((n) => n + 1)}>Actualizar</Button>
             </Box>
 
-            <Tabs value={pestana} onChange={(_e, v) => setPestana(v)} variant="scrollable" scrollButtons="auto"
+            {permitidas.length > 1 ? <Tabs value={pestana} onChange={(_e, v) => setPestana(v)} variant="scrollable" scrollButtons="auto"
                 sx={{ mb: 3, borderBottom: 1, borderColor: "divider", minHeight: 44,
                     "& .MuiTab-root": { textTransform: "none", fontWeight: 600, fontSize: "0.9rem", minHeight: 44 },
                     "& .MuiTabs-indicator": { height: 3, borderRadius: "3px 3px 0 0" } }}>
-                <Tab label="Resumen" />
-                <Tab label="Vender votos" />
-                <Tab label="Órdenes" />
-                <Tab label="Clientes" />
-                <Tab label="Altas por chat" />
-                <Tab label="Cuadre con La Casa 593" />
-                <Tab label="Comisiones" />
-                <Tab label="Integración API" />
-            </Tabs>
+                {permitidas.map((p) => <Tab key={p.clave} value={p.clave} label={p.texto} />)}
+            </Tabs> : null}
 
             <Box key={recarga}>
-                {pestana === 0 ? (error ? <Alert severity="warning">{error}</Alert> : <Resumen datos={resumen} />) : null}
-                {pestana === 1 ? <VenderVotos notificar={notificar} /> : null}
-                {pestana === 2 ? <Ordenes rango={rango} notificar={notificar} /> : null}
-                {pestana === 3 ? <Clientes rango={rango} notificar={notificar} /> : null}
-                {pestana === 4 ? <Altas rango={rango} notificar={notificar} /> : null}
-                {pestana === 5 ? <Cuadre rango={rango} notificar={notificar} /> : null}
-                {pestana === 6 ? <><AprobacionAutomatica notificar={notificar} /><Comisiones notificar={notificar} /></> : null}
-                {pestana === 7 ? <Integracion notificar={notificar} /> : null}
+                {pestana === "casa593_resumen" ? (error ? <Alert severity="warning">{error}</Alert> : <Resumen datos={resumen} />) : null}
+                {pestana === "casa593_vender" ? <VenderVotos notificar={notificar} /> : null}
+                {pestana === "casa593_ordenes" ? <Ordenes rango={rango} notificar={notificar} /> : null}
+                {pestana === "casa593_clientes" ? <Clientes rango={rango} notificar={notificar} /> : null}
+                {pestana === "casa593_altas" ? <Altas rango={rango} notificar={notificar} /> : null}
+                {pestana === "casa593_cuadre" ? <Cuadre rango={rango} notificar={notificar} /> : null}
+                {pestana === "casa593_comisiones" ? <><AprobacionAutomatica notificar={notificar} /><Comisiones notificar={notificar} /></> : null}
+                {pestana === "casa593_integracion" ? <Integracion notificar={notificar} /> : null}
             </Box>
 
             <Snackbar open={!!aviso} autoHideDuration={5000} onClose={() => setAviso(null)} anchorOrigin={{ vertical: "bottom", horizontal: "right" }}>

@@ -7,7 +7,7 @@ import routes from "routesub";
 import { GetRoles } from "utils/Querypanel";
 import { GetUserList } from "utils/QueryUser/index";
 import {
-    ConfigPaginas, GuardarPaginasPerfil, GuardarPaginasUsuario, PAGINAS, filtrarRutas, puedoVer,
+    ConfigPaginas, GuardarPaginasPerfil, GuardarPaginasUsuario, PAGINAS, SECCIONES_CASA593, cambiarClave, filtrarRutas, puedoVer,
 } from "utils/permisosPaginas";
 
 // Ajustes > Permisos de paginas: que paginas del panel ve cada rol y cada usuario.
@@ -28,8 +28,27 @@ function paginasPorDefecto(perfil) {
 const mismaLista = (a, b) => a.length === b.length && a.every((x) => b.includes(x))
 const errorTexto = (err, def) => (err?.response?.status === 403 ? "No tienes permiso para configurar páginas" : err?.response?.data?.message || def)
 
+// Pestanas de La Casa 593 que ve el usuario / rol. Ninguna marcada = todas (como siempre)
+function SeccionesCasa593({ seleccion, onCambiar }) {
+    const marcadas = SECCIONES_CASA593.filter((s) => seleccion.includes(s.clave))
+    return (
+        <Box pl={3} pb={0.5} data-testid="secciones-casa593">
+            <Typography variant="caption" color="text.secondary" display="block">
+                {marcadas.length ? "Solo estas pestañas de Casa 593:" : "Ninguna marcada: ve todas las pestañas de Casa 593."}
+            </Typography>
+            <Box display="flex" flexDirection="column">
+                {SECCIONES_CASA593.map((s) => (
+                    <FormControlLabel key={s.clave}
+                        control={<Checkbox size="small" checked={seleccion.includes(s.clave)} onChange={(e) => onCambiar(cambiarClave(seleccion, s.clave, e.target.checked))} />}
+                        label={<Typography variant="caption">{s.nombre}</Typography>} />
+                ))}
+            </Box>
+        </Box>
+    )
+}
+
 function ListaPaginas({ seleccion, onCambiar, bloqueadas = [] }) {
-    const cambiar = (clave, si) => onCambiar(si ? [...seleccion, clave] : seleccion.filter((c) => c !== clave))
+    const cambiar = (clave, si) => onCambiar(cambiarClave(seleccion, clave, si))
     return (
         <Box display="grid" gap={2} sx={{ gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)", xl: "repeat(3, 1fr)" } }}>
             {SECCIONES.map((seccion) => {
@@ -45,9 +64,12 @@ function ListaPaginas({ seleccion, onCambiar, bloqueadas = [] }) {
                             label={<Typography variant="subtitle2">{seccion}</Typography>} />
                         <Box pl={3} display="flex" flexDirection="column">
                             {paginas.map((p) => (
-                                <FormControlLabel key={p.clave} disabled={bloqueadas.includes(p.clave)}
-                                    control={<Checkbox size="small" checked={seleccion.includes(p.clave)} onChange={(e) => cambiar(p.clave, e.target.checked)} />}
-                                    label={<Typography variant="body2">{p.nombre}</Typography>} />
+                                <Box key={p.clave} display="flex" flexDirection="column">
+                                    <FormControlLabel disabled={bloqueadas.includes(p.clave)}
+                                        control={<Checkbox size="small" checked={seleccion.includes(p.clave)} onChange={(e) => cambiar(p.clave, e.target.checked)} />}
+                                        label={<Typography variant="body2">{p.nombre}</Typography>} />
+                                    {p.clave === "casa593" && seleccion.includes("casa593") ? <SeccionesCasa593 seleccion={seleccion} onCambiar={onCambiar} /> : null}
+                                </Box>
                             ))}
                         </Box>
                     </Paper>
@@ -136,6 +158,7 @@ export default function PermisosPaginas() {
             <Typography variant="body2" color="text.secondary" mb={2}>
                 Elige qué páginas del panel ve cada rol y, si hace falta, cada usuario. Mientras no guardes nada, cada rol ve lo de siempre.
                 Los cambios se aplican la próxima vez que esa persona abra o recargue el panel.
+                En Casa 593 puedes dar solo algunas pestañas (por ejemplo, solo el Resumen): si no marcas ninguna, ve todas.
             </Typography>
             {error ? <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert> : null}
 
@@ -166,7 +189,7 @@ export default function PermisosPaginas() {
                                 <TableRow key={`s-${seccion}`}>
                                     <TableCell colSpan={roles.length + 1} sx={{ background: "#f5f5f5", fontWeight: 700 }}>{seccion}</TableCell>
                                 </TableRow>,
-                                ...PAGINAS.filter((p) => p.seccion === seccion).map((p) => (
+                                ...PAGINAS.filter((p) => p.seccion === seccion).flatMap((p) => [
                                     <TableRow key={p.clave} hover>
                                         <TableCell>{p.nombre}</TableCell>
                                         {roles.map((perfil) => {
@@ -175,12 +198,26 @@ export default function PermisosPaginas() {
                                             return (
                                                 <TableCell key={perfil} align="center" padding="checkbox">
                                                     <Checkbox size="small" checked={fija || lista.includes(p.clave)} disabled={fija}
-                                                        onChange={(e) => setBorrador({ ...borrador, [perfil]: e.target.checked ? [...lista, p.clave] : lista.filter((c) => c !== p.clave) })} />
+                                                        onChange={(e) => setBorrador({ ...borrador, [perfil]: cambiarClave(lista, p.clave, e.target.checked) })} />
                                                 </TableCell>
                                             )
                                         })}
-                                    </TableRow>
-                                )),
+                                    </TableRow>,
+                                    ...(p.clave === "casa593" ? SECCIONES_CASA593.map((s) => (
+                                        <TableRow key={s.clave} hover>
+                                            <TableCell sx={{ pl: 5 }}><Typography variant="caption">Casa 593 › {s.nombre}</Typography></TableCell>
+                                            {roles.map((perfil) => {
+                                                const lista = actualRol(perfil)
+                                                return (
+                                                    <TableCell key={perfil} align="center" padding="checkbox">
+                                                        <Checkbox size="small" checked={lista.includes(s.clave)}
+                                                            onChange={(e) => setBorrador({ ...borrador, [perfil]: cambiarClave(lista, s.clave, e.target.checked) })} />
+                                                    </TableCell>
+                                                )
+                                            })}
+                                        </TableRow>
+                                    )) : []),
+                                ]),
                             ])}
                             <TableRow>
                                 <TableCell />
@@ -268,7 +305,7 @@ export default function PermisosPaginas() {
                                             <TableCell>{c.usuario?.perfil || "—"}</TableCell>
                                             <TableCell>
                                                 <Box display="flex" gap={0.5} flexWrap="wrap">
-                                                    {c.paginas.map((clave) => <Chip key={clave} size="small" label={PAGINAS.find((p) => p.clave === clave)?.nombre || clave} />)}
+                                                    {c.paginas.map((clave) => <Chip key={clave} size="small" label={PAGINAS.find((p) => p.clave === clave)?.nombre || (SECCIONES_CASA593.find((s) => s.clave === clave) ? `Casa 593 › ${SECCIONES_CASA593.find((s) => s.clave === clave).nombre}` : clave)} />)}
                                                 </Box>
                                             </TableCell>
                                             <TableCell align="right">
