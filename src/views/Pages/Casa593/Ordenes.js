@@ -487,7 +487,7 @@ function UnirOrdenes({ o, candidatas, onUnir }) {
         <Box sx={bloque}>
             <Typography sx={tituloBloque}>Unir con otra orden del cliente</Typography>
             <Typography variant="body2" color="text.secondary" mb={1}>
-                Si el cliente pagó en dos transferencias, une la otra orden: su pago cuenta en esta y la otra se anula sin acreditar votos.
+                Si el cliente pagó en dos transferencias, une la otra orden: su pago cuenta en esta y la otra se anula sin acreditar votos. Deben ser del mismo cliente (mismo WhatsApp, correo, cédula o nombre).
             </Typography>
             <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="flex-start">
                 {candidatas.length ? (
@@ -511,6 +511,7 @@ function UnirOrdenes({ o, candidatas, onUnir }) {
             {plan ? (
                 <Alert severity={plan.resultado === "COMPLETO" ? "success" : "warning"} sx={{ mt: 1.5 }}>
                     Se pidieron <b>{centavosADinero(plan.esperadoCentavos)}</b>: llegaron {centavosADinero(plan.actualCentavos)} + {centavosADinero(plan.aportaCentavos)} de la orden {plan.ordenUnida} = <b>{centavosADinero(plan.nuevoCentavos)}</b>. {textoResultado}.
+                    {plan.coincidencia && plan.coincidencia.length ? <> Mismo cliente por: {plan.coincidencia.map((c) => ({ telefono: "WhatsApp", correo: "correo", cedula: "cédula", nombre: "nombre" }[c] || c)).join(", ")}.</> : null}
                 </Alert>
             ) : null}
         </Box>

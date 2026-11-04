@@ -17,7 +17,7 @@ const detalle = (extra = {}, orden = {}) => ({
     candidatas_union: [{ orden_id: "B", paquete_nombre: "Paquete 10", votos: 10, monto_centavos: 60, numero: "222" }],
     orden: { ...A, cliente_nombre: "Laura", respuesta_pago: { ocr: { monto: "1.00", numero: "111" } }, votos: 10, ...orden }, ...extra,
 })
-const PLAN = { esperadoCentavos: 160, actualCentavos: 100, aportaCentavos: 60, nuevoCentavos: 160, resultado: "COMPLETO", faltaCentavos: 0, sobraCentavos: 0, ordenUnida: "B", ordenPrincipal: "A" }
+const PLAN = { esperadoCentavos: 160, actualCentavos: 100, aportaCentavos: 60, nuevoCentavos: 160, resultado: "COMPLETO", faltaCentavos: 0, sobraCentavos: 0, ordenUnida: "B", ordenPrincipal: "A", coincidencia: ["correo", "nombre"] }
 
 let notificar
 beforeEach(() => {
@@ -41,7 +41,7 @@ test("tambien se puede escribir el numero de la otra orden, y un error del servi
     await u.type(await within(dialogo).findByLabelText("o escribe el N° de la otra orden"), "X9")
     await u.click(within(dialogo).getByRole("button", { name: "Revisar unión", hidden: true }))
     expect(q.UnirOrdenesCasa593).toHaveBeenLastCalledWith("A", { otraOrden: "X9", aplicar: false })
-    expect(await within(dialogo).findByText(/mismo cliente/)).toBeInTheDocument()
+    expect(await within(dialogo).findByText(/tienen que ser del mismo cliente/)).toBeInTheDocument()
     expect(within(dialogo).getByRole("button", { name: "Unir órdenes", hidden: true })).toBeDisabled()
 })
 
