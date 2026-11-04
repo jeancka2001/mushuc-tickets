@@ -44,11 +44,12 @@ export default function Casa593View() {
 
     useEffect(() => {
         if (!permitido || pestana !== "casa593_resumen") return;
-        ResumenCasa593(rango)
+        // El Resumen no tiene filtro de fechas: muestra todo el periodo
+        ResumenCasa593({})
             .then((r) => { setResumen(r?.success ? r : null); setError(r?.success ? null : (r?.message || "No se pudo cargar el resumen")); })
             .catch((err) => setError(err?.response?.status === 403 || err?.response?.status === 401
                 ? "Tu sesión no tiene permiso o expiró. Vuelve a iniciar sesión." : "No se pudo cargar el resumen"));
-    }, [rango.desde, rango.hasta, pestana, recarga, permitido]);
+    }, [pestana, recarga, permitido]);
 
     if (!permitido || !permitidas.length) return <Box p={2}><Alert severity="error">No tienes acceso a La Casa 593. Pídele a un administrador que te la active en Ajustes &gt; Permisos de páginas.</Alert></Box>;
 
@@ -61,7 +62,7 @@ export default function Casa593View() {
 
             <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={1.5} mb={2.5}
                 sx={{ p: 1.5, borderRadius: 2, border: "1px solid", borderColor: "divider" }}>
-                <FiltroFechas rango={rango} setRango={setRango} />
+                {pestana === "casa593_resumen" ? <span /> : <FiltroFechas rango={rango} setRango={setRango} />}
                 <Button variant="outlined" startIcon={<RefreshIcon />} onClick={() => setRecarga((n) => n + 1)}>Actualizar</Button>
             </Box>
 

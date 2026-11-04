@@ -4,9 +4,9 @@ import { chipEstado, chipAlta, dinero } from "./comunes";
 const NUMERO = { fontVariantNumeric: "tabular-nums" };
 
 // Cifra principal: las que mas se miran al abrir el panel
-function Principal({ titulo, valor, detalle, color, ayuda }) {
+function Principal({ titulo, valor, detalle, color, ayuda, md = 3 }) {
     return (
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={md}>
             <Tooltip title={ayuda || ""} placement="top">
                 <Card variant="outlined" sx={{ height: "100%", borderRadius: 2 }}>
                     <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
@@ -51,11 +51,9 @@ export default function Resumen({ datos }) {
     return (
         <Box>
             <Grid container spacing={2} mb={2}>
-                <Principal titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" />
-                <Principal titulo="Votos vendidos" valor={t.votos_vendidos} detalle={`${t.compradores} compradores`} />
-                <Principal titulo="Para La Casa 593" valor={dinero(t.monto_casa593)} ayuda="Precio de los paquetes (lo que se liquida a La Casa 593)" />
-                <Principal titulo="Cobrado (pasarela)" valor={dinero(t.cobrado_pasarela)} detalle={`Cargos por servicio ${dinero(t.cargos_servicio)}`}
-                    ayuda="Lo que pagaron los clientes en PagoPlux, con el cargo por servicio" />
+                <Principal md={4} titulo="Compras pagadas" valor={t.acreditadas} color="#2e7d32" />
+                <Principal md={4} titulo="Votos vendidos" valor={t.votos_vendidos} detalle={`${t.compradores} compradores`} />
+                <Principal md={4} titulo="Total de paquetes" valor={dinero(t.monto_casa593)} ayuda="Precio de los paquetes pagados, sin los cargos por servicio (lo que se liquida a La Casa 593)" />
             </Grid>
 
             {datos.cuentas ? (
@@ -81,9 +79,8 @@ export default function Resumen({ datos }) {
             ) : null}
 
             <Card variant="outlined" sx={{ mb: 3, borderRadius: 2 }}>
-                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(5, 1fr)" },
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" },
                     "& > *": { borderLeft: "1px solid", borderColor: "divider" }, "& > *:first-of-type": { borderLeft: 0 } }}>
-                    <Dato titulo="Cargos por servicio" valor={dinero(t.cargos_servicio)} color="#1565c0" ayuda="Cobrado por la pasarela menos lo de La Casa 593" />
                     <Dato titulo="Ticket promedio" valor={dinero(t.ticket_promedio)} />
                     <Dato titulo="Compradores" valor={t.compradores} />
                     <Dato titulo="Clientes vinculados" valor={t.clientes_vinculados} detalle={`${t.clientes_nuevos} nuevos en el rango`} />
