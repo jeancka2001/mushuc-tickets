@@ -57,9 +57,8 @@ export default function Resumen({ datos }) {
             </Grid>
 
             <Card variant="outlined" sx={{ mb: 3, borderRadius: 2 }}>
-                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" },
+                <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(3, 1fr)" },
                     "& > *": { borderLeft: "1px solid", borderColor: "divider" }, "& > *:first-of-type": { borderLeft: 0 } }}>
-                    <Dato titulo="Ticket promedio" valor={dinero(t.ticket_promedio)} />
                     <Dato titulo="Compradores" valor={t.compradores} />
                     <Dato titulo="Clientes vinculados" valor={t.clientes_vinculados} detalle={`${t.clientes_nuevos} nuevos en el rango`} />
                     <Dato titulo="Con problema" valor={t.con_problema} color={t.con_problema > 0 ? "#d32f2f" : undefined}
