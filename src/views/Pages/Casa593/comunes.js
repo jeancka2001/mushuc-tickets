@@ -62,6 +62,8 @@ export const formatearFecha = (valor) => {
 export const ESTADOS_ORDEN = {
     PENDIENTE: { texto: "Pendiente", color: "default" },
     EN_REVISION: { texto: "Transferencia por revisar", color: "info" },
+    // Estado de pantalla (en la base sigue EN_REVISION): el comprobante muestra menos de lo que se pidio
+    REVISAR_INCOMPLETO: { texto: "Por revisar: pago incompleto", color: "warning" },
     PAGADO: { texto: "Pagado (sin acreditar)", color: "warning" },
     ACREDITADO: { texto: "Acreditado", color: "success" },
     ERROR_ACREDITAR: { texto: "Error al acreditar", color: "error" },

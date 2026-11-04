@@ -63,6 +63,10 @@ export const pagoIncompleto = (o) => {
     return recibido > 0 && recibido < esperado ? { recibidoCentavos: recibido, esperadoCentavos: esperado, faltaCentavos: esperado - recibido } : null;
 };
 
+// Estado que se ve en pantalla: una transferencia por revisar cuyo comprobante muestra menos de lo pedido es "Por revisar: pago incompleto"
+// (aparte de "Transferencia por revisar"); en la base sigue EN_REVISION. Mismo criterio que el filtro del servidor.
+export const estadoVisible = (o) => (o && o.estado === "EN_REVISION" && pagoIncompleto(o) ? "REVISAR_INCOMPLETO" : o && o.estado);
+
 // Pestanas: metodo de pago (y "por revisar" = transferencias con comprobante esperando a un admin)
 export const PESTANAS_METODO = [
     { valor: "", texto: "Todas" },
@@ -70,7 +74,8 @@ export const PESTANAS_METODO = [
     { valor: "DEUNA", texto: "Banco Pichincha" },
     { valor: "RECAUDACION", texto: "Banco Guayaquil" },
     { valor: "TRANSFERENCIA", texto: "Transferencia" },
-    { valor: "REVISAR", texto: "Por revisar", conteo: "EN_REVISION" },
+    { valor: "REVISAR", texto: "Por revisar", conteo: "NORMAL" },
+    { valor: "REVISAR_INCOMPLETO", texto: "Por revisar: incompletas", conteo: "INCOMPLETA" },
     { valor: "SIN_METODO", texto: "Sin pagar aún" },
 ];
 
@@ -145,7 +150,7 @@ function CeldaComentario({ o }) {
 
 const COLUMNAS = [
     { accessorKey: "fecha_creacion", header: "Creada", size: 130, Cell: ({ row }) => row.original.creada_ec || formatearFecha(row.original.fecha_creacion) },
-    { accessorKey: "estado", header: "Estado", size: 150, Cell: ({ cell }) => chipEstado(cell.getValue()) },
+    { accessorKey: "estado", header: "Estado", size: 150, Cell: ({ row }) => chipEstado(estadoVisible(row.original)) },
     {
         accessorKey: "nombre", header: "Cliente", size: 190,
         Cell: ({ row }) => (<><div>{row.original.nombre || "—"}{row.original.origen === "WEB" ? <Chip size="small" label="Web" color="secondary" variant="outlined" sx={{ ml: 0.5, height: 18 }} /> : row.original.origen === "PRUEBA" ? <Chip size="small" label="Prueba" color="warning" variant="outlined" sx={{ ml: 0.5, height: 18 }} /> : null}</div>
@@ -489,7 +494,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
             <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
                 <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap">
                     <span>Orden {ordenId}{nombre ? ` · ${nombre}` : ""}</span>
-                    {o ? chipEstado(o.estado) : null}
+                    {o ? chipEstado(estadoVisible({ ...o, ocr_monto_centavos: datos.ocr_monto_centavos })) : null}
                 </Box>
                 <IconButton onClick={onClose} aria-label="Cerrar"><CloseIcon /></IconButton>
             </DialogTitle>
@@ -634,7 +639,7 @@ export default function Ordenes({ rango, notificar }) {
     const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", origen: "", pago: "", buscar: "" });
     const [buscarTexto, setBuscarTexto] = useState("");
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
-    const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, porPago: null, metodosActivos: true });
+    const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, porPago: null, porRevision: null, metodosActivos: true });
     const [cargando, setCargando] = useState(false);
     // Desde Comprobantes de pago -> Casa 593 se abre directo la orden elegida (la pagina deja su id en sessionStorage)
     const [detalle, setDetalle] = useState(() => {
@@ -653,7 +658,7 @@ export default function Ordenes({ rango, notificar }) {
         setCargando(true);
         try {
             const r = await OrdenesCasa593({ ...params, page: pagination.pageIndex + 1, limit: pagination.pageSize });
-            setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null, porPago: r?.porPago || null,
+            setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null, porPago: r?.porPago || null, porRevision: r?.porRevision || null,
                 metodosActivos: r?.metodosActivos !== false, totalesActivos: r?.totalesActivos !== false });
         } catch (err) {
             notificar(err?.response?.status === 403 ? "No tienes permiso para ver estos datos" : "No se pudieron cargar las órdenes", "error");
@@ -668,14 +673,19 @@ export default function Ordenes({ rango, notificar }) {
         return () => clearTimeout(t);
     }, [buscarTexto]);
     const cambiarFiltro = (campo, valor) => { setPagination((p) => ({ ...p, pageIndex: 0 })); setFiltros((f) => ({ ...f, [campo]: valor })); };
-    // "Por revisar" = estado EN_REVISION (transferencias); las demas pestanas filtran por metodo
-    const pestana = filtros.estado === "EN_REVISION" && !filtros.metodo ? "REVISAR" : filtros.metodo;
+    // "Por revisar" = transferencias EN_REVISION con el pago completo; "Por revisar: incompletas" = las de pago incompleto (estado aparte);
+    // las demas pestanas filtran por metodo
+    const esPestanaRevision = (v) => v === "REVISAR" || v === "REVISAR_INCOMPLETO";
+    const pestana = !filtros.metodo && filtros.estado === "EN_REVISION" ? "REVISAR"
+        : !filtros.metodo && filtros.estado === "REVISAR_INCOMPLETO" ? "REVISAR_INCOMPLETO" : filtros.metodo;
     const cambiarPestana = (valor) => {
         setPagination((p) => ({ ...p, pageIndex: 0 }));
         setFiltros((f) => (valor === "REVISAR" ? { ...f, metodo: "", estado: "EN_REVISION" }
-            : { ...f, metodo: valor, estado: pestana === "REVISAR" ? "" : f.estado }));
+            : valor === "REVISAR_INCOMPLETO" ? { ...f, metodo: "", estado: "REVISAR_INCOMPLETO" }
+                : { ...f, metodo: valor, estado: esPestanaRevision(pestana) ? "" : f.estado }));
     };
     const conteoDe = (p) => {
+        if (esPestanaRevision(p.valor)) return resp.porRevision ? resp.porRevision[p.conteo] ?? 0 : (p.valor === "REVISAR" && resp.porMetodo ? resp.porMetodo.EN_REVISION ?? 0 : null);
         if (!resp.porMetodo) return null;
         if (!p.valor) return Object.entries(resp.porMetodo).filter(([k]) => k !== "EN_REVISION").reduce((s, [, n]) => s + n, 0);
         return resp.porMetodo[p.conteo || p.valor] ?? 0;
@@ -827,7 +837,7 @@ export default function Ordenes({ rango, notificar }) {
         try {
             const filas = await TodasLasPaginas(OrdenesCasa593, params);
             exportarExcel(filas.map((o) => ({
-                Orden: o.orden_id, Creada: o.creada_ec || formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[o.estado]?.texto || o.estado,
+                Orden: o.orden_id, Creada: o.creada_ec || formatearFecha(o.fecha_creacion), Estado: ESTADOS_ORDEN[estadoVisible(o)]?.texto || o.estado,
                 Metodo: !o.metodo_pago && !o.link_pago ? "" : textoMetodo(o.metodo_pago, true), Comprobante: o.comprobante_url || "",
                 Numero_comprobante: o.numero_comprobante || "", Comprobante_repetido: o.comprobante_repetido || "",
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
@@ -865,10 +875,10 @@ export default function Ordenes({ rango, notificar }) {
             ) : null}
             <Tabs value={pestana} onChange={(_e, v) => cambiarPestana(v)} variant="scrollable" scrollButtons="auto" sx={{ mb: 2, minHeight: 40,
                 "& .MuiTab-root": { textTransform: "none", fontWeight: 600, minHeight: 40, py: 0.5 }, "& .MuiTabs-indicator": { height: 3, borderRadius: "3px 3px 0 0" } }}>
-                {PESTANAS_METODO.filter((p) => resp.metodosActivos || !p.valor).map((p) => {
+                {PESTANAS_METODO.filter((p) => (resp.metodosActivos || !p.valor) && (p.valor !== "REVISAR_INCOMPLETO" || resp.porRevision)).map((p) => {
                     const n = conteoDe(p);
                     return <Tab key={p.valor || "todas"} value={p.valor} label={n === null ? p.texto : `${p.texto} (${n})`}
-                        sx={p.valor === "REVISAR" && n ? { color: "info.main", fontWeight: 700 } : undefined} />;
+                        sx={esPestanaRevision(p.valor) && n ? { color: p.valor === "REVISAR" ? "info.main" : "warning.main", fontWeight: 700 } : undefined} />;
                 })}
             </Tabs>
             <Box display="flex" gap={1.5} mb={2} flexWrap="wrap" alignItems="center" sx={{ p: 1.5, borderRadius: 2, bgcolor: "action.hover" }}>
