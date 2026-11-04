@@ -10,18 +10,19 @@ import CloseIcon from "@mui/icons-material/Close";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
 import ReplayIcon from "@mui/icons-material/Replay";
 import FactCheckIcon from "@mui/icons-material/FactCheck";
+import PersonSearchIcon from "@mui/icons-material/PersonSearch";
 import WhatsAppIcon from "@mui/icons-material/WhatsApp";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import {
     AnalizarPagoCasa593, AnularOrdenCasa593, AprobarTransferenciaConAviso, ComentarOrdenCasa593, GuardarComprobanteCasa593, LeerComprobantesOcrCasa593, OrdenCasa593,
-    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
+    OrdenesCasa593, ReacreditarOrdenCasa593, RechazarTransferenciaCasa593, ResolucionPagoCasa593, RevisarPagosDeunaCasa593, TodasLasPaginas,
 } from "utils/Casa593AdminQuery";
 import CorreoCliente from "./CorreoCliente";
 import { AvisoComprobante, RepetidosDialog } from "./AnalisisComprobante";
 import {
-    bloque, chipEstado, dinero, ESTADOS_ORDEN, estiloTabla, exportarExcel, formatearFecha, linkAvisoAprobada, linkPedirDiferenciaWhatsApp,
-    linkWhatsApp, textoMetodo, tieneTelefono, tituloBloque,
+    bloque, chipEstado, claveCliente, dinero, ESTADOS_ORDEN, ESTADOS_PAGO, estiloTabla, exportarExcel, formatearFecha, linkAvisoAprobada, linkPedirDiferenciaWhatsApp,
+    linkWhatsApp, RESOLUCIONES_PAGO, RESOLUCIONES_POR_PAGO, textoEstadoPago, textoMetodo, tieneTelefono, tituloBloque,
 } from "./comunes";
 
 // Estados en los que tiene sentido volver a comprobar el pago. ANULADA incluida: un pago hecho por el link despues de que
@@ -109,6 +110,24 @@ function CeldaPago({ o }) {
     );
 }
 
+// Etiqueta del estado del pago en la lista: solo cuando hay diferencia (incompleto / excedido) y, si ya se resolvio, como quedo
+function EtiquetaPago({ o }) {
+    if (o.pago_estado !== "INCOMPLETO" && o.pago_estado !== "EXCEDIDO") return null;
+    const incompleto = o.pago_estado === "INCOMPLETO";
+    const dif = Math.abs(Number(o.pago_diferencia || 0));
+    const resuelto = o.pago_resolucion ? (o.pago_resolucion.texto || "") : "";
+    return (
+        <Tooltip title={<Box><b>{ESTADOS_PAGO[o.pago_estado].texto}</b>{incompleto ? ` · faltan ${dinero(dif)}` : ` · sobran ${dinero(dif)}`}
+            {incompleto && o.pago_cubre_precio === false ? <div>No cubre el precio del paquete: la diferencia sale de nuestro lado</div> : null}
+            {incompleto && o.pago_cubre_precio ? <div>Cubre el precio; no llegaron {dinero(o.pago_comision_no_cobrada)} de nuestros cargos</div> : null}
+            <div>{resuelto ? `Estado: ${resuelto}` : "Sin resolver: ábrela para dejar su estado"}</div></Box>}>
+            <Chip size="small" color={resuelto ? "default" : ESTADOS_PAGO[o.pago_estado].color} variant={resuelto ? "outlined" : "filled"}
+                label={`${incompleto ? "Incompleto" : "Excedido"} ${incompleto ? "−" : "+"}${dinero(dif).replace("$ ", "$")}${resuelto ? " · " + resuelto.split(" (")[0] : ""}`}
+                sx={{ display: "flex", mt: 0.5, height: 20, fontWeight: 600, maxWidth: "100%" }} />
+        </Tooltip>
+    );
+}
+
 // Ultimo comentario de la orden (rechazos y anulaciones incluidos); el resto se ve al pasar el mouse y en el detalle
 function CeldaComentario({ o }) {
     const c = o.comentario_ultimo;
@@ -153,7 +172,12 @@ const COLUMNAS = [
     { accessorKey: "total_a_cobrar", header: "Total a cobrar", size: 100, Cell: ({ cell }) => <b>{dinero(cell.getValue())}</b> },
     {
         accessorKey: "cobrado", header: "Cobrado", size: 80,
-        Cell: ({ row }) => <Typography component="span" variant="body2" color={cobradoMenor(row.original) ? "error" : "inherit"}>{dinero(row.original.cobrado)}</Typography>,
+        Cell: ({ row }) => (
+            <Box>
+                <Typography component="span" variant="body2" color={cobradoMenor(row.original) ? "error" : "inherit"}>{dinero(row.original.cobrado)}</Typography>
+                <EtiquetaPago o={row.original} />
+            </Box>
+        ),
     },
     { accessorKey: "comentario_ultimo", header: "Comentario", size: 210, Cell: ({ row }) => <CeldaComentario o={row.original} /> },
     { accessorKey: "pagado_ec", header: "Pagada", size: 130, Cell: ({ cell }) => cell.getValue() || "—" },
@@ -377,7 +401,62 @@ function ComentariosOrden({ comentarios, ordenId, onComentar }) {
     );
 }
 
-function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
+// Estado del pago en el detalle: cuanto se pidio, cuanto llego, que significa para las cuentas y, para admin, dejar anotado como quedo
+function EstadoPago({ o, onResolver }) {
+    const [resolucion, setResolucion] = useState("");
+    const [nota, setNota] = useState("");
+    const [adicional, setAdicional] = useState("");
+    const [guardando, setGuardando] = useState(false);
+    useEffect(() => { setResolucion(""); setNota(""); setAdicional(""); }, [o.orden_id, o.pago_estado, o.pago_resolucion && o.pago_resolucion.estado]);
+    if (o.pago_estado !== "INCOMPLETO" && o.pago_estado !== "EXCEDIDO") return null;
+    const incompleto = o.pago_estado === "INCOMPLETO";
+    const dif = Math.abs(Number(o.pago_diferencia || 0));
+    const opciones = RESOLUCIONES_POR_PAGO[o.pago_estado] || [];
+    const guardar = async () => {
+        setGuardando(true);
+        try {
+            const cuerpo = { resolucion, nota: nota.trim() };
+            if (resolucion === "DIFERENCIA_COBRADA") cuerpo.montoAdicionalCentavos = Math.round(Number(String(adicional).replace(",", ".")) * 100);
+            await onResolver(o.orden_id, cuerpo);
+        } finally { setGuardando(false); }
+    };
+    const adicionalValido = resolucion !== "DIFERENCIA_COBRADA" || Number(String(adicional).replace(",", ".")) > 0;
+    return (
+        <Box sx={bloque}>
+            <Typography sx={tituloBloque}>Estado del pago</Typography>
+            <Alert severity={incompleto ? "warning" : "info"} sx={{ mb: 1.5 }}>
+                <b>{ESTADOS_PAGO[o.pago_estado].texto}:</b> se pidieron {dinero(o.total_a_cobrar)} y llegaron {dinero(o.cobrado)} ({incompleto ? "faltan" : "sobran"} <b>{dinero(dif)}</b>).
+                {incompleto && o.pago_cubre_precio ? <> Cubre el precio del paquete ({dinero(o.monto)}): a La Casa 593 se le paga completo y no llegaron {dinero(o.pago_comision_no_cobrada)} de nuestros cargos.</> : null}
+                {incompleto && o.pago_cubre_precio === false ? <> <b>No cubre el precio del paquete</b> ({dinero(o.monto)}): a La Casa 593 se le paga completo y {dinero(o.pago_perdida)} salen de nuestro lado.</> : null}
+                {!incompleto ? <> El sobrante queda a favor de la empresa salvo que se devuelva al cliente.</> : null}
+            </Alert>
+            <Box display="flex" alignItems="center" gap={1} flexWrap="wrap" mb={1.5}>
+                <Typography variant="body2" color="text.secondary">Estado actual:</Typography>
+                {o.pago_resolucion
+                    ? <Chip size="small" color="primary" variant="outlined" label={`${o.pago_resolucion.texto}${o.pago_resolucion.automatica ? " (al aprobar)" : ""}`} />
+                    : <Chip size="small" color="warning" label="Sin resolver" />}
+                {o.pago_resolucion && o.pago_resolucion.nota ? <Typography variant="caption" color="text.secondary">{o.pago_resolucion.nota}</Typography> : null}
+            </Box>
+            <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="flex-start">
+                <FormControl size="small" sx={{ minWidth: 260 }}>
+                    <InputLabel id="resolucion-pago-label">Cambiar estado a</InputLabel>
+                    <Select labelId="resolucion-pago-label" label="Cambiar estado a" value={resolucion} onChange={(e) => setResolucion(e.target.value)}>
+                        {opciones.map((k) => <MenuItem key={k} value={k}>{RESOLUCIONES_PAGO[k]}</MenuItem>)}
+                    </Select>
+                </FormControl>
+                {resolucion === "DIFERENCIA_COBRADA" ? (
+                    <TextField size="small" label="Cuánto pagó ($)" sx={{ width: 140 }} value={adicional} onChange={(e) => setAdicional(e.target.value)} inputProps={{ inputMode: "decimal" }} />
+                ) : null}
+                <TextField size="small" label="Nota (por qué)" sx={{ minWidth: 260, flex: 1 }} value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 250 }} />
+                <Button variant="contained" disabled={guardando || !resolucion || nota.trim().length < 3 || !adicionalValido} onClick={guardar}>
+                    {guardando ? "Guardando..." : "Guardar estado"}
+                </Button>
+            </Box>
+        </Box>
+    );
+}
+
+function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, onGuardarNumero, onAnular, onComentar, onResolverPago = async () => {}, onRefrescar = () => {}, onAbrirOrden = () => {}, version = 0 }) {
     const [datos, setDatos] = useState(null);
     const [ampliada, setAmpliada] = useState(false);
     const [analisis, setAnalisis] = useState(null);
@@ -418,6 +497,7 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
                 {!datos ? <Typography color="text.secondary">Cargando...</Typography> : !o ? <Alert severity="error">No se pudo cargar la orden</Alert> : (
                     <>
                         <FranjaMontos o={o} />
+                        <EstadoPago o={o} onResolver={onResolverPago} />
 
                         {datos.cuenta_externa ? (
                             <Alert severity="warning" sx={{ mb: 3, borderRadius: 2 }}>
@@ -551,10 +631,10 @@ function DetalleOrden({ ordenId, onClose, onReacreditar, onAprobar, onRechazar, 
 }
 
 export default function Ordenes({ rango, notificar }) {
-    const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", origen: "", buscar: "" });
+    const [filtros, setFiltros] = useState({ estado: "", paquete: "", metodo: "", origen: "", pago: "", buscar: "" });
     const [buscarTexto, setBuscarTexto] = useState("");
     const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
-    const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, metodosActivos: true });
+    const [resp, setResp] = useState({ data: [], total: 0, paquetes: [], porMetodo: null, porPago: null, metodosActivos: true });
     const [cargando, setCargando] = useState(false);
     // Desde Comprobantes de pago -> Casa 593 se abre directo la orden elegida (la pagina deja su id en sessionStorage)
     const [detalle, setDetalle] = useState(() => {
@@ -573,7 +653,7 @@ export default function Ordenes({ rango, notificar }) {
         setCargando(true);
         try {
             const r = await OrdenesCasa593({ ...params, page: pagination.pageIndex + 1, limit: pagination.pageSize });
-            setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null,
+            setResp({ data: r?.data || [], total: r?.total || 0, paquetes: r?.paquetes || [], porMetodo: r?.porMetodo || null, porPago: r?.porPago || null,
                 metodosActivos: r?.metodosActivos !== false, totalesActivos: r?.totalesActivos !== false });
         } catch (err) {
             notificar(err?.response?.status === 403 ? "No tienes permiso para ver estos datos" : "No se pudieron cargar las órdenes", "error");
@@ -674,6 +754,26 @@ export default function Ordenes({ rango, notificar }) {
         }
     };
 
+    // Todos los registros de un cliente: se limpian los filtros y se busca por su WhatsApp (o correo / cedula / nombre si no tiene)
+    const verRegistrosDelCliente = (o) => {
+        const clave = claveCliente(o);
+        if (!clave) return notificar("Este cliente no tiene teléfono, correo, cédula ni nombre para buscarlo", "warning");
+        setPagination((p) => ({ ...p, pageIndex: 0 }));
+        setFiltros((f) => ({ ...f, estado: "", paquete: "", metodo: "", origen: "", pago: "" }));
+        setBuscarTexto(clave);
+    };
+
+    // Estado de un pago incompleto / excedido (solo admin: el servidor lo valida)
+    const resolverPago = async (ordenId, cuerpo) => {
+        try {
+            const r = await ResolucionPagoCasa593(ordenId, cuerpo);
+            notificar(r?.success ? `Orden ${ordenId}: estado del pago guardado` : `Orden ${ordenId}: ${r?.message || "no se pudo guardar"}`, r?.success ? "success" : "warning");
+            if (r?.success) { setVersionDetalle((v) => v + 1); cargar(); }
+        } catch (_e) {
+            notificar("No se pudo guardar el estado del pago", "error");
+        }
+    };
+
     // Comentario del equipo en la orden. Solo se agregan: no se editan ni se borran
     const comentar = async (ordenId, texto) => {
         try {
@@ -732,7 +832,10 @@ export default function Ordenes({ rango, notificar }) {
                 Numero_comprobante: o.numero_comprobante || "", Comprobante_repetido: o.comprobante_repetido || "",
                 Aprobacion: aprobadaPorOcr(o) ? "Automática (OCR)" : o.revisado_por ? "Manual" : "", Lectura_OCR: o.ocr_motivo || "",
                 Telefono: o.telefono, Cliente: o.nombre, Correo: o.correo, Cedula: o.cedula, Paquete: o.paquete_nombre, Votos: o.votos,
-                Precio: o.monto, Cargos: o.cargos, Total_a_cobrar: o.total_a_cobrar, Cobrado: o.cobrado, Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
+                Precio: o.monto, Cargos: o.cargos, Total_a_cobrar: o.total_a_cobrar, Cobrado: o.cobrado,
+                Estado_pago: textoEstadoPago(o), Diferencia: o.pago_estado === "INCOMPLETO" || o.pago_estado === "EXCEDIDO" ? o.pago_diferencia : "",
+                Resolucion_pago: o.pago_resolucion ? o.pago_resolucion.texto : "", Cargos_no_cobrados: o.pago_estado === "INCOMPLETO" ? o.pago_comision_no_cobrada : "",
+                Perdida_por_no_cubrir_precio: o.pago_estado === "INCOMPLETO" ? o.pago_perdida : "", Pagada: o.pagado_ec, Referencia: o.referencia_pago, Votos_acreditados: o.votos_acreditados,
                 Comentario: o.comentario_ultimo ? o.comentario_ultimo.texto : "",
             })), "casa593_ordenes");
         } catch (_e) {
@@ -776,6 +879,18 @@ export default function Ordenes({ rango, notificar }) {
                         {Object.entries(ESTADOS_ORDEN).map(([k, v]) => <MenuItem key={k} value={k}>{v.texto}</MenuItem>)}
                     </Select>
                 </FormControl>
+                {resp.porPago ? (
+                    <FormControl size="small" sx={{ minWidth: 210, bgcolor: "background.paper" }}>
+                        <InputLabel id="filtro-pago-label">Estado del pago</InputLabel>
+                        <Select labelId="filtro-pago-label" label="Estado del pago" value={filtros.pago} onChange={(e) => cambiarFiltro("pago", e.target.value)}>
+                            <MenuItem value="">Todos</MenuItem>
+                            <MenuItem value="INCOMPLETO">Pago incompleto ({resp.porPago.INCOMPLETO})</MenuItem>
+                            <MenuItem value="EXCEDIDO">Pago excedido ({resp.porPago.EXCEDIDO})</MenuItem>
+                            <MenuItem value="DIFERENCIA">Incompleto o excedido ({resp.porPago.INCOMPLETO + resp.porPago.EXCEDIDO})</MenuItem>
+                            <MenuItem value="SIN_RESOLVER">Por resolver ({resp.porPago.SIN_RESOLVER})</MenuItem>
+                        </Select>
+                    </FormControl>
+                ) : null}
                 <FormControl size="small" sx={{ minWidth: 150, bgcolor: "background.paper" }}>
                     <InputLabel>Origen</InputLabel>
                     <Select label="Origen" value={filtros.origen} onChange={(e) => cambiarFiltro("origen", e.target.value)}>
@@ -823,6 +938,8 @@ export default function Ordenes({ rango, notificar }) {
                     return (
                         <Box display="flex">
                             <Tooltip title="Ver detalle"><IconButton size="small" onClick={() => setDetalle(o.orden_id)}><VisibilityIcon fontSize="small" /></IconButton></Tooltip>
+                            <Tooltip title="Ver todos los registros de este cliente"><span><IconButton size="small" disabled={!claveCliente(o)} aria-label="Ver registros del cliente"
+                                onClick={() => verRegistrosDelCliente(o)}><PersonSearchIcon fontSize="small" /></IconButton></span></Tooltip>
                             {o.estado === "EN_REVISION" ? (
                                 <Tooltip title="Revisar transferencia"><IconButton size="small" color="info" onClick={() => setDetalle(o.orden_id)}><FactCheckIcon fontSize="small" /></IconButton></Tooltip>
                             ) : null}
@@ -847,7 +964,7 @@ export default function Ordenes({ rango, notificar }) {
                 {...estiloTabla}
             />
             <DetalleOrden ordenId={detalle} version={versionDetalle} onClose={() => setDetalle(null)} onReacreditar={reacreditar} onAprobar={aprobar}
-                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar}
+                onRechazar={rechazar} onGuardarNumero={guardarNumero} onAnular={anular} onComentar={comentar} onResolverPago={resolverPago}
                 onRefrescar={() => { setVersionDetalle((v) => v + 1); cargar(); }} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
             <RepetidosDialog abierto={repetidosAbierto} onClose={() => setRepetidosAbierto(false)} onAbrirOrden={(id) => { setRepetidosAbierto(false); setDetalle(id); }} />
         </Box>

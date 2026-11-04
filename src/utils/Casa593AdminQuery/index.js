@@ -59,6 +59,11 @@ export const ComentarOrdenCasa593 = async (ordenId, texto) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/comentarios`, { texto }, { headers: headers() })
     return data
 }
+// Estado de un pago incompleto / excedido: { resolucion, nota, montoAdicionalCentavos? }. Solo admin
+export const ResolucionPagoCasa593 = async (ordenId, cuerpo) => {
+    const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/resolucion_pago`, cuerpo, { headers: headers() })
+    return data
+}
 export const RechazarTransferenciaCasa593 = async (ordenId, motivo) => {
     const { data } = await axios.post(`${BASE}/ordenes/${encodeURIComponent(ordenId)}/rechazar_transferencia`, { motivo }, { headers: headers() })
     return data

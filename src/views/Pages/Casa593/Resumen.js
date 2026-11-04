@@ -72,6 +72,38 @@ export default function Resumen({ datos }) {
                     ayuda="Lo que pagaron los clientes en PagoPlux, con el cargo por servicio" />
             </Grid>
 
+            {datos.cuentas ? (
+                <Card variant="outlined" sx={{ mb: 2, borderRadius: 2 }}>
+                    <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
+                        <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>Cuentas: qué se paga a La Casa 593 y qué nos queda</Typography>
+                        <Typography variant="caption" color="text.secondary" display="block" mb={1}>
+                            A La Casa 593 se le paga siempre el precio del paquete; lo cobrado de más (cargos) es nuestra comisión. Un pago incompleto baja esa comisión.
+                        </Typography>
+                        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(6, 1fr)" },
+                            "& > *": { borderLeft: "1px solid", borderColor: "divider" }, "& > *:first-of-type": { borderLeft: 0 } }}>
+                            <Dato titulo="Pagar a La Casa 593" valor={dinero(datos.cuentas.pagar_casa593)} detalle={`${datos.cuentas.ordenes} órdenes pagadas`} />
+                            <Dato titulo="Cobrado a clientes" valor={dinero(datos.cuentas.cobrado)} />
+                            <Dato titulo="Comisión esperada" valor={dinero(datos.cuentas.margen_esperado)} ayuda="Total a cobrar menos el precio, si todos hubieran pagado completo" />
+                            <Dato titulo="Comisión real" valor={dinero(datos.cuentas.margen_real)} color={datos.cuentas.margen_real < datos.cuentas.margen_esperado ? "#d32f2f" : "#2e7d32"}
+                                ayuda="Lo cobrado menos el precio que se paga a La Casa 593" />
+                            <Dato titulo="Pagos incompletos" valor={datos.cuentas.incompletas} color={datos.cuentas.incompletas > 0 ? "#ed6c02" : undefined}
+                                detalle={datos.cuentas.incompletas ? `Faltan ${dinero(datos.cuentas.faltante)} · cargos sin cobrar ${dinero(datos.cuentas.comision_no_cobrada)}` : "Ninguno"} />
+                            <Dato titulo="Pagos excedidos" valor={datos.cuentas.excedidas} detalle={datos.cuentas.excedidas ? `Sobran ${dinero(datos.cuentas.excedente)}` : "Ninguno"} />
+                        </Box>
+                        {datos.cuentas.perdida > 0 ? (
+                            <Alert severity="error" sx={{ mt: 1.5, borderRadius: 2 }}>
+                                Hay pagos que ni cubrieron el precio: <b>{dinero(datos.cuentas.perdida)}</b> salen de nuestro lado al pagar a La Casa 593.
+                            </Alert>
+                        ) : null}
+                        {datos.cuentas.por_resolver > 0 ? (
+                            <Alert severity="warning" sx={{ mt: 1.5, borderRadius: 2 }}>
+                                <b>{datos.cuentas.por_resolver}</b> {datos.cuentas.por_resolver === 1 ? "pago con diferencia no tiene" : "pagos con diferencia no tienen"} estado todavía: en <b>Órdenes</b>, filtro "Estado del pago → Por resolver".
+                            </Alert>
+                        ) : null}
+                    </CardContent>
+                </Card>
+            ) : null}
+
             <Card variant="outlined" sx={{ mb: 3, borderRadius: 2 }}>
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(3, 1fr)", lg: "repeat(6, 1fr)" },
                     "& > *": { borderLeft: "1px solid", borderColor: "divider" }, "& > *:first-of-type": { borderLeft: 0 } }}>

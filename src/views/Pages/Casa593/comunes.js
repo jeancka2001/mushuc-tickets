@@ -68,6 +68,33 @@ export const ESTADOS_ORDEN = {
     MONTO_NO_COINCIDE: { texto: "Monto no coincide", color: "error" },
     ANULADA: { texto: "Anulada", color: "default" },
 };
+// Estado del PAGO frente a lo que se le pidio al cliente (se calcula en el servidor: cobrado contra total a cobrar)
+export const ESTADOS_PAGO = {
+    COMPLETO: { texto: "Pago completo", color: "success" },
+    INCOMPLETO: { texto: "Pago incompleto", color: "warning" },
+    EXCEDIDO: { texto: "Pago excedido", color: "info" },
+};
+// Lo que el admin puede dejar anotado en un pago incompleto / excedido (cada cambio deja un comentario)
+export const RESOLUCIONES_PAGO = {
+    ACEPTADO: "Aceptado (se asume la diferencia)",
+    COBRAR_DIFERENCIA: "Por cobrar la diferencia",
+    DIFERENCIA_COBRADA: "Diferencia cobrada",
+    DEVOLVER: "Por devolver el sobrante",
+    DEVUELTO: "Sobrante devuelto",
+};
+export const RESOLUCIONES_POR_PAGO = {
+    INCOMPLETO: ["ACEPTADO", "COBRAR_DIFERENCIA", "DIFERENCIA_COBRADA"],
+    EXCEDIDO: ["ACEPTADO", "DEVOLVER", "DEVUELTO"],
+};
+export const textoEstadoPago = (o) => (o && o.pago_estado ? (ESTADOS_PAGO[o.pago_estado] || {}).texto || o.pago_estado : "");
+
+// Con que buscar todos los registros de un cliente: su WhatsApp; si no tiene, el correo, la cedula o el nombre
+export const claveCliente = (o) => {
+    if (!o) return "";
+    if (tieneTelefono(o.telefono)) return String(o.telefono).trim();
+    return String(o.correo || o.cedula || o.nombre || "").trim();
+};
+
 export const chipEstado = (estado) => {
     const e = ESTADOS_ORDEN[estado] || { texto: estado || "—", color: "default" };
     return <Chip size="small" label={e.texto} color={e.color} variant={estado === "ANULADA" ? "outlined" : "filled"} />;
