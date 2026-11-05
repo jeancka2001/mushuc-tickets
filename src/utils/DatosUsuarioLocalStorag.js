@@ -111,21 +111,6 @@ export function getCliente() {
         return null
     }
 }
-// export async function getCedula(cedula) {
-//     try {
-//         const { data } = await axios.get("https://api.t-ickets.com/ms_login/cedula/" + cedula)
-
-//         const { success } = data
-//         if (success) {
-//             return data.data;
-//         } else {
-//             return false
-//         }
-//     } catch (error) {
-//         return false;
-//     }
-// }
-
 export async function getCedula(params) {
     try {
         return await getCedulaDesdeSRI(params)

@@ -15,18 +15,6 @@ export const Emailcontec = async (parms) => {
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
         })
-        // let { data } = axios.post("https://api.flashchat.chat/backflash/qr_mensaje_external", {
-        //     "sessionName": "48_tickets_v20980008000",
-        //     "numero": [
-        //         ...movil
-        //     ],
-        //     "mensaje": {
-        //         "type": "text",
-        //         "text": text,
-        //         "url": ""
-
-        //     }
-        // })
         return data
     } catch (error) {
         return error

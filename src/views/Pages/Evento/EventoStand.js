@@ -352,7 +352,6 @@ const EventoStandView = () => {
     }
     function Actualizar({ params, estado, cedula, detalle }) {
         $.ajax({
-            //   url: 'https://api.t-ickets.com/mikroti/Boleteria/item_localidad',
             "url": "https://api.t-ickets.com/mikroti/Boleteria/item_localidad",
             "method": "PUT",
             "timeout": 0,
