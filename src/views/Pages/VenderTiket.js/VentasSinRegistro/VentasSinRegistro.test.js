@@ -10,7 +10,9 @@ jest.mock("utils/VentasSinRegistroQuery", () => ({
   RegistrarVentaSinRegistro: jest.fn(),
   ListarVentasSinRegistro: jest.fn(),
   AnularVentaSinRegistro: jest.fn(),
+  EliminarVentaSinRegistro: jest.fn(),
 }));
+jest.mock("utils/DatosUsuarioLocalStorag", () => ({ clienteInfo: () => ({ perfil: "admin" }), getUsuario: () => "token" }));
 
 import * as Q from "utils/VentasSinRegistroQuery";
 import { ListarEventos } from "utils/Querypanel";
@@ -23,7 +25,11 @@ const opciones = {
   vendedores: [{ id: 5, nombre: "Ana" }],
 };
 const resumen = {
-  success: true, ventas: [],
+  success: true,
+  ventas: [
+    { id: 11, id_vendedor: 5, fecha_venta: "2026-11-05", localidad: "GENERAL", metodo_pago: "Efectivo", cantidad: 30, total: 345, estado: "Activo" },
+    { id: 12, id_vendedor: 5, fecha_venta: "2026-11-04", localidad: "GENERAL", metodo_pago: "Efectivo", cantidad: 2, total: 20, estado: "Anulado", motivo_anulacion: "error" },
+  ],
   totales: { ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345 },
   vendedores: [{ id_vendedor: 5, nombre: "Ana", ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345, comision_porcentaje: 10, comision: 30, comision_nivel1: 0, comision_total: 30, neto: 315,
     metodos: [{ metodo: "Efectivo", boletos: 30, total: 345 }], localidades: [{ codigoEvento: "EV", evento: "Mi Evento", localidad: "GENERAL", boletos: 30, total: 345 }] }],
@@ -83,6 +89,19 @@ test("registrar manda la línea con método, precio final y la opción de restar
 test("en la página del evento (ocultarSiVacio) no muestra nada si no hay ventas sin registro", async () => {
   Q.ListarVentasSinRegistro.mockResolvedValue({ success: true, vendedores: [], totales: {}, ventas: [] });
   const { container } = render(<CuadroVentasSinRegistro codigoEvento="EV" ocultarSiVacio />);
-  await waitFor(() => expect(Q.ListarVentasSinRegistro).toHaveBeenCalledWith({ codigoEvento: "EV" }));
+  await waitFor(() => expect(Q.ListarVentasSinRegistro).toHaveBeenCalledWith({ todas: "1", codigoEvento: "EV" }));
   expect(container).toBeEmptyDOMElement();
+});
+
+test("el admin puede anular una venta activa y eliminar una anulada desde el cuadro", async () => {
+  Q.AnularVentaSinRegistro.mockResolvedValue({ success: true, message: "Venta anulada" });
+  Q.EliminarVentaSinRegistro.mockResolvedValue({ success: true, message: "Venta eliminada" });
+  jest.spyOn(window, "prompt").mockReturnValue("se equivocó");
+  jest.spyOn(window, "confirm").mockReturnValue(true);
+  render(<CuadroVentasSinRegistro desde="2026-11-01" hasta="2026-11-05" />);
+  fireEvent.click(await screen.findByText("Ver detalle"));
+  fireEvent.click(screen.getByText("Anular"));
+  await waitFor(() => expect(Q.AnularVentaSinRegistro).toHaveBeenCalledWith(11, "se equivocó"));
+  fireEvent.click(await screen.findByText("Eliminar"));
+  await waitFor(() => expect(Q.EliminarVentaSinRegistro).toHaveBeenCalledWith(12));
 });

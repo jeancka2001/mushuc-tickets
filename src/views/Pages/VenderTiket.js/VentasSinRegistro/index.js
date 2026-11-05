@@ -3,6 +3,7 @@ import moment from "moment";
 import { ListarEventos } from "utils/Querypanel";
 import {
   AnularVentaSinRegistro,
+  EliminarVentaSinRegistro,
   ListarVentasSinRegistro,
   OpcionesVentaSinRegistro,
   RegistrarVentaSinRegistro,
@@ -115,6 +116,13 @@ export default function VentasSinRegistro() {
     if (motivo === null) return;
     const r = await AnularVentaSinRegistro(v.id, motivo);
     setMensaje({ tipo: r && r.success ? "success" : "danger", texto: (r && r.message) || "No se pudo anular" });
+    setVersion((n) => n + 1);
+  };
+
+  const eliminar = async (v) => {
+    if (!window.confirm(`Eliminar definitivamente la venta anulada #${v.id}? No se puede deshacer.`)) return;
+    const r = await EliminarVentaSinRegistro(v.id);
+    setMensaje({ tipo: r && r.success ? "success" : "danger", texto: (r && r.message) || "No se pudo eliminar" });
     setVersion((n) => n + 1);
   };
 
@@ -235,10 +243,13 @@ export default function VentasSinRegistro() {
                     <td>{v.id}</td><td>{v.fecha_venta}</td><td>{v.vendedor}</td><td>{v.evento}</td><td>{v.localidad}</td><td>{v.metodo_pago}</td>
                     <td className="text-end">{v.cantidad}</td><td className="text-end">$ {f2(v.precio_unitario)}</td><td className="text-end">$ {f2(v.total)}</td>
                     <td style={{ fontSize: 12 }}>
-                      {v.descontar_asientos ? "Asientos restados · " : ""}{v.codigos.length ? `${v.codigos.length} código(s) · ` : ""}{v.notas || ""}
+                      {v.descontar_asientos ? "Asientos restados · " : ""}{(v.codigos || []).length ? `${v.codigos.length} código(s) · ` : ""}{v.notas || ""}
                       {v.estado === "Anulado" ? ` Anulada${v.motivo_anulacion ? `: ${v.motivo_anulacion}` : ""}` : ""}
                     </td>
-                    <td>{v.estado === "Activo" && <button className="btn btn-outline-danger btn-sm" onClick={() => anular(v)}>Anular</button>}</td>
+                    <td>
+                      {v.estado === "Activo" && <button className="btn btn-outline-danger btn-sm" onClick={() => anular(v)}>Anular</button>}
+                      {v.estado === "Anulado" && <button className="btn btn-outline-secondary btn-sm" onClick={() => eliminar(v)}>Eliminar</button>}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from "react";
-import { ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
+import { AnularVentaSinRegistro, EliminarVentaSinRegistro, ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
+import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 
 const f2 = (n) => (Number(n) || 0).toFixed(2);
+const esAdminSesion = () => {
+  try {
+    const p = String(clienteInfo()?.perfil || "").trim().toLowerCase();
+    return p === "admin" || p === "super_admin";
+  } catch (e) {
+    return false;
+  }
+};
 
 /* Cuadro de "Ventas sin registro" (boletos fisicos vendidos sin cliente). Va APARTE de los reportes de siempre:
    no cambia sus totales ni sus comisiones. Por vendedor: boletos, subtotal, IVA, total, y su desglose por
@@ -10,11 +19,28 @@ export default function CuadroVentasSinRegistro({ desde, hasta, codigoEvento = "
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
   const [abierto, setAbierto] = useState({});
+  const [recarga, setRecarga] = useState(0);
+  const [aviso, setAviso] = useState(null);
+  const admin = esAdminSesion();
+
+  const anular = async (v) => {
+    const motivo = window.prompt(`Anular la venta #${v.id} (${v.cantidad} x ${v.localidad}, $ ${f2(v.total)}). Motivo:`, "");
+    if (motivo === null) return;
+    const r = await AnularVentaSinRegistro(v.id, motivo);
+    setAviso({ ok: !!(r && r.success), texto: (r && r.message) || "No se pudo anular" });
+    setRecarga((n) => n + 1);
+  };
+  const eliminar = async (v) => {
+    if (!window.confirm(`Eliminar definitivamente la venta anulada #${v.id}? No se puede deshacer.`)) return;
+    const r = await EliminarVentaSinRegistro(v.id);
+    setAviso({ ok: !!(r && r.success), texto: (r && r.message) || "No se pudo eliminar" });
+    setRecarga((n) => n + 1);
+  };
 
   useEffect(() => {
     let vigente = true;
     setError("");
-    ListarVentasSinRegistro({ ...(desde && hasta ? { fecha_init: desde, fecha_fin: hasta } : {}), ...(codigoEvento ? { codigoEvento } : {}) }).then((r) => {
+    ListarVentasSinRegistro({ todas: "1", ...(desde && hasta ? { fecha_init: desde, fecha_fin: hasta } : {}), ...(codigoEvento ? { codigoEvento } : {}) }).then((r) => {
       if (!vigente) return;
       if (r && r.success) setDatos(r);
       else {
@@ -24,7 +50,7 @@ export default function CuadroVentasSinRegistro({ desde, hasta, codigoEvento = "
       }
     });
     return () => { vigente = false; };
-  }, [desde, hasta, codigoEvento, version]);
+  }, [desde, hasta, codigoEvento, version, recarga]);
 
   if (error) return <div className="alert alert-warning py-2 my-3">{error}</div>;
   if (!datos) return null;
@@ -44,6 +70,7 @@ export default function CuadroVentasSinRegistro({ desde, hasta, codigoEvento = "
           {totales.boletos || 0} boletos · $ {f2(totales.total)}
         </span>
       </div>
+      {aviso && <div className={`alert alert-${aviso.ok ? "success" : "danger"} py-2 m-2`}>{aviso.texto}</div>}
       <div className="table-responsive">
         <table className="table table-sm table-hover mb-0">
           <thead>
@@ -91,6 +118,22 @@ export default function CuadroVentasSinRegistro({ desde, hasta, codigoEvento = "
                           Comisión total generada: <b>$ {f2(v.comision_total)}</b>.
                         </div>
                       )}
+                      <div className="fw-bold mb-1">Ventas registradas</div>
+                      <table className="table table-sm mb-3">
+                        <tbody>
+                          {(datos.ventas || []).filter((x) => Number(x.id_vendedor) === Number(v.id_vendedor)).map((x) => (
+                            <tr key={x.id} className={x.estado === "Anulado" ? "text-muted text-decoration-line-through" : ""}>
+                              <td>#{x.id}</td><td>{x.fecha_venta}</td><td>{x.localidad}</td><td>{x.metodo_pago}</td>
+                              <td className="text-end">{x.cantidad}</td><td className="text-end">$ {f2(x.total)}</td>
+                              <td style={{ fontSize: 12 }}>{x.notas || ""}{x.estado === "Anulado" ? ` Anulada${x.motivo_anulacion ? `: ${x.motivo_anulacion}` : ""}` : ""}</td>
+                              <td className="text-end">
+                                {admin && x.estado === "Activo" && <button className="btn btn-outline-danger btn-sm" onClick={() => anular(x)}>Anular</button>}
+                                {admin && x.estado === "Anulado" && <button className="btn btn-outline-secondary btn-sm" onClick={() => eliminar(x)}>Eliminar</button>}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
                       <div className="row g-3">
                         <div className="col-12 col-md-5">
                           <div className="fw-bold mb-1">Por método de pago</div>

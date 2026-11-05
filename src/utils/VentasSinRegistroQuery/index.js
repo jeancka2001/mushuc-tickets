@@ -30,3 +30,6 @@ export const ListarVentasSinRegistro = (params = {}) =>
     seguro(() => axios.get(BASE, { headers: headers(), params }))
 export const AnularVentaSinRegistro = (id, motivo = "") =>
     seguro(() => axios.post(`${BASE}/anular`, { id, motivo }, { headers: headers() }))
+// Elimina definitivamente una venta que ya esta anulada
+export const EliminarVentaSinRegistro = (id) =>
+    seguro(() => axios.post(`${BASE}/eliminar`, { id }, { headers: headers() }))
