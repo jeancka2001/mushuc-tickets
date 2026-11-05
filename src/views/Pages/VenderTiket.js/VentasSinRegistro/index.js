@@ -63,6 +63,12 @@ export default function VentasSinRegistro() {
   }, [desde, hasta, codigoEvento]);
   useEffect(() => { cargarLista(); }, [cargarLista, version]);
 
+  // Los usuarios creados despues de abrir la pagina aparecen al abrir el selector
+  const recargarVendedores = async () => {
+    const r = await OpcionesVentaSinRegistro(codigoEvento);
+    if (r && r.success && Array.isArray(r.vendedores)) setOpciones((o) => (o ? { ...o, vendedores: r.vendedores } : r));
+  };
+
   const metodos = opciones?.metodos || [];
   const localidades = opciones?.localidades || [];
   const totalGeneral = useMemo(() => lineas.reduce((a, l) => a + totalLinea(l), 0), [lineas]);
@@ -148,7 +154,7 @@ export default function VentasSinRegistro() {
             </div>
             <div className="col-12 col-md-4">
               <label className="form-label mb-1">Vendedor</label>
-              <select className="form-select" value={vendedor} onChange={(e) => setVendedor(e.target.value)}>
+              <select className="form-select" value={vendedor} onFocus={recargarVendedores} onChange={(e) => setVendedor(e.target.value)}>
                 <option value="">Elige un usuario</option>
                 {(opciones?.vendedores || []).map((v) => <option key={v.id} value={v.id}>{v.nombre}</option>)}
               </select>
