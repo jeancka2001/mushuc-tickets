@@ -9,6 +9,7 @@ import moment from "moment";
 import * as XLSX from "xlsx";
 import FileSaver from "file-saver";
 import { ReporteVentasUsuario } from "utils/pagos/Queripagos";
+import CuadroVentasSinRegistro from "../VentasSinRegistro/CuadroVentasSinRegistro";
 
 /* ---------------------------------------------------------------------------
  * Reporte de ventas por usuario
@@ -677,6 +678,12 @@ export default function ReportePorUsuario() {
                 <DetallePanel usuario={rep.sin_identificar} />
               </div>
             )}
+
+          <CuadroVentasSinRegistro
+            desde={rep.rango?.fecha_init || desde}
+            hasta={rep.rango?.fecha_fin || hasta}
+            codigoEvento={codigoEvento}
+          />
         </>
       )}
 

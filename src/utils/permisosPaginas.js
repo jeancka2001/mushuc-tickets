@@ -25,6 +25,7 @@ export const PAGINAS = [
     { clave: "informe", nombre: "Informe de ventas", seccion: "Ventas", rutas: ["/Informe"] },
     { clave: "reporte_usuarios", nombre: "Reporte por usuario", seccion: "Ventas", rutas: ["/Reporte-Usuarios"] },
     { clave: "comisiones", nombre: "Comisiones de vendedores", seccion: "Ventas", rutas: ["/Reporte-Comisiones"] },
+    { clave: "ventas_sin_registro", nombre: "Ventas sin registro (boletos físicos)", seccion: "Ventas", rutas: ["/Ventas-Sin-Registro"] },
     { clave: "comprobantes", nombre: "Comprobantes de pago", seccion: "Ventas", rutas: ["/Comprobantes-Pago"] },
     { clave: "gestion_personal", nombre: "Gestión personal (usuarios)", seccion: "Ajustes", rutas: ["/Gestion-Personal"] },
     { clave: "historial", nombre: "Historial", seccion: "Ajustes", rutas: ["/info"] },

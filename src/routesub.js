@@ -23,6 +23,7 @@ const DetalleCompraView = Loadable(lazy(() => import("views/Pages/VenderTiket.js
 const InformeView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Aprobar/Informeventa")));
 const ReportePorUsuarioView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ReportePorUsuario")));
 const ReporteComisionesView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ReporteComisiones")));
+const VentasSinRegistroView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/VentasSinRegistro")));
 const ComprobantesPagoView = Loadable(lazy(() => import("views/Pages/VenderTiket.js/ComprobantesPago")));
 const ConsolidacionView = Loadable(lazy(() => import("views/Pages/Consolidados/index.js")));
 const OCRApiViews = Loadable(lazy(() => import("views/Pages/Autorizacion/OCRapi")));
@@ -284,6 +285,14 @@ var routes = [
         name: "Comisiones de vendedores",
         mini: "*",
         component: ReporteComisionesView,
+        permiso: ["admin", "super_admin"]
+      },
+      {
+        path: "/Ventas-Sin-Registro",
+        layout: "/admin",
+        name: "Ventas sin registro",
+        mini: "*",
+        component: VentasSinRegistroView,
         permiso: ["admin", "super_admin"]
       },
       {

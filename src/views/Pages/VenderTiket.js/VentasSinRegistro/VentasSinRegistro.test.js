@@ -1,0 +1,79 @@
+import React from "react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import "@testing-library/jest-dom";
+
+jest.mock("utils/Querypanel", () => ({
+  ListarEventos: jest.fn().mockResolvedValue({ data: [{ codigoEvento: "EV", nombreConcierto: "Mi Evento" }] }),
+}));
+jest.mock("utils/VentasSinRegistroQuery", () => ({
+  OpcionesVentaSinRegistro: jest.fn(),
+  RegistrarVentaSinRegistro: jest.fn(),
+  ListarVentasSinRegistro: jest.fn(),
+  AnularVentaSinRegistro: jest.fn(),
+}));
+
+import * as Q from "utils/VentasSinRegistroQuery";
+import { ListarEventos } from "utils/Querypanel";
+import VentasSinRegistro, { totalLinea } from "./index";
+import CuadroVentasSinRegistro from "./CuadroVentasSinRegistro";
+
+const opciones = {
+  success: true, iva: 1.15, metodos: ["Efectivo", "Transferencia"],
+  localidades: [{ localidad: "GENERAL", precio_normal: 10, disponibles: 50 }],
+  vendedores: [{ id: 5, nombre: "Ana" }],
+};
+const resumen = {
+  success: true, ventas: [],
+  totales: { ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345 },
+  vendedores: [{ id_vendedor: 5, nombre: "Ana", ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345,
+    metodos: [{ metodo: "Efectivo", boletos: 30, total: 345 }], localidades: [{ codigoEvento: "EV", evento: "Mi Evento", localidad: "GENERAL", boletos: 30, total: 345 }] }],
+};
+
+beforeEach(() => {
+  ListarEventos.mockImplementation(async (estado) => ({ data: estado === "ACTIVO" ? [{ codigoEvento: "EV", nombreConcierto: "Mi Evento" }] : [] }));
+  Q.OpcionesVentaSinRegistro.mockResolvedValue(opciones);
+  Q.ListarVentasSinRegistro.mockResolvedValue(resumen);
+  Q.RegistrarVentaSinRegistro.mockResolvedValue({ success: true, data: [{ id: 1, codigos_sin_marcar: 0 }] });
+});
+
+test("totalLinea multiplica cantidad por precio final", () => {
+  expect(totalLinea({ cantidad: "30", precio_unitario: "11.5" })).toBe(345);
+  expect(totalLinea({ cantidad: "", precio_unitario: "11.5" })).toBe(0);
+});
+
+test("el cuadro muestra por vendedor boletos y total, sin comisiones", async () => {
+  render(<CuadroVentasSinRegistro desde="2026-11-01" hasta="2026-11-05" />);
+  expect(await screen.findByText("Ana")).toBeInTheDocument();
+  expect(screen.getAllByText("$ 345.00").length).toBeGreaterThan(0);
+  expect(screen.queryByRole("columnheader", { name: /comisi/i })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByText("Ver detalle"));
+  expect(screen.getByText("Por método de pago")).toBeInTheDocument();
+});
+
+test("el cuadro no se muestra si falta la migración", async () => {
+  Q.ListarVentasSinRegistro.mockResolvedValue({ success: false, sin_migracion: true, message: "falta" });
+  const { container } = render(<CuadroVentasSinRegistro desde="2026-11-01" hasta="2026-11-05" />);
+  await waitFor(() => expect(Q.ListarVentasSinRegistro).toHaveBeenCalled());
+  expect(container).toBeEmptyDOMElement();
+});
+
+test("registrar manda la línea con método, precio final y la opción de restar asientos", async () => {
+  render(<VentasSinRegistro />);
+  const selects = () => screen.getAllByRole("combobox");
+  await waitFor(() => expect(screen.getByText("Mi Evento")).toBeInTheDocument());
+  fireEvent.change(selects()[0], { target: { value: "EV" } });
+  await waitFor(() => expect(screen.getAllByText("Ana").length).toBeGreaterThan(0));
+  fireEvent.change(selects()[1], { target: { value: "5" } });
+  fireEvent.change(await screen.findByDisplayValue("Elige"), { target: { value: "GENERAL" } });
+  fireEvent.change(screen.getAllByRole("spinbutton")[0], { target: { value: "30" } });
+  // el precio de lista se propone y se puede editar
+  const precio = screen.getAllByRole("spinbutton")[1];
+  expect(precio).toHaveValue(10);
+  fireEvent.change(precio, { target: { value: "11.5" } });
+  fireEvent.click(screen.getByLabelText(/Restar estas cantidades/));
+  fireEvent.click(screen.getByText("Registrar ventas"));
+  await waitFor(() => expect(Q.RegistrarVentaSinRegistro).toHaveBeenCalled());
+  const enviado = Q.RegistrarVentaSinRegistro.mock.calls[0][0];
+  expect(enviado).toMatchObject({ codigoEvento: "EV", id_vendedor: 5, descontar_asientos: true });
+  expect(enviado.lineas[0]).toEqual({ localidad: "GENERAL", metodo_pago: "Efectivo", cantidad: 30, precio_unitario: 11.5, codigos: [] });
+});
