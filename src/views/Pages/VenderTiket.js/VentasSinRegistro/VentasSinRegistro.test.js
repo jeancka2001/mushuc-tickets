@@ -25,7 +25,7 @@ const opciones = {
 const resumen = {
   success: true, ventas: [],
   totales: { ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345 },
-  vendedores: [{ id_vendedor: 5, nombre: "Ana", ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345,
+  vendedores: [{ id_vendedor: 5, nombre: "Ana", ventas: 1, boletos: 30, subtotal: 300, iva: 45, total: 345, comision_porcentaje: 10, comision: 30, comision_nivel1: 0, comision_total: 30, neto: 315,
     metodos: [{ metodo: "Efectivo", boletos: 30, total: 345 }], localidades: [{ codigoEvento: "EV", evento: "Mi Evento", localidad: "GENERAL", boletos: 30, total: 345 }] }],
 };
 
@@ -41,11 +41,13 @@ test("totalLinea multiplica cantidad por precio final", () => {
   expect(totalLinea({ cantidad: "", precio_unitario: "11.5" })).toBe(0);
 });
 
-test("el cuadro muestra por vendedor boletos y total, sin comisiones", async () => {
+test("el cuadro muestra por vendedor boletos, total, comisión y total sin comisiones", async () => {
   render(<CuadroVentasSinRegistro desde="2026-11-01" hasta="2026-11-05" />);
   expect(await screen.findByText("Ana")).toBeInTheDocument();
   expect(screen.getAllByText("$ 345.00").length).toBeGreaterThan(0);
-  expect(screen.queryByRole("columnheader", { name: /comisi/i })).not.toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: "Comisión" })).toBeInTheDocument();
+  expect(screen.getByText("10%")).toBeInTheDocument();
+  expect(screen.getByText("$ 315.00")).toBeInTheDocument();
   fireEvent.click(screen.getByText("Ver detalle"));
   expect(screen.getByText("Por método de pago")).toBeInTheDocument();
 });
@@ -76,4 +78,11 @@ test("registrar manda la línea con método, precio final y la opción de restar
   const enviado = Q.RegistrarVentaSinRegistro.mock.calls[0][0];
   expect(enviado).toMatchObject({ codigoEvento: "EV", id_vendedor: 5, descontar_asientos: true });
   expect(enviado.lineas[0]).toEqual({ localidad: "GENERAL", metodo_pago: "Efectivo", cantidad: 30, precio_unitario: 11.5, codigos: [] });
+});
+
+test("en la página del evento (ocultarSiVacio) no muestra nada si no hay ventas sin registro", async () => {
+  Q.ListarVentasSinRegistro.mockResolvedValue({ success: true, vendedores: [], totales: {}, ventas: [] });
+  const { container } = render(<CuadroVentasSinRegistro codigoEvento="EV" ocultarSiVacio />);
+  await waitFor(() => expect(Q.ListarVentasSinRegistro).toHaveBeenCalledWith({ codigoEvento: "EV" }));
+  expect(container).toBeEmptyDOMElement();
 });
