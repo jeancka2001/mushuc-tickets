@@ -9,6 +9,7 @@ import moment from "moment";
 import * as XLSX from "xlsx";
 import FileSaver from "file-saver";
 import { ReporteVentasUsuario } from "utils/pagos/Queripagos";
+import { ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
 import CuadroVentasSinRegistro from "../VentasSinRegistro/CuadroVentasSinRegistro";
 
 /* ---------------------------------------------------------------------------
@@ -399,7 +400,7 @@ export default function ReportePorUsuario() {
     );
   }, [totales]);
 
-  const exportarExcel = () => {
+  const exportarExcel = async () => {
     if (!rep) return;
     const operadores = rep.operadores || [];
     const clientes = rep.autogestion?.clientes || [];
@@ -520,6 +521,53 @@ export default function ReportePorUsuario() {
       XLSX.utils.json_to_sheet(porMetodo),
       "Por Metodo"
     );
+    // Hojas aparte con las ventas sin registro (no se suman a las hojas de arriba). Si no hay o falla, se omiten.
+    try {
+      const sr = await ListarVentasSinRegistro({
+        fecha_init: rep.rango?.fecha_init || desde,
+        fecha_fin: rep.rango?.fecha_fin || hasta,
+        ...(codigoEvento ? { codigoEvento } : {}),
+      });
+      if (sr && sr.success && (sr.ventas || []).length) {
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.json_to_sheet(
+            sr.ventas.map((v) => ({
+              ID: v.id,
+              Fecha: v.fecha_venta,
+              Vendedor: v.vendedor,
+              Evento: v.evento,
+              Localidad: v.localidad,
+              Metodo: v.metodo_pago,
+              Cantidad: v.cantidad,
+              Precio_Unitario_USD: Number(f2(v.precio_unitario)),
+              Subtotal_USD: Number(f2(v.subtotal)),
+              IVA_USD: Number(f2(v.iva)),
+              Total_USD: Number(f2(v.total)),
+              Nota: v.notas || "",
+              Registrado_por: v.registrado_por,
+            }))
+          ),
+          "Ventas Sin Registro"
+        );
+        XLSX.utils.book_append_sheet(
+          wb,
+          XLSX.utils.json_to_sheet(
+            (sr.vendedores || []).flatMap((u) =>
+              (u.metodos || []).map((m) => ({
+                Vendedor: u.nombre,
+                Metodo: m.metodo,
+                Boletos: m.boletos,
+                Total_USD: Number(f2(m.total)),
+              }))
+            )
+          ),
+          "Sin Registro Por Metodo"
+        );
+      }
+    } catch (e) {
+      // el Excel principal sale igual
+    }
     const buffer = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     FileSaver.saveAs(
       new Blob([buffer], {
