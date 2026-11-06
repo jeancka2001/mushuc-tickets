@@ -97,8 +97,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
       <div className="card-body">
         <h5 className="mb-2">COMISIONES DE VENDEDORES</h5>
         <Typography variant="body2" className="mb-2 text-muted">
-          Se resta al final de la factura en pantalla ("Total neto después de comisiones"; solo lo ve el admin), pero no
-          aparece en el PDF descargable. Todo el histórico de este evento, sin filtro de fecha. Suma lo vendido con registro y sin registro;
+          Se resta al final de la factura, en pantalla y en el PDF ("Total neto después de comisiones"; solo el admin). Todo el histórico de este evento, sin filtro de fecha. Suma lo vendido con registro y sin registro;
           en "Ver detalles" se separa cada una.
         </Typography>
 

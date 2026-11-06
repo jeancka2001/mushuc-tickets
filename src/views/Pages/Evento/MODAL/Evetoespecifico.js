@@ -1259,7 +1259,7 @@ console.log("descargando", id);
     // aca para que el numero final sea el neto real.
     const montoDescontadoV3Historico = Number(report.facturaDescuentosResumen?.monto_descontado_total || 0)
     const totalNetoV3Historico = totalV3Historico - montoDescontadoV3Historico
-    // Comisiones de vendedores (gasto interno): se restan solo en pantalla, no en el PDF que puede ver el organizador
+    // Comisiones de vendedores (gasto interno): se restan en pantalla y en el PDF (solo admin)
     const comisionesVendedoresTotal = extraFactura.comisionTotal
     const totalNetoDespuesComisiones = totalNetoV3Historico - (Number(comisionesVendedoresTotal) || 0)
 
@@ -1477,7 +1477,8 @@ console.log("descargando", id);
             y += 7
         }
 
-        const totalRowsCount = (IVA_PERCENT > 0 ? 4 : 3) + (montoDescontadoV3Historico > 0 ? 1 : 0) + 1
+        const hayComisionesPdf = comisionesVendedoresTotal != null
+        const totalRowsCount = (IVA_PERCENT > 0 ? 4 : 3) + (montoDescontadoV3Historico > 0 ? 1 : 0) + 1 + (hayComisionesPdf ? 2 : 0)
         const totalBoxHeight = totalRowsCount * 7
         doc.setDrawColor(200, 200, 200)
         doc.rect(resumenX, y - 4.5, resumenW, totalBoxHeight)
@@ -1490,7 +1491,11 @@ console.log("descargando", id);
         if (montoDescontadoV3Historico > 0) {
             drawTotalRow('Descuentos aplicados', `- $ ${montoDescontadoV3Historico.toFixed(2)}`)
         }
-        drawTotalRow('TOTAL FINAL NETO', `$ ${totalNetoV3Historico.toFixed(2)}`, true)
+        drawTotalRow('TOTAL FINAL NETO', `$ ${totalNetoV3Historico.toFixed(2)}`, !hayComisionesPdf)
+        if (hayComisionesPdf) {
+            drawTotalRow('Comisiones de vendedores', `- $ ${Number(comisionesVendedoresTotal).toFixed(2)}`)
+            drawTotalRow('NETO DESPUES DE COMISIONES', `$ ${totalNetoDespuesComisiones.toFixed(2)}`, true)
+        }
 
         // ── Sección 2: TOTALES VENDIDOS POR LOCALIDAD ────────────────────────
         y += 10
