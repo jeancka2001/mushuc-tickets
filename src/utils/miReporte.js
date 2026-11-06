@@ -36,3 +36,14 @@ export const totalesMiReporte = (fila, sinRegistro, comision) => ({
     boletos: num(fila && fila.pagado && fila.pagado.boletos) + num(sinRegistro && sinRegistro.boletos),
     aCobrar: r2(num(comision && comision.comision_total) + num(sinRegistro && sinRegistro.comisionTotal)),
 })
+
+// Eventos entre los que puede elegir el usuario: aquellos donde vendio (con registro, por nombre) o tiene ventas sin
+// registro (por codigo). `disponibles` = eventos_disponibles del reporte (codigoEvento + nombreConcierto).
+export const opcionesEventos = (nombresPropios, disponibles, sinRegistro) => {
+    const mapa = new Map()
+    const propios = new Set(nombresPropios || [])
+    ;(disponibles || []).forEach((e) => { if (propios.has(e.nombreConcierto)) mapa.set(e.codigoEvento, e.nombreConcierto) })
+    ;((sinRegistro && sinRegistro.vendedores) || []).forEach((v) =>
+        (v.localidades || []).forEach((l) => { if (l.codigoEvento) mapa.set(l.codigoEvento, l.evento || l.codigoEvento) }))
+    return [...mapa.entries()].map(([codigo, nombre]) => ({ codigo, nombre })).sort((a, b) => a.nombre.localeCompare(b.nombre))
+}

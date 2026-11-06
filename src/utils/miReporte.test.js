@@ -1,4 +1,4 @@
-import { filaPropia, resumenSinRegistroPropio, totalesMiReporte } from "./miReporte"
+import { filaPropia, opcionesEventos, resumenSinRegistroPropio, totalesMiReporte } from "./miReporte"
 
 const sr = (extra = {}) => ({
     success: true, comision_nivel2_total: 0,
@@ -34,5 +34,14 @@ describe("mi reporte", () => {
         const t = totalesMiReporte(fila, resumenSinRegistroPropio(sr(), 7), { comision_total: 12.5 })
         expect(t).toEqual({ vendido: 445, boletos: 34, aCobrar: 42.5 })
         expect(totalesMiReporte(null, null, null)).toEqual({ vendido: 0, boletos: 0, aCobrar: 0 })
+    })
+})
+
+describe("opcionesEventos", () => {
+    const disp = [{ codigoEvento: "A", nombreConcierto: "Evento A" }, { codigoEvento: "B", nombreConcierto: "Evento B" }, { codigoEvento: "C", nombreConcierto: "Evento C" }]
+    it("solo los eventos donde vendio, mas los de ventas sin registro", () => {
+        const resp = { vendedores: [{ localidades: [{ codigoEvento: "C", evento: "Evento C" }] }] }
+        expect(opcionesEventos(["Evento B"], disp, resp).map((e) => e.codigo)).toEqual(["B", "C"])
+        expect(opcionesEventos([], disp, null)).toEqual([])
     })
 })

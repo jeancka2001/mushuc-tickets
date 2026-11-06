@@ -4,7 +4,7 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { ReporteVentasUsuario } from "utils/pagos/Queripagos";
 import { ReporteComisionesVendedores } from "utils/QueryUser/index";
 import { ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
-import { filaPropia, resumenSinRegistroPropio, totalesMiReporte } from "utils/miReporte";
+import { filaPropia, opcionesEventos, resumenSinRegistroPropio, totalesMiReporte } from "utils/miReporte";
 
 const f2 = (n) => (Number(n) || 0).toFixed(2);
 const pct = (n) => (n == null ? "—" : `${n}%`);
@@ -49,17 +49,20 @@ export default function MiReporte() {
   const [fila, setFila] = useState(null);
   const [comision, setComision] = useState(null);
   const [sinRegistro, setSinRegistro] = useState(null);
+  // Con 2 o mas eventos donde vendio, se puede elegir cual ver (o todos)
+  const [codigoEvento, setCodigoEvento] = useState("");
+  const [eventosOpc, setEventosOpc] = useState([]);
 
-  const generar = async (d = desde, h = hasta) => {
+  const generar = async (d = desde, h = hasta, ev = codigoEvento) => {
     setCargando(true);
     setError("");
     setListo(false);
     const id = miId();
     try {
       const [ventas, comisiones, sr] = await Promise.all([
-        ReporteVentasUsuario(d, h, "", false, ""),
-        ReporteComisionesVendedores(d, h).catch(() => null),
-        ListarVentasSinRegistro({ fecha_init: d, fecha_fin: h }),
+        ReporteVentasUsuario(d, h, "", false, ev),
+        ReporteComisionesVendedores(d, h, ev).catch(() => null),
+        ListarVentasSinRegistro({ fecha_init: d, fecha_fin: h, ...(ev ? { codigoEvento: ev } : {}) }),
       ]);
       if (!ventas || ventas.success !== true) {
         setError((ventas && ventas.message) || "No se pudo generar el reporte");
@@ -67,7 +70,9 @@ export default function MiReporte() {
         setComision(null);
         setSinRegistro(null);
       } else {
-        setFila(filaPropia(ventas.operadores, id));
+        const propia = filaPropia(ventas.operadores, id);
+        setFila(propia);
+        if (!ev) setEventosOpc(opcionesEventos(((propia && propia.eventos) || []).map((e) => e.evento), ventas.eventos_disponibles, sr));
         const filaComision = comisiones && comisiones.success ? (comisiones.data || []).find((c) => Number(c.id) === Number(id)) : null;
         setComision(filaComision || null);
         setSinRegistro(resumenSinRegistroPropio(sr, id));
@@ -80,7 +85,8 @@ export default function MiReporte() {
     }
   };
 
-  const rapido = (d, h) => { setDesde(d); setHasta(h); generar(d, h); };
+  const rapido = (d, h) => { setDesde(d); setHasta(h); setCodigoEvento(""); generar(d, h, ""); };
+  const cambiarEvento = (ev) => { setCodigoEvento(ev); generar(desde, hasta, ev); };
   const rangos = [
     { label: "Hoy", calc: () => [hoy, hoy] },
     { label: "Ayer", calc: () => { const a = moment().subtract(1, "day").format("YYYY-MM-DD"); return [a, a]; } },
@@ -106,8 +112,17 @@ export default function MiReporte() {
               <label className="form-label mb-1">Hasta</label>
               <input type="date" className="form-control" value={hasta} min={desde} max={hoy} onChange={(e) => setHasta(e.target.value)} />
             </div>
+            {eventosOpc.length >= 2 && (
+              <div className="col-12 col-md-3">
+                <label className="form-label mb-1">Evento</label>
+                <select className="form-select" value={codigoEvento} disabled={cargando} onChange={(e) => cambiarEvento(e.target.value)}>
+                  <option value="">Todos mis eventos ({eventosOpc.length})</option>
+                  {eventosOpc.map((e) => <option key={e.codigo} value={e.codigo}>{e.nombre}</option>)}
+                </select>
+              </div>
+            )}
             <div className="col-12 col-md-3">
-              <button className="btn btn-primary" onClick={() => generar()} disabled={cargando || !desde || !hasta}>
+              <button className="btn btn-primary" onClick={() => { setCodigoEvento(""); generar(desde, hasta, ""); }} disabled={cargando || !desde || !hasta}>
                 {cargando ? "Generando..." : "Generar reporte"}
               </button>
             </div>

@@ -60,3 +60,25 @@ test("sin ventas de ningún tipo avisa que no hay", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Generar reporte" }));
   await waitFor(() => expect(screen.getByText(/No tienes ventas registradas/)).toBeInTheDocument());
 });
+
+test("con 2 eventos donde vendió aparece el selector y al elegir uno se pide solo ese evento", async () => {
+  ReporteVentasUsuario.mockResolvedValue({
+    ...ventas,
+    eventos_disponibles: [{ codigoEvento: "EV1", nombreConcierto: "Mi Evento" }, { codigoEvento: "EV2", nombreConcierto: "Otro Evento" }],
+    operadores: [{ ...ventas.operadores[1], eventos: [{ evento: "Mi Evento", compras: 1, boletos: 2, monto: 50 }, { evento: "Otro Evento", compras: 1, boletos: 2, monto: 50 }] }],
+  });
+  render(<MiReporte />);
+  fireEvent.click(screen.getByRole("button", { name: "Generar reporte" }));
+  const selector = await screen.findByRole("combobox");
+  fireEvent.change(selector, { target: { value: "EV2" } });
+  await waitFor(() => expect(ReporteVentasUsuario).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), "", false, "EV2"));
+  expect(ListarVentasSinRegistro).toHaveBeenLastCalledWith(expect.objectContaining({ codigoEvento: "EV2" }));
+  expect(ReporteComisionesVendedores).toHaveBeenLastCalledWith(expect.any(String), expect.any(String), "EV2");
+});
+
+test("con un solo evento no se muestra el selector", async () => {
+  render(<MiReporte />);
+  fireEvent.click(screen.getByRole("button", { name: "Generar reporte" }));
+  await screen.findByText("$ 445.00");
+  expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+});
