@@ -14,7 +14,6 @@ import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
-import CuadroVentasSinRegistro from "views/Pages/VenderTiket.js/VentasSinRegistro/CuadroVentasSinRegistro"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -2705,13 +2704,6 @@ console.log("descargando", id);
                         <div className="row mt-2">
                             <div className="col-12">
                                 <ComisionesVendedoresEventoPanel codigoEvento={id} />
-                            </div>
-                        </div>
-
-                        {/* Ventas de boletos fisicos sin registro de este evento: aparte del resto de la factura, con la comision de cada vendedor */}
-                        <div className="row mt-2">
-                            <div className="col-12">
-                                <CuadroVentasSinRegistro codigoEvento={id} ocultarSiVacio />
                             </div>
                         </div>
 

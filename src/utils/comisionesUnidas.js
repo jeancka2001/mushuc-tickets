@@ -21,6 +21,7 @@ export const unirComisiones = (reg, sr, idSesion = null) => {
             directa_sr: 0,
             nivel2_reg: num(d.comision_nivel1_total),
             nivel2_sr: 0,
+            sr: null,
         })
     })
     const srOk = sr && sr.success === true
@@ -32,13 +33,14 @@ export const unirComisiones = (reg, sr, idSesion = null) => {
                 id, name: v.nombre, id_nivel1: v.id_nivel1 || null,
                 comision_porcentaje: v.comision_porcentaje == null ? null : v.comision_porcentaje,
                 ventas_reg: 0, cant_reg: 0, ventas_sr: 0, boletos_sr: 0,
-                directa_reg: 0, directa_sr: 0, nivel2_reg: 0, nivel2_sr: 0,
+                directa_reg: 0, directa_sr: 0, nivel2_reg: 0, nivel2_sr: 0, sr: null,
             })
         }
         return filas.get(id)
     }
     vend.forEach((v) => {
         const f = fila(v)
+        f.sr = v
         f.ventas_sr = r2(f.ventas_sr + num(v.total))
         f.boletos_sr += num(v.boletos)
         f.directa_sr = r2(f.directa_sr + num(v.comision))
