@@ -642,41 +642,37 @@ export default function DetalleCompraView() {
             return error
         }
     }
-    const AnularCompra = async (ids) => {
-        if (useradmin.perfil == 'suscriptores') return
-        const tieneAsientos = Array.isArray(nombres.ticket_usuarios) && nombres.ticket_usuarios.length > 0
-        $.confirm({
-            title: 'Confirmación',
-            content: tieneAsientos
-                ? 'Esta compra tiene asientos asignados. Al anularla, sus asientos se liberarán y quedarán disponibles para la venta. ¿Desea continuar?'
-                : '¿Estás seguro de que deseas Anular ?',
-            buttons: {
-                aceptar: {
-                    text: 'Aceptar',
-                    action: function () {
-                        // Mostrar el cuadro de carga
-                        $.dialog({
-                            title: 'Cargando',
-                            content: async function () {
-                                //return
-                                var self = this;
-                                try {
-                                    const output = await anularCompra({ id: ids })
-                                    if (output.success) {
-                                        self.close();
-                                        history(-1)
-                                        return
-                                    }
-                                    self.close();
-                                    $.alert(output.message || "Hubo un error en el proceso")
-
-                                } catch (error) {
-                                    self.close();
-                                    $.alert("Hubo un error de servicio")
-                                }
-                            },
-                            onOpenBefore: function () {
-                                this.setContent(`
+    // regenerar = true: ademas de liberar los asientos se les genera un codigo QR nuevo y unico (los boletos ya
+    // entregados dejan de servir y los escaneres deben actualizarse)
+    const ejecutarAnulacion = (ids, regenerar) => {
+        $.dialog({
+            title: 'Cargando',
+            content: async function () {
+                var self = this;
+                try {
+                    const output = await anularCompra({ id: ids, regenerar_codigos: regenerar })
+                    self.close();
+                    if (output.success) {
+                        if (regenerar) {
+                            $.alert({
+                                title: 'Compra anulada',
+                                content: 'Los asientos quedaron libres con un <b>codigo nuevo</b> (' + (output.codigos_regenerados || 0) + '). Los escaneres deben estar actualizados despues de este cambio: sincronizalos antes de usarlos en el evento.',
+                                buttons: { ok: { text: 'Entendido', action: function () { history(-1) } } },
+                                onClose: function () { history(-1) },
+                            })
+                            return
+                        }
+                        history(-1)
+                        return
+                    }
+                    $.alert(output.message || "Hubo un error en el proceso")
+                } catch (error) {
+                    self.close();
+                    $.alert("Hubo un error de servicio")
+                }
+            },
+            onOpenBefore: function () {
+                this.setContent(`
   <div>
     <div class="spinner-border" role="status">
       <span class="visually-hidden">Cargando...</span>
@@ -684,20 +680,37 @@ export default function DetalleCompraView() {
     cargando...
   </div>
 `);
-                            },
-                            closeIcon: false, // Oculta el botón de cerrar
-                        });
-                    },
-                },
-                cancelar: {
-                    text: 'Cancelar',
-                    action: function () {
-                        // No se realiza ninguna acción
-                    },
-                },
             },
+            closeIcon: false, // Oculta el boton de cerrar
         });
-        return
+    }
+    const AnularCompra = async (ids) => {
+        if (useradmin.perfil == 'suscriptores') return
+        const tieneAsientos = Array.isArray(nombres.ticket_usuarios) && nombres.ticket_usuarios.length > 0
+        if (!tieneAsientos) {
+            $.confirm({
+                title: 'Confirmación',
+                content: '¿Estás seguro de que deseas Anular ?',
+                buttons: {
+                    aceptar: { text: 'Aceptar', action: function () { ejecutarAnulacion(ids, false) } },
+                    cancelar: { text: 'Cancelar', action: function () { } },
+                },
+            })
+            return
+        }
+        $.confirm({
+            title: 'Anular compra',
+            content: 'Esta compra tiene asientos asignados. Elige que hacer con ellos:<br><br>' +
+                '<b>Solo liberar:</b> los asientos quedan disponibles con el mismo codigo. El boleto ya entregado seguiria siendo el mismo codigo de ese asiento.<br><br>' +
+                '<b>Liberar y codigo nuevo:</b> los asientos quedan disponibles con un codigo nuevo y unico (no se repite en ningun evento), y el boleto anterior deja de servir. ' +
+                '<b>Los escaneres deben estar actualizados despues de este cambio.</b>',
+            columnClass: 'medium',
+            buttons: {
+                solo: { text: 'Solo liberar', btnClass: 'btn-primary', action: function () { ejecutarAnulacion(ids, false) } },
+                nuevo: { text: 'Liberar y codigo nuevo', btnClass: 'btn-orange', action: function () { ejecutarAnulacion(ids, true) } },
+                cancelar: { text: 'Cancelar', action: function () { } },
+            },
+        })
     }
     const Habilitar_Envio = async (ids) => {
         if (useradmin.perfil == 'suscriptores') return
