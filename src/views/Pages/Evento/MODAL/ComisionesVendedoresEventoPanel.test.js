@@ -27,9 +27,11 @@ test("una fila por vendedor con todo sumado y el detalle separa ventas normales 
   await screen.findByText("Ana");
   expect(screen.getAllByText("$300.00").length).toBeGreaterThan(0); // total vendido
   expect(screen.getAllByText("$30.00").length).toBeGreaterThan(0); // a pagar: 10 + 20
-  expect(screen.queryByText("Ventas normales (con registro)")).not.toBeInTheDocument();
+  expect(screen.queryByText("Ventas (con registro)")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Ver detalles" }));
-  expect(screen.getByText("Ventas normales (con registro)")).toBeInTheDocument();
+  expect(screen.getByText("Ventas (con registro)")).toBeInTheDocument();
   expect(screen.getByText("Ventas sin registro (boletos físicos)")).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Anular" })).toBeInTheDocument();
+  expect(screen.getByText("#9")).toBeInTheDocument(); // la venta sin registro se ve, pero sin acciones
+  expect(screen.queryByRole("button", { name: "Anular" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
 });

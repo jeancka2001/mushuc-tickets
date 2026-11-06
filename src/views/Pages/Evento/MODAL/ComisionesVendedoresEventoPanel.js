@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Typography } from "@mui/material";
 import { ReporteComisionesVendedores } from "utils/QueryUser/index";
-import { AnularVentaSinRegistro, EliminarVentaSinRegistro, ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
+import { ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { unirComisiones } from "utils/comisionesUnidas";
 import { logWithCallback } from "utilsstile.js/style";
@@ -19,7 +19,8 @@ import { logWithCallback } from "utilsstile.js/style";
  * ver la estructura interna de comisiones de vendedores. La ve todo usuario con acceso al evento.
  *
  * Cada vendedor es UNA fila (ventas con registro + ventas sin registro juntas); "Ver detalles" separa las ventas
- * normales y las sin registro con sus comisiones, y deja anular/eliminar las ventas sin registro (solo admin).
+ * normales y las sin registro con sus comisiones. Es solo informativo: anular o eliminar ventas sin registro se hace
+ * en la pagina "Ventas sin registro".
  * ------------------------------------------------------------------------- */
 
 const f2 = (n) => (Number(n) || 0).toFixed(2);
@@ -51,9 +52,6 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
   const [datos, setDatos] = useState([]);
   const [ventasSr, setVentasSr] = useState([]);
   const [abierto, setAbierto] = useState({});
-  const [recarga, setRecarga] = useState(0);
-  const [aviso, setAviso] = useState(null);
-  const admin = esAdminSesion();
 
   useEffect(() => {
     if (!codigoEvento) return;
@@ -90,21 +88,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
         setVentasSr([]);
       })
       .finally(() => setCargando(false));
-  }, [codigoEvento, recarga]);
-
-  const anular = async (v) => {
-    const motivo = window.prompt(`Anular la venta sin registro #${v.id} (${v.cantidad} x ${v.localidad}, $ ${f2(v.total)}). Motivo:`, "");
-    if (motivo === null) return;
-    const r = await AnularVentaSinRegistro(v.id, motivo);
-    setAviso({ ok: !!(r && r.success), texto: (r && r.message) || "No se pudo anular" });
-    setRecarga((n) => n + 1);
-  };
-  const eliminar = async (v) => {
-    if (!window.confirm(`Eliminar definitivamente la venta anulada #${v.id}? No se puede deshacer.`)) return;
-    const r = await EliminarVentaSinRegistro(v.id);
-    setAviso({ ok: !!(r && r.success), texto: (r && r.message) || "No se pudo eliminar" });
-    setRecarga((n) => n + 1);
-  };
+  }, [codigoEvento]);
 
   const totalGeneral = datos.reduce((acc, d) => acc + (d.total || 0), 0);
 
@@ -120,7 +104,6 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
 
         {cargando && <Typography variant="body2">Cargando...</Typography>}
         {error && <div className="alert alert-danger py-2">{error}</div>}
-        {aviso && <div className={`alert alert-${aviso.ok ? "success" : "danger"} py-2`}>{aviso.texto}</div>}
 
         {!cargando && !error && datos.length === 0 && (
           <Typography variant="body2" className="text-muted">Ningún vendedor generó comisión en este evento.</Typography>
@@ -165,7 +148,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
                               <td colSpan={6} className="bg-light">
                                 <div className="row g-3">
                                   <div className="col-12 col-lg-6">
-                                    <div className="fw-bold mb-1">Ventas normales (con registro)</div>
+                                    <div className="fw-bold mb-1">Ventas (con registro)</div>
                                     <Linea titulo="Vendido" sub={`${d.cant_reg} compra(s)`} monto={`$${f2(d.ventas_reg)}`} />
                                     <Linea titulo="Comisión propia" sub={pct(d.comision_porcentaje)} monto={`$${f2(d.directa_reg)}`} />
                                     {!d.id_nivel1 && <Linea titulo="Comisión por nivel 2" monto={`$${f2(d.nivel2_reg)}`} />}
@@ -203,10 +186,6 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
                                               <td>#{x.id}</td><td>{x.fecha_venta}</td><td>{x.localidad}</td><td>{x.metodo_pago}</td>
                                               <td className="text-end">{x.cantidad}</td><td className="text-end">${f2(x.total)}</td>
                                               <td style={{ fontSize: 12 }}>{x.notas || ""}{x.estado === "Anulado" ? ` Anulada${x.motivo_anulacion ? `: ${x.motivo_anulacion}` : ""}` : ""}</td>
-                                              <td className="text-end">
-                                                {admin && x.estado === "Activo" && <button className="btn btn-outline-danger btn-sm" onClick={() => anular(x)}>Anular</button>}
-                                                {admin && x.estado === "Anulado" && <button className="btn btn-outline-secondary btn-sm" onClick={() => eliminar(x)}>Eliminar</button>}
-                                              </td>
                                             </tr>
                                           ))}
                                         </tbody>
