@@ -43,7 +43,9 @@ function Linea({ titulo, sub, monto, fuerte }) {
   );
 }
 
-export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
+// onDatos({ ventasSr, comisionTotal }): la factura final lo usa para sumar las ventas sin registro y restar las comisiones.
+// Solo el admin ve TODAS las ventas sin registro y todas las comisiones; para otros usuarios no se manda nada (totales de siempre).
+export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [datos, setDatos] = useState([]);
@@ -70,8 +72,15 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
         } else {
           let idSesion = null;
           try { idSesion = clienteInfo()?.id ?? null; } catch (e) { idSesion = null; }
-          setDatos(unirComisiones(Array.isArray(resp.data) ? resp.data : [], sr, idSesion));
-          setVentasSr(sr && sr.success ? (sr.ventas || []) : []);
+          const unidas = unirComisiones(Array.isArray(resp.data) ? resp.data : [], sr, idSesion);
+          const ventas = sr && sr.success ? (sr.ventas || []) : [];
+          setDatos(unidas);
+          setVentasSr(ventas);
+          if (onDatos) {
+            onDatos(esAdminSesion()
+              ? { ventasSr: ventas, comisionTotal: Math.round(unidas.reduce((a, d) => a + (d.total || 0), 0) * 100) / 100 }
+              : { ventasSr: [], comisionTotal: null });
+          }
         }
       })
       .catch((e) => {
@@ -104,8 +113,8 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
       <div className="card-body">
         <h5 className="mb-2">COMISIONES DE VENDEDORES</h5>
         <Typography variant="body2" className="mb-2 text-muted">
-          No forma parte del total de la factura (es un gasto interno, no una reducción del ingreso) ni del PDF
-          descargable. Todo el histórico de este evento, sin filtro de fecha. Suma lo vendido con registro y sin registro;
+          Se resta al final de la factura en pantalla ("Total neto después de comisiones"; solo lo ve el admin), pero no
+          aparece en el PDF descargable. Todo el histórico de este evento, sin filtro de fecha. Suma lo vendido con registro y sin registro;
           en "Ver detalles" se separa cada una.
         </Typography>
 

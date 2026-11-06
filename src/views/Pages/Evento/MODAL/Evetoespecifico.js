@@ -14,6 +14,7 @@ import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
+import { filasSinRegistro } from "utils/facturaSinRegistro"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -94,6 +95,8 @@ const EventoEspecifico = () => {
         facturaDescuentosResumen: null,
     })
     
+    // Ventas sin registro del evento y total de comisiones de vendedores (los manda el panel de comisiones; solo admin)
+    const [extraFactura, setExtraFactura] = useState({ ventasSr: [], comisionTotal: null })
     const [espacio, setEspacio] = useState([])
     const [discrepanciaResult, setDiscrepanciaResult] = useState({ generacion: null, compras: null, loading: false })
 
@@ -1190,7 +1193,9 @@ console.log("descargando", id);
     }
 
     // const facturaDetalleV3Consolidado = buildFacturaDetalle(report.facturaV3, true)
-    const facturaDetalleV3Historico = buildFacturaDetalle(report.facturaV3, false)
+    // Las ventas de boletos fisicos sin registro tambien son venta del evento: se suman al detalle y a los totales
+    const filasSinRegistroEvento = filasSinRegistro(extraFactura.ventasSr)
+    const facturaDetalleV3Historico = [...buildFacturaDetalle(report.facturaV3, false), ...filasSinRegistroEvento]
     // const facturaDetalleV2Comparativo = buildFacturaDetalle(report.facturaV2, false)
 
     // const totalBoletosV3Consolidado = facturaDetalleV3Consolidado.reduce((acc, item) => acc + item.cantidad, 0)
@@ -1254,6 +1259,9 @@ console.log("descargando", id);
     // aca para que el numero final sea el neto real.
     const montoDescontadoV3Historico = Number(report.facturaDescuentosResumen?.monto_descontado_total || 0)
     const totalNetoV3Historico = totalV3Historico - montoDescontadoV3Historico
+    // Comisiones de vendedores (gasto interno): se restan solo en pantalla, no en el PDF que puede ver el organizador
+    const comisionesVendedoresTotal = extraFactura.comisionTotal
+    const totalNetoDespuesComisiones = totalNetoV3Historico - (Number(comisionesVendedoresTotal) || 0)
 
     // const ivaV2Comparativo = ivaRate > 0 ? (subtotalV2Comparativo * ivaRate / 100) : 0
     // const totalV2Comparativo = subtotalV2Comparativo + ivaV2Comparativo
@@ -2609,13 +2617,15 @@ console.log("descargando", id);
                                                             <td className="text-center">{item.cantidad}</td>
                                                             <td className="text-center">
                                                                 $ {item.totalSinIva.toFixed(2)}
-                                                                <button
-                                                                    type="button"
-                                                                    className="btn btn-sm btn-outline-primary ml-2"
-                                                                    onClick={() => mostrarRegistrosOrigen(item)}
-                                                                >
-                                                                    Ver registros
-                                                                </button>
+                                                                {item.sinRegistro
+                                                                    ? <span className="badge bg-secondary ml-2">Sin registro</span>
+                                                                    : <button
+                                                                        type="button"
+                                                                        className="btn btn-sm btn-outline-primary ml-2"
+                                                                        onClick={() => mostrarRegistrosOrigen(item)}
+                                                                    >
+                                                                        Ver registros
+                                                                    </button>}
                                                             </td>
                                                         </tr>
                                                     )) : <tr>
@@ -2646,6 +2656,18 @@ console.log("descargando", id);
                                                         <th colSpan={4} className="text-end">TOTAL FINAL NETO</th>
                                                         <th className="text-center">$ {totalNetoV3Historico.toFixed(2)}</th>
                                                     </tr>
+                                                    {comisionesVendedoresTotal != null && (
+                                                        <>
+                                                            <tr className="text-danger">
+                                                                <th colSpan={4} className="text-end">Comisiones de vendedores</th>
+                                                                <th className="text-center">- $ {Number(comisionesVendedoresTotal).toFixed(2)}</th>
+                                                            </tr>
+                                                            <tr className="table-info">
+                                                                <th colSpan={4} className="text-end">TOTAL NETO DESPUÉS DE COMISIONES</th>
+                                                                <th className="text-center">$ {totalNetoDespuesComisiones.toFixed(2)}</th>
+                                                            </tr>
+                                                        </>
+                                                    )}
                                                 </tfoot>
                                             </table>
                                         </div>
@@ -2703,7 +2725,7 @@ console.log("descargando", id);
                             a quien tiene acceso al evento; sin acceso al evento solo veria lo suyo) */}
                         <div className="row mt-2">
                             <div className="col-12">
-                                <ComisionesVendedoresEventoPanel codigoEvento={id} />
+                                <ComisionesVendedoresEventoPanel codigoEvento={id} onDatos={setExtraFactura} />
                             </div>
                         </div>
 
