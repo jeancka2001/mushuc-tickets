@@ -63,7 +63,7 @@ export default function CuadroVentasSinRegistro({ desde, hasta, codigoEvento = "
         <div>
           <b>Ventas sin registro</b>
           <span className="text-muted ms-2" style={{ fontSize: 12 }}>
-            Boletos físicos vendidos sin cliente. Aparte del resto de ventas (no está sumado en sus totales). La comisión se calcula sobre el subtotal sin IVA con el % actual de cada vendedor.
+            Boletos físicos vendidos sin cliente. Aparte del resto de ventas en los totales de la factura; sus comisiones ya están sumadas en "Comisiones de vendedores". La comisión se calcula sobre el subtotal sin IVA con el % actual de cada vendedor.
           </span>
         </div>
         <span className="badge bg-secondary">

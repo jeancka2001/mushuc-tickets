@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Typography } from "@mui/material";
 import { ReporteComisionesVendedores } from "utils/QueryUser/index";
+import { ListarVentasSinRegistro } from "utils/VentasSinRegistroQuery";
+import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { unirComisiones } from "utils/comisionesUnidas";
 import { logWithCallback } from "utilsstile.js/style";
 
 /* ---------------------------------------------------------------------------
@@ -28,13 +31,19 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
     if (!codigoEvento) return;
     setCargando(true);
     setError("");
-    ReporteComisionesVendedores(undefined, undefined, codigoEvento)
-      .then((resp) => {
+    // Ventas con registro + ventas sin registro (boletos fisicos) en una sola fila por vendedor
+    Promise.all([
+      ReporteComisionesVendedores(undefined, undefined, codigoEvento),
+      ListarVentasSinRegistro({ todas: "1", codigoEvento }).catch(() => null),
+    ])
+      .then(([resp, sr]) => {
         if (!resp || resp.success !== true) {
           setError((resp && resp.message) || "No se pudo cargar las comisiones");
           setDatos([]);
         } else {
-          setDatos(Array.isArray(resp.data) ? resp.data : []);
+          let idSesion = null;
+          try { idSesion = clienteInfo()?.id ?? null; } catch (e) { idSesion = null; }
+          setDatos(unirComisiones(Array.isArray(resp.data) ? resp.data : [], sr, idSesion));
         }
       })
       .catch((e) => {
@@ -45,7 +54,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
       .finally(() => setCargando(false));
   }, [codigoEvento]);
 
-  const totalGeneral = datos.reduce((acc, d) => acc + (d.comision_total || 0), 0);
+  const totalGeneral = datos.reduce((acc, d) => acc + (d.total || 0), 0);
 
   return (
     <div className="card h-100">
@@ -53,7 +62,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
         <h5 className="mb-2">COMISIONES DE VENDEDORES</h5>
         <Typography variant="body2" className="mb-2 text-muted">
           No forma parte del total de la factura (es un gasto interno, no una reducción del ingreso) ni del PDF
-          descargable. Todo el histórico de este evento, sin filtro de fecha.
+          descargable. Todo el histórico de este evento, sin filtro de fecha. Suma lo vendido con registro y sin registro.
         </Typography>
 
         {cargando && <Typography variant="body2">Cargando...</Typography>}
@@ -72,6 +81,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
                     <th>Vendedor</th>
                     <th>Nivel</th>
                     <th className="text-center">Ventas propias</th>
+                    <th className="text-center">Total vendido</th>
                     <th className="text-center">% propio</th>
                     <th className="text-center">Comisión propia</th>
                     <th className="text-center">Comisión por nivel 2</th>
@@ -81,22 +91,32 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento }) {
                 <tbody>
                   {datos
                     .slice()
-                    .sort((a, b) => (a.id_nivel1 || 0) - (b.id_nivel1 || 0) || b.comision_total - a.comision_total)
+                    .sort((a, b) => (a.id_nivel1 || 0) - (b.id_nivel1 || 0) || b.total - a.total)
                     .map((d) => (
                       <tr key={d.id}>
                         <td>{d.id_nivel1 ? <span className="ms-3">↳ {d.name}</span> : <strong>{d.name}</strong>}</td>
                         <td>{d.id_nivel1 ? "Nivel 2" : "Nivel 1"}</td>
-                        <td className="text-center">${f2(d.ventas_propias)} <small className="text-muted">({d.cantidad_ventas_propias})</small></td>
+                        <td className="text-center">
+                          ${f2(d.ventas_reg)} <small className="text-muted">({d.cant_reg})</small>
+                          {d.ventas_sr > 0 && <div><small className="text-muted">+ ${f2(d.ventas_sr)} sin registro ({d.boletos_sr} boletos)</small></div>}
+                        </td>
+                        <td className="text-center"><strong>${f2(d.ventas_total)}</strong></td>
                         <td className="text-center">{pct(d.comision_porcentaje)}</td>
-                        <td className="text-center">${f2(d.comision_directa)}</td>
-                        <td className="text-center">{d.id_nivel1 ? "—" : `$${f2(d.comision_nivel1_total)}`}</td>
-                        <td className="text-center"><strong>${f2(d.comision_total)}</strong></td>
+                        <td className="text-center">
+                          ${f2(d.directa)}
+                          {d.directa_sr > 0 && <div><small className="text-muted">${f2(d.directa_reg)} con registro + ${f2(d.directa_sr)} sin registro</small></div>}
+                        </td>
+                        <td className="text-center">
+                          {d.id_nivel1 ? "—" : `$${f2(d.nivel2)}`}
+                          {!d.id_nivel1 && d.nivel2_sr > 0 && <div><small className="text-muted">${f2(d.nivel2_reg)} + ${f2(d.nivel2_sr)} sin registro</small></div>}
+                        </td>
+                        <td className="text-center"><strong>${f2(d.total)}</strong></td>
                       </tr>
                     ))}
                 </tbody>
                 <tfoot>
                   <tr className="table-secondary">
-                    <th colSpan={6} className="text-end">TOTAL A PAGAR A VENDEDORES</th>
+                    <th colSpan={7} className="text-end">TOTAL A PAGAR A VENDEDORES</th>
                     <th className="text-center">${f2(totalGeneral)}</th>
                   </tr>
                 </tfoot>
