@@ -16,7 +16,7 @@ jest.mock("utils/DatosUsuarioLocalStorag", () => ({ clienteInfo: () => ({ perfil
 
 import * as Q from "utils/VentasSinRegistroQuery";
 import { ListarEventos } from "utils/Querypanel";
-import VentasSinRegistro, { totalLinea } from "./index";
+import VentasSinRegistro, { subtotalLinea, totalLinea } from "./index";
 import CuadroVentasSinRegistro from "./CuadroVentasSinRegistro";
 
 const opciones = {
@@ -74,16 +74,17 @@ test("registrar manda la línea con método, precio final y la opción de restar
   fireEvent.change(selects()[1], { target: { value: "5" } });
   fireEvent.change(await screen.findByDisplayValue("Elige"), { target: { value: "GENERAL" } });
   fireEvent.change(screen.getAllByRole("spinbutton")[0], { target: { value: "30" } });
-  // el precio de lista se propone y se puede editar
-  const precio = screen.getAllByRole("spinbutton")[1];
-  expect(precio).toHaveValue(10);
-  fireEvent.change(precio, { target: { value: "11.5" } });
+  // el precio base es el precio normal de la localidad; el final se propone con IVA (10 x 1.15) y se puede editar
+  expect(screen.getAllByRole("spinbutton")[1]).toHaveValue(10);
+  const precio = screen.getAllByRole("spinbutton")[2];
+  expect(precio).toHaveValue(11.5);
+  fireEvent.change(precio, { target: { value: "12" } });
   fireEvent.click(screen.getByLabelText(/Restar estas cantidades/));
   fireEvent.click(screen.getByText("Registrar ventas"));
   await waitFor(() => expect(Q.RegistrarVentaSinRegistro).toHaveBeenCalled());
   const enviado = Q.RegistrarVentaSinRegistro.mock.calls[0][0];
   expect(enviado).toMatchObject({ codigoEvento: "EV", id_vendedor: 5, descontar_asientos: true });
-  expect(enviado.lineas[0]).toEqual({ localidad: "GENERAL", metodo_pago: "Efectivo", cantidad: 30, precio_unitario: 11.5, codigos: [] });
+  expect(enviado.lineas[0]).toEqual({ localidad: "GENERAL", metodo_pago: "Efectivo", cantidad: 30, precio_unitario: 12, precio_base: 10, codigos: [] });
 });
 
 test("en la página del evento (ocultarSiVacio) no muestra nada si no hay ventas sin registro", async () => {
@@ -104,4 +105,10 @@ test("el admin puede anular una venta activa y eliminar una anulada desde el cua
   await waitFor(() => expect(Q.AnularVentaSinRegistro).toHaveBeenCalledWith(11, "se equivocó"));
   fireEvent.click(await screen.findByText("Eliminar"));
   await waitFor(() => expect(Q.EliminarVentaSinRegistro).toHaveBeenCalledWith(12));
+});
+
+test("subtotalLinea usa el precio base y nunca pasa de lo cobrado sin IVA", () => {
+  expect(subtotalLinea({ cantidad: "17", precio_unitario: "43.47", precio_base: "35" }, 1.15)).toBe(595);
+  expect(subtotalLinea({ cantidad: "2", precio_unitario: "10.35", precio_base: "35" }, 1.15)).toBe(18);
+  expect(subtotalLinea({ cantidad: "2", precio_unitario: "11.5", precio_base: "" }, 1.15)).toBe(20);
 });

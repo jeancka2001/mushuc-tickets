@@ -11,11 +11,20 @@ import {
 import CuadroVentasSinRegistro from "./CuadroVentasSinRegistro";
 
 const f2 = (n) => (Number(n) || 0).toFixed(2);
-const lineaVacia = (metodo = "Efectivo") => ({ localidad: "", metodo_pago: metodo, cantidad: "", precio_unitario: "", codigos: "" });
+const lineaVacia = (metodo = "Efectivo") => ({ localidad: "", metodo_pago: metodo, cantidad: "", precio_unitario: "", precio_base: "", codigos: "" });
 const codigosDe = (texto) => [...new Set(String(texto || "").split(/[\s,;]+/).map((c) => c.trim()).filter(Boolean))];
 
 // Total de una linea: cantidad x precio final (con IVA)
 export const totalLinea = (l) => Math.round((Number(l.cantidad) || 0) * (Number(l.precio_unitario) || 0) * 100) / 100;
+
+// Subtotal de una linea (lo que cuenta para la factura y las comisiones): cantidad x precio base, sin pasar de lo cobrado sin IVA
+export const subtotalLinea = (l, iva) => {
+  const mult = Number(iva) > 1 ? Number(iva) : 1;
+  const porTotal = Math.round((totalLinea(l) / mult) * 100) / 100;
+  const base = Number(l.precio_base);
+  if (!(base > 0)) return porTotal;
+  return Math.min(Math.round(base * (Number(l.cantidad) || 0) * 100) / 100, porTotal);
+};
 
 /* Ventas de boletos fisicos SIN registro de cliente (solo admin). Cada linea = metodo de pago + localidad + cantidad
    + precio final (con IVA) editable. No genera boletos. Opcionalmente descuenta esa cantidad de los asientos de la
@@ -73,14 +82,20 @@ export default function VentasSinRegistro() {
   const localidades = opciones?.localidades || [];
   const totalGeneral = useMemo(() => lineas.reduce((a, l) => a + totalLinea(l), 0), [lineas]);
   const boletosGeneral = useMemo(() => lineas.reduce((a, l) => a + (Number(l.cantidad) || 0), 0), [lineas]);
+  const subtotalGeneral = useMemo(() => lineas.reduce((a, l) => a + subtotalLinea(l, opciones?.iva), 0), [lineas, opciones]);
 
   const cambiar = (i, campo, valor) => setLineas((ls) => ls.map((l, k) => {
     if (k !== i) return l;
     const nueva = { ...l, [campo]: valor };
-    // Al elegir localidad se propone su precio de lista (editable)
-    if (campo === "localidad" && !l.precio_unitario) {
+    // Al elegir localidad se propone su precio de lista (editable). El precio base (sin IVA) es siempre el precio normal
+    // de la localidad; el precio final es lo que se cobro (suele ser precio + IVA + comision).
+    if (campo === "localidad") {
       const loc = localidades.find((x) => x.localidad === valor);
-      if (loc && loc.precio_normal) nueva.precio_unitario = String(loc.precio_normal);
+      nueva.precio_base = loc && loc.precio_normal ? String(loc.precio_normal) : "";
+      if (!l.precio_unitario && loc && loc.precio_normal) {
+        const mult = Number(opciones?.iva) > 1 ? Number(opciones.iva) : 1;
+        nueva.precio_unitario = String(Math.round(loc.precio_normal * mult * 100) / 100);
+      }
     }
     return nueva;
   }));
@@ -102,6 +117,7 @@ export default function VentasSinRegistro() {
         metodo_pago: l.metodo_pago,
         cantidad: Number(l.cantidad),
         precio_unitario: Number(l.precio_unitario),
+        ...(String(l.precio_base) !== "" ? { precio_base: Number(l.precio_base) } : {}),
         codigos: codigosDe(l.codigos),
       })),
     });
@@ -172,7 +188,7 @@ export default function VentasSinRegistro() {
                   <thead>
                     <tr>
                       <th>Localidad</th><th>Método de pago</th><th style={{ width: 90 }}>Cantidad</th>
-                      <th style={{ width: 120 }}>Precio final c/u</th><th className="text-end">Total</th>
+                      <th style={{ width: 120 }}>Precio base c/u (sin IVA)</th><th style={{ width: 120 }}>Precio final c/u (cobrado)</th><th className="text-end">Subtotal</th><th className="text-end">Total</th>
                       <th>Códigos físicos (opcional)</th><th />
                     </tr>
                   </thead>
@@ -191,7 +207,9 @@ export default function VentasSinRegistro() {
                           </select>
                         </td>
                         <td><input type="number" min="1" step="1" className="form-control form-control-sm" value={l.cantidad} onChange={(e) => cambiar(i, "cantidad", e.target.value)} /></td>
+                        <td><input type="number" min="0" step="0.01" className="form-control form-control-sm" value={l.precio_base} onChange={(e) => cambiar(i, "precio_base", e.target.value)} /></td>
                         <td><input type="number" min="0" step="0.01" className="form-control form-control-sm" value={l.precio_unitario} onChange={(e) => cambiar(i, "precio_unitario", e.target.value)} /></td>
+                        <td className="text-end">$ {f2(subtotalLinea(l, opciones?.iva))}</td>
                         <td className="text-end">$ {f2(totalLinea(l))}</td>
                         <td><input className="form-control form-control-sm" placeholder="Separados por coma o espacio" value={l.codigos} onChange={(e) => cambiar(i, "codigos", e.target.value)} /></td>
                         <td>
@@ -204,7 +222,10 @@ export default function VentasSinRegistro() {
               </div>
               <div className="d-flex flex-wrap gap-2 align-items-center">
                 <button className="btn btn-outline-secondary btn-sm" onClick={() => setLineas((ls) => [...ls, lineaVacia(ls[ls.length - 1]?.metodo_pago)])}>+ Agregar línea</button>
-                <span className="ms-auto"><b>{boletosGeneral}</b> boletos · Total <b>$ {f2(totalGeneral)}</b> {opciones?.iva > 1 ? <span className="text-muted">(el precio ya incluye IVA)</span> : null}</span>
+                <span className="ms-auto"><b>{boletosGeneral}</b> boletos · Subtotal (precio base) <b>$ {f2(subtotalGeneral)}</b> · Total cobrado <b>$ {f2(totalGeneral)}</b></span>
+              </div>
+              <div className="text-muted mt-1" style={{ fontSize: 12 }}>
+                El <b>precio base</b> es el precio normal de la localidad (sin IVA ni comisión): es el que cuenta en la factura final y en las comisiones de los vendedores. El <b>precio final</b> es lo que se cobró. Puedes cambiar el precio base si fue otra tarifa.
               </div>
               <div className="form-check mt-2">
                 <input id="vsr-descontar" type="checkbox" className="form-check-input" checked={descontar} onChange={(e) => setDescontar(e.target.checked)} />
