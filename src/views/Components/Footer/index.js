@@ -65,12 +65,13 @@ export default function Footer(props) {
                                 <h5 className='d-none text-white' style={{ fontFamily: ',bold,' }}>  </h5>
                                 <div className='d-flex py-2  flex-row'>
                                     <div className=' pr-1' >
-                                        <a href="https://play.google.com/store/apps/details?id=ec.ticketsEC.app" target="_blank" rel="noopener noreferrer" aria-label="Descargar la app en Google Play">
-                                            <img src={android} alt="Disponible en Google Play" className='img-fluid' style={{ height: 40, cursor: 'pointer' }} />
-                                        </a>
+                                        {/* OJO: en imagenstatctic.js "android" es app1.png = App Store e "ios" es app2.png = Google Play (nombres al reves) */}
+                                        <img src={android} alt="Disponible en App Store" className='img-fluid' style={{ height: 40 }} />
                                     </div>
                                     <div className=' pl-1 ' >
-                                        <img src={ios} className='img-fluid' style={{ height: 40, cursor: 'pointer' }} />
+                                        <a href="https://play.google.com/store/apps/details?id=ec.ticketsEC.app" target="_blank" rel="noopener noreferrer" aria-label="Descargar la app en Google Play">
+                                            <img src={ios} alt="Disponible en Google Play" className='img-fluid' style={{ height: 40, cursor: 'pointer' }} />
+                                        </a>
                                     </div>
                                 </div>
                                 <div className="d-flex  flex-column" style={{ alignItems: 'stretch', lineHeight: '1', minWidth: '120px', maxWidth: '' }} >
