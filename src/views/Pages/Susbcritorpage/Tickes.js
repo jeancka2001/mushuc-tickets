@@ -167,19 +167,27 @@ function Example() {
     function mostrarDetalleQR(row) {
         setSpiner("");
 
-        // 🔹 Abrir una nueva pestaña vacía inmediatamente al hacer clic
-        const newWindow = window.open('', '_blank');
+        // 🔹 Abrir una nueva pestaña vacía inmediatamente al hacer clic.
+        // En celular el navegador puede bloquearla (devuelve null): en ese caso se abre el boleto en la misma pestaña.
+        let newWindow = null;
+        try { newWindow = window.open('', '_blank'); } catch (e) { newWindow = null; }
+        const cerrarVentana = () => { try { if (newWindow && !newWindow.closed) newWindow.close(); } catch (e) { /* nada */ } };
 
         generaTiketspdf({
             cedula: row.cedula,
             codigoEvento: row.codigoEvento,
             id_ticket_usuarios: row.id
         }).then(output => {
-            if (output.success) {
+            if (output && output.success && output.link) {
                 // 🔹 Actualiza la pestaña con el link real cuando ya tengas el PDF
-                newWindow.location.href = output.link.replace("flash", "api");
+                const destino = output.link.replace("flash", "api");
+                let abierto = false;
+                try {
+                    if (newWindow && !newWindow.closed) { newWindow.location.href = destino; abierto = true; }
+                } catch (e) { abierto = false; }
+                if (!abierto) window.location.href = destino;
             } else {
-                newWindow.close(); // cerrar si hubo error
+                cerrarVentana(); // cerrar si hubo error
                 usedispatch(setToastes({
                     show: true,
                     message: "No te preocupes, tu boleto ya está comprado. El PDF se generará pronto.",
@@ -189,7 +197,7 @@ function Example() {
             }
             setSpiner("d-none");
         }).catch(error => {
-            newWindow.close();
+            cerrarVentana();
             setSpiner("d-none");
             usedispatch(setToastes({
                 show: true,
@@ -332,7 +340,7 @@ function Example() {
                             <div className=" btn-group  " >
                                 {(item.estado_pago == "Pagado") ?
                                     <Tooltip className="" title="Ver Ticket" placement="top">
-                                        <a id={item.id} className="generara btn btn-default-su btn-sm text-danger " onClick={() => mostrarDetalleQR(item)}>
+                                        <a id={item.id} className="generara btn btn-default-su btn-sm text-danger " role="button" data-descarga-boleto={item.id} style={{ cursor: 'pointer' }}>
                                             <i className="fa fa-download  "></i>
                                         </a>
                                     </Tooltip> :
@@ -345,8 +353,7 @@ function Example() {
                                 }
                                 {item.estado_pago == "Pagado" && item.codigoEvento == "5UY4DT" && item.cedula != "0993379741" ?
                                     <Tooltip className="" title="Ver Tabla" placement="top">
-                                        <a className="btn btn-default-su btn-sm text-danger"
-                                            onClick={() => generaBingo(item)}>
+                                        <a className="btn btn-default-su btn-sm text-danger" role="button" data-bingo-boleto={item.id} style={{ cursor: 'pointer' }}>
                                             <i className="fa fa-table"></i>
                                         </a>
                                     </Tooltip> :
@@ -449,6 +456,25 @@ function Example() {
             return error
         }
     }
+    // Los botones de descarga/tabla se atienden por delegacion de eventos: DataTables Responsive copia el HTML de la
+    // celda a la fila que se despliega con el "+", y esa copia pierde los onClick de React (el boton se veia pero no hacia nada).
+    const accionesRef = useRef({})
+    accionesRef.current = { lista: tiketslist, descargar: mostrarDetalleQR, bingo: generaBingo }
+    useEffect(() => {
+        const alHacerClick = (ev) => {
+            const objetivo = ev.target && ev.target.closest ? ev.target.closest("[data-descarga-boleto],[data-bingo-boleto]") : null
+            if (!objetivo) return
+            const esBingo = objetivo.hasAttribute("data-bingo-boleto")
+            const id = objetivo.getAttribute(esBingo ? "data-bingo-boleto" : "data-descarga-boleto")
+            const item = (accionesRef.current.lista || []).find((t) => String(t.id) === String(id))
+            if (!item) return
+            ev.preventDefault()
+            if (esBingo) accionesRef.current.bingo(item)
+            else accionesRef.current.descargar(item)
+        }
+        document.addEventListener("click", alHacerClick)
+        return () => document.removeEventListener("click", alHacerClick)
+    }, [])
     useEffect(() => {
         const destinoTab = sessionStorage.getItem("tickets_tab_destino")
         if (destinoTab === "reportar_compras") {
