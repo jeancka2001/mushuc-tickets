@@ -1445,7 +1445,7 @@ console.log("descargando", id);
             }
             doc.setFontSize(8.5)
             doc.text(String(item.localidad || '').slice(0, 34), left + 1, y + 4.5)
-            doc.text(String(item.tarifa || 'NORMAL').slice(0, 12), 78, y + 4.5)
+            doc.text(String(item.tarifa || 'NORMAL').slice(0, 16), 78, y + 4.5)
             doc.text(`$ ${Number(item.valorUnitario || 0).toFixed(2)}`, 103, y + 4.5)
             doc.text(String(item.cantidad || 0), 127, y + 4.5)
             doc.text(`$ ${Number(item.totalSinIva || 0).toFixed(2)}`, 152, y + 4.5)
