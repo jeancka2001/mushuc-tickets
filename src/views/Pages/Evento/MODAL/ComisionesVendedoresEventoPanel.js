@@ -183,7 +183,7 @@ export default function ComisionesVendedoresEventoPanel({ codigoEvento, onDatos 
                                         <tbody>
                                           {misVentasSr.map((x) => (
                                             <tr key={x.id} className={x.estado === "Anulado" ? "text-muted text-decoration-line-through" : ""}>
-                                              <td>#{x.id}</td><td>{x.fecha_venta}</td><td>{x.localidad}</td><td>{x.metodo_pago}</td>
+                                              <td>{x.fecha_venta}</td><td>{x.localidad}</td><td>{x.metodo_pago}</td>
                                               <td className="text-end">{x.cantidad}</td><td className="text-end">${f2(x.total)}</td>
                                               <td style={{ fontSize: 12 }}>{x.notas || ""}{x.estado === "Anulado" ? ` Anulada${x.motivo_anulacion ? `: ${x.motivo_anulacion}` : ""}` : ""}</td>
                                             </tr>

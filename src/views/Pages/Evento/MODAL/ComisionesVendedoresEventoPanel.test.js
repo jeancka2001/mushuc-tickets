@@ -31,7 +31,8 @@ test("una fila por vendedor con todo sumado y el detalle separa ventas normales 
   fireEvent.click(screen.getByRole("button", { name: "Ver detalles" }));
   expect(screen.getByText("Ventas (con registro)")).toBeInTheDocument();
   expect(screen.getByText("Ventas sin registro (boletos físicos)")).toBeInTheDocument();
-  expect(screen.getByText("#9")).toBeInTheDocument(); // la venta sin registro se ve, pero sin acciones
+  expect(screen.getByText("2026-11-05")).toBeInTheDocument(); // la venta sin registro se ve (sin numero), pero sin acciones
+  expect(screen.queryByText("#9")).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Anular" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
 });
