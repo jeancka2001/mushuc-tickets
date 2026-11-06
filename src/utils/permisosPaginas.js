@@ -23,6 +23,7 @@ export const PAGINAS = [
     { clave: "vender", nombre: "Vender tickets", seccion: "Ventas", rutas: ["/Vender-Tickets", "/Vender-Tickets/vender/:id"] },
     { clave: "aprobar", nombre: "Ventas por aprobar", seccion: "Ventas", rutas: ["/Aprobar-Ventas", "/Aprobar/:id"] },
     { clave: "informe", nombre: "Informe de ventas", seccion: "Ventas", rutas: ["/Informe"] },
+    { clave: "mi_reporte", nombre: "Mi reporte (mis ventas y comisión)", seccion: "Ventas", rutas: ["/Mi-Reporte"] },
     { clave: "reporte_usuarios", nombre: "Reporte por usuario", seccion: "Ventas", rutas: ["/Reporte-Usuarios"] },
     { clave: "comisiones", nombre: "Comisiones de vendedores", seccion: "Ventas", rutas: ["/Reporte-Comisiones"] },
     { clave: "ventas_sin_registro", nombre: "Ventas sin registro (boletos físicos)", seccion: "Ventas", rutas: ["/Ventas-Sin-Registro"] },
