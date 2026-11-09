@@ -1,5 +1,5 @@
 /* Factura final de un evento: las ventas de boletos fisicos sin registro se valoran con su SUBTOTAL (precio base, sin IVA
-   ni cargos) y se unen a las filas NORMAL de la misma localidad y precio, igual que las ventas con registro. */
+   ni cargos), igual que las ventas con registro, y salen en filas aparte (tarifa SIN REGISTRO) para ver cuantos se vendieron. */
 
 const num = (n) => Number(n) || 0
 const r2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100
@@ -16,7 +16,7 @@ export const filasSinRegistro = (ventas) => {
         if (cantidad <= 0 || subtotal <= 0) return
         const unitario = r2(subtotal / cantidad)
         const clave = `${normLoc(v.localidad)}||${unitario.toFixed(2)}`
-        const g = grupos.get(clave) || { localidad: String(v.localidad || "").trim(), tarifa: "NORMAL", valorUnitario: unitario, cantidad: 0, totalSinIva: 0, registrosOrigen: [], sinRegistro: true }
+        const g = grupos.get(clave) || { localidad: String(v.localidad || "").trim(), tarifa: "SIN REGISTRO", valorUnitario: unitario, cantidad: 0, totalSinIva: 0, registrosOrigen: [], sinRegistro: true }
         g.cantidad += cantidad
         g.totalSinIva = r2(g.totalSinIva + subtotal)
         grupos.set(clave, g)
@@ -24,20 +24,10 @@ export const filasSinRegistro = (ventas) => {
     return [...grupos.values()]
 }
 
-// Une las filas sin registro al detalle: si ya hay una fila NORMAL de esa localidad con el mismo precio, suma ahi
-// (cantidad y subtotal); si no, queda como una fila NORMAL nueva. Devuelve el detalle ordenado como en la factura.
-export const unirSinRegistro = (detalle, filasSr) => {
-    const filas = (Array.isArray(detalle) ? detalle : []).map((f) => ({ ...f }))
-    ;(Array.isArray(filasSr) ? filasSr : []).forEach((sr) => {
-        const igual = filas.find((f) => String(f.tarifa || "NORMAL").toUpperCase() === "NORMAL"
-            && normLoc(f.localidad) === normLoc(sr.localidad) && Math.abs(num(f.valorUnitario) - num(sr.valorUnitario)) < 0.005)
-        if (igual) {
-            igual.cantidad = num(igual.cantidad) + num(sr.cantidad)
-            igual.totalSinIva = r2(num(igual.totalSinIva) + num(sr.totalSinIva))
-        } else {
-            filas.push({ ...sr })
-        }
-    })
+// Agrega las filas sin registro al detalle (no se mezclan con las NORMAL) y devuelve todo ordenado como la factura:
+// por localidad y, dentro de cada una, NORMAL, DISCAPACIDAD, PROMOCION, DESCUENTO y al final SIN REGISTRO.
+export const agregarSinRegistro = (detalle, filasSr) => {
+    const filas = [...(Array.isArray(detalle) ? detalle : []), ...(Array.isArray(filasSr) ? filasSr : [])]
     return filas.sort((a, b) => {
         const loc = String(a.localidad).localeCompare(String(b.localidad))
         if (loc !== 0) return loc
