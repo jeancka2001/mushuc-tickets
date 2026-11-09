@@ -14,7 +14,7 @@ import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
-import { filasSinRegistro } from "utils/facturaSinRegistro"
+import { filasSinRegistro, unirSinRegistro } from "utils/facturaSinRegistro"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import PreciosViews from "./ModalPrecios";
@@ -1195,7 +1195,7 @@ console.log("descargando", id);
     // const facturaDetalleV3Consolidado = buildFacturaDetalle(report.facturaV3, true)
     // Las ventas de boletos fisicos sin registro tambien son venta del evento: se suman al detalle y a los totales
     const filasSinRegistroEvento = filasSinRegistro(extraFactura.ventasSr)
-    const facturaDetalleV3Historico = [...buildFacturaDetalle(report.facturaV3, false), ...filasSinRegistroEvento]
+    const facturaDetalleV3Historico = unirSinRegistro(buildFacturaDetalle(report.facturaV3, false), filasSinRegistroEvento)
     // const facturaDetalleV2Comparativo = buildFacturaDetalle(report.facturaV2, false)
 
     // const totalBoletosV3Consolidado = facturaDetalleV3Consolidado.reduce((acc, item) => acc + item.cantidad, 0)
