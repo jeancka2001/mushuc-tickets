@@ -15,6 +15,7 @@ export const PAGINAS = [
     { clave: "casa593", nombre: "Casa 593", seccion: "General", rutas: ["/Casa593"] },
     { clave: "tickets", nombre: "Tickets (diseñar e imprimir boletos)", seccion: "General", rutas: ["/Tickets-Impresion", "/Tickets-Impresion/:codigoEvento", "/Tickets-Impresion/:codigoEvento/imprimir"] },
     { clave: "sorteo", nombre: "Rifa / Sorteo", seccion: "General", rutas: ["/Rifa-Sorteo", "/Rifa-Sorteo/:codigoEvento"] },
+    { clave: "devoluciones", nombre: "Devoluciones (datos de cuentas de clientes)", seccion: "General", rutas: ["/Devoluciones", "/Devoluciones/:codigoEvento"] },
     { clave: "qr_viewer", nombre: "QR Viewer", seccion: "General", rutas: ["/qr-viewer"] },
     { clave: "preregistros", nombre: "Preregistros", seccion: "General", rutas: ["/preregistros"] },
     { clave: "stand", nombre: "Venta en stand", seccion: "General", rutas: ["/Stand/:id"] },
@@ -43,7 +44,7 @@ const CLAVE_POR_RUTA = new Map(PAGINAS.flatMap((p) => p.rutas.map((r) => [r, p.c
 export const claveDeRuta = (path) => CLAVE_POR_RUTA.get(path) || null
 
 // Roles por defecto de las paginas que se revisan dentro de su propio componente (igual que el backend)
-const PREDETERMINADAS = { tickets: ["admin"], sorteo: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"], push: ["admin"] }
+const PREDETERMINADAS = { tickets: ["admin"], sorteo: ["admin"], devoluciones: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"], push: ["admin"] }
 
 const norm = (p) => String(p || "").trim().toLowerCase()
 // permiso: [""] -> seccion desactivada a proposito (no se muestra a nadie)

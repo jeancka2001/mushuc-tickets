@@ -39,7 +39,7 @@ const consentimiento = () => {
 const sesionDelPanel = () => {
     try { return clienteInfo() != null; } catch (e) { return false; }
 };
-const rutaDelPanel = () => /^\/(admin|auth|sorteo)(\/|$)/i.test(window.location.pathname || "");
+const rutaDelPanel = () => /^\/(admin|auth|sorteo|devolucion)(\/|$)/i.test(window.location.pathname || "");
 const permitido = () => consentimiento() && !sesionDelPanel() && !rutaDelPanel();
 const codigoNormal = (c) => String(c || "").trim().toUpperCase();
 

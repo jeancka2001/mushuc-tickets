@@ -42,6 +42,8 @@ const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresio
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
 const SorteoListaView = Loadable(lazy(() => import("views/Pages/Sorteo")));
 const SorteoDetalleView = Loadable(lazy(() => import("views/Pages/Sorteo/Detalle")));
+const DevolucionesListaView = Loadable(lazy(() => import("views/Pages/Devoluciones")));
+const DevolucionesDetalleView = Loadable(lazy(() => import("views/Pages/Devoluciones/Detalle")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
 const NotificacionesPushView = Loadable(lazy(() => import("views/Pages/NotificacionesPush")));
@@ -110,6 +112,21 @@ var routes = [
     path: "/Rifa-Sorteo/:codigoEvento",
     layout: "/admin",
     component: SorteoDetalleView,
+    permiso: ["admin"],
+  },
+  {
+    // Devoluciones: habilita la pagina publica /devolucion/<codigo> de un evento (p. ej. cancelado) y gestiona las solicitudes.
+    path: "/Devoluciones",
+    name: "Devoluciones",
+    layout: "/admin",
+    component: DevolucionesListaView,
+    icon: "nc-icon nc-money-coins",
+    permiso: ["admin"],
+  },
+  {
+    path: "/Devoluciones/:codigoEvento",
+    layout: "/admin",
+    component: DevolucionesDetalleView,
     permiso: ["admin"],
   },
   {
