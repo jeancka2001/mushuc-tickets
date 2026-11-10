@@ -42,7 +42,7 @@ export default function CodigosRepetidosPanel({ codigoEvento, resultadoInicial, 
         <div className="mt-3">
             <Typography variant="subtitle1" className="mb-1">Códigos repetidos</Typography>
             <Typography variant="body2" color="text.secondary" className="mb-2">
-                Revisa si un código de los boletos físicos es igual al QR digital de algún asiento. Si el asiento está libre, se le cambia el QR digital.
+                Revisa, solo en este evento, si un código de los boletos físicos es igual al QR digital de algún asiento o si dos asientos comparten el mismo QR. Si el asiento está libre, se le cambia el QR digital.
             </Typography>
             <div className="d-flex gap-2 mb-2">
                 <Button variant="outlined" size="small" disabled={cargando} onClick={() => llamar(false)}>Revisar</Button>
