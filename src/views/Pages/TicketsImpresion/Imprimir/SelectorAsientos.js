@@ -629,7 +629,7 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
                 ) : null}
                 <FormControlLabel sx={{ mt: 0.5, alignItems: "flex-start" }}
                     control={<Checkbox size="small" checked={!!opciones.qrNumerico} onChange={(e) => setOpciones({ ...opciones, qrNumerico: e.target.checked })} />}
-                    label={<Typography variant="body2">QR numérico al azar (rifas)<Typography variant="caption" display="block" color="text.secondary">Solo asientos libres: la numeración sigue el orden y el QR sale distinto y sin repetirse. Luego actualiza los escáneres.</Typography></Typography>} />
+                    label={<Typography variant="body2">QR numérico al azar (rifas)<Typography variant="caption" display="block" color="text.secondary">Solo para esta impresión. Si el evento es rifa, configúralo en la pestaña Rifa y no hace falta marcar esto.</Typography></Typography>} />
                 {opciones.qrNumerico ? (
                     <TextField size="small" type="number" sx={{ mt: 0.5, mb: 0.5, width: 190 }} label="Cantidad de dígitos (4 a 7)"
                         value={opciones.qrDigitos} inputProps={{ min: 4, max: 7 }}

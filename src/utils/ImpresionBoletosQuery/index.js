@@ -32,6 +32,11 @@ export const AnularImpresiones = (codigoEvento, ids, motivo) => post("/anular", 
 // No numerada: { cantidad }. Numerada: { fila, desde, hasta }
 export const AgregarEntradas = (codigoEvento, id_localidades, datos) => post("/agregar_entradas", { codigoEvento, id_localidades, ...datos })
 
+// Rifa del evento -> { success, activa, digitos, resumen: { total, con_numero, por_asignar, conservan_codigo } }
+export const ObtenerRifa = (codigoEvento) => get("/rifa", { codigoEvento })
+// datos: { activa, digitos } -> asigna el numero de rifa (QR) a los asientos libres
+export const GuardarRifa = (codigoEvento, datos) => post("/rifa", { codigoEvento, ...datos })
+
 export const mensajeErrorApi = (err, porDefecto) => {
     const status = err?.response?.status
     if (status === 401 || status === 403) return err?.response?.data?.message || "Tu sesión expiró o no tienes permiso. Extiende la sesión o vuelve a iniciarla."

@@ -19,6 +19,7 @@ import SelectorAsientos from "./SelectorAsientos";
 import Reporte from "./Reporte";
 import AgregarEntradas from "./AgregarEntradas";
 import Impresora from "./Impresora";
+import Rifa from "./Rifa";
 
 // Admin > Tickets > Imprimir: imprimir asientos de un evento con el diseno guardado, ver y
 // gestionar lo impreso, agregar entradas y ajustar la impresora de esta PC.
@@ -198,6 +199,7 @@ export default function ImprimirBoletos() {
                 <Tab label="Impresiones" />
                 <Tab label="Agregar entradas" />
                 <Tab label="Impresora" />
+                <Tab label="Rifa" />
             </Tabs>
 
             {pestana === 0 && diseno ? (
@@ -214,6 +216,7 @@ export default function ImprimirBoletos() {
                 <AgregarEntradas codigoEvento={codigoEvento} localidades={localidades} notificar={notificar}
                     onAgregadas={(sel) => { setRecarga((n) => n + 1); setPreseleccion(sel); setPestana(0) }} />
             ) : null}
+            {pestana === 4 ? <Rifa codigoEvento={codigoEvento} notificar={notificar} onCambio={() => setRecarga((n) => n + 1)} /> : null}
             {pestana === 3 && diseno ? <Impresora diseno={diseno} datosMuestra={datosMuestra} imprimir={imprimir} notificar={notificar} /> : null}
 
             <ConfirmarImpresion impresiones={confirmar} onCerrar={() => setConfirmar(null)} onFallidas={marcarFallidas} />
