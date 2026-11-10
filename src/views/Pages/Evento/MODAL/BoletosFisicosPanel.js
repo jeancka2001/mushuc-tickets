@@ -8,6 +8,7 @@ import { logWithCallback } from "utilsstile.js/style";
 import { cabecerasSesion } from "utils/BoletosFisicosQuery";
 import { filasParaEnviar, leerArchivoBoletos } from "./boletosFisicosArchivo";
 import DescargarBoletosEscaner from "./DescargarBoletosEscaner";
+import CodigosRepetidosPanel from "./CodigosRepetidosPanel";
 
 /* Inventario de boletos impresos de antemano para este evento. Se suben
    archivos Excel/CSV con columnas "Codigo de barras" / "Seccion" /
@@ -52,6 +53,7 @@ function BoletosFisicosPanel({ codigoEvento }) {
   const [buscado, setBuscado] = useState("");
   const [paginaDetalle, setPaginaDetalle] = useState(1);
   const [versionDescarga, setVersionDescarga] = useState(0);
+  const [conflictos, setConflictos] = useState(null); // resultado de revisar codigos repetidos al subir
 
   const cargarInventario = useCallback(() => {
     if (!codigoEvento) return;
@@ -142,6 +144,15 @@ function BoletosFisicosPanel({ codigoEvento }) {
         if (modo === "nuevos") partes.push(`${r.duplicados ?? 0} ya existian`);
         else partes.push(`${r.actualizados ?? 0} actualizados`);
         aviso(`Boletos: ${partes.join(", ")}`, "bg-success", "Guardado");
+        if (r.conflictos && (r.conflictos.pendientes > 0 || r.conflictos.resueltos_libres > 0)) {
+          setConflictos(r.conflictos);
+          aviso(r.conflictos.pendientes > 0
+            ? `Hay ${r.conflictos.pendientes} código(s) repetido(s) con asientos ya vendidos o reservados: revisa "Códigos repetidos"`
+            : `${r.conflictos.resueltos_libres} asiento(s) libre(s) tenían el mismo QR que un boleto físico: se les cambió el QR digital`,
+            r.conflictos.pendientes > 0 ? "bg-warning" : "bg-info", "Aviso");
+        } else {
+          setConflictos(null);
+        }
         limpiarArchivo();
         cargarInventario();
         cargarDetalle();
@@ -304,6 +315,8 @@ function BoletosFisicosPanel({ codigoEvento }) {
       )}
 
       <DescargarBoletosEscaner codigoEvento={codigoEvento} version={versionDescarga} />
+
+      <CodigosRepetidosPanel codigoEvento={codigoEvento} resultadoInicial={conflictos} version={versionDescarga} />
 
       {detalle && (detalle.total > 0 || buscado) && (
         <div className="mt-3">
