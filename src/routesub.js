@@ -40,6 +40,8 @@ const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
 const TicketsImpresionView = Loadable(lazy(() => import("views/Pages/TicketsImpresion")));
 const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Editor")));
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
+const SorteoListaView = Loadable(lazy(() => import("views/Pages/Sorteo")));
+const SorteoDetalleView = Loadable(lazy(() => import("views/Pages/Sorteo/Detalle")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
 const NotificacionesPushView = Loadable(lazy(() => import("views/Pages/NotificacionesPush")));
@@ -93,6 +95,21 @@ var routes = [
     path: "/Tickets-Impresion/:codigoEvento/imprimir",
     layout: "/admin",
     component: ImprimirBoletosView,
+    permiso: ["admin"],
+  },
+  {
+    // Rifa / sorteo en vivo: configuracion por evento y lista de lo que ha salido. La pagina publica es /sorteo/<codigo>.
+    path: "/Rifa-Sorteo",
+    name: "Rifa / Sorteo",
+    layout: "/admin",
+    component: SorteoListaView,
+    icon: "nc-icon nc-controller-modern",
+    permiso: ["admin"],
+  },
+  {
+    path: "/Rifa-Sorteo/:codigoEvento",
+    layout: "/admin",
+    component: SorteoDetalleView,
     permiso: ["admin"],
   },
   {

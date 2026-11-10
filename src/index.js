@@ -43,6 +43,7 @@ const AdminLayout = Loadable(lazy(() => import("layouts/Admin.js")))
 //const Indexflas = Loadable(lazy(() => import("../src/views/Pages/Flasdeticket")))
 
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
+const SorteoPage = Loadable(lazy(() => import("views/Pages/SorteoPublico/index")))
 const AsignarAsientoPage = Loadable(lazy(() => import("views/Pages/AsignarAsiento/index")))
 const root = ReactDOM.createRoot(document.getElementById("root"));
 // PERF: Handsontable (~700 KB) ya no se registra aca para toda la app; solo lo
@@ -100,6 +101,8 @@ root.render(
           element={<Compras />}
         />
         <Route path="/asignar-asiento/:cedula/:token" element={<AsignarAsientoPage />} />
+        <Route path="/sorteo" element={<SorteoPage />} />
+        <Route path="/sorteo/:codigoEvento" element={<SorteoPage />} />
         <Route path="/bingo/:id" element={<BingoViewtiparamsasb />} />
         <Route path="/password/:id" element={<ResestPassword />} />
         <Route

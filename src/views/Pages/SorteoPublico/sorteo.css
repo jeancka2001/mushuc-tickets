@@ -1,0 +1,107 @@
+@import url("https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;700&display=swap");
+
+/* Pagina publica del sorteo. Todo va bajo .srt-pagina para no tocar el resto del sitio. */
+.srt-pagina {
+    --srt-fondo: #0e1117;
+    --srt-panel: #161b24;
+    --srt-borde: rgba(214, 178, 98, 0.28);
+    --srt-oro: #d6b262;
+    --srt-oro-claro: #f0d9a0;
+    --srt-texto: #ece7dc;
+    --srt-suave: #a39f94;
+    min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #1d2431 0%, var(--srt-fondo) 60%);
+    color: var(--srt-texto);
+    font-family: "Montserrat", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+.srt-pagina * { box-sizing: border-box; }
+.srt-pagina h1, .srt-pagina h2, .srt-pagina p { margin: 0; }
+
+/* ---- Encabezado con las imagenes del evento */
+.srt-hero { position: relative; overflow: hidden; border-bottom: 1px solid var(--srt-borde); }
+.srt-hero__fondo { position: absolute; inset: -20px; background-size: cover; background-position: center; filter: blur(28px) brightness(0.35) saturate(1.1); transform: scale(1.1); }
+.srt-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(14,17,23,0.25), rgba(14,17,23,0.85)); }
+.srt-hero__contenido { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 32px 20px; display: flex; gap: 28px; align-items: center; }
+.srt-hero__afiche { width: 168px; max-height: 220px; object-fit: cover; border-radius: 4px; border: 1px solid var(--srt-oro); box-shadow: 0 0 0 5px rgba(214,178,98,0.12), 0 18px 40px rgba(0,0,0,0.5); flex: none; }
+.srt-hero__texto { min-width: 0; }
+.srt-sobretitulo { font-size: 0.72rem; letter-spacing: 0.32em; text-transform: uppercase; color: var(--srt-oro); margin-bottom: 8px !important; }
+.srt-titulo { font-family: "Playfair Display", Georgia, serif; font-weight: 700; font-size: clamp(1.7rem, 4.2vw, 2.9rem); line-height: 1.1; color: #fff; overflow-wrap: anywhere; }
+.srt-detalle { margin-top: 8px !important; font-size: 0.92rem; color: var(--srt-suave); text-transform: capitalize; }
+.srt-premio { margin-top: 16px !important; display: inline-flex; align-items: center; gap: 10px; padding: 8px 16px; border: 1px solid var(--srt-borde); border-radius: 999px; background: rgba(214,178,98,0.08); color: var(--srt-oro-claro); font-weight: 600; }
+.srt-premio span { font-size: 0.66rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--srt-oro); }
+
+/* ---- Cuerpo */
+.srt-cuerpo { max-width: 1080px; margin: 0 auto; padding: 36px 20px 64px; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.srt-escenario { background: var(--srt-panel); border: 1px solid var(--srt-borde); border-radius: 6px; padding: 32px 24px 26px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.04); }
+.srt-etiqueta { font-size: 0.74rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--srt-oro); margin-bottom: 20px !important; }
+
+/* ---- Tablero tipo casino */
+.srt-tablero { display: flex; justify-content: center; gap: clamp(5px, 1.4vw, 12px); flex-wrap: nowrap; }
+.srt-casilla {
+    width: clamp(36px, 9vw, 74px); height: clamp(58px, 14vw, 112px); display: flex; align-items: center; justify-content: center;
+    font-family: "Playfair Display", Georgia, serif; font-weight: 700; font-size: clamp(2rem, 7vw, 4.4rem); font-variant-numeric: tabular-nums;
+    color: var(--srt-oro-claro); background: linear-gradient(180deg, #0a0d12 0%, #1b212c 50%, #0a0d12 100%);
+    border: 1px solid var(--srt-borde); border-radius: 6px; box-shadow: inset 0 0 18px rgba(0,0,0,0.7);
+    transition: color 0.2s, box-shadow 0.25s, border-color 0.25s;
+}
+.srt-tablero--gira .srt-casilla:not(.srt-casilla--fija) { color: rgba(240,217,160,0.62); filter: blur(0.6px); }
+.srt-casilla--fija { color: #fff; border-color: var(--srt-oro); box-shadow: inset 0 0 18px rgba(0,0,0,0.6), 0 0 18px rgba(214,178,98,0.35); animation: srt-cae 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.srt-casilla--vacia { color: rgba(214,178,98,0.25); }
+@keyframes srt-cae { from { transform: translateY(-14px); opacity: 0.4; } to { transform: none; opacity: 1; } }
+
+/* ---- Mensajes y boton */
+.srt-mensaje { min-height: 96px; display: flex; align-items: center; justify-content: center; margin: 22px 0 8px; }
+.srt-ganador { animation: srt-aparece 0.5s ease both; }
+.srt-ganador span { display: block; font-size: 0.78rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--srt-oro); margin-bottom: 6px; }
+.srt-ganador strong { font-family: "Playfair Display", Georgia, serif; font-size: clamp(2rem, 6vw, 3.2rem); color: #fff; font-weight: 700; }
+.srt-vacio-aviso { animation: srt-aparece 0.4s ease both; padding: 12px 18px; border: 1px dashed var(--srt-borde); border-radius: 4px; color: var(--srt-suave); font-size: 1rem; }
+.srt-vacio-aviso strong { color: var(--srt-oro-claro); }
+.srt-girando { color: var(--srt-suave); letter-spacing: 0.18em; text-transform: uppercase; font-size: 0.78rem; }
+.srt-error { color: #e7a39a; font-size: 0.92rem; }
+@keyframes srt-aparece { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.srt-boton {
+    margin-top: 10px; padding: 15px 44px; font: inherit; font-weight: 700; font-size: 0.95rem; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #1a1407; background: linear-gradient(180deg, #ecd08d, #c9a24b); border: 0; border-radius: 3px; cursor: pointer;
+    box-shadow: 0 8px 22px rgba(201,162,75,0.28); transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+}
+.srt-boton:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 12px 28px rgba(201,162,75,0.38); }
+.srt-boton:active:not(:disabled) { transform: translateY(1px); }
+.srt-boton:focus-visible, .srt-enlace:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.srt-boton:disabled { filter: grayscale(0.7) brightness(0.7); cursor: not-allowed; }
+.srt-nota { margin-top: 14px !important; font-size: 0.8rem; color: var(--srt-suave); line-height: 1.5; }
+.srt-enlace { color: var(--srt-oro); text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---- Historial */
+.srt-historial { background: var(--srt-panel); border: 1px solid var(--srt-borde); border-radius: 6px; padding: 22px 20px; }
+.srt-historial h2 { font-family: "Playfair Display", Georgia, serif; font-size: 1.25rem; color: #fff; margin-bottom: 14px !important; padding-bottom: 12px; border-bottom: 1px solid var(--srt-borde); }
+.srt-historial ol { list-style: none; margin: 0; padding: 0; max-height: 460px; overflow-y: auto; }
+.srt-fila { display: grid; grid-template-columns: 30px minmax(0, auto) minmax(0, 1fr); gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+.srt-fila__ronda { font-size: 0.72rem; color: var(--srt-suave); }
+.srt-fila__numero { font-family: "Playfair Display", Georgia, serif; font-size: 1.35rem; font-weight: 700; color: var(--srt-oro-claro); font-variant-numeric: tabular-nums; }
+.srt-fila__quien { display: flex; flex-direction: column; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.srt-fila__quien small { color: var(--srt-suave); font-size: 0.72rem; }
+.srt-fila__quien em { color: var(--srt-suave); }
+.srt-fila--ganador .srt-fila__quien strong { color: #fff; }
+.srt-vacio { color: var(--srt-suave); font-size: 0.9rem; text-align: center; padding: 18px 0; }
+
+/* ---- Lista de sorteos */
+.srt-lista { max-width: 760px; margin: 0 auto; padding: 56px 20px; }
+.srt-tarjetas { display: grid; gap: 12px; margin-top: 28px; }
+.srt-tarjeta { display: flex; gap: 16px; align-items: center; padding: 12px; background: var(--srt-panel); border: 1px solid var(--srt-borde); border-radius: 6px; color: var(--srt-texto); text-decoration: none; transition: border-color 0.2s, transform 0.2s; }
+.srt-tarjeta:hover { border-color: var(--srt-oro); transform: translateY(-1px); color: #fff; }
+.srt-tarjeta img { width: 84px; height: 56px; object-fit: cover; border-radius: 3px; }
+.srt-tarjeta strong { display: block; font-family: "Playfair Display", Georgia, serif; font-size: 1.1rem; }
+.srt-tarjeta span { font-size: 0.82rem; color: var(--srt-suave); }
+
+@media (max-width: 820px) {
+    .srt-cuerpo { grid-template-columns: minmax(0, 1fr); padding-top: 24px; }
+    .srt-hero__contenido { flex-direction: column; text-align: center; padding: 24px 16px; }
+    .srt-hero__afiche { width: 128px; }
+    .srt-escenario { padding: 26px 12px 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .srt-casilla--fija, .srt-ganador, .srt-vacio-aviso { animation: none; }
+    .srt-boton, .srt-tarjeta { transition: none; }
+}
