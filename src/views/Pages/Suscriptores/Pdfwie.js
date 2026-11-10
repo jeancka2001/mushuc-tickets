@@ -40,6 +40,9 @@ function PdfViewticketApp({ ...props }) {
     const [qr, setQr] = useState("Ayuda")
 
     const [loader, setLoader] = useState(true)
+    // Rifa: el QR de 6 digitos (al azar) es el numero con el que se participa; se muestra en vez del numero de boleto/correlativo
+    const esRifa = /^\d{6}$/.test(String(qr || "").trim())
+    const numeroRifa = String(qr || "").trim()
 
     useEffect(() => {
         //if (props.split('http://localhost:3001/ticket_pdf/')[1]) {
@@ -296,7 +299,7 @@ function PdfViewticketApp({ ...props }) {
                                 position: "absolute"
 
                             }}>
-                                <h3 style={{ fontSize: "0.8em" }} className=''>BOLETO DIGITAL #{data.id}</h3></div>
+                                <h3 style={{ fontSize: "0.8em" }} className=''>{esRifa ? `BOLETO DIGITAL · N° DE RIFA ${numeroRifa}` : `BOLETO DIGITAL #${data.id}`}</h3></div>
 
                         </div>
                         <div className='col-4 col-lg-6 d-flex justify-content-end   pl-0' style={{
@@ -396,7 +399,7 @@ function PdfViewticketApp({ ...props }) {
                                         <p className=' text-secondary fw-bold pt-1  px-3 align-items-center ' style={{ fontSize: "0.8em" }}>{data.estado}</p>
                                     </div>
                                     <div className='col-6 text-secondary fw-bold pt-1  px-3  pr-0 text-end'>
-                                        <p className=' text-secondary fw-bold pt-1  px-3' style={{ fontSize: "0.8em" }}>CORRELATIVO: {data.sillas}</p>
+                                        <p className=' text-secondary fw-bold pt-1  px-3' style={{ fontSize: "0.8em" }}>{esRifa ? `N° DE RIFA: ${numeroRifa}` : `CORRELATIVO: ${data.sillas}`}</p>
 
                                     </div>
                                     <div className='bg-danger px-3 pt-1 pb-1 d-flex  align-items-center '>
@@ -808,7 +811,7 @@ function PdfViewticketApp({ ...props }) {
                                 position: "absolute"
 
                             }}>
-                                <h3 style={{ fontSize: "0.8em" }} className=''>BOLETO DIGITAL #{data.id}</h3></div>
+                                <h3 style={{ fontSize: "0.8em" }} className=''>{esRifa ? `BOLETO DIGITAL · N° DE RIFA ${numeroRifa}` : `BOLETO DIGITAL #${data.id}`}</h3></div>
 
                         </div>
                         <div className='col-4 col-lg-6 d-flex justify-content-end   pl-0' style={{
@@ -874,7 +877,7 @@ function PdfViewticketApp({ ...props }) {
                                         <p className=' text-secondary fw-bold pt-1  px-3 align-items-center ' style={{ fontSize: "0.8em" }}>{data.estado}</p>
                                     </div>
                                     <div className='col-6 text-secondary fw-bold pt-1  px-3  pr-0 text-end'>
-                                        <p className=' text-secondary fw-bold pt-1  px-3' style={{ fontSize: "0.8em" }}>CORRELATIVO: {data.sillas}</p>
+                                        <p className=' text-secondary fw-bold pt-1  px-3' style={{ fontSize: "0.8em" }}>{esRifa ? `N° DE RIFA: ${numeroRifa}` : `CORRELATIVO: ${data.sillas}`}</p>
 
                                     </div>
                                     <div className='bg-danger px-3 pt-1 pb-1 d-flex  align-items-center '>
