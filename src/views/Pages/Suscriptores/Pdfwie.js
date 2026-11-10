@@ -40,8 +40,8 @@ function PdfViewticketApp({ ...props }) {
     const [qr, setQr] = useState("Ayuda")
 
     const [loader, setLoader] = useState(true)
-    // Rifa: el QR de 6 digitos (al azar) es el numero con el que se participa; se muestra en vez del numero de boleto/correlativo
-    const esRifa = /^\d{6}$/.test(String(qr || "").trim())
+    // Rifa: el QR numerico de 4 a 7 digitos (al azar) es el numero con el que se participa; se muestra en vez del numero de boleto/correlativo
+    const esRifa = /^\d{4,7}$/.test(String(qr || "").trim())
     const numeroRifa = String(qr || "").trim()
 
     useEffect(() => {

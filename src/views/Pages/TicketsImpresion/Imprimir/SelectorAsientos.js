@@ -60,7 +60,7 @@ const pasaFiltro = (a, filtro) => {
 }
 
 // Reservada y cortesia: solo el nombre (el texto del cuadro es "RESERVADO" / "CORTESÍA")
-const OPCIONES_INICIALES = { tipo: "normal", nombre: "", qrNumerico: false }
+const OPCIONES_INICIALES = { tipo: "normal", nombre: "", qrNumerico: false, qrDigitos: 6 }
 const PX_POR_MM = 96 / 25.4
 const RANGO_INICIAL = { desde: "", hasta: "", sillaDesde: "", sillaHasta: "", siguientes: "" }
 
@@ -424,6 +424,7 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
             ...datos,
             reimprimir: resumen.reimpresiones > 0,
             qr_numerico: !!opciones.qrNumerico,
+            qr_digitos: Math.min(7, Math.max(4, parseInt(opciones.qrDigitos, 10) || 6)),
             precios: preciosDe(elegidos, conDescuentoCompra),
         }, { cortesiaEnPrecio: !!configPrecio.cortesiaComoTexto })
     }
@@ -628,7 +629,13 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
                 ) : null}
                 <FormControlLabel sx={{ mt: 0.5, alignItems: "flex-start" }}
                     control={<Checkbox size="small" checked={!!opciones.qrNumerico} onChange={(e) => setOpciones({ ...opciones, qrNumerico: e.target.checked })} />}
-                    label={<Typography variant="body2">QR de 6 dígitos al azar (rifas)<Typography variant="caption" display="block" color="text.secondary">Solo asientos libres: la numeración sigue el orden y el QR sale distinto y sin repetirse. Luego actualiza los escáneres.</Typography></Typography>} />
+                    label={<Typography variant="body2">QR numérico al azar (rifas)<Typography variant="caption" display="block" color="text.secondary">Solo asientos libres: la numeración sigue el orden y el QR sale distinto y sin repetirse. Luego actualiza los escáneres.</Typography></Typography>} />
+                {opciones.qrNumerico ? (
+                    <TextField size="small" type="number" sx={{ mt: 0.5, mb: 0.5, width: 190 }} label="Cantidad de dígitos (4 a 7)"
+                        value={opciones.qrDigitos} inputProps={{ min: 4, max: 7 }}
+                        onChange={(e) => setOpciones({ ...opciones, qrDigitos: e.target.value })}
+                        helperText={`Ej. ${"1234567".slice(0, Math.min(7, Math.max(4, parseInt(opciones.qrDigitos, 10) || 6)))}`} />
+                ) : null}
                 <PanelPrecio config={configPrecio} cambiar={cambiarPrecio} localidad={localidad} evento={evento}
                     metodos={metodos} descuentos={descuentos} cortesia={cortesia} />
                 <Box mt={2} p={1.25} sx={{ background: "#f5f5f5", borderRadius: 1 }}>
