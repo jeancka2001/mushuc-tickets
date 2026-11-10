@@ -26,6 +26,8 @@ import KeyboardArrowUpIcon from "@mui/icons-material/KeyboardArrowUp";
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import { puedoVer } from "utils/permisosPaginas";
 import { GuardarDisenoBoleto, LocalidadesEvento, ObtenerDisenoBoleto, ObtenerEvento } from "utils/DisenoBoletoQuery";
+import { ElegirCorrelativo, LocalidadesImpresion } from "utils/ImpresionBoletosQuery";
+import { codigoDeMuestra } from "./codigoMuestra";
 import {
     CAMPOS, TAMANOS, crearElemento, datosBoleto, duplicarElemento, nombreElemento, normalizarDiseno, plantillaInicial, rotarElemento,
 } from "../diseno";
@@ -269,19 +271,41 @@ export default function EditorBoleto() {
 
     // ---------- datos de prueba ----------
     const localidad = localidades[muestra.localidad]
+
+    // Codigo (QR) de muestra: el de un asiento REAL de esa localidad, para ver el boleto como saldra. Si no se puede traer
+    // (sin permiso, sin asientos libres) se usa uno con el mismo formato que los reales.
+    const [codigosReales, setCodigosReales] = useState({})
+    const nombreLocalidad = localidad?.localidad
+    useEffect(() => {
+        if (!permitido || !nombreLocalidad || codigosReales[nombreLocalidad] !== undefined) return
+        let vigente = true
+        ;(async () => {
+            let codigo = null
+            try {
+                const r = await LocalidadesImpresion(codigoEvento)
+                const loc = (r?.data || []).find((l) => String(l.localidad).trim() === String(nombreLocalidad).trim())
+                if (loc) {
+                    const e = await ElegirCorrelativo(codigoEvento, loc.id_localidades, { siguientes: 1 })
+                    codigo = e?.data?.[0]?.codigo || null
+                }
+            } catch (_e) { /* se usa el de muestra */ }
+            if (vigente) setCodigosReales((prev) => ({ ...prev, [nombreLocalidad]: codigo }))
+        })()
+        return () => { vigente = false }
+    }, [permitido, codigoEvento, nombreLocalidad, codigosReales])
     const datosPrueba = useMemo(() => datosBoleto(evento, {
         localidad: localidad?.localidad || "General",
         precio: localidad ? localidad.precio_normal : 0,
         fila: muestra.fila,
         silla: muestra.silla,
         numero: muestra.numero,
-        codigo: `${codigoEvento}-${muestra.numero}`,
+        codigo: codigosReales[localidad?.localidad] || codigoDeMuestra(`${codigoEvento}-${localidad?.localidad || ""}`),
         reservada: muestra.reservada,
         nombre: muestra.nombre,
         cortesia: muestra.cortesia,
         cortesiaEnPrecio: !!muestra.cortesia,
         detalle: calcularPrecio({ localidad, evento, config: CONFIG_VISTA, cortesia: !!muestra.cortesia }),
-    }), [evento, localidad, muestra, codigoEvento])
+    }), [evento, localidad, muestra, codigoEvento, codigosReales])
     // Sin datos, rellenar() deja los {campos} tal cual: asi se ve que campo va en cada lugar
     const datos = verCampos ? {} : datosPrueba
 

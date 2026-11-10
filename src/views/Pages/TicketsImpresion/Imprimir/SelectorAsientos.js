@@ -22,6 +22,7 @@ import {
 // - escribiendo un rango: de la mesa X a la Y (todas o algunas sillas), de la fila X a la Y (sillas tal a
 //   tal) o del N° X al Y en las no numeradas; o "siguientes N libres".
 
+import { codigoDeMuestra } from "../Editor/codigoMuestra"
 export { agrupar }
 
 // Falta imprimirlo bien: libre sin imprimir, o que salio mal (asi "siguientes libres" no deja numeros saltados)
@@ -455,12 +456,12 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
 
     const primero = elegidos[0] || null
     const datosVista = useMemo(() => {
-        const a = primero || { numero: "1", fila: tipo === "fila" ? "A" : null, mesa: null, codigo: "VISTA-PREVIA" }
+        const a = primero || { numero: "1", fila: tipo === "fila" ? "A" : null, mesa: null, codigo: codigoDeMuestra(codigoEvento) }
         const descuento = a.descuento ? a.descuento : descuentoEvento
         const { total, ...detalle } = calcularPrecio({ localidad, evento, config: configPrecio, metodo, descuento, cortesia })
         return datosBoleto(evento, {
             localidad: localidad?.localidad, fila: a.fila, silla: a.fila || a.mesa ? a.numero : "", mesa: a.mesa ? nombreMesa(a.mesa) : "",
-            numero: a.numero, codigo: a.codigo || "VISTA-PREVIA",
+            numero: a.numero, codigo: a.codigo || codigoDeMuestra(codigoEvento),
             reservada: reservada ? "RESERVADO" : "", nombre: reservada || cortesia ? opciones.nombre : "",
             cortesia: cortesia ? "CORTESÍA" : "", cortesiaEnPrecio: cortesia && !!configPrecio.cortesiaComoTexto,
             detalle: { ...detalle, total },
