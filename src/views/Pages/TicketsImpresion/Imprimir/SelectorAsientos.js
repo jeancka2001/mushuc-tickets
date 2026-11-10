@@ -60,7 +60,7 @@ const pasaFiltro = (a, filtro) => {
 }
 
 // Reservada y cortesia: solo el nombre (el texto del cuadro es "RESERVADO" / "CORTESÍA")
-const OPCIONES_INICIALES = { tipo: "normal", nombre: "" }
+const OPCIONES_INICIALES = { tipo: "normal", nombre: "", qrNumerico: false }
 const PX_POR_MM = 96 / 25.4
 const RANGO_INICIAL = { desde: "", hasta: "", sillaDesde: "", sillaHasta: "", siguientes: "" }
 
@@ -423,6 +423,7 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
         onImprimir(elegidos.map((a) => a.id), {
             ...datos,
             reimprimir: resumen.reimpresiones > 0,
+            qr_numerico: !!opciones.qrNumerico,
             precios: preciosDe(elegidos, conDescuentoCompra),
         }, { cortesiaEnPrecio: !!configPrecio.cortesiaComoTexto })
     }
@@ -625,6 +626,9 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
                     <TextField size="small" fullWidth sx={{ mt: 1 }} value={opciones.nombre} onChange={(e) => setOpciones({ ...opciones, nombre: e.target.value })}
                         label={reservada ? "Nombre de la reserva" : "A nombre de (opcional)"} />
                 ) : null}
+                <FormControlLabel sx={{ mt: 0.5, alignItems: "flex-start" }}
+                    control={<Checkbox size="small" checked={!!opciones.qrNumerico} onChange={(e) => setOpciones({ ...opciones, qrNumerico: e.target.checked })} />}
+                    label={<Typography variant="body2">QR de 6 dígitos al azar (rifas)<Typography variant="caption" display="block" color="text.secondary">Solo asientos libres: la numeración sigue el orden y el QR sale distinto y sin repetirse. Luego actualiza los escáneres.</Typography></Typography>} />
                 <PanelPrecio config={configPrecio} cambiar={cambiarPrecio} localidad={localidad} evento={evento}
                     metodos={metodos} descuentos={descuentos} cortesia={cortesia} />
                 <Box mt={2} p={1.25} sx={{ background: "#f5f5f5", borderRadius: 1 }}>
