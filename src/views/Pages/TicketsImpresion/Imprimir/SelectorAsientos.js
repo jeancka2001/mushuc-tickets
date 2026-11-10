@@ -24,6 +24,9 @@ import {
 
 export { agrupar }
 
+// Falta imprimirlo bien: libre sin imprimir, o que salio mal (asi "siguientes libres" no deja numeros saltados)
+export const pendienteDeImprimir = (a) => (a.clase === "disponible" && !a.impresion) || a.impresion?.estado === "Fallida"
+
 export const COLORES = {
     disponible: { fondo: "#ffffff", borde: "#9e9e9e", texto: "#222", nombre: "Libre" },
     vendido: { fondo: "#bbdefb", borde: "#1976d2", texto: "#0d47a1", nombre: "Vendido (se imprime copia)" },
@@ -60,7 +63,7 @@ const pasaFiltro = (a, filtro) => {
 }
 
 // Reservada y cortesia: solo el nombre (el texto del cuadro es "RESERVADO" / "CORTESÍA")
-const OPCIONES_INICIALES = { tipo: "normal", nombre: "", qrNumerico: false, qrDigitos: 6 }
+const OPCIONES_INICIALES = { tipo: "normal", nombre: "", qrNumerico: false, qrDigitos: 6, usarFisicos: false, seccionFisica: "" }
 const PX_POR_MM = 96 / 25.4
 const RANGO_INICIAL = { desde: "", hasta: "", sillaDesde: "", sillaHasta: "", siguientes: "" }
 
@@ -241,7 +244,7 @@ function VistaPrevia({ diseno, datos }) {
     )
 }
 
-export default function SelectorAsientos({ codigoEvento, evento, diseno, localidades, metodos = [], descuentos = [], recarga, preseleccion, onImprimir, imprimiendo, notificar }) {
+export default function SelectorAsientos({ codigoEvento, evento, diseno, localidades, metodos = [], descuentos = [], fisicos = [], recarga, preseleccion, onImprimir, onReimprimirUltima, imprimiendo, notificar }) {
     const [idLocalidad, setIdLocalidad] = useState("")
     const [asientos, setAsientos] = useState([])
     const [cargando, setCargando] = useState(false)
@@ -347,7 +350,7 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
     const elegirCorrelativoLocal = (filtro) => {
         const todas = agrupar(todasCorr.current).flatMap((g) => g.asientos).filter((a) => !seleccion.has(a.id))
         const lista = filtro.siguientes
-            ? todas.filter((a) => a.clase === "disponible" && !a.impresion).slice(0, filtro.siguientes)
+            ? todas.filter(pendienteDeImprimir).slice(0, filtro.siguientes)
             : asientosDelRango(todas, "correlativo", { ...incluir, desde: filtro.desde, hasta: filtro.hasta ?? "" })
         return { data: lista.slice(0, 500), recortado: lista.length > 500 }
     }
@@ -387,7 +390,7 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
         const n = parseInt(rango.siguientes, 10)
         if (!(n > 0)) return
         if (esCorrelativo) { traerCorrelativo({ siguientes: n }); return }
-        const libres = agrupar(asientos).flatMap((g) => g.asientos).filter((a) => a.clase === "disponible" && !a.impresion && !seleccion.has(a.id))
+        const libres = agrupar(asientos).flatMap((g) => g.asientos).filter((a) => pendienteDeImprimir(a) && !seleccion.has(a.id))
         cambiar(libres.slice(0, n).map((a) => a.id), true)
         if (libres.length < n) notificar(`Solo quedan ${libres.length} libres sin imprimir`, "warning")
     }
@@ -400,6 +403,10 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
         porPagar: elegidos.filter((a) => !a.impresion && a.clase === "por_pagar").length,
         reimpresiones: elegidos.filter((a) => a.impresion).length,
     }
+    // Codigos de boletos fisicos subidos: por defecto los de la seccion con el mismo nombre que la localidad
+    const seccionDeLocalidad = fisicos.find((f) => String(f.seccion).trim().toLowerCase() === String(localidad?.localidad || "").trim().toLowerCase())
+    const seccionFisicaElegida = opciones.seccionFisica || (seccionDeLocalidad ? seccionDeLocalidad.seccion : "")
+    const disponiblesFisicos = (fisicos.find((f) => f.seccion === seccionFisicaElegida) || {}).disponibles || 0
     const reservada = opciones.tipo === "reservada"
     const cortesia = opciones.tipo === "cortesia"
     const metodo = metodos.find((m) => m.metodo === configPrecio.metodo) || null
@@ -423,6 +430,8 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
         onImprimir(elegidos.map((a) => a.id), {
             ...datos,
             reimprimir: resumen.reimpresiones > 0,
+            usar_fisicos: !!opciones.usarFisicos && resumen.libres > 0,
+            seccion_fisica: opciones.usarFisicos ? (seccionFisicaElegida || undefined) : undefined,
             qr_numerico: !!opciones.qrNumerico,
             qr_digitos: Math.min(7, Math.max(4, parseInt(opciones.qrDigitos, 10) || 6)),
             precios: preciosDe(elegidos, conDescuentoCompra),
@@ -437,7 +446,8 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
             return
         }
         if (resumen.porPagar && !window.confirm(`${resumen.porPagar} boleto(s) están en compras en línea que todavía no se pagan. Se imprime el boleto de esa compra (mismo QR); si la compra se anula, ese papel deja de corresponder. ¿Continuar?`)) return
-        if (resumen.reimpresiones && !window.confirm(`${resumen.reimpresiones} boleto(s) ya estaban impresos y se volverán a imprimir con el MISMO QR (solo uno podrá entrar). ¿Continuar?`)) return
+        const yaBien = elegidos.filter((a) => a.impresion && a.impresion.estado !== "Fallida").length
+        if (yaBien && !window.confirm(`${yaBien} boleto(s) ya estaban impresos y se volverán a imprimir con el MISMO QR (solo uno podrá entrar). ¿Continuar?`)) return
         const conDescuento = elegidos.filter((a) => a.descuento)
         if (conDescuento.length && !cortesia) { setAvisoDescuento(conDescuento); return }
         enviar(false)
@@ -475,6 +485,11 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
     return (
         <Box display="grid" gap={2} sx={{ gridTemplateColumns: { xs: "1fr", lg: "minmax(0,1fr) 340px" }, alignItems: "start" }}>
             <Box minWidth={0}>
+                {onReimprimirUltima ? (
+                    <Alert severity="info" sx={{ mb: 2 }} action={<Button color="inherit" size="small" disabled={imprimiendo} onClick={onReimprimirUltima}>Reimprimir la última impresión</Button>}>
+                        ¿Se canceló o salió mal la última impresión? Repítela con el mismo QR, sin saltar números.
+                    </Alert>
+                ) : null}
                 <Paper variant="outlined" sx={{ p: 1.5, mb: 2, display: "flex", gap: 2, flexWrap: "wrap", alignItems: "center" }}>
                     <TextField size="small" select label="Localidad a imprimir" value={idLocalidad} onChange={(e) => setIdLocalidad(e.target.value)} sx={{ minWidth: 280 }}>
                         {localidades.map((l) => (
@@ -635,6 +650,27 @@ export default function SelectorAsientos({ codigoEvento, evento, diseno, localid
                         value={opciones.qrDigitos} inputProps={{ min: 4, max: 7 }}
                         onChange={(e) => setOpciones({ ...opciones, qrDigitos: e.target.value })}
                         helperText={`Ej. ${"1234567".slice(0, Math.min(7, Math.max(4, parseInt(opciones.qrDigitos, 10) || 6)))}`} />
+                ) : null}
+                <FormControlLabel sx={{ mt: 0.5, alignItems: "flex-start" }} disabled={!fisicos.length}
+                    control={<Checkbox size="small" checked={!!opciones.usarFisicos} onChange={(e) => setOpciones({ ...opciones, usarFisicos: e.target.checked })} />}
+                    label={<Typography variant="body2">Usar los códigos de boletos físicos subidos
+                        <Typography variant="caption" display="block" color="text.secondary">
+                            {fisicos.length
+                                ? "Cada boleto sale con el siguiente código subido (Evento → Boletos físicos), en orden. Solo para los libres."
+                                : "No hay códigos subidos para este evento (Evento → Boletos físicos)."}
+                        </Typography></Typography>} />
+                {opciones.usarFisicos && fisicos.length ? (
+                    <Box mb={0.5}>
+                        <TextField size="small" select fullWidth label="Sección de los códigos" value={seccionFisicaElegida}
+                            onChange={(e) => setOpciones({ ...opciones, seccionFisica: e.target.value })}>
+                            {fisicos.map((f) => <MenuItem key={f.seccion} value={f.seccion}>{f.seccion} · {f.disponibles} disponibles</MenuItem>)}
+                        </TextField>
+                        {resumen.libres > disponiblesFisicos ? (
+                            <Typography variant="caption" color="warning.main" display="block" mt={0.5}>
+                                Elegiste {resumen.libres} libre(s) y quedan {disponiblesFisicos} código(s) en esa sección: los que no alcancen no se imprimen.
+                            </Typography>
+                        ) : null}
+                    </Box>
                 ) : null}
                 <PanelPrecio config={configPrecio} cambiar={cambiarPrecio} localidad={localidad} evento={evento}
                     metodos={metodos} descuentos={descuentos} cortesia={cortesia} />

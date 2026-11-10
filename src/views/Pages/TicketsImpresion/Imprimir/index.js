@@ -9,7 +9,7 @@ import EditIcon from "@mui/icons-material/Edit";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import { puedoVer } from "utils/permisosPaginas";
 import { ObtenerDisenoBoleto, ObtenerEvento } from "utils/DisenoBoletoQuery";
-import { ActualizarImpresiones, LocalidadesImpresion, RegistrarImpresion, mensajeErrorApi } from "utils/ImpresionBoletosQuery";
+import { ActualizarImpresiones, LocalidadesImpresion, RegistrarImpresion, ReporteImpresiones, mensajeErrorApi } from "utils/ImpresionBoletosQuery";
 import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery";
 import { ListarDescuentosEvento } from "utils/DescuentosEventoQuery";
 import { datosBoleto, datosDeImpresion, normalizarDiseno } from "../diseno";
@@ -34,9 +34,13 @@ function ConfirmarImpresion({ impresiones, onCerrar, onFallidas }) {
     const marcar = (id) => setMalas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
     const elegidas = impresiones.filter((p) => malas.has(p.id))
     return (
-        <Dialog open onClose={onCerrar} fullWidth maxWidth="sm">
+        <Dialog open onClose={(_e, motivo) => { if (motivo !== "backdropClick") onCerrar() }} fullWidth maxWidth="sm">
             <DialogTitle>¿Salieron bien los {impresiones.length} boleto(s)?</DialogTitle>
             <DialogContent dividers>
+                <Alert severity="warning" sx={{ mb: 1.5 }}
+                    action={<Button color="inherit" size="small" onClick={() => onFallidas(impresiones, true)}>Reimprimir todos</Button>}>
+                    ¿Cancelaste la impresión o no salió ninguno? Pulsa <b>"No se imprimieron"</b>: quedan como fallidos y vuelven a salir primero en "Siguientes libres", sin saltar números.
+                </Alert>
                 <Typography variant="body2" mb={1}>
                     Ya quedaron registrados como impresos. Si alguno salió mal (atascado, cortado, sin tinta), márcalo para reimprimirlo:
                 </Typography>
@@ -50,6 +54,7 @@ function ConfirmarImpresion({ impresiones, onCerrar, onFallidas }) {
                 </List>
             </DialogContent>
             <DialogActions>
+                <Button color="warning" onClick={() => onFallidas(impresiones, false)}>No se imprimieron (cancelé)</Button>
                 <Button disabled={!elegidas.length} onClick={() => onFallidas(elegidas, false)}>Marcar fallidos (reimprimir luego)</Button>
                 <Button disabled={!elegidas.length} variant="outlined" onClick={() => onFallidas(elegidas, true)}>Reimprimir los marcados</Button>
                 <Button variant="contained" onClick={onCerrar}>Todo salió bien</Button>
@@ -75,6 +80,7 @@ export default function ImprimirBoletos() {
     const [aviso, setAviso] = useState(null)
     const [metodos, setMetodos] = useState([])
     const [descuentos, setDescuentos] = useState([])
+    const [fisicos, setFisicos] = useState([])
     const { imprimir, hoja, imprimiendo } = useImpresionBoletos()
     const notificar = useCallback((texto, tipo = "info") => setAviso({ texto, tipo }), [])
 
@@ -103,6 +109,7 @@ export default function ImprimirBoletos() {
         if (!permitido) return
         LocalidadesImpresion(codigoEvento)
             // Tipo en minusculas ("Correlativo" -> "correlativo"); sin tipo reconocido queda null
+            .then((r) => { setFisicos(Array.isArray(r?.fisicos) ? r.fisicos : []); return r })
             .then((r) => setLocalidades((Array.isArray(r?.data) ? r.data : []).map((l) => {
                 const tipo = String(l.tipo || "").trim().toLowerCase()
                 return { ...l, tipo: ["correlativo", "fila", "mesa"].includes(tipo) ? tipo : null }
@@ -149,6 +156,22 @@ export default function ImprimirBoletos() {
             setRecarga((n) => n + 1)
         }
     }, [codigoEvento, diseno, evento, datosMuestra, imprimir, notificar])
+
+    // Vuelve a imprimir el ultimo lote (lo que se cancelo o salio mal), con los mismos QR
+    const reimprimirUltima = useCallback(async () => {
+        if (!diseno) { notificar("Primero guarda el diseño del boleto", "warning"); return }
+        try {
+            const r = await ReporteImpresiones(codigoEvento)
+            const vigentes = (r?.data || []).filter((p) => p.estado === "Impreso" || p.estado === "Fallida")
+            if (!vigentes.length) { notificar("Todavía no hay impresiones para repetir", "info"); return }
+            const lote = vigentes[0].lote
+            const delLote = vigentes.filter((p) => p.lote === lote)
+            if (!window.confirm(`Se volverán a imprimir los ${delLote.length} boleto(s) de la última impresión, con el mismo QR. ¿Continuar?`)) return
+            await imprimirAsientos(delLote.map((p) => p.id_localidades_items), { reimprimir: true })
+        } catch (err) {
+            notificar(mensajeErrorApi(err, "No se pudo reimprimir"), "error")
+        }
+    }, [codigoEvento, diseno, imprimirAsientos, notificar])
 
     const marcarFallidas = async (impresiones, reimprimirYa) => {
         setConfirmar(null)
@@ -204,7 +227,7 @@ export default function ImprimirBoletos() {
 
             {pestana === 0 && diseno ? (
                 <SelectorAsientos codigoEvento={codigoEvento} evento={evento} diseno={diseno} localidades={localidades} metodos={metodos} descuentos={descuentos}
-                    recarga={recarga} preseleccion={preseleccion}
+                    recarga={recarga} preseleccion={preseleccion} fisicos={fisicos} onReimprimirUltima={reimprimirUltima}
                     imprimiendo={ocupado || imprimiendo} notificar={notificar} onImprimir={imprimirAsientos} />
             ) : null}
             {pestana === 1 ? (
