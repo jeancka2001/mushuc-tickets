@@ -5,6 +5,7 @@ import { GuardarRifa, ObtenerRifa, mensajeErrorApi } from "utils/ImpresionBoleto
 // Rifa del evento: se configura una vez (activar + cantidad de digitos) y los asientos libres reciben su numero de rifa
 // (el QR). Despues se imprime con normalidad. Los asientos vendidos, impresos o con boleto fisico conservan su codigo.
 
+const TEXTO_TIPO = { vendido: "vendido(s)", por_pagar: "reservado(s) por pagar", en_carrito: "en carrito", fisico: "con boleto físico", impreso: "impreso(s)", ocupado: "ocupado(s)" }
 export const digitosValidos = (n) => Math.min(7, Math.max(4, parseInt(n, 10) || 6))
 export const ejemploRifa = (digitos) => "1234567".slice(0, digitosValidos(digitos))
 
@@ -39,7 +40,8 @@ export default function Rifa({ codigoEvento, notificar, onCambio }) {
             if (!r?.success) { notificar(r?.message || "No se pudo guardar la rifa", "error"); return }
             setEstado(r)
             setDigitos(r.digitos)
-            notificar(activa ? `Rifa guardada: ${r.asignados} asiento(s) con número nuevo.` : "Rifa desactivada.", "success")
+            const quedan = r.resumen?.conservados?.total || 0
+            notificar(activa ? `Rifa guardada: ${r.asignados} asiento(s) con número nuevo.${quedan ? ` ${quedan} no cambiaron (vendidos, reservados o impresos): revisa la lista.` : ""}` : "Rifa desactivada.", quedan ? "warning" : "success")
             if (onCambio) onCambio()
         } catch (err) {
             notificar(mensajeErrorApi(err, "No se pudo guardar la rifa"), "error")
@@ -79,8 +81,27 @@ export default function Rifa({ codigoEvento, notificar, onCambio }) {
                     <Typography variant="body2"><b>{resumen.total}</b> asiento(s) en el evento</Typography>
                     <Typography variant="body2">{resumen.con_numero} con número de rifa de {estado.digitos} dígitos</Typography>
                     {resumen.por_asignar ? <Typography variant="body2" color="warning.main">{resumen.por_asignar} libre(s) sin número todavía (se asignan al guardar)</Typography> : null}
-                    {resumen.conservan_codigo ? <Typography variant="body2" color="text.secondary">{resumen.conservan_codigo} vendido(s), impreso(s) o con boleto físico conservan su código</Typography> : null}
+                    {resumen.conservan_codigo ? <Typography variant="body2" color="text.secondary">{resumen.conservan_codigo} vendido(s), reservado(s), impreso(s) o con boleto físico conservan su código</Typography> : null}
                 </Box>
+            ) : null}
+            {resumen?.conservados?.total ? (
+                <Alert severity="warning" sx={{ mt: 2 }}>
+                    <b>{resumen.conservados.total} asiento(s) NO cambian de código</b> porque ya no están libres:{" "}
+                    {Object.entries(resumen.conservados.por_tipo).map(([tipo, n]) => `${n} ${TEXTO_TIPO[tipo] || tipo}`).join(", ")}.
+                    Siguen con su código anterior (no es de {estado.digitos} dígitos) para que coincida con el PDF o el papel que ya tienen.
+                    {resumen.conservados.por_tipo.en_carrito ? " Los que están en un carrito se liberan solos en unos minutos: vuelve a guardar y se les asigna número." : ""}
+                    <Box sx={{ maxHeight: 260, overflowY: "auto", mt: 1, background: "#fff", borderRadius: 1 }}>
+                        <table className="table table-sm mb-0">
+                            <thead><tr><th>Estado</th><th>Localidad</th><th>Asiento</th><th>Código actual</th><th>Compra</th><th>Cliente</th></tr></thead>
+                            <tbody>
+                                {resumen.conservados.lista.map((c, i) => (
+                                    <tr key={i}><td>{c.etiqueta}</td><td>{c.localidad}</td><td>{c.asiento}</td><td>{c.codigo}</td><td>{c.compra ?? ""}</td><td>{c.cliente ?? ""}</td></tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </Box>
+                    {resumen.conservados.total > resumen.conservados.lista.length ? <small>Mostrando {resumen.conservados.lista.length} de {resumen.conservados.total}.</small> : null}
+                </Alert>
             ) : null}
             <Alert severity="info" sx={{ mt: 2 }}>
                 Después de asignar o cambiar números, vuelve a descargar los códigos para los escáneres (Evento → Boletos físicos / escáner).
