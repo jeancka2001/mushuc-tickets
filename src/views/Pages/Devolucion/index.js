@@ -22,6 +22,7 @@ const fechaLarga = (fecha, hora) => {
 function Cabecera({ evento }) {
     return (
         <header className="dev-cabecera">
+            {evento?.imagen ? <div className="dev-cabecera__fondo" style={{ backgroundImage: `url("${String(evento.imagen).replace(/"/g, "%22")}")` }} aria-hidden="true" /> : null}
             <div className="dev-cabecera__interior">
                 {evento?.imagen ? <img src={evento.imagen} alt={evento.nombre || "Evento"} className="dev-cabecera__img" /> : null}
                 <div>
