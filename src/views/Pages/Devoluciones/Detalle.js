@@ -10,13 +10,23 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { puedoVer } from "utils/permisosPaginas";
-import { CambiarEstadoDevolucion, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion } from "utils/DevolucionQuery";
+import { AnularCompraDevolucion, CambiarEstadoDevolucion, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion } from "utils/DevolucionQuery";
 import { solicitudesACsv } from "./csv";
 
 // Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (datos de cuenta incluidos).
 
-const ESTADOS = ["Pendiente", "En proceso", "Devuelta", "Rechazada"]
-const COLOR = { Pendiente: "warning", "En proceso": "info", Devuelta: "success", Rechazada: "default" }
+// Pendiente = recien llegada | En proceso = se revisa o transfiere | Datos incorrectos = la cuenta fallo o falta un dato |
+// Devuelta = ya se le devolvio el dinero | Rechazada = no procede | Cancelada = el cliente desistio
+const ESTADOS = ["Pendiente", "En proceso", "Datos incorrectos", "Devuelta", "Rechazada", "Cancelada"]
+const COLOR = { Pendiente: "warning", "En proceso": "info", "Datos incorrectos": "error", Devuelta: "success", Rechazada: "default", Cancelada: "default" }
+const AYUDA_ESTADO = {
+    Pendiente: "Llegó y todavía no se revisa.",
+    "En proceso": "Se está revisando o ya se está haciendo la transferencia.",
+    "Datos incorrectos": "La cuenta falló o falta un dato: hay que contactar al cliente. Pon el motivo en la nota.",
+    Devuelta: "Ya se le devolvió el dinero. Después puedes anular su compra para que su QR deje de pasar.",
+    Rechazada: "No procede. El cliente podrá enviar otra solicitud.",
+    Cancelada: "El cliente desistió de la devolución. Podrá enviar otra si cambia de idea.",
+}
 const dinero = (n) => `$ ${Number(n || 0).toFixed(2)}`
 const formatearFecha = (v) => {
     const d = v ? new Date(v) : null
@@ -37,11 +47,37 @@ function DialogoEstado({ solicitud, onCerrar, onGuardar }) {
                     {ESTADOS.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
                 </TextField>
                 <TextField fullWidth size="small" multiline minRows={2} label="Nota (ej. número de transferencia o motivo del rechazo)" value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 500 }} />
-                {estado === "Rechazada" ? <Alert severity="info" sx={{ mt: 2 }}>Al rechazarla, el cliente podrá enviar una nueva solicitud con sus datos corregidos.</Alert> : null}
+                <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 2 }}>{AYUDA_ESTADO[estado]}</Alert>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onCerrar}>Cancelar</Button>
                 <Button variant="contained" disabled={guardando} onClick={async () => { setGuardando(true); await onGuardar(solicitud, estado, nota); setGuardando(false) }}>Guardar</Button>
+            </DialogActions>
+        </Dialog>
+    )
+}
+
+// Anular la compra de una solicitud ya devuelta: libera asientos y cambia el QR de cada entrada
+function DialogoAnularCompra({ solicitud, onCerrar, onConfirmar }) {
+    const [anulando, setAnulando] = useState(false)
+    if (!solicitud) return null
+    return (
+        <Dialog open onClose={(_e, motivo) => { if (!anulando && motivo !== "backdropClick") onCerrar() }} fullWidth maxWidth="sm">
+            <DialogTitle>Anular la compra de {solicitud.nombre}</DialogTitle>
+            <DialogContent dividers>
+                <Alert severity="warning" sx={{ mb: 2 }}>
+                    Como ya se devolvió el dinero, la compra se anula: los {solicitud.cantidad} asiento(s) quedan libres y <b>cada entrada recibe un QR nuevo</b>,
+                    así el boleto que tiene el cliente (PDF o impreso) <b>ya no pasa en los escáneres</b>, ni siquiera si el asiento se vuelve a vender.
+                </Alert>
+                <Typography variant="body2">Compra(s) a anular: <b>{(solicitud.compra_ids || []).join(", ") || "—"}</b></Typography>
+                <Typography variant="body2" mt={1}>Después de anular, vuelve a descargar los códigos para los escáneres (Evento → Boletos físicos / escáner). Esta acción no se puede deshacer.</Typography>
+                <Typography variant="caption" color="text.secondary" display="block" mt={1}>Si una compra incluye entradas de otro evento no se anula aquí: se te avisará para que la anules a mano.</Typography>
+            </DialogContent>
+            <DialogActions>
+                <Button onClick={onCerrar} disabled={anulando}>Cancelar</Button>
+                <Button color="error" variant="contained" disabled={anulando} onClick={async () => { setAnulando(true); await onConfirmar(solicitud); setAnulando(false) }}>
+                    {anulando ? "Anulando…" : "Anular compra y cambiar el QR"}
+                </Button>
             </DialogActions>
         </Dialog>
     )
@@ -90,6 +126,7 @@ export default function DevolucionDetalle() {
     const [buscar, setBuscar] = useState("")
     const [editando, setEditando] = useState(null)
     const [comentando, setComentando] = useState(null)
+    const [anulando, setAnulando] = useState(null)
 
     const cargar = useCallback(async (soloLista = false) => {
         soloLista ? setActualizando(true) : setCargando(true)
@@ -129,6 +166,18 @@ export default function DevolucionDetalle() {
             cargar(true)
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo actualizar") })
+        }
+    }
+
+    const anularCompra = async (s) => {
+        try {
+            const r = await AnularCompraDevolucion(codigoEvento, s.id)
+            setAnulando(null)
+            setMensaje({ tipo: r?.success && r.completa ? "success" : "warning", texto: r?.message || "No se pudo anular la compra" })
+            cargar(true)
+        } catch (err) {
+            setAnulando(null)
+            setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo anular la compra") })
         }
     }
 
@@ -201,7 +250,8 @@ export default function DevolucionDetalle() {
                 <Typography variant="h6">Solicitudes</Typography>
                 <Chip size="small" label={`${resumen.total} en total`} variant="outlined" />
                 {ESTADOS.map((e) => resumen.por_estado[e] ? <Chip key={e} size="small" color={COLOR[e]} variant={filtro === e ? "filled" : "outlined"} label={`${e}: ${resumen.por_estado[e]}`} onClick={() => setFiltro(filtro === e ? "" : e)} /> : null)}
-                <Chip size="small" color="primary" variant="outlined" label={`A devolver: ${dinero(resumen.valor)}`} />
+                <Chip size="small" color="success" variant="outlined" label={`Devuelto: ${dinero(resumen.valor_devuelto)}`} />
+                <Chip size="small" color="warning" variant="outlined" label={`Por devolver: ${dinero(resumen.valor_por_devolver)}`} />
                 <Box flexGrow={1} />
                 <TextField size="small" placeholder="Buscar cédula, nombre, cuenta…" value={buscar} onChange={(e) => setBuscar(e.target.value)} sx={{ minWidth: 220 }} />
                 <Button size="small" variant="outlined" startIcon={actualizando ? <CircularProgress size={14} /> : <RefreshIcon />} disabled={actualizando} onClick={() => cargar(true)}>Actualizar</Button>
@@ -231,17 +281,20 @@ export default function DevolucionDetalle() {
                                     {s.titular_distinto ? <Tooltip title="La cuenta es de otra persona (la cédula del titular no es la del comprador). Confirma antes de transferir."><Chip size="small" color="warning" icon={<WarningAmberIcon />} label="Titular distinto" sx={{ mt: 0.5 }} /></Tooltip> : null}
                                     {s.observacion ? <Typography variant="caption" display="block">Comentario del cliente: {s.observacion}</Typography> : null}
                                 </TableCell>
-                                <TableCell><Chip size="small" color={COLOR[s.estado]} label={s.estado} />{s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
+                                <TableCell><Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Devuelta ✓" : s.estado} />
+                                    {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada · QR cambiado" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}{s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
                                     {(s.comentarios || []).slice(-2).map((c, i) => <Typography key={i} variant="caption" display="block" color="text.secondary">💬 {c.autor}: {c.texto}</Typography>)}
                                     {(s.comentarios || []).length > 2 ? <Typography variant="caption" color="text.secondary">…{s.comentarios.length} comentarios en total</Typography> : null}</TableCell>
                                 <TableCell>{formatearFecha(s.fecha)}</TableCell>
-                                <TableCell><Button size="small" onClick={() => setEditando(s)}>Cambiar estado</Button><Button size="small" onClick={() => setComentando(s)}>Comentar{(s.comentarios || []).length ? ` (${s.comentarios.length})` : ""}</Button></TableCell>
+                                <TableCell><Button size="small" onClick={() => setEditando(s)}>Cambiar estado</Button>
+                                    {s.estado === "Devuelta" && !s.compra_anulada ? <Tooltip title="Libera los asientos y cambia el QR para que el boleto no pase en los escáneres"><Button size="small" color="error" onClick={() => setAnulando(s)}>Anular compra</Button></Tooltip> : null}<Button size="small" onClick={() => setComentando(s)}>Comentar{(s.comentarios || []).length ? ` (${s.comentarios.length})` : ""}</Button></TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
             </TableContainer>
             <DialogoEstado solicitud={editando} onCerrar={() => setEditando(null)} onGuardar={cambiarEstado} />
+            <DialogoAnularCompra solicitud={anulando} onCerrar={() => setAnulando(null)} onConfirmar={anularCompra} />
             <DialogoComentario solicitud={comentando} onCerrar={() => setComentando(null)} onGuardar={comentar} />
         </Box>
     )
