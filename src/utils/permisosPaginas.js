@@ -21,6 +21,8 @@ export const PAGINAS = [
     { clave: "stand", nombre: "Venta en stand", seccion: "General", rutas: ["/Stand/:id"] },
     { clave: "espacios", nombre: "Crear espacio", seccion: "Gestión de eventos", rutas: ["/Espacio"] },
     { clave: "eventos", nombre: "Eventos", seccion: "Gestión de eventos", rutas: ["/Evento", "/Evento/:id"] },
+    // Sin ruta propia: es la pestaña "Localidades y asientos" dentro de cada evento (el usuario ademas debe tener el evento asignado)
+    { clave: "evento_localidades", nombre: "Eventos: pestaña Localidades y asientos (agregar/quitar asientos)", seccion: "Gestión de eventos", rutas: [] },
     { clave: "suscriptores", nombre: "Suscriptores", seccion: "Clientes", rutas: ["/suscritor"] },
     { clave: "vender", nombre: "Vender tickets", seccion: "Ventas", rutas: ["/Vender-Tickets", "/Vender-Tickets/vender/:id"] },
     { clave: "aprobar", nombre: "Ventas por aprobar", seccion: "Ventas", rutas: ["/Aprobar-Ventas", "/Aprobar/:id"] },
