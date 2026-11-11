@@ -81,7 +81,8 @@ export default function SorteoDetalle() {
 
     const { evento, resumen, resultados } = datos
     const cambios = activo !== !!datos.config.activo || modo !== datos.config.modo || campo !== datos.config.campo || (premio || "") !== (datos.config.premio || "")
-    const ganadores = resultados.filter((r) => r.tipo === "ganador").length
+    const terminadas = resultados.filter((r) => r.completo !== false)
+    const ganadores = terminadas.filter((r) => r.tipo === "ganador").length
 
     return (
         <Box p={2}>
@@ -137,7 +138,7 @@ export default function SorteoDetalle() {
             <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap" mb={1.5}>
                 <Typography variant="h6">Números que han salido</Typography>
                 <Chip size="small" label={`${ganadores} ganador(es)`} color="success" variant="outlined" />
-                <Chip size="small" label={`${resultados.length - ganadores} sin vender`} variant="outlined" />
+                <Chip size="small" label={`${terminadas.length - ganadores} sin vender`} variant="outlined" />
                 <Chip size="small" label={`Quedan ${resumen.quedan} de ${resumen.participan}`} variant="outlined" />
                 <Box flexGrow={1} />
                 <Button size="small" variant="outlined" startIcon={actualizando ? <CircularProgress size={14} /> : <RefreshIcon />} disabled={actualizando} onClick={() => cargar(true)}>Actualizar lista</Button>
@@ -158,7 +159,9 @@ export default function SorteoDetalle() {
                                 <TableCell>{r.ronda}</TableCell>
                                 <TableCell><strong>{r.numero}</strong></TableCell>
                                 <TableCell>{r.localidad}</TableCell>
-                                <TableCell><Chip size="small" color={r.tipo === "ganador" ? "success" : "default"} label={r.tipo === "ganador" ? "Ganador" : "No vendido"} /></TableCell>
+                                <TableCell>{r.completo === false
+                                    ? <Chip size="small" color="info" label={`En curso (${r.reveladas}/${r.digitos} dígitos)`} />
+                                    : <Chip size="small" color={r.tipo === "ganador" ? "success" : "default"} label={r.tipo === "ganador" ? "Ganador" : "No vendido"} />}</TableCell>
                                 <TableCell>{r.nombre || ""}</TableCell>
                                 <TableCell>{r.cedula || ""}</TableCell>
                                 <TableCell>{r.movil || ""}</TableCell>

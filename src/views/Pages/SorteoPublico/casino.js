@@ -1,28 +1,23 @@
-/* Logica pura del tablero tipo casino (sin React, para poder probarla). */
+/* Logica pura del tablero del sorteo (sin React, para poder probarla).
+   El numero ganador sale DIGITO por DIGITO: cada pulsacion del boton hace girar la ficha grande y el digito que cae se coloca en
+   su casilla (|2|6| | | |). */
 
-export const esNumerico = (valor) => /^\d+$/.test(String(valor ?? ""))
+// Caracteres por los que "gira" la ficha: solo digitos, o digitos y letras si el numero es un codigo
+export const juegoDeCaracteres = (alfanumerico) => (alfanumerico ? "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ" : "0123456789")
 
-// Caracteres por los que "gira" cada casilla: solo digitos si el numero es numerico, digitos y letras si es un codigo
-export const juegoDeCaracteres = (valor) => (esNumerico(valor) ? "0123456789" : "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ")
+export const caracterAlAzar = (juego, aleatorio = Math.random) => juego[Math.floor(aleatorio() * juego.length)]
 
-// Casillas que muestra el tablero: las del sorteo (digitos) o mas si el numero es mas largo.
-// Un numero (de boleto) mas corto se rellena con ceros a la izquierda; un codigo no se toca.
-export function casillasDe(numero, digitos) {
-    const texto = String(numero ?? "").toUpperCase()
-    const n = Math.max(Number(digitos) || 0, texto.length, 1)
-    return esNumerico(texto) ? texto.padStart(n, "0").split("") : texto.padEnd(n, " ").split("")
+// Casillas del tablero: `total` espacios, con los digitos ya sacados al principio ("" = todavia vacia)
+export function casillasDeRonda(total, reveladosYa = []) {
+    const n = Math.max(Number(total) || 0, reveladosYa.length, 1)
+    return Array.from({ length: n }, (_v, i) => (reveladosYa[i] ?? "").toString().trim())
 }
 
-export const casillasVacias = (digitos) => Array.from({ length: Math.max(Number(digitos) || 6, 1) }, () => "-")
+// Pone el digito que acaba de caer en su casilla (sin tocar las demas)
+export const ponerDigito = (casillas, posicion, digito) => casillas.map((c, i) => (i === posicion ? String(digito).trim() : c))
 
-// Casillas que ya se fijaron cuando van `fijadas` casillas (de izquierda a derecha); el resto sigue girando
-export function estadoCasillas(meta, fijadas, aleatorio) {
-    const juego = juegoDeCaracteres(meta.join(""))
-    return meta.map((c, i) => (i < fijadas ? c : juego[Math.floor(aleatorio() * juego.length)]))
-}
+// Cuanto gira la ficha antes de caer: cada digito un poco mas que el anterior y el ultimo mucho mas (tension)
+export const duracionGiro = (posicion, total, base = 1800) => base + posicion * 250 + (posicion === total - 1 ? 1700 : 0)
 
-// Milisegundos que tarda en fijarse cada casilla: va creciendo hacia la ultima para dar tension
-export const retardoCasilla = (indice, total, base = 900) => base + indice * 420 + (indice === total - 1 ? 900 : 0)
-
-// Nombre bonito del boleto para el mensaje
-export const textoNumero = (resultado) => String(resultado?.numero ?? "")
+// Numero completo que quedo en el tablero ("" si falta algun digito)
+export const numeroDelTablero = (casillas) => (casillas.every((c) => c !== "") ? casillas.join("") : "")

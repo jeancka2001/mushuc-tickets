@@ -1,33 +1,32 @@
-import { casillasDe, casillasVacias, estadoCasillas, esNumerico, juegoDeCaracteres, retardoCasilla } from "./casino"
+import { caracterAlAzar, casillasDeRonda, duracionGiro, juegoDeCaracteres, numeroDelTablero, ponerDigito } from "./casino"
 
-describe("tablero del sorteo", () => {
-    it("rellena con ceros un numero corto y respeta uno largo", () => {
-        expect(casillasDe("7", 4)).toEqual(["0", "0", "0", "7"])
-        expect(casillasDe("483920", 6)).toEqual(["4", "8", "3", "9", "2", "0"])
-        expect(casillasDe("1234567", 6)).toHaveLength(7)
+describe("tablero del sorteo digito por digito", () => {
+    it("empieza con todas las casillas vacias y conserva los digitos ya sacados", () => {
+        expect(casillasDeRonda(5)).toEqual(["", "", "", "", ""])
+        expect(casillasDeRonda(5, ["2", "6"])).toEqual(["2", "6", "", "", ""])
+        expect(casillasDeRonda(0)).toHaveLength(1)
     })
-    it("un codigo con letras no se rellena con ceros", () => {
-        expect(casillasDe("a1b2c3d4", 6)).toEqual(["A", "1", "B", "2", "C", "3", "D", "4"])
+    it("cada digito cae en su casilla sin tocar las otras: |2|6| | | |", () => {
+        let c = casillasDeRonda(6)
+        c = ponerDigito(c, 0, "2")
+        expect(c).toEqual(["2", "", "", "", "", ""])
+        c = ponerDigito(c, 1, "6")
+        expect(c).toEqual(["2", "6", "", "", "", ""])
     })
-    it("numerico gira solo con digitos; un codigo tambien con letras", () => {
-        expect(esNumerico("0042")).toBe(true)
-        expect(esNumerico("AB12")).toBe(false)
-        expect(juegoDeCaracteres("123")).toBe("0123456789")
-        expect(juegoDeCaracteres("AB12")).toContain("Z")
+    it("numero completo solo cuando todas las casillas tienen digito", () => {
+        expect(numeroDelTablero(["2", "6", ""])).toBe("")
+        expect(numeroDelTablero(["2", "6", "0"])).toBe("260")
     })
-    it("las casillas fijadas muestran su valor y las demas giran", () => {
-        const meta = ["4", "8", "3", "9"]
-        const estado = estadoCasillas(meta, 2, () => 0)
-        expect(estado.slice(0, 2)).toEqual(["4", "8"])
-        expect(estado.slice(2)).toEqual(["0", "0"])
-        expect(estadoCasillas(meta, 4, () => 0.5)).toEqual(meta)
+    it("la ficha gira solo con digitos, o con letras si el numero es un codigo", () => {
+        expect(juegoDeCaracteres(false)).toBe("0123456789")
+        expect(juegoDeCaracteres(true)).toContain("Z")
+        expect(caracterAlAzar("0123456789", () => 0)).toBe("0")
+        expect(caracterAlAzar("0123456789", () => 0.99)).toBe("9")
     })
-    it("cada casilla tarda mas que la anterior y la ultima mas todavia", () => {
-        const t = [0, 1, 2, 3].map((i) => retardoCasilla(i, 4))
-        expect(t).toEqual([...t].sort((a, b) => a - b))
+    it("cada digito gira mas que el anterior y el ultimo mucho mas", () => {
+        const t = [0, 1, 2, 3].map((i) => duracionGiro(i, 4))
+        expect(t[1]).toBeGreaterThan(t[0])
+        expect(t[2]).toBeGreaterThan(t[1])
         expect(t[3] - t[2]).toBeGreaterThan(t[2] - t[1])
-    })
-    it("tablero vacio antes del primer numero", () => {
-        expect(casillasVacias(5)).toEqual(["-", "-", "-", "-", "-"])
     })
 })
