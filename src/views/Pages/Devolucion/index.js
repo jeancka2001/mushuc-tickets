@@ -35,6 +35,16 @@ function Cabecera({ evento }) {
     )
 }
 
+// Aviso fijo: las devoluciones toman tiempo y el cliente debe saberlo antes y despues de enviar su solicitud
+function AvisoPaciencia({ compacto = false }) {
+    return (
+        <p className={`dev-paciencia${compacto ? " dev-paciencia--compacto" : ""}`} role="note">
+            <strong>Pedimos tu paciencia.</strong> Las devoluciones suelen demorar un poco más de lo habitual porque cada una se revisa y se procesa con cuidado.
+            Una vez registrada tu solicitud no necesitas volver a enviarla: nosotros nos encargamos. ¡Gracias por tu comprensión!
+        </p>
+    )
+}
+
 function Lista() {
     const [lista, setLista] = useState(null)
     useEffect(() => { DevolucionesActivas().then((r) => setLista(r?.data || [])).catch(() => setLista([])) }, [])
@@ -138,6 +148,7 @@ function DevolucionEvento({ codigoEvento }) {
                         <p>{listo.cantidad} entrada(s) · {dinero(listo.valor)} · {listo.banco}, cuenta {listo.cuenta}</p>
                         <p className="dev-suave">Revisaremos tus datos y haremos la transferencia a esa cuenta. {info.instrucciones ? "" : "Te contactaremos si hace falta algo más."}</p>
                         {info.instrucciones ? <p className="dev-instrucciones">{info.instrucciones}</p> : null}
+                        <AvisoPaciencia compacto />
                     </section>
                 ) : (
                     <>
@@ -148,6 +159,8 @@ function DevolucionEvento({ codigoEvento }) {
                                 {info.fecha_limite ? <p className="dev-suave">Puedes solicitarla hasta el {fechaLarga(info.fecha_limite)}.</p> : null}
                             </section>
                         ) : null}
+
+                        <AvisoPaciencia />
 
                         <section className="dev-panel">
                             <h2>1. Verifica tu compra</h2>
