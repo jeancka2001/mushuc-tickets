@@ -1,61 +1,24 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
-    Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Switch, Table,
-    TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Tooltip, Typography,
+    Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, MenuItem, Paper, Switch, Table,
+    TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import DownloadIcon from "@mui/icons-material/Download";
 import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
+import VisibilityIcon from "@mui/icons-material/Visibility";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { puedoVer } from "utils/permisosPaginas";
-import { AnularCompraDevolucion, CambiarEstadoDevolucion, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion } from "utils/DevolucionQuery";
+import {
+    AnularCompraDevolucion, CambiarEstadoDevolucion, CambiarEstadoMasivo, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion,
+} from "utils/DevolucionQuery";
 import { solicitudesACsv } from "./csv";
+import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha } from "./estados";
+import VerSolicitud from "./VerSolicitud";
 
-// Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (datos de cuenta incluidos).
-
-// Pendiente = recien llegada | En proceso = se revisa o transfiere | Datos incorrectos = la cuenta fallo o falta un dato |
-// Devuelta = ya se le devolvio el dinero | Rechazada = no procede | Cancelada = el cliente desistio
-const ESTADOS = ["Pendiente", "En proceso", "Datos incorrectos", "Devuelta", "Rechazada", "Cancelada"]
-const COLOR = { Pendiente: "warning", "En proceso": "info", "Datos incorrectos": "error", Devuelta: "success", Rechazada: "default", Cancelada: "default" }
-const AYUDA_ESTADO = {
-    Pendiente: "Llegó y todavía no se revisa.",
-    "En proceso": "Se está revisando o ya se está haciendo la transferencia.",
-    "Datos incorrectos": "La cuenta falló o falta un dato: hay que contactar al cliente. Pon el motivo en la nota.",
-    Devuelta: "Ya se le devolvió el dinero. Después puedes anular su compra para que su QR deje de pasar.",
-    Rechazada: "No procede. El cliente podrá enviar otra solicitud.",
-    Cancelada: "El cliente desistió de la devolución. Podrá enviar otra si cambia de idea.",
-}
-const dinero = (n) => `$ ${Number(n || 0).toFixed(2)}`
-const formatearFecha = (v) => {
-    const d = v ? new Date(v) : null
-    return d && !isNaN(d.getTime()) ? d.toLocaleString("es-EC", { timeZone: "America/Guayaquil", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : ""
-}
-
-function DialogoEstado({ solicitud, onCerrar, onGuardar }) {
-    const [estado, setEstado] = useState(solicitud?.estado || "Pendiente")
-    const [nota, setNota] = useState(solicitud?.nota || "")
-    const [guardando, setGuardando] = useState(false)
-    useEffect(() => { setEstado(solicitud?.estado || "Pendiente"); setNota(solicitud?.nota || "") }, [solicitud])
-    if (!solicitud) return null
-    return (
-        <Dialog open onClose={onCerrar} fullWidth maxWidth="xs">
-            <DialogTitle>{solicitud.codigo} · {solicitud.nombre}</DialogTitle>
-            <DialogContent dividers>
-                <TextField select fullWidth size="small" label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)} sx={{ mb: 2 }}>
-                    {ESTADOS.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
-                </TextField>
-                <TextField fullWidth size="small" multiline minRows={2} label="Nota (ej. número de transferencia o motivo del rechazo)" value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 500 }} />
-                <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 2 }}>{AYUDA_ESTADO[estado]}</Alert>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={onCerrar}>Cancelar</Button>
-                <Button variant="contained" disabled={guardando} onClick={async () => { setGuardando(true); await onGuardar(solicitud, estado, nota); setGuardando(false) }}>Guardar</Button>
-            </DialogActions>
-        </Dialog>
-    )
-}
+// Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (ver una en grande, cambiar estados, anular compras).
 
 // Anular la compra de una solicitud ya devuelta: libera asientos y cambia el QR de cada entrada
 function DialogoAnularCompra({ solicitud, onCerrar, onConfirmar }) {
@@ -83,27 +46,27 @@ function DialogoAnularCompra({ solicitud, onCerrar, onConfirmar }) {
     )
 }
 
-function DialogoComentario({ solicitud, onCerrar, onGuardar }) {
-    const [texto, setTexto] = useState("")
+// Cambiar el estado de varias solicitudes a la vez
+function DialogoMasivo({ cantidad, abierto, onCerrar, onConfirmar }) {
+    const [estado, setEstado] = useState("En proceso")
+    const [nota, setNota] = useState("")
     const [guardando, setGuardando] = useState(false)
-    useEffect(() => setTexto(""), [solicitud])
-    if (!solicitud) return null
+    useEffect(() => { if (abierto) { setEstado("En proceso"); setNota("") } }, [abierto])
+    if (!abierto) return null
     return (
-        <Dialog open onClose={onCerrar} fullWidth maxWidth="xs">
-            <DialogTitle>Comentar · {solicitud.codigo}</DialogTitle>
+        <Dialog open onClose={(_e, motivo) => { if (!guardando && motivo !== "backdropClick") onCerrar() }} fullWidth maxWidth="xs">
+            <DialogTitle>Cambiar el estado de {cantidad} solicitud(es)</DialogTitle>
             <DialogContent dividers>
-                {(solicitud.comentarios || []).map((c, i) => (
-                    <Box key={i} mb={1}>
-                        <Typography variant="caption" color="text.secondary">{c.autor} · {formatearFecha(c.fecha)}</Typography>
-                        <Typography variant="body2">{c.texto}</Typography>
-                    </Box>
-                ))}
-                <TextField fullWidth autoFocus size="small" multiline minRows={3} label="Nuevo comentario" value={texto} onChange={(e) => setTexto(e.target.value)} inputProps={{ maxLength: 1000 }} sx={{ mt: 1 }} />
-                <Typography variant="caption" color="text.secondary">Los comentarios quedan en el historial con tu nombre y la hora; no se editan ni se borran. El cliente no los ve.</Typography>
+                <TextField select fullWidth size="small" label="Nuevo estado" value={estado} onChange={(e) => setEstado(e.target.value)} sx={{ mb: 2 }}>
+                    {ESTADOS.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
+                </TextField>
+                <TextField fullWidth size="small" multiline minRows={2} label="Nota para todas (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 500 }} helperText="Si la dejas vacía, cada solicitud conserva su nota." />
+                <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 2 }}>{AYUDA_ESTADO[estado]}</Alert>
+                {estado === "Devuelta" ? <Alert severity="warning" sx={{ mt: 1 }}>Marcarlas como devueltas no anula las compras: cada compra se anula (y su QR cambia) abriendo la solicitud con "Ver".</Alert> : null}
             </DialogContent>
             <DialogActions>
-                <Button onClick={onCerrar}>Cerrar</Button>
-                <Button variant="contained" disabled={guardando || !texto.trim()} onClick={async () => { setGuardando(true); await onGuardar(solicitud, texto); setGuardando(false) }}>Guardar comentario</Button>
+                <Button onClick={onCerrar} disabled={guardando}>Cancelar</Button>
+                <Button variant="contained" disabled={guardando} onClick={async () => { setGuardando(true); await onConfirmar(estado, nota); setGuardando(false) }}>{guardando ? "Guardando…" : `Pasar a ${estado}`}</Button>
             </DialogActions>
         </Dialog>
     )
@@ -124,9 +87,10 @@ export default function DevolucionDetalle() {
     const [limite, setLimite] = useState("")
     const [filtro, setFiltro] = useState("")
     const [buscar, setBuscar] = useState("")
-    const [editando, setEditando] = useState(null)
-    const [comentando, setComentando] = useState(null)
+    const [viendoId, setViendoId] = useState(null)
     const [anulando, setAnulando] = useState(null)
+    const [elegidas, setElegidas] = useState(() => new Set())
+    const [masivo, setMasivo] = useState(false)
 
     const cargar = useCallback(async (soloLista = false) => {
         soloLista ? setActualizando(true) : setCargando(true)
@@ -162,10 +126,23 @@ export default function DevolucionDetalle() {
         try {
             const r = await CambiarEstadoDevolucion(codigoEvento, s.id, estado, nota)
             if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudo actualizar" }); return }
-            setEditando(null)
-            cargar(true)
+            setMensaje({ tipo: "success", texto: `${s.codigo} pasó a ${estado}.` })
+            await cargar(true)
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo actualizar") })
+        }
+    }
+
+    const cambiarMasivo = async (estado, nota) => {
+        try {
+            const r = await CambiarEstadoMasivo(codigoEvento, elegidasVisibles, estado, nota)
+            if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudieron actualizar" }); return }
+            setMasivo(false)
+            setElegidas(new Set())
+            setMensaje({ tipo: "success", texto: `${r.actualizadas} solicitud(es) pasaron a ${estado}.` })
+            await cargar(true)
+        } catch (err) {
+            setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudieron actualizar") })
         }
     }
 
@@ -174,32 +151,45 @@ export default function DevolucionDetalle() {
             const r = await AnularCompraDevolucion(codigoEvento, s.id)
             setAnulando(null)
             setMensaje({ tipo: r?.success && r.completa ? "success" : "warning", texto: r?.message || "No se pudo anular la compra" })
-            cargar(true)
+            await cargar(true)
         } catch (err) {
             setAnulando(null)
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo anular la compra") })
         }
     }
 
+    // Devuelve false si fallo, para que el cuadro no borre lo escrito
     const comentar = async (s, texto) => {
         try {
             const r = await ComentarDevolucion(codigoEvento, s.id, texto)
-            if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudo guardar el comentario" }); return }
+            if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudo guardar el comentario" }); return false }
             setDatos((prev) => ({ ...prev, solicitudes: prev.solicitudes.map((x) => (x.id === s.id ? { ...x, comentarios: [...(x.comentarios || []), r.comentario] } : x)) }))
-            setComentando((c) => (c && c.id === s.id ? { ...c, comentarios: [...(c.comentarios || []), r.comentario] } : c))
+            return true
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo guardar el comentario") })
+            return false
         }
     }
 
     const visibles = useMemo(() => {
         const q = buscar.trim().toLowerCase()
         return (datos?.solicitudes || []).filter((s) => (!filtro || s.estado === filtro)
-            && (!q || [s.codigo, s.cedula, s.nombre, s.email, s.telefono, s.numero_cuenta, s.cedula_titular].some((v) => String(v || "").toLowerCase().includes(q))))
+            && (!q || [s.codigo, s.cedula, s.nombre, s.email, s.telefono, s.numero_cuenta, s.cedula_titular, ...(s.compra_ids || [])].some((v) => String(v || "").toLowerCase().includes(q))))
     }, [datos, filtro, buscar])
 
+    // La seleccion solo cuenta lo que existe (si se filtra o se actualiza, lo que ya no esta se descarta al usar)
+    const idsVisibles = useMemo(() => visibles.map((s) => s.id), [visibles])
+    const elegidasVisibles = idsVisibles.filter((id) => elegidas.has(id))
+    const todasMarcadas = idsVisibles.length > 0 && elegidasVisibles.length === idsVisibles.length
+    const alternarTodas = () => setElegidas(todasMarcadas ? new Set([...elegidas].filter((id) => !idsVisibles.includes(id))) : new Set([...elegidas, ...idsVisibles]))
+    const alternar = (id) => setElegidas((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
+
+    const indiceVer = visibles.findIndex((s) => s.id === viendoId)
+    const viendo = viendoId ? (datos?.solicitudes || []).find((s) => s.id === viendoId) || null : null
+
     const descargar = () => {
-        const blob = new Blob([solicitudesACsv(visibles)], { type: "text/csv;charset=utf-8" })
+        const lista = elegidasVisibles.length ? visibles.filter((s) => elegidas.has(s.id)) : visibles
+        const blob = new Blob([solicitudesACsv(lista)], { type: "text/csv;charset=utf-8" })
         const url = URL.createObjectURL(blob)
         const a = document.createElement("a")
         a.href = url; a.download = `devoluciones-${codigoEvento}.csv`; a.click()
@@ -236,7 +226,7 @@ export default function DevolucionDetalle() {
                 {config.activo && config.vencida ? <Alert severity="warning" sx={{ mt: 1.5 }}>El plazo ya venció: la página muestra que terminó. Cambia la fecha para reabrirla.</Alert> : null}
                 <Alert severity="info" sx={{ mt: 2 }}>
                     El cliente pone su cédula y el sistema revisa que tenga entradas <b>pagadas</b> en este evento (compras anuladas o pendientes no cuentan). Solo así se le piden los datos de la cuenta.
-                    Una persona solo puede tener una solicitud vigente; si la rechazas, puede enviar otra.
+                    Una persona solo puede tener una solicitud vigente; si la rechazas o se cancela, puede enviar otra.
                 </Alert>
                 <Box display="flex" gap={1.5} mt={2} flexWrap="wrap">
                     <Button variant="contained" onClick={guardar} disabled={guardando || !cambios}>{guardando ? "Guardando…" : "Guardar"}</Button>
@@ -253,22 +243,38 @@ export default function DevolucionDetalle() {
                 <Chip size="small" color="success" variant="outlined" label={`Devuelto: ${dinero(resumen.valor_devuelto)}`} />
                 <Chip size="small" color="warning" variant="outlined" label={`Por devolver: ${dinero(resumen.valor_por_devolver)}`} />
                 <Box flexGrow={1} />
-                <TextField size="small" placeholder="Buscar cédula, nombre, cuenta…" value={buscar} onChange={(e) => setBuscar(e.target.value)} sx={{ minWidth: 220 }} />
+                <TextField size="small" placeholder="Buscar cédula, nombre, cuenta, compra…" value={buscar} onChange={(e) => setBuscar(e.target.value)} sx={{ minWidth: 240 }} />
                 <Button size="small" variant="outlined" startIcon={actualizando ? <CircularProgress size={14} /> : <RefreshIcon />} disabled={actualizando} onClick={() => cargar(true)}>Actualizar</Button>
-                <Button size="small" variant="outlined" startIcon={<DownloadIcon />} disabled={!visibles.length} onClick={descargar}>Descargar CSV</Button>
+                <Button size="small" variant="outlined" startIcon={<DownloadIcon />} disabled={!visibles.length} onClick={descargar}>
+                    {elegidasVisibles.length ? `Descargar CSV (${elegidasVisibles.length} elegidas)` : "Descargar CSV"}
+                </Button>
             </Box>
+
+            {elegidasVisibles.length ? (
+                <Alert severity="info" sx={{ mb: 1.5 }} action={
+                    <>
+                        <Button color="inherit" size="small" onClick={() => setMasivo(true)}>Cambiar estado</Button>
+                        <Button color="inherit" size="small" onClick={() => setElegidas(new Set())}>Quitar selección</Button>
+                    </>
+                }>
+                    <b>{elegidasVisibles.length}</b> solicitud(es) elegida(s){todasMarcadas ? " (todas las de la lista)" : ""}.
+                    {!todasMarcadas ? <Button size="small" onClick={() => setElegidas(new Set([...elegidas, ...idsVisibles]))}>Elegir las {idsVisibles.length} de la lista</Button> : null}
+                </Alert>
+            ) : null}
 
             <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
                     <TableHead>
                         <TableRow>
+                            <TableCell padding="checkbox"><Checkbox size="small" checked={todasMarcadas} indeterminate={!todasMarcadas && elegidasVisibles.length > 0} disabled={!visibles.length} onChange={alternarTodas} inputProps={{ "aria-label": "Elegir todas las solicitudes de la lista" }} /></TableCell>
                             <TableCell>Código</TableCell><TableCell>Cliente</TableCell><TableCell>Contacto</TableCell><TableCell align="right">Entradas</TableCell>
                             <TableCell align="right">Valor</TableCell><TableCell>Cuenta para devolver</TableCell><TableCell>Estado</TableCell><TableCell>Fecha</TableCell><TableCell />
                         </TableRow>
                     </TableHead>
                     <TableBody>
-                        {!visibles.length ? <TableRow><TableCell colSpan={9} align="center">Todavía no hay solicitudes</TableCell></TableRow> : visibles.map((s) => (
-                            <TableRow key={s.id} hover>
+                        {!visibles.length ? <TableRow><TableCell colSpan={10} align="center">Todavía no hay solicitudes</TableCell></TableRow> : visibles.map((s) => (
+                            <TableRow key={s.id} hover selected={elegidas.has(s.id)}>
+                                <TableCell padding="checkbox"><Checkbox size="small" checked={elegidas.has(s.id)} onChange={() => alternar(s.id)} inputProps={{ "aria-label": `Elegir ${s.codigo}` }} /></TableCell>
                                 <TableCell><strong>{s.codigo}</strong></TableCell>
                                 <TableCell>{s.nombre}<Typography variant="caption" display="block" color="text.secondary">{s.cedula}</Typography></TableCell>
                                 <TableCell>{s.telefono}<Typography variant="caption" display="block" color="text.secondary">{s.email}</Typography></TableCell>
@@ -278,24 +284,28 @@ export default function DevolucionDetalle() {
                                     {s.banco} · {s.tipo_cuenta}
                                     <Typography variant="body2" fontWeight={600}>{s.numero_cuenta}</Typography>
                                     <Typography variant="caption" display="block" color="text.secondary">{s.titular} · {s.cedula_titular}</Typography>
-                                    {s.titular_distinto ? <Tooltip title="La cuenta es de otra persona (la cédula del titular no es la del comprador). Confirma antes de transferir."><Chip size="small" color="warning" icon={<WarningAmberIcon />} label="Titular distinto" sx={{ mt: 0.5 }} /></Tooltip> : null}
-                                    {s.observacion ? <Typography variant="caption" display="block">Comentario del cliente: {s.observacion}</Typography> : null}
+                                    {s.titular_distinto ? <Chip size="small" color="warning" icon={<WarningAmberIcon />} label="Titular distinto" sx={{ mt: 0.5 }} /> : null}
                                 </TableCell>
-                                <TableCell><Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Devuelta ✓" : s.estado} />
-                                    {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada · QR cambiado" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}{s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
-                                    {(s.comentarios || []).slice(-2).map((c, i) => <Typography key={i} variant="caption" display="block" color="text.secondary">💬 {c.autor}: {c.texto}</Typography>)}
-                                    {(s.comentarios || []).length > 2 ? <Typography variant="caption" color="text.secondary">…{s.comentarios.length} comentarios en total</Typography> : null}</TableCell>
+                                <TableCell>
+                                    <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Devuelta ✓" : s.estado} />
+                                    {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}
+                                    {s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
+                                    {(s.comentarios || []).length ? <Typography variant="caption" display="block" color="text.secondary">💬 {s.comentarios.length} comentario(s)</Typography> : null}
+                                </TableCell>
                                 <TableCell>{formatearFecha(s.fecha)}</TableCell>
-                                <TableCell><Button size="small" onClick={() => setEditando(s)}>Cambiar estado</Button>
-                                    {s.estado === "Devuelta" && !s.compra_anulada ? <Tooltip title="Libera los asientos y cambia el QR para que el boleto no pase en los escáneres"><Button size="small" color="error" onClick={() => setAnulando(s)}>Anular compra</Button></Tooltip> : null}<Button size="small" onClick={() => setComentando(s)}>Comentar{(s.comentarios || []).length ? ` (${s.comentarios.length})` : ""}</Button></TableCell>
+                                <TableCell><Button size="small" variant="outlined" startIcon={<VisibilityIcon fontSize="small" />} onClick={() => setViendoId(s.id)}>Ver</Button></TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
             </TableContainer>
-            <DialogoEstado solicitud={editando} onCerrar={() => setEditando(null)} onGuardar={cambiarEstado} />
+
+            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando}
+                onCopiado={(texto) => setMensaje({ tipo: "success", texto })}
+                anterior={indiceVer > 0 ? () => setViendoId(visibles[indiceVer - 1].id) : null}
+                siguiente={indiceVer >= 0 && indiceVer < visibles.length - 1 ? () => setViendoId(visibles[indiceVer + 1].id) : null} />
             <DialogoAnularCompra solicitud={anulando} onCerrar={() => setAnulando(null)} onConfirmar={anularCompra} />
-            <DialogoComentario solicitud={comentando} onCerrar={() => setComentando(null)} onGuardar={comentar} />
+            <DialogoMasivo abierto={masivo} cantidad={elegidasVisibles.length} onCerrar={() => setMasivo(false)} onConfirmar={cambiarMasivo} />
         </Box>
     )
 }

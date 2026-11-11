@@ -34,3 +34,25 @@ describe("comentarios en el csv", () => {
         expect(fila[1]).toContain("jean: Llamé | ana: Transferido")
     })
 })
+
+describe("datos de la venta en el csv", () => {
+    const venta = { id: 100, fecha: "2026-10-01 10:30", forma_pago: "Tarjeta", estado_pago: "Pagado", numero_transaccion: "T-998", canal: "web", entradas: 2,
+        detalle: [{ localidad: "VIP", cantidad: 2, sillas: "5, 6" }], valor_entradas: 40, subtotal: 40, iva: 1.2, comision_bancaria: 2.4, comision_boleto: 2, total_pago: 45.6, incluye_otros_eventos: false }
+    it("trae tipo de pago, codigo de compra, totales, comisiones y entradas", () => {
+        const lineas = solicitudesACsv([{ ...base, ventas: [venta] }]).slice(1).split("\r\n")
+        const cab = lineas[0].split(";")
+        const fila = lineas[1]
+        for (const c of ["Código de compra", "Tipo de pago", "Subtotal", "IVA", "Comisión bancaria", "Comisión del boleto", "Total pagado (con comisiones)", "Entradas compradas (de este evento)", "N° de transacción"]) {
+            expect(cab).toContain(c)
+        }
+        expect(fila).toContain('="100"')
+        expect(fila).toContain("Tarjeta")
+        expect(fila).toContain("45.60")
+        expect(fila).toContain("VIP x2 (5, 6)")
+    })
+    it("varias compras van separadas con barra y sin compras las columnas quedan vacias", () => {
+        const dos = solicitudesACsv([{ ...base, ventas: [venta, { ...venta, id: 101, forma_pago: "Deposito" }] }]).split("\r\n")[1]
+        expect(dos).toContain("Tarjeta | Deposito")
+        expect(() => solicitudesACsv([{ ...base }])).not.toThrow()
+    })
+})
