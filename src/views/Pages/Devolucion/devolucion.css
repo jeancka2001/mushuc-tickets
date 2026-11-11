@@ -72,6 +72,8 @@
 .dev-montos div { display: flex; justify-content: space-between; gap: 16px; font-size: 0.95rem; }
 .dev-montos dt { font-weight: 400; color: var(--dev-suave); }
 .dev-montos dd { margin: 0; font-weight: 600; text-align: right; }
+.dev-montos + .dev-montos { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #b9dcc8; }
+.dev-montos__titulo dt { font-weight: 600; color: var(--dev-texto); }
 .dev-montos__total { padding-top: 6px; border-top: 1px solid #b9dcc8; font-size: 1.05rem !important; }
 .dev-montos__total dt { color: var(--dev-texto); font-weight: 600; }
 .dev-tarjeta-evento { display: flex; gap: 14px; align-items: center; background: var(--dev-panel); border: 1px solid var(--dev-borde); border-radius: 8px; padding: 12px; color: var(--dev-texto); text-decoration: none; margin-top: 12px; }
