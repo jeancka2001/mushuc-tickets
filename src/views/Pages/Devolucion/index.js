@@ -187,7 +187,7 @@ function DevolucionEvento({ codigoEvento }) {
                                             <div><dt>Fecha de la compra</dt><dd>{c.fecha}</dd></div>
                                             <div><dt>Valor de las entradas</dt><dd>{dinero(c.valor)}</dd></div>
                                             <div className="dev-montos__total"><dt>Valor final pagado</dt>
-                                                <dd>{c.total_pago !== null && c.total_pago !== undefined ? dinero(c.total_pago) : "Te lo confirmaremos"}</dd></div>
+                                                <dd>{c.total_pago !== null && c.total_pago !== undefined ? dinero(c.total_pago) : c.mixta ? "Incluye otro evento: te confirmaremos el monto" : "Te lo confirmaremos"}</dd></div>
                                         </dl>
                                     ))}
                                     {resultado.compras.length > 1 && resultado.total_pagado !== null && resultado.total_pagado !== undefined
