@@ -10,7 +10,7 @@ import OpenInNewIcon from "@mui/icons-material/OpenInNew";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { puedoVer } from "utils/permisosPaginas";
-import { CambiarEstadoDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion } from "utils/DevolucionQuery";
+import { CambiarEstadoDevolucion, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion } from "utils/DevolucionQuery";
 import { solicitudesACsv } from "./csv";
 
 // Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (datos de cuenta incluidos).
@@ -47,6 +47,32 @@ function DialogoEstado({ solicitud, onCerrar, onGuardar }) {
     )
 }
 
+function DialogoComentario({ solicitud, onCerrar, onGuardar }) {
+    const [texto, setTexto] = useState("")
+    const [guardando, setGuardando] = useState(false)
+    useEffect(() => setTexto(""), [solicitud])
+    if (!solicitud) return null
+    return (
+        <Dialog open onClose={onCerrar} fullWidth maxWidth="xs">
+            <DialogTitle>Comentar · {solicitud.codigo}</DialogTitle>
+            <DialogContent dividers>
+                {(solicitud.comentarios || []).map((c, i) => (
+                    <Box key={i} mb={1}>
+                        <Typography variant="caption" color="text.secondary">{c.autor} · {formatearFecha(c.fecha)}</Typography>
+                        <Typography variant="body2">{c.texto}</Typography>
+                    </Box>
+                ))}
+                <TextField fullWidth autoFocus size="small" multiline minRows={3} label="Nuevo comentario" value={texto} onChange={(e) => setTexto(e.target.value)} inputProps={{ maxLength: 1000 }} sx={{ mt: 1 }} />
+                <Typography variant="caption" color="text.secondary">Los comentarios quedan en el historial con tu nombre y la hora; no se editan ni se borran. El cliente no los ve.</Typography>
+            </DialogContent>
+            <DialogActions>
+                <Button onClick={onCerrar}>Cerrar</Button>
+                <Button variant="contained" disabled={guardando || !texto.trim()} onClick={async () => { setGuardando(true); await onGuardar(solicitud, texto); setGuardando(false) }}>Guardar comentario</Button>
+            </DialogActions>
+        </Dialog>
+    )
+}
+
 export default function DevolucionDetalle() {
     const { codigoEvento } = useParams()
     const navigate = useNavigate()
@@ -63,6 +89,7 @@ export default function DevolucionDetalle() {
     const [filtro, setFiltro] = useState("")
     const [buscar, setBuscar] = useState("")
     const [editando, setEditando] = useState(null)
+    const [comentando, setComentando] = useState(null)
 
     const cargar = useCallback(async (soloLista = false) => {
         soloLista ? setActualizando(true) : setCargando(true)
@@ -102,6 +129,17 @@ export default function DevolucionDetalle() {
             cargar(true)
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo actualizar") })
+        }
+    }
+
+    const comentar = async (s, texto) => {
+        try {
+            const r = await ComentarDevolucion(codigoEvento, s.id, texto)
+            if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudo guardar el comentario" }); return }
+            setDatos((prev) => ({ ...prev, solicitudes: prev.solicitudes.map((x) => (x.id === s.id ? { ...x, comentarios: [...(x.comentarios || []), r.comentario] } : x)) }))
+            setComentando((c) => (c && c.id === s.id ? { ...c, comentarios: [...(c.comentarios || []), r.comentario] } : c))
+        } catch (err) {
+            setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo guardar el comentario") })
         }
     }
 
@@ -191,17 +229,20 @@ export default function DevolucionDetalle() {
                                     <Typography variant="body2" fontWeight={600}>{s.numero_cuenta}</Typography>
                                     <Typography variant="caption" display="block" color="text.secondary">{s.titular} · {s.cedula_titular}</Typography>
                                     {s.titular_distinto ? <Tooltip title="La cuenta es de otra persona (la cédula del titular no es la del comprador). Confirma antes de transferir."><Chip size="small" color="warning" icon={<WarningAmberIcon />} label="Titular distinto" sx={{ mt: 0.5 }} /></Tooltip> : null}
-                                    {s.observacion ? <Typography variant="caption" display="block">Obs.: {s.observacion}</Typography> : null}
+                                    {s.observacion ? <Typography variant="caption" display="block">Comentario del cliente: {s.observacion}</Typography> : null}
                                 </TableCell>
-                                <TableCell><Chip size="small" color={COLOR[s.estado]} label={s.estado} />{s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}</TableCell>
+                                <TableCell><Chip size="small" color={COLOR[s.estado]} label={s.estado} />{s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
+                                    {(s.comentarios || []).slice(-2).map((c, i) => <Typography key={i} variant="caption" display="block" color="text.secondary">💬 {c.autor}: {c.texto}</Typography>)}
+                                    {(s.comentarios || []).length > 2 ? <Typography variant="caption" color="text.secondary">…{s.comentarios.length} comentarios en total</Typography> : null}</TableCell>
                                 <TableCell>{formatearFecha(s.fecha)}</TableCell>
-                                <TableCell><Button size="small" onClick={() => setEditando(s)}>Cambiar estado</Button></TableCell>
+                                <TableCell><Button size="small" onClick={() => setEditando(s)}>Cambiar estado</Button><Button size="small" onClick={() => setComentando(s)}>Comentar{(s.comentarios || []).length ? ` (${s.comentarios.length})` : ""}</Button></TableCell>
                             </TableRow>
                         ))}
                     </TableBody>
                 </Table>
             </TableContainer>
             <DialogoEstado solicitud={editando} onCerrar={() => setEditando(null)} onGuardar={cambiarEstado} />
+            <DialogoComentario solicitud={comentando} onCerrar={() => setComentando(null)} onGuardar={comentar} />
         </Box>
     )
 }

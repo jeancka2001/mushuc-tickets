@@ -217,7 +217,7 @@ function DevolucionEvento({ codigoEvento }) {
                                         <Campo id="dev-cuenta2" label="Confirma el número de cuenta"><input id="dev-cuenta2" inputMode="numeric" autoComplete="off" value={form.confirmar_cuenta} onChange={cambiar("confirmar_cuenta")} maxLength={24}
                                             onPaste={(e) => e.preventDefault()} /></Campo>
                                     </div>
-                                    <Campo id="dev-obs" label="Observación (opcional)"><textarea id="dev-obs" rows={2} value={form.observacion} onChange={cambiar("observacion")} maxLength={500} /></Campo>
+                                    <Campo id="dev-obs" label="Comentario (opcional)" ayuda="Cualquier detalle que debamos saber sobre tu devolución."><textarea id="dev-obs" rows={3} value={form.observacion} onChange={cambiar("observacion")} maxLength={1000} /></Campo>
 
                                     <label className="dev-check">
                                         <input type="checkbox" checked={form.acepta} onChange={cambiar("acepta")} />

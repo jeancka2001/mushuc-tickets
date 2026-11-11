@@ -26,4 +26,5 @@ export const SolicitarDevolucion = async (codigoEvento, datos) => (await axios.p
 // Panel de administracion
 export const DevolucionAdmin = async (codigoEvento) => (await axios.get(`${BASE}/admin`, { headers: headers(), params: { codigoEvento } })).data
 export const GuardarDevolucion = async (codigoEvento, config) => (await axios.post(`${BASE}/config`, { codigoEvento, ...config }, { headers: headers() })).data
+export const ComentarDevolucion = async (codigoEvento, id, comentario) => (await axios.post(`${BASE}/comentar`, { codigoEvento, id, comentario }, { headers: headers() })).data
 export const CambiarEstadoDevolucion = async (codigoEvento, id, estado, nota) => (await axios.post(`${BASE}/estado`, { codigoEvento, id, estado, nota }, { headers: headers() })).data

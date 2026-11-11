@@ -24,3 +24,13 @@ describe("csv de devoluciones", () => {
         expect(fila).toContain('"dice ""hola""; adios"')
     })
 })
+
+describe("comentarios en el csv", () => {
+    it("incluye el comentario del cliente y los del equipo", () => {
+        const fila = solicitudesACsv([{ ...base, observacion: "Por favor rápido", comentarios: [{ autor: "jean", texto: "Llamé" }, { autor: "ana", texto: "Transferido" }] }]).split("\r\n")
+        expect(fila[0]).toContain("Comentario del cliente")
+        expect(fila[0]).toContain("Comentarios del equipo")
+        expect(fila[1]).toContain("Por favor rápido")
+        expect(fila[1]).toContain("jean: Llamé | ana: Transferido")
+    })
+})
