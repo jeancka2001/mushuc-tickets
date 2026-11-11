@@ -68,6 +68,12 @@
 .dev-compro ul { margin: 8px 0 0; padding-left: 18px; font-size: 0.88rem; color: var(--dev-suave); }
 .dev-grande { font-size: 1.15rem; font-weight: 700; color: var(--dev-ok); margin-top: 4px !important; }
 
+.dev-montos { margin: 10px 0 0; display: grid; gap: 4px; max-width: 420px; }
+.dev-montos div { display: flex; justify-content: space-between; gap: 16px; font-size: 0.95rem; }
+.dev-montos dt { font-weight: 400; color: var(--dev-suave); }
+.dev-montos dd { margin: 0; font-weight: 600; text-align: right; }
+.dev-montos__total { padding-top: 6px; border-top: 1px solid #b9dcc8; font-size: 1.05rem !important; }
+.dev-montos__total dt { color: var(--dev-texto); font-weight: 600; }
 .dev-tarjeta-evento { display: flex; gap: 14px; align-items: center; background: var(--dev-panel); border: 1px solid var(--dev-borde); border-radius: 8px; padding: 12px; color: var(--dev-texto); text-decoration: none; margin-top: 12px; }
 .dev-tarjeta-evento:hover { border-color: var(--dev-acento); }
 .dev-tarjeta-evento img { width: 72px; height: 72px; object-fit: cover; border-radius: 6px; }

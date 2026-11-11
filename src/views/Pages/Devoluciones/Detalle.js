@@ -268,7 +268,7 @@ export default function DevolucionDetalle() {
                         <TableRow>
                             <TableCell padding="checkbox"><Checkbox size="small" checked={todasMarcadas} indeterminate={!todasMarcadas && elegidasVisibles.length > 0} disabled={!visibles.length} onChange={alternarTodas} inputProps={{ "aria-label": "Elegir todas las solicitudes de la lista" }} /></TableCell>
                             <TableCell>Código</TableCell><TableCell>Cliente</TableCell><TableCell>Contacto</TableCell><TableCell align="right">Entradas</TableCell>
-                            <TableCell align="right">Valor</TableCell><TableCell>Cuenta para devolver</TableCell><TableCell>Estado</TableCell><TableCell>Fecha</TableCell><TableCell />
+                            <TableCell align="right">Valor entradas</TableCell><TableCell>Cuenta para devolver</TableCell><TableCell>Estado</TableCell><TableCell>Fecha</TableCell><TableCell />
                         </TableRow>
                     </TableHead>
                     <TableBody>
@@ -279,7 +279,7 @@ export default function DevolucionDetalle() {
                                 <TableCell>{s.nombre}<Typography variant="caption" display="block" color="text.secondary">{s.cedula}</Typography></TableCell>
                                 <TableCell>{s.telefono}<Typography variant="caption" display="block" color="text.secondary">{s.email}</Typography></TableCell>
                                 <TableCell align="right">{s.cantidad}</TableCell>
-                                <TableCell align="right">{dinero(s.valor)}</TableCell>
+                                <TableCell align="right">{dinero(s.valor)}<Typography variant="caption" display="block" color="text.secondary">Total pagado {dinero(s.total_pagado)}</Typography></TableCell>
                                 <TableCell>
                                     {s.banco} · {s.tipo_cuenta}
                                     <Typography variant="body2" fontWeight={600}>{s.numero_cuenta}</Typography>

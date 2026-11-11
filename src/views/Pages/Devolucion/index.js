@@ -145,7 +145,8 @@ function DevolucionEvento({ codigoEvento }) {
                     <section className="dev-panel dev-panel--ok" aria-live="polite">
                         <h2>Solicitud registrada</h2>
                         <p>Guarda tu código: <strong className="dev-codigo">{listo.codigo}</strong></p>
-                        <p>{listo.cantidad} entrada(s) · {dinero(listo.valor)} · {listo.banco}, cuenta {listo.cuenta}</p>
+                        <p>{listo.cantidad} entrada(s) · entradas {dinero(listo.valor)}{listo.total_pagado !== null && listo.total_pagado !== undefined ? ` · total pagado ${dinero(listo.total_pagado)}` : ""}</p>
+                        <p>{listo.banco}, cuenta {listo.cuenta}</p>
                         <p className="dev-suave">Revisaremos tus datos y haremos la transferencia a esa cuenta. {info.instrucciones ? "" : "Te contactaremos si hace falta algo más."}</p>
                         {info.instrucciones ? <p className="dev-instrucciones">{info.instrucciones}</p> : null}
                         <AvisoPaciencia compacto />
@@ -179,9 +180,15 @@ function DevolucionEvento({ codigoEvento }) {
                             {resultado ? (
                                 <div className="dev-compro">
                                     <p><strong>Encontramos tu compra{resultado.nombre_oculto ? ` (${resultado.nombre_oculto})` : ""}.</strong></p>
-                                    <p className="dev-grande">{resultado.cantidad} entrada(s) pagada(s) · {dinero(resultado.valor)}</p>
+                                    <p className="dev-grande">{resultado.cantidad} entrada(s) pagada(s)</p>
+                                    <dl className="dev-montos">
+                                        <div><dt>Valor de las entradas</dt><dd>{dinero(resultado.valor)}</dd></div>
+                                        {resultado.total_pagado !== null && resultado.total_pagado !== undefined
+                                            ? <div className="dev-montos__total"><dt>Total pagado (con comisiones)</dt><dd>{dinero(resultado.total_pagado)}</dd></div>
+                                            : <div><dt>Total pagado</dt><dd className="dev-suave">Tu compra incluye otro evento; te confirmaremos el monto.</dd></div>}
+                                    </dl>
                                     <ul>
-                                        {resultado.compras.map((c, i) => <li key={i}>{c.fecha} · {c.entradas} entrada(s) · {dinero(c.valor)}{c.forma_pago ? ` · ${c.forma_pago}` : ""}</li>)}
+                                        {resultado.compras.map((c, i) => <li key={i}>{c.fecha} · {c.entradas} entrada(s) · entradas {dinero(c.valor)}{c.total_pago !== null && c.total_pago !== undefined ? ` · total pagado ${dinero(c.total_pago)}` : ""}{c.forma_pago ? ` · ${c.forma_pago}` : ""}</li>)}
                                     </ul>
                                 </div>
                             ) : null}
