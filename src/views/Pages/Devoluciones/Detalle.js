@@ -22,26 +22,46 @@ import VerSolicitud from "./VerSolicitud";
 
 // Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (ver una en grande, cambiar estados, anular compras).
 
-// Anular la compra de una solicitud ya devuelta: libera asientos y cambia el QR de cada entrada
+// Anular la compra de una solicitud ya devuelta: libera asientos y cambia el QR de cada entrada.
+// Con varias compras pregunta primero cuales (una, varias o todas).
 function DialogoAnularCompra({ solicitud, onCerrar, onConfirmar }) {
     const [anulando, setAnulando] = useState(false)
+    const [sel, setSel] = useState(() => new Set())
+    useEffect(() => { setSel(new Set()); setAnulando(false) }, [solicitud?.id])
     if (!solicitud) return null
+    const ventas = solicitud.ventas || []
+    const pendientes = (ventas.length ? ventas.map((v) => ({ id: Number(v.id), entradas: v.entradas, anulada: v.estado_pago === "Anulado", mixta: v.incluye_otros_eventos })) : (solicitud.compra_ids || []).map((id) => ({ id: Number(id), anulada: false })))
+        .filter((c) => !c.anulada)
+    const varias = pendientes.length > 1
+    const elegidas = varias ? pendientes.filter((c) => sel.has(c.id)).map((c) => c.id) : pendientes.map((c) => c.id)
+    const todas = varias && elegidas.length === pendientes.length
+    const alternar = (id) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
     return (
         <Dialog open onClose={(_e, motivo) => { if (!anulando && motivo !== "backdropClick") onCerrar() }} fullWidth maxWidth="sm">
             <DialogTitle>Anular la compra de {solicitud.nombre}</DialogTitle>
             <DialogContent dividers>
                 <Alert severity="warning" sx={{ mb: 2 }}>
-                    Como ya se devolvió el dinero, la compra se anula: los {solicitud.cantidad} asiento(s) quedan libres y <b>cada entrada recibe un QR nuevo</b>,
+                    Como ya se devolvió el dinero, la compra se anula: sus asientos quedan libres y <b>cada entrada recibe un QR nuevo</b>,
                     así el boleto que tiene el cliente (PDF o impreso) <b>ya no pasa en los escáneres</b>, ni siquiera si el asiento se vuelve a vender.
                 </Alert>
-                <Typography variant="body2">Compra(s) a anular: <b>{(solicitud.compra_ids || []).join(", ") || "—"}</b></Typography>
-                <Typography variant="body2" mt={1}>Después de anular, vuelve a descargar los códigos para los escáneres (Evento → Boletos físicos / escáner). Esta acción no se puede deshacer.</Typography>
+                {varias ? (
+                    <>
+                        <Typography variant="body2" fontWeight={600}>Este cliente tiene {pendientes.length} compras. ¿Cuál quieres anular?</Typography>
+                        <FormControlLabel sx={{ display: "block", mt: 0.5 }} label={<b>Anular todas ({pendientes.length})</b>}
+                            control={<Checkbox checked={todas} indeterminate={!todas && elegidas.length > 0} onChange={() => setSel(todas ? new Set() : new Set(pendientes.map((c) => c.id)))} />} />
+                        {pendientes.map((c) => (
+                            <FormControlLabel key={c.id} sx={{ display: "block", ml: 2 }} control={<Checkbox checked={sel.has(c.id)} onChange={() => alternar(c.id)} />}
+                                label={<span>Compra <b>{c.id}</b>{c.entradas ? ` · ${c.entradas} entrada(s) de este evento` : ""}{c.mixta ? " · incluye otro evento (no se anula aquí)" : ""}</span>} />
+                        ))}
+                    </>
+                ) : <Typography variant="body2">Compra a anular: <b>{pendientes.map((c) => c.id).join(", ") || "—"}</b></Typography>}
+                <Typography variant="body2" mt={1.5}>Después de anular, vuelve a descargar los códigos para los escáneres (Evento → Boletos físicos / escáner). Esta acción no se puede deshacer.</Typography>
                 <Typography variant="caption" color="text.secondary" display="block" mt={1}>Si una compra incluye entradas de otro evento no se anula aquí: se te avisará para que la anules a mano.</Typography>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onCerrar} disabled={anulando}>Cancelar</Button>
-                <Button color="error" variant="contained" disabled={anulando} onClick={async () => { setAnulando(true); await onConfirmar(solicitud); setAnulando(false) }}>
-                    {anulando ? "Anulando…" : "Anular compra y cambiar el QR"}
+                <Button color="error" variant="contained" disabled={anulando || !elegidas.length} onClick={async () => { setAnulando(true); await onConfirmar(solicitud, varias ? elegidas : undefined); setAnulando(false) }}>
+                    {anulando ? "Anulando…" : elegidas.length > 1 ? `Anular ${elegidas.length} compras y cambiar el QR` : "Anular compra y cambiar el QR"}
                 </Button>
             </DialogActions>
         </Dialog>
@@ -150,9 +170,9 @@ export default function DevolucionDetalle() {
         }
     }
 
-    const anularCompra = async (s) => {
+    const anularCompra = async (s, compras) => {
         try {
-            const r = await AnularCompraDevolucion(codigoEvento, s.id)
+            const r = await AnularCompraDevolucion(codigoEvento, s.id, compras)
             setAnulando(null)
             setMensaje({ tipo: r?.success && r.completa ? "success" : "warning", texto: r?.message || "No se pudo anular la compra" })
             await cargar(true)
@@ -324,7 +344,7 @@ export default function DevolucionDetalle() {
                 </Table>
             </TableContainer>
 
-            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando} onDocumentos={(s, nueva) => setDocs({ ids: [s.id], nuevaRonda: !!nueva })} codigoEvento={codigoEvento}
+            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando} onActualizar={() => cargar(true)} actualizando={actualizando} onDocumentos={(s, nueva) => setDocs({ ids: [s.id], nuevaRonda: !!nueva })} codigoEvento={codigoEvento}
                 onCopiado={(texto) => setMensaje({ tipo: "success", texto })}
                 anterior={indiceVer > 0 ? () => setViendoId(visibles[indiceVer - 1].id) : null}
                 siguiente={indiceVer >= 0 && indiceVer < visibles.length - 1 ? () => setViendoId(visibles[indiceVer + 1].id) : null} />

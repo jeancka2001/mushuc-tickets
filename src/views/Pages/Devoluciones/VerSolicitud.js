@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Table, TableBody, TableCell, TableRow, TextField, Typography,
+    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Menu, MenuItem, Table, TableBody, TableCell, TableRow, TextField, Typography,
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import RefreshIcon from "@mui/icons-material/Refresh";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, etiqueta, formatearFecha, resumenDocs } from "./estados";
 import { BlobArchivoCliente, guardarBlob } from "utils/DevolucionQuery";
@@ -29,19 +31,28 @@ const Seccion = ({ titulo, children }) => (
     </Box>
 )
 
-export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onComentar, onAnularCompra, onCopiado, onDocumentos, codigoEvento, anterior, siguiente }) {
+export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onComentar, onAnularCompra, onActualizar, actualizando, onCopiado, onDocumentos, codigoEvento, anterior, siguiente }) {
     const [estado, setEstado] = useState("Pendiente")
     const [nota, setNota] = useState("")
     const [comentario, setComentario] = useState("")
     const [guardando, setGuardando] = useState(false)
     const [comentando, setComentando] = useState(false)
     const [visor, setVisor] = useState(-1)
+    const [menuCompra, setMenuCompra] = useState(null)
+    const navigate = useNavigate()
     const id = solicitud?.id
     // Al abrir otra solicitud (o al guardarse una) se vuelve a cargar su estado y su nota
     useEffect(() => { if (solicitud) { setEstado(solicitud.estado); setNota(solicitud.nota || ""); setComentario(""); setVisor(-1) } }, [id, solicitud?.estado, solicitud?.nota]) // eslint-disable-line
     if (!solicitud) return null
     const s = solicitud
     const sinGuardar = estado !== s.estado || (nota || "") !== (s.nota || "")
+    // Compras con usuario: "Ir a compra" abre el perfil del usuario que la hizo
+    const conUsuario = (s.ventas || []).filter((v) => v.id_usuario)
+    const perfiles = [...new Map(conUsuario.map((v) => [v.id_usuario, v])).values()]
+    const irPerfil = (v) => navigate(`/admin/usuario/${v.id_usuario}`)
+    const irACompra = (e) => { if (perfiles.length === 1) irPerfil(perfiles[0]); else setMenuCompra(e.currentTarget) }
+    const pendientesAnular = (s.ventas || []).length ? (s.ventas || []).some((v) => v.estado_pago !== "Anulado") : !s.compra_anulada
+    const puedeAnular = s.estado === "Devuelta" && !s.compra_anulada && pendientesAnular && !sinGuardar
     const copiar = (texto, que) => navigator.clipboard?.writeText(String(texto)).then(() => onCopiado && onCopiado(`${que} copiado.`))
 
     return (
@@ -50,6 +61,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                 <span>{s.codigo} · {s.nombre}</span>
                 <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Resuelto ✓" : etiqueta(s.estado)} />
                 {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada · QR cambiado" : "Compra sin anular"} /> : null}
+                <Button size="small" variant="outlined" startIcon={<RefreshIcon fontSize="small" />} disabled={actualizando || !onActualizar} onClick={() => onActualizar && onActualizar()}>{actualizando ? "Actualizando…" : "Actualizar"}</Button>
                 <Box flexGrow={1} />
                 <Button size="small" disabled={!anterior} onClick={() => anterior && anterior()}>‹ Anterior</Button>
                 <Button size="small" disabled={!siguiente} onClick={() => siguiente && siguiente()}>Siguiente ›</Button>
@@ -126,8 +138,8 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                     </Box>
                     <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 1.5 }}>{AYUDA_ESTADO[estado]}</Alert>
                     {s.estado === "Devuelta" && !s.compra_anulada ? (
-                        <Alert severity="warning" sx={{ mt: 1.5 }} action={<Button color="error" variant="contained" size="small" disabled={sinGuardar} onClick={() => onAnularCompra(s)}>Anular compra</Button>}>
-                            Ya se devolvió el dinero: anula la compra para liberar los asientos y <b>cambiar el QR</b> de cada entrada, así el boleto del cliente no pasa en los escáneres.
+                        <Alert severity="warning" sx={{ mt: 1.5 }}>
+                            Ya se devolvió el dinero: usa «Anular compra» (abajo) para liberar los asientos y <b>cambiar el QR</b> de cada entrada, así el boleto del cliente no pasa en los escáneres.
                         </Alert>
                     ) : null}
                     {s.compra_anulada && s.anulacion_detalle ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>{s.anulacion_detalle}</Typography> : null}
@@ -200,7 +212,22 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                     <Typography variant="caption" color="text.secondary">Quedan en el historial con tu nombre y la hora; no se editan ni se borran. El cliente no los ve.</Typography>
                 </Seccion>
             </DialogContent>
-            <DialogActions><Button onClick={onCerrar}>Cerrar</Button></DialogActions>
+            <DialogActions sx={{ px: 3, py: 1.5, gap: 1, flexWrap: "wrap" }}>
+                <Button variant="contained" color="success" disableElevation disabled={s.estado === "Devuelta" || guardando}
+                    onClick={async () => { if (!window.confirm(`¿Marcar la solicitud ${s.codigo} como Resuelto?`)) return; setGuardando(true); await onGuardarEstado(s, "Devuelta", nota); setGuardando(false) }}>
+                    {s.estado === "Devuelta" ? "Ya está resuelto" : "Cambiar a Resuelto"}
+                </Button>
+                <Button variant="outlined" disabled={!perfiles.length} onClick={irACompra}>Ir a compra</Button>
+                <Menu anchorEl={menuCompra} open={Boolean(menuCompra)} onClose={() => setMenuCompra(null)}>
+                    {perfiles.map((v) => <MenuItem key={v.id_usuario} onClick={() => { setMenuCompra(null); irPerfil(v) }}>Perfil del usuario {v.id_usuario} · compra {v.id}</MenuItem>)}
+                </Menu>
+                <Button variant="outlined" color="error" disabled={!puedeAnular} onClick={() => onAnularCompra(s)}
+                    title={s.compra_anulada ? "La compra ya está anulada" : s.estado !== "Devuelta" ? "Primero cambia la solicitud a Resuelto" : sinGuardar ? "Guarda los cambios primero" : ""}>
+                    {s.compra_anulada ? "Compra anulada" : "Anular compra"}
+                </Button>
+                <Box flexGrow={1} />
+                <Button onClick={onCerrar}>Cerrar</Button>
+            </DialogActions>
         </Dialog>
     )
 }
