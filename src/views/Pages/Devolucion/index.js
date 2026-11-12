@@ -146,7 +146,7 @@ function DevolucionEvento({ codigoEvento }) {
                     <section className="dev-panel dev-panel--ok" aria-live="polite">
                         <h2>Solicitud registrada</h2>
                         <p>Guarda tu código: <strong className="dev-codigo">{listo.codigo}</strong></p>
-                        <p>{listo.cantidad} entrada(s) · valor de las entradas {dinero(listo.valor)}{listo.total_pagado !== null && listo.total_pagado !== undefined ? ` · valor final pagado ${dinero(listo.total_pagado)}` : ""}</p>
+                        <p>{listo.cantidad} entrada(s) · valor de las entradas {dinero(listo.valor)}</p>
                         <p>{listo.banco}, cuenta {listo.cuenta}</p>
                         <p className="dev-suave">Revisaremos tus datos y haremos la transferencia a esa cuenta. {info.instrucciones ? "" : "Te contactaremos si hace falta algo más."}</p>
                         {info.instrucciones ? <p className="dev-instrucciones">{info.instrucciones}</p> : null}
@@ -187,12 +187,10 @@ function DevolucionEvento({ codigoEvento }) {
                                             {resultado.compras.length > 1 ? <div className="dev-montos__titulo"><dt>Compra {i + 1}</dt><dd /></div> : null}
                                             <div><dt>Fecha de la compra</dt><dd>{c.fecha}</dd></div>
                                             <div><dt>Valor de las entradas</dt><dd>{dinero(c.valor)}</dd></div>
-                                            <div className="dev-montos__total"><dt>Valor final pagado</dt>
-                                                <dd>{c.total_pago !== null && c.total_pago !== undefined ? dinero(c.total_pago) : c.mixta ? "Incluye otro evento: te confirmaremos el monto" : "Te lo confirmaremos"}</dd></div>
                                         </dl>
                                     ))}
-                                    {resultado.compras.length > 1 && resultado.total_pagado !== null && resultado.total_pagado !== undefined
-                                        ? <dl className="dev-montos"><div className="dev-montos__total"><dt>Total de tus compras</dt><dd>{dinero(resultado.total_pagado)}</dd></div></dl> : null}
+                                    {resultado.compras.length > 1
+                                        ? <dl className="dev-montos"><div className="dev-montos__total"><dt>Total de las entradas</dt><dd>{dinero(resultado.valor)}</dd></div></dl> : null}
                                 </div>
                             ) : null}
                         </section>
