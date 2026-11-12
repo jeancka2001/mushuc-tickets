@@ -82,6 +82,20 @@ function Detalle({ id, onCerrar, notificar }) {
                                 {c.estado === "Enviando" && c.activa ? <Typography variant="caption" color="text.secondary">Se sigue enviando aunque cierres esta página.</Typography> : null}
                             </Box>
                         ) : null}
+                        {c.estado === "Terminada" && !c.es_prueba ? (
+                            <Alert severity={r.Error || r.Rechazado ? "warning" : "success"} sx={{ mb: 1.5 }}>
+                                <b>Reporte final:</b> {r.Enviado} enviados · {r.Rechazado} rechazados · {r.Error} con error.
+                                {r.Error ? " Puedes reintentar solo los que tuvieron error con el botón de abajo." : ""}
+                            </Alert>
+                        ) : null}
+                        {(datos.motivos || []).length ? (
+                            <Box mb={1.5}>
+                                <Typography variant="caption" color="text.secondary">Motivos de los que no se enviaron:</Typography>
+                                {datos.motivos.map((m, i) => (
+                                    <Typography key={i} variant="body2" sx={{ overflowWrap: "anywhere" }}><b>{m.n}</b> · {m.estado} · {m.detalle}</Typography>
+                                ))}
+                            </Box>
+                        ) : null}
                         <Box display="flex" gap={1} flexWrap="wrap" mb={1.5}>
                             {["Enviado", "Rechazado", "Error", "Pendiente"].map((e) => (
                                 <Chip key={e} clickable color={estado === e ? COLOR_ENVIO[e] : "default"} variant={estado === e ? "filled" : "outlined"} label={`${e}: ${r[e]}`} onClick={() => { setEstado(estado === e ? "" : e); setPagina(1) }} />
