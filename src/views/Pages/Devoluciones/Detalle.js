@@ -132,6 +132,15 @@ export default function DevolucionDetalle() {
 
     useEffect(() => { if (permitido) cargar() }, [permitido, cargar])
 
+    // Los correos de documentos salen en segundo plano (uno por uno): mientras haya alguno "Pendiente" se vuelve a consultar solo
+    const hayPendientes = (datos?.solicitudes || []).some((x) => x.docs_estado === "Pendiente")
+    useEffect(() => {
+        if (!hayPendientes) return undefined
+        let veces = 0 // tope: si un envio se quedo trabado, no se consulta para siempre
+        const t = setInterval(() => { veces += 1; if (veces > 24) clearInterval(t); else cargar(true) }, 5000)
+        return () => clearInterval(t)
+    }, [hayPendientes, cargar])
+
     const guardar = async () => {
         setGuardando(true); setMensaje(null)
         try {
