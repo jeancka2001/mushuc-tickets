@@ -42,6 +42,7 @@ const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresio
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
 const SorteoListaView = Loadable(lazy(() => import("views/Pages/Sorteo")));
 const SorteoDetalleView = Loadable(lazy(() => import("views/Pages/Sorteo/Detalle")));
+const CorreosMasivosView = Loadable(lazy(() => import("views/Pages/CorreosMasivos")));
 const DevolucionesListaView = Loadable(lazy(() => import("views/Pages/Devoluciones")));
 const DevolucionesDetalleView = Loadable(lazy(() => import("views/Pages/Devoluciones/Detalle")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
@@ -127,6 +128,15 @@ var routes = [
     path: "/Devoluciones/:codigoEvento",
     layout: "/admin",
     component: DevolucionesDetalleView,
+    permiso: ["admin"],
+  },
+  {
+    // Correos masivos: enviar un aviso a los clientes de un evento (compraron / no compraron), a todos o a una lista de correos.
+    path: "/Correos-Masivos",
+    name: "Correos masivos",
+    layout: "/admin",
+    component: CorreosMasivosView,
+    icon: "nc-icon nc-email-85",
     permiso: ["admin"],
   },
   {
