@@ -36,22 +36,23 @@ export const CambiarEstadoDevolucion = async (codigoEvento, id, estado, nota) =>
 export const DocsPlantillas = async (codigoEvento) => (await axios.get(`${BASE}/docs/plantillas`, { headers: headers(), params: { codigoEvento } })).data
 export const SubirPlantilla = async (codigoEvento, nombre, datos, general) => (await axios.post(`${BASE}/docs/plantilla`, { codigoEvento, nombre, datos, general: !!general }, { headers: headers() })).data
 export const BorrarPlantilla = async (codigoEvento, id) => (await axios.post(`${BASE}/docs/plantilla-borrar`, { codigoEvento, id }, { headers: headers() })).data
-export const EnviarDocumentos = async (codigoEvento, ids, documentos, mensaje) => (await axios.post(`${BASE}/docs/enviar`, { codigoEvento, ids, documentos, mensaje }, { headers: headers() })).data
-// Archivos protegidos: se piden con la sesion como blob y se abren desde la memoria del navegador
-const abrirBlob = async (url, params, nombre, descargar) => {
-    const r = await axios.get(url, { headers: headers(), params, responseType: "blob" })
-    const href = URL.createObjectURL(r.data)
-    if (descargar) { const a = document.createElement("a"); a.href = href; a.download = nombre || "documento"; a.click() } else window.open(href, "_blank")
-    setTimeout(() => URL.revokeObjectURL(href), 60000)
+// nuevaRonda: nuevo enlace para que el cliente suba otros archivos (los anteriores se conservan)
+export const EnviarDocumentos = async (codigoEvento, ids, documentos, mensaje, nuevaRonda = false) => (await axios.post(`${BASE}/docs/enviar`, { codigoEvento, ids, documentos, mensaje, nuevaRonda }, { headers: headers() })).data
+
+// Archivos protegidos: se piden con la sesion como blob (el visor los muestra dentro de la pagina)
+const pedirBlob = async (url, params) => (await axios.get(url, { headers: headers(), params, responseType: "blob" })).data
+export const BlobPlantilla = (codigoEvento, id) => pedirBlob(`${BASE}/docs/plantilla-archivo`, { codigoEvento, id })
+export const BlobArchivoCliente = (codigoEvento, id) => pedirBlob(`${BASE}/docs/archivo-cliente`, { codigoEvento, id, ver: "1" })
+export const guardarBlob = (blob, nombre) => {
+    const a = document.createElement("a")
+    a.href = URL.createObjectURL(blob); a.download = nombre || "documento"; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000)
 }
-export const AbrirPlantilla = (codigoEvento, id, nombre, descargar) => abrirBlob(`${BASE}/docs/plantilla-archivo`, { codigoEvento, id }, nombre, descargar)
-export const AbrirArchivoCliente = (codigoEvento, id, nombre, descargar) => abrirBlob(`${BASE}/docs/archivo-cliente`, { codigoEvento, id, ver: "1" }, nombre, descargar)
 
 export const DocsPublico = async (token) => (await axios.get(`${BASE}/docs/publico`, { headers: headers(), params: { token } })).data
-export const SubirArchivoCliente = async (token, nombre, datos) => (await axios.post(`${BASE}/docs/subir`, { token, nombre, datos }, { headers: headers() })).data
-export const QuitarArchivoCliente = async (token, id) => (await axios.post(`${BASE}/docs/quitar`, { token, id }, { headers: headers() })).data
+// El cliente entrega todo de una vez: archivos = [{ nombre, datos(base64) }]
+export const EntregarArchivosCliente = async (token, archivos) => (await axios.post(`${BASE}/docs/entregar`, { token, archivos }, { headers: headers(), timeout: 120000 })).data
 export const DescargarPlantillaPublica = async (token, id, nombre) => {
     const r = await axios.get(`${BASE}/docs/descargar`, { headers: headers(), params: { token, id }, responseType: "blob" })
-    const a = document.createElement("a"); a.href = URL.createObjectURL(r.data); a.download = nombre || "documento"; a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+    guardarBlob(r.data, nombre)
 }

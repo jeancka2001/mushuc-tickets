@@ -198,13 +198,13 @@ function DevolucionEvento({ codigoEvento }) {
                         {resultado && resultado.solicitud ? (
                             <section className="dev-panel" aria-live="polite">
                                 <h2>Ya tienes una solicitud</h2>
-                                <p>Código <strong className="dev-codigo">{resultado.solicitud.codigo}</strong> · estado: <strong>{resultado.solicitud.estado}</strong> · registrada el {resultado.solicitud.fecha}.</p>
+                                <p>Código <strong className="dev-codigo">{resultado.solicitud.codigo}</strong> · estado: <strong>{resultado.solicitud.estado === "Devuelta" ? "Resuelto" : resultado.solicitud.estado}</strong> · registrada el {resultado.solicitud.fecha}.</p>
                                 {resultado.solicitud.estado === "Documentos recibidos"
                                     ? <p className="dev-suave">Ya recibimos tus documentos. Nuestro equipo los está revisando; te avisaremos cuando se haga la devolución.</p>
                                     : resultado.solicitud.estado === "Datos incorrectos"
                                     ? <p className="dev-aviso">Hubo un problema con tus datos o con la cuenta. Escríbenos indicando tu código para corregirlo y poder hacer la devolución.</p>
                                     : resultado.solicitud.estado === "Devuelta"
-                                        ? <p className="dev-suave">Tu devolución ya fue realizada. Si no la ves reflejada en tu cuenta, escríbenos indicando tu código.</p>
+                                        ? <p className="dev-suave">Tu devolución ya fue resuelta. Si no la ves reflejada en tu cuenta, escríbenos indicando tu código.</p>
                                         : <p className="dev-suave">Si necesitas corregir algún dato, escríbenos indicando ese código.</p>}
                             </section>
                         ) : null}

@@ -4,9 +4,11 @@ import {
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha, resumenDocs } from "./estados";
-import { AbrirArchivoCliente } from "utils/DevolucionQuery";
+import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, etiqueta, formatearFecha, resumenDocs } from "./estados";
+import { BlobArchivoCliente, guardarBlob } from "utils/DevolucionQuery";
 import { tamanoLegible } from "utils/archivoBase64";
+import VisorArchivo from "./VisorArchivo";
+import { IconoArchivo } from "./DocumentosFirma";
 
 /* Ver una solicitud en grande: datos del cliente, la cuenta, la venta (tipo de pago, totales, comisiones...), cambiar el estado,
    comentarios del equipo y anular la compra una vez devuelto el dinero. */
@@ -33,9 +35,10 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
     const [comentario, setComentario] = useState("")
     const [guardando, setGuardando] = useState(false)
     const [comentando, setComentando] = useState(false)
+    const [visor, setVisor] = useState(-1)
     const id = solicitud?.id
     // Al abrir otra solicitud (o al guardarse una) se vuelve a cargar su estado y su nota
-    useEffect(() => { if (solicitud) { setEstado(solicitud.estado); setNota(solicitud.nota || ""); setComentario("") } }, [id, solicitud?.estado, solicitud?.nota]) // eslint-disable-line
+    useEffect(() => { if (solicitud) { setEstado(solicitud.estado); setNota(solicitud.nota || ""); setComentario(""); setVisor(-1) } }, [id, solicitud?.estado, solicitud?.nota]) // eslint-disable-line
     if (!solicitud) return null
     const s = solicitud
     const sinGuardar = estado !== s.estado || (nota || "") !== (s.nota || "")
@@ -45,7 +48,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
         <Dialog open onClose={onCerrar} fullWidth maxWidth="md" scroll="paper">
             <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
                 <span>{s.codigo} · {s.nombre}</span>
-                <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Devuelta ✓" : s.estado} />
+                <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Resuelto ✓" : etiqueta(s.estado)} />
                 {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada · QR cambiado" : "Compra sin anular"} /> : null}
                 <Box flexGrow={1} />
                 <Button size="small" disabled={!anterior} onClick={() => anterior && anterior()}>‹ Anterior</Button>
@@ -116,7 +119,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                 <Seccion titulo="Estado de la devolución">
                     <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="flex-start">
                         <TextField select size="small" label="Estado" value={estado} onChange={(e) => setEstado(e.target.value)} sx={{ minWidth: 200 }}>
-                            {ESTADOS.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
+                            {ESTADOS.map((e) => <MenuItem key={e} value={e}>{etiqueta(e)}</MenuItem>)}
                         </TextField>
                         <TextField size="small" label="Nota (ej. número de transferencia o motivo)" value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 500 }} sx={{ flex: 1, minWidth: 240 }} />
                         <Button variant="contained" disabled={!sinGuardar || guardando} onClick={async () => { setGuardando(true); await onGuardarEstado(s, estado, nota); setGuardando(false) }}>{guardando ? "Guardando…" : "Guardar estado"}</Button>
@@ -130,29 +133,57 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                     {s.compra_anulada && s.anulacion_detalle ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>{s.anulacion_detalle}</Typography> : null}
                 </Seccion>
 
-                <Seccion titulo="Documentos para firmar">
-                    {(() => { const d = resumenDocs(s); return (
-                        <>
-                            <Box display="flex" gap={1} alignItems="center" flexWrap="wrap" mb={1}>
-                                <Chip size="small" color={d.color} label={d.texto} />
-                                {s.docs_enviado_en ? <Typography variant="caption" color="text.secondary">{formatearFecha(s.docs_enviado_en)}</Typography> : null}
-                                <Chip size="small" color={d.recibidos ? "success" : "default"} variant={d.recibidos ? "filled" : "outlined"} label={d.recibidos ? `Subió ${d.recibidos} de 3 archivos` : "El cliente aún no sube archivos"} />
-                                <Box flexGrow={1} />
-                                <Button size="small" variant="outlined" onClick={() => onDocumentos && onDocumentos(s)}>{s.docs_estado ? "Reenviar / enviar otros documentos" : "Enviar documentos para firmar"}</Button>
-                            </Box>
-                            {s.docs_detalle ? <Alert severity="warning" sx={{ mb: 1 }}>{s.docs_detalle}</Alert> : null}
-                            {(s.docs_nombres || []).length ? <Typography variant="body2" color="text.secondary" mb={1}>Enviados: {s.docs_nombres.join(", ")}</Typography> : null}
-                        </>) })()}
-                    {(s.archivos || []).map((a) => (
-                        <Box key={a.id} display="flex" alignItems="center" gap={1} py={0.5} flexWrap="wrap">
-                            <span>📎 {a.nombre}</span>
-                            <Typography variant="caption" color="text.secondary">{tamanoLegible(a.tamano)} · {formatearFecha(a.fecha)}</Typography>
-                            <Box flexGrow={1} />
-                            <Button size="small" onClick={() => AbrirArchivoCliente(codigoEvento, a.id, a.nombre, false)}>Ver</Button>
-                            <Button size="small" onClick={() => AbrirArchivoCliente(codigoEvento, a.id, a.nombre, true)}>Descargar</Button>
-                        </Box>
-                    ))}
-                    {s.docs_link ? <Button size="small" sx={{ mt: 0.5 }} startIcon={<ContentCopyIcon fontSize="small" />} onClick={() => copiar(s.docs_link, "Enlace del cliente")}>Copiar el enlace privado del cliente (para mandarlo por WhatsApp)</Button> : null}
+                <Seccion titulo="Documentos para firmar y archivos del cliente">
+                    {(() => {
+                        const d = resumenDocs(s)
+                        const archivos = s.archivos || []
+                        const rondas = [...new Set(archivos.map((x) => x.ronda || 1))].sort((x, y) => x - y)
+                        const descargarUno = async (x) => { try { guardarBlob(await BlobArchivoCliente(codigoEvento, x.id), x.nombre) } catch (_e) { /* el visor muestra el error al abrir */ } }
+                        return (
+                            <>
+                                <Box display="flex" gap={1} alignItems="center" flexWrap="wrap" mb={1.5}>
+                                    <Chip size="small" color={d.color} label={d.texto} />
+                                    {s.docs_enviado_en ? <Typography variant="caption" color="text.secondary">Enlace enviado el {formatearFecha(s.docs_enviado_en)}</Typography> : null}
+                                    <Chip size="small" color={archivos.length ? "success" : "default"} variant={archivos.length ? "filled" : "outlined"} label={archivos.length ? `Entregó ${archivos.length} archivo(s)` : "Aún no entrega archivos"} />
+                                    {s.docs_estado === "Enviado" && s.docs_subida_abierta ? <Chip size="small" variant="outlined" color="info" label="Esperando que los suba" /> : null}
+                                </Box>
+                                {s.docs_detalle ? <Alert severity="warning" sx={{ mb: 1.5 }}>{s.docs_detalle}</Alert> : null}
+                                {(s.docs_nombres || []).length ? <Typography variant="body2" color="text.secondary" mb={1.5}>Documentos enviados para firmar: {s.docs_nombres.join(", ")}</Typography> : null}
+
+                                {rondas.map((r) => {
+                                    const delaRonda = archivos.filter((x) => (x.ronda || 1) === r)
+                                    return (
+                                        <Box key={r} mb={1.5}>
+                                            <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>Envío {r}{delaRonda[0] ? ` · ${formatearFecha(delaRonda[0].fecha)}` : ""}</Typography>
+                                            {delaRonda.map((x) => (
+                                                <Box key={x.id} display="flex" alignItems="center" gap={1} py={0.75} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
+                                                    <IconoArchivo tipo={x.tipo} nombre={x.nombre} fontSize="small" color="action" />
+                                                    <Box flexGrow={1} minWidth={0}>
+                                                        <Typography variant="body2" sx={{ overflowWrap: "anywhere" }}>{x.nombre}</Typography>
+                                                        <Typography variant="caption" color="text.secondary">{tamanoLegible(x.tamano)}</Typography>
+                                                    </Box>
+                                                    <Button size="small" variant="contained" disableElevation onClick={() => setVisor(archivos.findIndex((y) => y.id === x.id))}>Ver</Button>
+                                                    <Button size="small" onClick={() => descargarUno(x)}>Descargar</Button>
+                                                </Box>
+                                            ))}
+                                        </Box>
+                                    )
+                                })}
+                                {!archivos.length ? <Typography variant="body2" color="text.secondary" mb={1.5}>Cuando el cliente entregue sus archivos los verás aquí, y la solicitud pasará sola a «Documentos recibidos».</Typography> : null}
+
+                                <Box display="flex" gap={1} flexWrap="wrap">
+                                    <Button size="small" variant={s.docs_estado ? "outlined" : "contained"} onClick={() => onDocumentos && onDocumentos(s, false)}>{s.docs_estado ? "Reenviar el enlace" : "Enviar documentos para firmar"}</Button>
+                                    {archivos.length ? <Button size="small" variant="outlined" onClick={() => onDocumentos && onDocumentos(s, true)}>Pedir nuevos archivos (nuevo enlace)</Button> : null}
+                                    {s.docs_link ? <Button size="small" startIcon={<ContentCopyIcon fontSize="small" />} onClick={() => copiar(s.docs_link, "Enlace del cliente")}>Copiar enlace</Button> : null}
+                                </Box>
+                                {archivos.length ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>Los archivos entregados no se pueden borrar. Si el cliente se equivocó, «Pedir nuevos archivos» le envía otro enlace y conserva los anteriores.</Typography> : null}
+                                {visor >= 0 ? (
+                                    <VisorArchivo indice={visor} onIndice={setVisor} onCerrar={() => setVisor(-1)}
+                                        archivos={archivos.map((x) => ({ clave: `c${x.id}`, nombre: x.nombre, tipo: x.tipo, detalle: `${tamanoLegible(x.tamano)} · ${formatearFecha(x.fecha)}`, cargar: () => BlobArchivoCliente(codigoEvento, x.id) }))} />
+                                ) : null}
+                            </>
+                        )
+                    })()}
                 </Seccion>
 
                 <Seccion titulo={`Comentarios del equipo (${(s.comentarios || []).length})`}>

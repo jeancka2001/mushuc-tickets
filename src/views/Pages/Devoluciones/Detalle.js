@@ -15,7 +15,7 @@ import {
     AnularCompraDevolucion, CambiarEstadoDevolucion, CambiarEstadoMasivo, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion,
 } from "utils/DevolucionQuery";
 import { solicitudesACsv } from "./csv";
-import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha, resumenDocs } from "./estados";
+import { AYUDA_ESTADO, COLOR, ESTADOS, coincideDocs, dinero, etiqueta, FILTROS_DOCS, formatearFecha, resumenDocs } from "./estados";
 import DocumentosFirma from "./DocumentosFirma";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import VerSolicitud from "./VerSolicitud";
@@ -60,15 +60,15 @@ function DialogoMasivo({ cantidad, abierto, onCerrar, onConfirmar }) {
             <DialogTitle>Cambiar el estado de {cantidad} solicitud(es)</DialogTitle>
             <DialogContent dividers>
                 <TextField select fullWidth size="small" label="Nuevo estado" value={estado} onChange={(e) => setEstado(e.target.value)} sx={{ mb: 2 }}>
-                    {ESTADOS.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
+                    {ESTADOS.map((e) => <MenuItem key={e} value={e}>{etiqueta(e)}</MenuItem>)}
                 </TextField>
                 <TextField fullWidth size="small" multiline minRows={2} label="Nota para todas (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 500 }} helperText="Si la dejas vacía, cada solicitud conserva su nota." />
                 <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 2 }}>{AYUDA_ESTADO[estado]}</Alert>
-                {estado === "Devuelta" ? <Alert severity="warning" sx={{ mt: 1 }}>Marcarlas como devueltas no anula las compras: cada compra se anula (y su QR cambia) abriendo la solicitud con "Ver".</Alert> : null}
+                {estado === "Devuelta" ? <Alert severity="warning" sx={{ mt: 1 }}>Marcarlas como resueltas no anula las compras: cada compra se anula (y su QR cambia) abriendo la solicitud con "Ver".</Alert> : null}
             </DialogContent>
             <DialogActions>
                 <Button onClick={onCerrar} disabled={guardando}>Cancelar</Button>
-                <Button variant="contained" disabled={guardando} onClick={async () => { setGuardando(true); await onConfirmar(estado, nota); setGuardando(false) }}>{guardando ? "Guardando…" : `Pasar a ${estado}`}</Button>
+                <Button variant="contained" disabled={guardando} onClick={async () => { setGuardando(true); await onConfirmar(estado, nota); setGuardando(false) }}>{guardando ? "Guardando…" : `Pasar a ${etiqueta(estado)}`}</Button>
             </DialogActions>
         </Dialog>
     )
@@ -93,6 +93,7 @@ export default function DevolucionDetalle() {
     const [anulando, setAnulando] = useState(null)
     const [elegidas, setElegidas] = useState(() => new Set())
     const [masivo, setMasivo] = useState(false)
+    const [filtroDocs, setFiltroDocs] = useState("")
     const [docs, setDocs] = useState(null) // null = cerrado | arreglo con las solicitudes a las que se enviara (vacio = solo administrar documentos)
 
     const cargar = useCallback(async (soloLista = false) => {
@@ -177,8 +178,9 @@ export default function DevolucionDetalle() {
     const visibles = useMemo(() => {
         const q = buscar.trim().toLowerCase()
         return (datos?.solicitudes || []).filter((s) => (!filtro || s.estado === filtro)
+            && (!filtroDocs || coincideDocs(s, filtroDocs))
             && (!q || [s.codigo, s.cedula, s.nombre, s.email, s.telefono, s.numero_cuenta, s.cedula_titular, ...(s.compra_ids || [])].some((v) => String(v || "").toLowerCase().includes(q))))
-    }, [datos, filtro, buscar])
+    }, [datos, filtro, filtroDocs, buscar])
 
     // La seleccion solo cuenta lo que existe (si se filtra o se actualiza, lo que ya no esta se descarta al usar)
     const idsVisibles = useMemo(() => visibles.map((s) => s.id), [visibles])
@@ -242,23 +244,35 @@ export default function DevolucionDetalle() {
             <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap" mb={1.5}>
                 <Typography variant="h6">Solicitudes</Typography>
                 <Chip size="small" label={`${resumen.total} en total`} variant="outlined" />
-                {ESTADOS.map((e) => resumen.por_estado[e] ? <Chip key={e} size="small" color={COLOR[e]} variant={filtro === e ? "filled" : "outlined"} label={`${e}: ${resumen.por_estado[e]}`} onClick={() => setFiltro(filtro === e ? "" : e)} /> : null)}
+                {ESTADOS.map((e) => resumen.por_estado[e] ? <Chip key={e} size="small" color={COLOR[e]} variant={filtro === e ? "filled" : "outlined"} label={`${etiqueta(e)}: ${resumen.por_estado[e]}`} onClick={() => setFiltro(filtro === e ? "" : e)} /> : null)}
                 <Chip size="small" color="success" variant="outlined" label={`Devuelto: ${dinero(resumen.valor_devuelto)}`} />
                 <Chip size="small" color="warning" variant="outlined" label={`Por devolver: ${dinero(resumen.valor_por_devolver)}`} />
                 <Box flexGrow={1} />
                 <TextField size="small" placeholder="Buscar cédula, nombre, cuenta, compra…" value={buscar} onChange={(e) => setBuscar(e.target.value)} sx={{ minWidth: 240 }} />
                 <Button size="small" variant="outlined" startIcon={actualizando ? <CircularProgress size={14} /> : <RefreshIcon />} disabled={actualizando} onClick={() => cargar(true)}>Actualizar</Button>
-                <Button size="small" variant="outlined" onClick={() => setDocs([])}>Documentos para firmar</Button>
+                <Button size="small" variant="outlined" onClick={() => setDocs({ ids: [], nuevaRonda: false })}>Documentos para firmar</Button>
                 <Button size="small" variant="outlined" startIcon={<DownloadIcon />} disabled={!visibles.length} onClick={descargar}>
                     {elegidasVisibles.length ? `Descargar CSV (${elegidasVisibles.length} elegidas)` : "Descargar CSV"}
                 </Button>
             </Box>
 
+            <Paper variant="outlined" sx={{ p: 1.5, mb: 1.5, display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
+                <TextField select size="small" label="Filtrar por estado" value={filtro} onChange={(e) => setFiltro(e.target.value)} sx={{ minWidth: 230 }}>
+                    <MenuItem value="">Todos los estados ({resumen.total})</MenuItem>
+                    {ESTADOS.map((e) => <MenuItem key={e} value={e}>{etiqueta(e)} ({resumen.por_estado[e] || 0})</MenuItem>)}
+                </TextField>
+                <TextField select size="small" label="Filtrar por documentos" value={filtroDocs} onChange={(e) => setFiltroDocs(e.target.value)} sx={{ minWidth: 240 }}>
+                    {FILTROS_DOCS.map((f) => <MenuItem key={f.valor || "todos"} value={f.valor}>{f.texto}</MenuItem>)}
+                </TextField>
+                <Typography variant="body2" color="text.secondary">Mostrando <b>{visibles.length}</b> de {resumen.total}</Typography>
+                {filtro || filtroDocs || buscar ? <Button size="small" onClick={() => { setFiltro(""); setFiltroDocs(""); setBuscar("") }}>Quitar filtros</Button> : null}
+            </Paper>
+
             {elegidasVisibles.length ? (
                 <Alert severity="info" sx={{ mb: 1.5 }} action={
                     <>
                         <Button color="inherit" size="small" onClick={() => setMasivo(true)}>Cambiar estado</Button>
-                        <Button color="inherit" size="small" onClick={() => setDocs(elegidasVisibles)}>Enviar documentos</Button>
+                        <Button color="inherit" size="small" onClick={() => setDocs({ ids: elegidasVisibles, nuevaRonda: false })}>Enviar documentos</Button>
                         <Button color="inherit" size="small" onClick={() => setElegidas(new Set())}>Quitar selección</Button>
                     </>
                 }>
@@ -292,12 +306,12 @@ export default function DevolucionDetalle() {
                                     {s.titular_distinto ? <Chip size="small" color="warning" icon={<WarningAmberIcon />} label="Titular distinto" sx={{ mt: 0.5 }} /> : null}
                                 </TableCell>
                                 <TableCell>
-                                    <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Devuelta ✓" : s.estado} />
+                                    <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Resuelto ✓" : etiqueta(s.estado)} />
                                     {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}
                                     {(() => { const d = resumenDocs(s); return (
                                         <Box mt={0.5} display="flex" gap={0.5} flexWrap="wrap">
                                             <Chip size="small" variant="outlined" color={d.color} label={d.texto} />
-                                            {d.recibidos ? <Chip size="small" color="success" label={`Recibió ${d.recibidos} archivo(s)`} /> : (s.docs_estado === "Enviado" ? <Chip size="small" variant="outlined" label="Sin archivos aún" /> : null)}
+                                            {d.recibidos ? <Chip size="small" color="success" clickable onClick={() => setViendoId(s.id)} label={`Recibió ${d.recibidos} archivo(s) · ver`} /> : (s.docs_estado === "Enviado" ? <Chip size="small" variant="outlined" label="Sin archivos aún" /> : null)}
                                         </Box>) })()}
                                     {s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
                                     {(s.comentarios || []).length ? <Typography variant="caption" display="block" color="text.secondary">💬 {s.comentarios.length} comentario(s)</Typography> : null}
@@ -310,12 +324,12 @@ export default function DevolucionDetalle() {
                 </Table>
             </TableContainer>
 
-            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando} onDocumentos={(s) => setDocs([s.id])} codigoEvento={codigoEvento}
+            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando} onDocumentos={(s, nueva) => setDocs({ ids: [s.id], nuevaRonda: !!nueva })} codigoEvento={codigoEvento}
                 onCopiado={(texto) => setMensaje({ tipo: "success", texto })}
                 anterior={indiceVer > 0 ? () => setViendoId(visibles[indiceVer - 1].id) : null}
                 siguiente={indiceVer >= 0 && indiceVer < visibles.length - 1 ? () => setViendoId(visibles[indiceVer + 1].id) : null} />
             <DialogoAnularCompra solicitud={anulando} onCerrar={() => setAnulando(null)} onConfirmar={anularCompra} />
-            {docs ? <DocumentosFirma codigoEvento={codigoEvento} ids={docs} esAdmin={["admin", "super_admin"].includes(String(clienteInfo()?.perfil || "").toLowerCase())} onCerrar={() => setDocs(null)}
+            {docs ? <DocumentosFirma codigoEvento={codigoEvento} ids={docs.ids} nuevaRonda={docs.nuevaRonda} esAdmin={["admin", "super_admin"].includes(String(clienteInfo()?.perfil || "").toLowerCase())} onCerrar={() => setDocs(null)}
                 onEnviado={(texto) => { setDocs(null); setMensaje({ tipo: "success", texto }); setTimeout(() => cargar(true), 4000) }} /> : null}
             <DialogoMasivo abierto={masivo} cantidad={elegidasVisibles.length} onCerrar={() => setMasivo(false)} onConfirmar={cambiarMasivo} />
         </Box>
