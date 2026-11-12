@@ -40,7 +40,7 @@ export default function DevolucionDocumentos() {
         }
         await cargar()
         setSubiendo(false)
-        setMensaje(falla ? { tipo: "error", texto: falla } : { tipo: "ok", texto: `Listo: ${subidos} archivo(s) recibido(s). Nuestro equipo los revisará.` })
+        setMensaje(falla ? { tipo: "error", texto: falla } : { tipo: "ok", texto: `Listo: recibimos ${subidos} archivo(s). Ya puedes cerrar esta página; si te falta algún documento, puedes volver a este enlace y agregarlo.` })
     }
     const quitar = async (a) => {
         if (!window.confirm(`¿Quitar «${a.nombre}»?`)) return
@@ -73,7 +73,15 @@ export default function DevolucionDocumentos() {
 
                 <section className="dev-panel">
                     <h2>2. Sube tus archivos</h2>
-                    <p className="dev-suave">Hasta {datos.maximo} archivos (PDF, JPG o PNG): el documento firmado y la copia de tu cédula (por ambos lados). Máximo 4 MB cada uno.</p>
+                    <p className="dev-suave">Puedes subir <b>de 1 hasta {datos.maximo} archivos</b> (PDF, JPG o PNG, máximo 4 MB cada uno). No es obligatorio subir los {datos.maximo}: sube lo que tengas y, si te falta algo, puedes volver a este enlace y agregarlo después. También puedes juntar todo en un solo PDF.</p>
+                    <ul className="dev-lista-req">
+                        <li>El <b>documento firmado</b>.</li>
+                        <li>La <b>copia de tu cédula</b> (por ambos lados).</li>
+                    </ul>
+                    <p className={datos.titular_distinto ? "dev-aviso" : "dev-nota"} role="note">
+                        <b>Si la cuenta bancaria es de otra persona</b>, sube también la <b>copia de cédula del titular de la cuenta</b>: así podrás subir las dos copias de cédula (la tuya y la del titular) junto al documento firmado.
+                        {datos.titular_distinto ? " En tu solicitud la cuenta es de otra persona, por eso la necesitamos." : ""}
+                    </p>
                     {datos.archivos.length ? (
                         <ul className="dev-docs">
                             {datos.archivos.map((a) => (
@@ -87,14 +95,14 @@ export default function DevolucionDocumentos() {
                             <>
                                 <input ref={entrada} type="file" accept={ACEPTA} multiple hidden onChange={subir} />
                                 <button type="button" className="dev-btn dev-btn--grande" disabled={subiendo} onClick={() => entrada.current && entrada.current.click()}>
-                                    {subiendo ? "Subiendo…" : `Elegir archivo(s) · puedes subir ${quedan} más`}
+                                    {subiendo ? "Subiendo…" : datos.archivos.length ? `Agregar otro archivo (puedes subir ${quedan} más)` : "Elegir archivo(s) para subir"}
                                 </button>
                             </>
                         ) : <p className="dev-suave">Ya subiste los {datos.maximo} archivos. Si quieres cambiar uno, quítalo y sube el nuevo.</p>
                     ) : null}
                     {mensaje ? <p className={mensaje.tipo === "ok" ? "dev-ok" : "dev-aviso"} role="status">{mensaje.texto}</p> : null}
                 </section>
-                <p className="dev-suave">Tus archivos solo los ve el equipo de Tickets.com.ec y se usan únicamente para tu devolución.</p>
+                <p className="dev-nota" role="note">Tus archivos serán <b>revisados por personal de Tickets.com.ec</b> y se usarán únicamente para <b>realizar el reembolso del dinero</b>. Solo los ve nuestro equipo.</p>
             </main>
         </div>
     )
