@@ -17,3 +17,16 @@ export const formatearFecha = (v) => {
     const d = v ? new Date(v) : null
     return d && !isNaN(d.getTime()) ? d.toLocaleString("es-EC", { timeZone: "America/Guayaquil", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }) : ""
 }
+
+// Estado de los documentos para firmar de una solicitud: lo enviado por correo y lo que subio el cliente
+export const ESTADO_DOCS = {
+    Pendiente: { texto: "Enviando…", color: "info" },
+    Enviado: { texto: "Docs enviados", color: "success" },
+    Rechazado: { texto: "Correo rechazado", color: "error" },
+    Error: { texto: "Error al enviar", color: "warning" },
+}
+export const resumenDocs = (s) => {
+    const base = s.docs_estado ? ESTADO_DOCS[s.docs_estado] || { texto: s.docs_estado, color: "default" } : { texto: "Docs sin enviar", color: "default" }
+    const n = (s.archivos || []).length
+    return { ...base, recibidos: n }
+}

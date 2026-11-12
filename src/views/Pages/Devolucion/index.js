@@ -19,7 +19,7 @@ const fechaLarga = (fecha, hora) => {
     return hora ? `${dia} · ${String(hora).slice(0, 5)}` : dia
 }
 
-function Cabecera({ evento }) {
+export function Cabecera({ evento }) {
     return (
         <header className="dev-cabecera">
             {evento?.imagen ? <div className="dev-cabecera__fondo" style={{ backgroundImage: `url("${String(evento.imagen).replace(/"/g, "%22")}")` }} aria-hidden="true" /> : null}

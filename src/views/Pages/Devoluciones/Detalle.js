@@ -15,7 +15,9 @@ import {
     AnularCompraDevolucion, CambiarEstadoDevolucion, CambiarEstadoMasivo, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion,
 } from "utils/DevolucionQuery";
 import { solicitudesACsv } from "./csv";
-import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha } from "./estados";
+import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha, resumenDocs } from "./estados";
+import DocumentosFirma from "./DocumentosFirma";
+import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import VerSolicitud from "./VerSolicitud";
 
 // Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (ver una en grande, cambiar estados, anular compras).
@@ -91,6 +93,7 @@ export default function DevolucionDetalle() {
     const [anulando, setAnulando] = useState(null)
     const [elegidas, setElegidas] = useState(() => new Set())
     const [masivo, setMasivo] = useState(false)
+    const [docs, setDocs] = useState(null) // null = cerrado | arreglo con las solicitudes a las que se enviara (vacio = solo administrar documentos)
 
     const cargar = useCallback(async (soloLista = false) => {
         soloLista ? setActualizando(true) : setCargando(true)
@@ -245,6 +248,7 @@ export default function DevolucionDetalle() {
                 <Box flexGrow={1} />
                 <TextField size="small" placeholder="Buscar cédula, nombre, cuenta, compra…" value={buscar} onChange={(e) => setBuscar(e.target.value)} sx={{ minWidth: 240 }} />
                 <Button size="small" variant="outlined" startIcon={actualizando ? <CircularProgress size={14} /> : <RefreshIcon />} disabled={actualizando} onClick={() => cargar(true)}>Actualizar</Button>
+                <Button size="small" variant="outlined" onClick={() => setDocs([])}>Documentos para firmar</Button>
                 <Button size="small" variant="outlined" startIcon={<DownloadIcon />} disabled={!visibles.length} onClick={descargar}>
                     {elegidasVisibles.length ? `Descargar CSV (${elegidasVisibles.length} elegidas)` : "Descargar CSV"}
                 </Button>
@@ -254,6 +258,7 @@ export default function DevolucionDetalle() {
                 <Alert severity="info" sx={{ mb: 1.5 }} action={
                     <>
                         <Button color="inherit" size="small" onClick={() => setMasivo(true)}>Cambiar estado</Button>
+                        <Button color="inherit" size="small" onClick={() => setDocs(elegidasVisibles)}>Enviar documentos</Button>
                         <Button color="inherit" size="small" onClick={() => setElegidas(new Set())}>Quitar selección</Button>
                     </>
                 }>
@@ -289,6 +294,11 @@ export default function DevolucionDetalle() {
                                 <TableCell>
                                     <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Devuelta ✓" : s.estado} />
                                     {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}
+                                    {(() => { const d = resumenDocs(s); return (
+                                        <Box mt={0.5} display="flex" gap={0.5} flexWrap="wrap">
+                                            <Chip size="small" variant="outlined" color={d.color} label={d.texto} />
+                                            {d.recibidos ? <Chip size="small" color="success" label={`Recibió ${d.recibidos} archivo(s)`} /> : (s.docs_estado === "Enviado" ? <Chip size="small" variant="outlined" label="Sin archivos aún" /> : null)}
+                                        </Box>) })()}
                                     {s.nota ? <Typography variant="caption" display="block" color="text.secondary">{s.nota}</Typography> : null}
                                     {(s.comentarios || []).length ? <Typography variant="caption" display="block" color="text.secondary">💬 {s.comentarios.length} comentario(s)</Typography> : null}
                                 </TableCell>
@@ -300,11 +310,13 @@ export default function DevolucionDetalle() {
                 </Table>
             </TableContainer>
 
-            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando}
+            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando} onDocumentos={(s) => setDocs([s.id])} codigoEvento={codigoEvento}
                 onCopiado={(texto) => setMensaje({ tipo: "success", texto })}
                 anterior={indiceVer > 0 ? () => setViendoId(visibles[indiceVer - 1].id) : null}
                 siguiente={indiceVer >= 0 && indiceVer < visibles.length - 1 ? () => setViendoId(visibles[indiceVer + 1].id) : null} />
             <DialogoAnularCompra solicitud={anulando} onCerrar={() => setAnulando(null)} onConfirmar={anularCompra} />
+            {docs ? <DocumentosFirma codigoEvento={codigoEvento} ids={docs} esAdmin={["admin", "super_admin"].includes(String(clienteInfo()?.perfil || "").toLowerCase())} onCerrar={() => setDocs(null)}
+                onEnviado={(texto) => { setDocs(null); setMensaje({ tipo: "success", texto }); setTimeout(() => cargar(true), 4000) }} /> : null}
             <DialogoMasivo abierto={masivo} cantidad={elegidasVisibles.length} onCerrar={() => setMasivo(false)} onConfirmar={cambiarMasivo} />
         </Box>
     )

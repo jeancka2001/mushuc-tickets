@@ -6,6 +6,8 @@ const COLUMNAS = [
     ["Entradas", (s) => s.cantidad], ["Valor a devolver", (s) => Number(s.valor || 0).toFixed(2)],
     ["Titular de la cuenta", (s) => s.titular], ["Cédula del titular", (s) => s.cedula_titular], ["Banco", (s) => s.banco],
     ["Tipo de cuenta", (s) => s.tipo_cuenta], ["Número de cuenta", (s) => s.numero_cuenta], ["Titular distinto", (s) => (s.titular_distinto ? "SI" : "NO")], ["Compra anulada", (s) => (s.compra_anulada ? "SI" : "NO")],
+    ["Documentos enviados", (s) => (s.docs_estado ? `${s.docs_estado}${s.docs_enviado_en ? " " + String(s.docs_enviado_en).slice(0, 16).replace("T", " ") : ""}` : "No")],
+    ["Archivos recibidos", (s) => (s.archivos || []).length],
     ["Comentario del cliente", (s) => s.observacion], ["Nota", (s) => s.nota],
     ["Comentarios del equipo", (s) => (s.comentarios || []).map((c) => `${c.autor}: ${c.texto}`).join(" | ")],
     // Datos de la venta (una compra por solicitud casi siempre; si hay varias van separadas con " | ")

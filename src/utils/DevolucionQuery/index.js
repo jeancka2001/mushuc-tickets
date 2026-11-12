@@ -30,3 +30,28 @@ export const ComentarDevolucion = async (codigoEvento, id, comentario) => (await
 export const AnularCompraDevolucion = async (codigoEvento, id) => (await axios.post(`${BASE}/anular-compra`, { codigoEvento, id }, { headers: headers() })).data
 export const CambiarEstadoMasivo = async (codigoEvento, ids, estado, nota) => (await axios.post(`${BASE}/estado-masivo`, { codigoEvento, ids, estado, nota }, { headers: headers() })).data
 export const CambiarEstadoDevolucion = async (codigoEvento, id, estado, nota) => (await axios.post(`${BASE}/estado`, { codigoEvento, id, estado, nota }, { headers: headers() })).data
+
+/* Documentos para firmar (backend DevolucionesDocs.controller.js).
+   Equipo: plantillas, envio por correo y archivos del cliente (con sesion). Cliente: pagina privada con su enlace (token). */
+export const DocsPlantillas = async (codigoEvento) => (await axios.get(`${BASE}/docs/plantillas`, { headers: headers(), params: { codigoEvento } })).data
+export const SubirPlantilla = async (codigoEvento, nombre, datos, general) => (await axios.post(`${BASE}/docs/plantilla`, { codigoEvento, nombre, datos, general: !!general }, { headers: headers() })).data
+export const BorrarPlantilla = async (codigoEvento, id) => (await axios.post(`${BASE}/docs/plantilla-borrar`, { codigoEvento, id }, { headers: headers() })).data
+export const EnviarDocumentos = async (codigoEvento, ids, documentos, mensaje) => (await axios.post(`${BASE}/docs/enviar`, { codigoEvento, ids, documentos, mensaje }, { headers: headers() })).data
+// Archivos protegidos: se piden con la sesion como blob y se abren desde la memoria del navegador
+const abrirBlob = async (url, params, nombre, descargar) => {
+    const r = await axios.get(url, { headers: headers(), params, responseType: "blob" })
+    const href = URL.createObjectURL(r.data)
+    if (descargar) { const a = document.createElement("a"); a.href = href; a.download = nombre || "documento"; a.click() } else window.open(href, "_blank")
+    setTimeout(() => URL.revokeObjectURL(href), 60000)
+}
+export const AbrirPlantilla = (codigoEvento, id, nombre, descargar) => abrirBlob(`${BASE}/docs/plantilla-archivo`, { codigoEvento, id }, nombre, descargar)
+export const AbrirArchivoCliente = (codigoEvento, id, nombre, descargar) => abrirBlob(`${BASE}/docs/archivo-cliente`, { codigoEvento, id, ver: "1" }, nombre, descargar)
+
+export const DocsPublico = async (token) => (await axios.get(`${BASE}/docs/publico`, { headers: headers(), params: { token } })).data
+export const SubirArchivoCliente = async (token, nombre, datos) => (await axios.post(`${BASE}/docs/subir`, { token, nombre, datos }, { headers: headers() })).data
+export const QuitarArchivoCliente = async (token, id) => (await axios.post(`${BASE}/docs/quitar`, { token, id }, { headers: headers() })).data
+export const DescargarPlantillaPublica = async (token, id, nombre) => {
+    const r = await axios.get(`${BASE}/docs/descargar`, { headers: headers(), params: { token, id }, responseType: "blob" })
+    const a = document.createElement("a"); a.href = URL.createObjectURL(r.data); a.download = nombre || "documento"; a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000)
+}

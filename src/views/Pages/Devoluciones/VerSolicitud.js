@@ -4,7 +4,9 @@ import {
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha } from "./estados";
+import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, formatearFecha, resumenDocs } from "./estados";
+import { AbrirArchivoCliente } from "utils/DevolucionQuery";
+import { tamanoLegible } from "utils/archivoBase64";
 
 /* Ver una solicitud en grande: datos del cliente, la cuenta, la venta (tipo de pago, totales, comisiones...), cambiar el estado,
    comentarios del equipo y anular la compra una vez devuelto el dinero. */
@@ -25,7 +27,7 @@ const Seccion = ({ titulo, children }) => (
     </Box>
 )
 
-export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onComentar, onAnularCompra, onCopiado, anterior, siguiente }) {
+export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onComentar, onAnularCompra, onCopiado, onDocumentos, codigoEvento, anterior, siguiente }) {
     const [estado, setEstado] = useState("Pendiente")
     const [nota, setNota] = useState("")
     const [comentario, setComentario] = useState("")
@@ -126,6 +128,31 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                         </Alert>
                     ) : null}
                     {s.compra_anulada && s.anulacion_detalle ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>{s.anulacion_detalle}</Typography> : null}
+                </Seccion>
+
+                <Seccion titulo="Documentos para firmar">
+                    {(() => { const d = resumenDocs(s); return (
+                        <>
+                            <Box display="flex" gap={1} alignItems="center" flexWrap="wrap" mb={1}>
+                                <Chip size="small" color={d.color} label={d.texto} />
+                                {s.docs_enviado_en ? <Typography variant="caption" color="text.secondary">{formatearFecha(s.docs_enviado_en)}</Typography> : null}
+                                <Chip size="small" color={d.recibidos ? "success" : "default"} variant={d.recibidos ? "filled" : "outlined"} label={d.recibidos ? `Subió ${d.recibidos} de 3 archivos` : "El cliente aún no sube archivos"} />
+                                <Box flexGrow={1} />
+                                <Button size="small" variant="outlined" onClick={() => onDocumentos && onDocumentos(s)}>{s.docs_estado ? "Reenviar / enviar otros documentos" : "Enviar documentos para firmar"}</Button>
+                            </Box>
+                            {s.docs_detalle ? <Alert severity="warning" sx={{ mb: 1 }}>{s.docs_detalle}</Alert> : null}
+                            {(s.docs_nombres || []).length ? <Typography variant="body2" color="text.secondary" mb={1}>Enviados: {s.docs_nombres.join(", ")}</Typography> : null}
+                        </>) })()}
+                    {(s.archivos || []).map((a) => (
+                        <Box key={a.id} display="flex" alignItems="center" gap={1} py={0.5} flexWrap="wrap">
+                            <span>📎 {a.nombre}</span>
+                            <Typography variant="caption" color="text.secondary">{tamanoLegible(a.tamano)} · {formatearFecha(a.fecha)}</Typography>
+                            <Box flexGrow={1} />
+                            <Button size="small" onClick={() => AbrirArchivoCliente(codigoEvento, a.id, a.nombre, false)}>Ver</Button>
+                            <Button size="small" onClick={() => AbrirArchivoCliente(codigoEvento, a.id, a.nombre, true)}>Descargar</Button>
+                        </Box>
+                    ))}
+                    {s.docs_link ? <Button size="small" sx={{ mt: 0.5 }} startIcon={<ContentCopyIcon fontSize="small" />} onClick={() => copiar(s.docs_link, "Enlace del cliente")}>Copiar el enlace privado del cliente (para mandarlo por WhatsApp)</Button> : null}
                 </Seccion>
 
                 <Seccion titulo={`Comentarios del equipo (${(s.comentarios || []).length})`}>
