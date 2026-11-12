@@ -109,6 +109,7 @@ let color = {
   "PROCESO": "secondary",
   "PROXIMO": "info",
   "CANCELADO": "danger",
+  "FINALIZADO": "dark",
   "EXPIRO": "warning"
 }
 export const columnPublicidad = [

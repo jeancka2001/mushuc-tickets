@@ -53,7 +53,7 @@ const EventosViews = () => {
   const seccionProceso = eventoslista.filter((e) => (e.estado || '').toUpperCase() === 'PROCESO')
   const seccionOtros = eventoslista.filter((e) => {
     const estado = (e.estado || '').toUpperCase()
-    if (estado === 'CANCELADO') return true
+    if (estado === 'CANCELADO' || estado === 'FINALIZADO') return true
     return (estado === 'ACTIVO' || estado === 'PROXIMO') && esFinalizado(e)
   })
 
@@ -103,11 +103,12 @@ const EventosViews = () => {
       // Las 4 consultas son independientes entre si -- antes se pedian una
       // por una con await secuencial (4 round-trips en serie, "se demora
       // mucho" reportado en el panel). Promise.all las dispara juntas.
-      const [lista, lsyt, proximos, cancelados] = await Promise.all([
+      const [lista, lsyt, proximos, cancelados, finalizados] = await Promise.all([
         ListarEventos("ACTIVO"),
         EventosActivos("PROCESO"),
         EventosActivos("PROXIMO"),
         EventosActivos("CANCELADO"),
+        EventosActivos("FINALIZADO"),
       ])
 
       console.log("[EventosViews][GetEventos] respuestas", {
@@ -133,7 +134,7 @@ const EventosViews = () => {
         }
       })
 
-      if (sesionExpiro(lista, lsyt, proximos, cancelados)) {
+      if (sesionExpiro(lista, lsyt, proximos, cancelados, finalizados)) {
         avisarSesionExpirada()
         return
       }
@@ -143,8 +144,9 @@ const EventosViews = () => {
         const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
         const eventosProximos = Array.isArray(proximos?.data) ? proximos.data : []
         const eventosCancelados = Array.isArray(cancelados?.data) ? cancelados.data : []
+        const eventosFinalizados = Array.isArray(finalizados?.data) ? finalizados.data : []
 
-        dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosProximos, ...eventosCancelados].sort(sorter) }))
+        dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosProximos, ...eventosCancelados, ...eventosFinalizados].sort(sorter) }))
       }
     } catch (error) {
       logWithCallback(error)
@@ -161,13 +163,14 @@ const EventosViews = () => {
     else
       try {
         const elimina = await EliminarEvento(codigo)
-        const [lista, lsyt, proximos, cancelados] = await Promise.all([
+        const [lista, lsyt, proximos, cancelados, finalizados] = await Promise.all([
           ListarEventos("ACTIVO"),
           EventosActivos("PROCESO"),
           EventosActivos("PROXIMO"),
           EventosActivos("CANCELADO"),
+          EventosActivos("FINALIZADO"),
         ])
-        if (sesionExpiro(lista, lsyt, proximos, cancelados)) {
+        if (sesionExpiro(lista, lsyt, proximos, cancelados, finalizados)) {
           avisarSesionExpirada()
           return
         }
@@ -176,7 +179,8 @@ const EventosViews = () => {
           const eventosProceso = Array.isArray(lsyt?.data) ? lsyt.data : []
           const eventosProximos = Array.isArray(proximos?.data) ? proximos.data : []
           const eventosCancelados = Array.isArray(cancelados?.data) ? cancelados.data : []
-          dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosProximos, ...eventosCancelados].sort(sorter) }))
+          const eventosFinalizados = Array.isArray(finalizados?.data) ? finalizados.data : []
+          dispatch(ObtenerEveNtis({ eventos: [...eventosActivos.filter((e) => e.codigoEvento != "001"), ...eventosProceso, ...eventosProximos, ...eventosCancelados, ...eventosFinalizados].sort(sorter) }))
           //setEventos([...lista.data])
           successDelete()
           dispatch(setToastes({ show: true, message: 'Evento Eliminado con éxito', color: 'bg-success', estado: 'Correcto' }))

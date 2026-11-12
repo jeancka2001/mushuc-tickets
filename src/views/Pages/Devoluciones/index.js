@@ -3,7 +3,7 @@ import { ResumenDevoluciones } from "utils/DevolucionQuery";
 import ListaEventos from "./ListaEventos";
 
 // Admin > Devoluciones: eventos (tambien los cancelados). Desde aqui se habilita la pagina de devolucion de cada uno.
-const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO"]
+const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO", "FINALIZADO"]
 // Los cancelados primero: son los que normalmente piden devolucion
 const ordenar = (a, b) => (b.estado === "CANCELADO") - (a.estado === "CANCELADO") || String(b.fechaConcierto).localeCompare(String(a.fechaConcierto))
 const habilitada = (r) => !!(r && r.activo && !r.vencida)

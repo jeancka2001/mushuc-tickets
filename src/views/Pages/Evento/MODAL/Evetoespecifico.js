@@ -1020,6 +1020,7 @@ console.log("descargando", id);
         "ACTIVO": "success",
         "PROCESO": "secondary",
         "CANCELADO": "danger",
+        "FINALIZADO": "dark",
         "PROXIMO": "info"
     }
 
@@ -1721,6 +1722,7 @@ console.log("descargando", id);
                                 {evento.codigoEvento !== "CANCELAR" && (
                                     <button className="btn btn-danger txt-white" onClick={() => successAlert("CANCELADO")}>CANCELAR</button>
                                 )}
+                                <button className="btn btn-dark txt-white" title="El evento ya terminó (no es cancelado ni está en proceso): sale de las ventas y pasa a Eventos pasados" onClick={() => successAlert("FINALIZADO")}>FINALIZAR</button>
                                 <button className="btn btn-outline-primary txt-white" onClick={() => setShowImagenRef(v => !v)}>
                                     Añadir imagen referencial
                                 </button>

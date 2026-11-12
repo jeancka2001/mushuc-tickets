@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Modal } from "react-bootstrap"
 import { ActualizarOrdenEventos } from "utils/Querypanel"
 
-const ESTADOS_PAGINA = ["ACTIVO", "PROXIMO", "PROCESO", "CANCELADO"]
+const ESTADOS_PAGINA = ["ACTIVO", "PROXIMO", "PROCESO", "CANCELADO", "FINALIZADO"]
 
 // Deja el orden manual guardado en dos listas independientes -- la pagina
 // (publica/admin, agrupada por estado) y el bot de WhatsApp (agrupado por

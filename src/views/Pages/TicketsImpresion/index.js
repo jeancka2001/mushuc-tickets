@@ -12,7 +12,7 @@ import { EventosActivos } from "utils/Querypanel";
 import { ListarDisenosBoleto } from "utils/DisenoBoletoQuery";
 
 // Admin > Tickets: eventos con el diseno de su boleto impreso. Desde aqui se entra al editor.
-const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO"];
+const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO", "FINALIZADO"];
 const finalizado = (ev) => !(new Date(`${ev?.fechaConcierto || ""} 23:59:59`) > new Date())
 
 const formatearFecha = (valor) => {

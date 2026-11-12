@@ -42,10 +42,9 @@ export const ObtenerEventoPorCodigo = async (codigoEvento) => {
 }
 export const ListarEventosFinalizados = async () => {
     try {
-        const { data } = await axios.get("https://api.t-ickets.com/ms_login/listareventos/CANCELADO/", {
-            headers: getHeadersWithUserContext()
-        })
-        return data.data
+        const pedir = (estado) => axios.get("https://api.t-ickets.com/ms_login/listareventos/" + estado + "/", { headers: getHeadersWithUserContext() }).then((r) => (Array.isArray(r.data?.data) ? r.data.data : [])).catch(() => [])
+        const [cancelados, finalizados] = await Promise.all([pedir("CANCELADO"), pedir("FINALIZADO")])
+        return [...cancelados, ...finalizados]
     } catch (error) {
         return error;
 

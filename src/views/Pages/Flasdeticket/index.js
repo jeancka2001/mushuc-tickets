@@ -697,8 +697,12 @@ const IndexFlas = () => {
     try {
       // El slider de "Eventos Pasados" ahora es <EventosPasados> (Swiper); ya
       // no se inicializa slick sobre .logos-slider aca.
-      const { data } = await AxioBoleteria.get("listareventos/CANCELADO/")
-      setEventosCancelados(data.data)
+      // "Eventos pasados": los cancelados y los finalizados (los finalizados solo salen si el servidor ya conoce ese estado)
+      const [cancelados, finalizados] = await Promise.all([
+        AxioBoleteria.get("listareventos/CANCELADO/"),
+        AxioBoleteria.get("listareventos/FINALIZADO/").catch(() => ({ data: { data: [] } })),
+      ])
+      setEventosCancelados([...(Array.isArray(cancelados.data.data) ? cancelados.data.data : []), ...(Array.isArray(finalizados.data.data) ? finalizados.data.data : [])])
     } catch (error) {
       logWithCallback(error)
     }
@@ -947,7 +951,9 @@ const IndexFlas = () => {
     const codigoLink = params.get("evento")
     if (!codigoLink) return
     ObtenerEventoPorCodigo(codigoLink).then((res) => {
-      if (res && res.success && res.data) {
+      if (res && res.success && res.data && String(res.data.estado || "").toUpperCase() === "FINALIZADO") {
+        usedispatch(setToastes({ show: true, message: 'Este evento ya finalizó', color: 'bg-warning', estado: 'Evento finalizado' }))
+      } else if (res && res.success && res.data) {
         agregarEventoPorLinkSiFalta(res.data)
       } else {
         usedispatch(setToastes({
@@ -1022,7 +1028,8 @@ const IndexFlas = () => {
     )
     if (yaEstaEnListado) return
     ObtenerEventoPorCodigo(hash).then((res) => {
-      if (res && res.success && res.data) {
+      // Un evento finalizado no se vende: no se agrega a la lista aunque entren con su link
+      if (res && res.success && res.data && String(res.data.estado || "").toUpperCase() !== "FINALIZADO") {
         agregarEventoPorLinkSiFalta(res.data)
       }
     }).catch((error) => logWithCallback(error))

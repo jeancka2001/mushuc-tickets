@@ -12,8 +12,8 @@ import { EventosActivos } from "utils/Querypanel";
 /* Lista de eventos del panel (Devoluciones y Rifa / Sorteo): buscar, filtrar por estado del evento y por el estado propio del modulo,
    ver de un vistazo si esta habilitado y entrar a gestionarlo. Cada modulo pone sus filtros y sus etiquetas. */
 
-const COLOR_ESTADO = { ACTIVO: "success", PROCESO: "info", PROXIMO: "warning", CANCELADO: "error" }
-const NOMBRE_ESTADO = { ACTIVO: "Activo", PROCESO: "En proceso", PROXIMO: "Próximo", CANCELADO: "Cancelado" }
+const COLOR_ESTADO = { ACTIVO: "success", PROCESO: "info", PROXIMO: "warning", CANCELADO: "error", FINALIZADO: "default" }
+const NOMBRE_ESTADO = { ACTIVO: "Activo", PROCESO: "En proceso", PROXIMO: "Próximo", CANCELADO: "Cancelado", FINALIZADO: "Finalizado" }
 
 export default function ListaEventos({ titulo, descripcion, permitido, sinAcceso, estadosCarga, ordenar, cargarResumen, describir, filtros, boton, vacio }) {
     const navigate = useNavigate()
