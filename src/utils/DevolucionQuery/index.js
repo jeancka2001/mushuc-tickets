@@ -56,3 +56,5 @@ export const DescargarPlantillaPublica = async (token, id, nombre) => {
     const r = await axios.get(`${BASE}/docs/descargar`, { headers: headers(), params: { token, id }, responseType: "blob" })
     guardarBlob(r.data, nombre)
 }
+// Panel: { success, data: { [codigoEvento]: { activo, vencida, total, por_revisar } } }
+export const ResumenDevoluciones = async () => (await axios.get(`${BASE}/resumen`, { headers: headers() })).data

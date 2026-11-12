@@ -28,3 +28,5 @@ export const SacarNumero = async (codigoEvento) => (await axios.post(`${BASE}/sa
 export const SorteoAdmin = async (codigoEvento) => (await axios.get(`${BASE}/admin`, { headers: headers(), params: { codigoEvento } })).data
 export const GuardarSorteo = async (codigoEvento, config) => (await axios.post(`${BASE}/config`, { codigoEvento, ...config }, { headers: headers() })).data
 export const AnularResultado = async (codigoEvento, id) => (await axios.post(`${BASE}/anular`, { codigoEvento, id }, { headers: headers() })).data
+// Panel: { success, data: { [codigoEvento]: { activo, sorteados } } }
+export const ResumenSorteos = async () => (await axios.get(`${BASE}/resumen`, { headers: headers() })).data

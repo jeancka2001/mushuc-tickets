@@ -133,6 +133,9 @@ function DevolucionEvento({ codigoEvento }) {
     if (errorCarga) return <div className="dev-pagina"><main className="dev-cuerpo dev-cuerpo--angosto"><h1>Devolución</h1><p className="dev-suave">{errorCarga}</p><Link to="/devolucion">Ver devoluciones habilitadas</Link></main></div>
     if (!info) return <div className="dev-pagina"><main className="dev-cuerpo dev-cuerpo--angosto"><p className="dev-suave">Cargando…</p></main></div>
 
+    // Devolucion apagada: esa pagina no existe para el publico (no se muestra el evento); solo se ofrece la lista de las que si estan habilitadas
+    if (info.apagada) return <div className="dev-pagina"><main className="dev-cuerpo dev-cuerpo--angosto"><h1>Esta página no está disponible</h1><p className="dev-suave">No hay devoluciones habilitadas para este evento.</p><Link to="/devolucion">Ver devoluciones habilitadas</Link></main></div>
+
     return (
         <div className="dev-pagina">
             <Cabecera evento={info.evento} />
