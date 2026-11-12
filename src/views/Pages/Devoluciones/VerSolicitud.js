@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, Menu, MenuItem, Table, TableBody, TableCell, TableRow, TextField, Typography,
+    Alert, Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle, Divider, MenuItem, Table, TableBody, TableCell, TableRow, TextField, Typography,
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { AYUDA_ESTADO, COLOR, ESTADOS, dinero, etiqueta, formatearFecha, resumenDocs } from "./estados";
 import { BlobArchivoCliente, guardarBlob } from "utils/DevolucionQuery";
+import { buscarcliente } from "utils/Querypanelsigui";
 import { tamanoLegible } from "utils/archivoBase64";
 import VisorArchivo from "./VisorArchivo";
 import { IconoArchivo } from "./DocumentosFirma";
@@ -38,7 +39,8 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
     const [guardando, setGuardando] = useState(false)
     const [comentando, setComentando] = useState(false)
     const [visor, setVisor] = useState(-1)
-    const [menuCompra, setMenuCompra] = useState(null)
+    const [yendo, setYendo] = useState(false)
+    const [errorIr, setErrorIr] = useState("")
     const navigate = useNavigate()
     const id = solicitud?.id
     // Al abrir otra solicitud (o al guardarse una) se vuelve a cargar su estado y su nota
@@ -46,11 +48,20 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
     if (!solicitud) return null
     const s = solicitud
     const sinGuardar = estado !== s.estado || (nota || "") !== (s.nota || "")
-    // Compras con usuario: "Ir a compra" abre el perfil del usuario que la hizo
-    const conUsuario = (s.ventas || []).filter((v) => v.id_usuario)
-    const perfiles = [...new Map(conUsuario.map((v) => [v.id_usuario, v])).values()]
-    const irPerfil = (v) => navigate(`/admin/usuario/${v.id_usuario}`)
-    const irACompra = (e) => { if (perfiles.length === 1) irPerfil(perfiles[0]); else setMenuCompra(e.currentTarget) }
+    // "Ir a compra": igual que el buscador del panel, se busca al cliente por su cedula y se abre su pagina (ahi estan sus compras)
+    const irACompra = async () => {
+        setYendo(true); setErrorIr("")
+        try {
+            const r = await buscarcliente({ cedula: String(s.cedula || "").trim(), email: "" })
+            if (r?.data?.nombreCompleto != null && r.data.id) {
+                sessionStorage.setItem("Suscritorid", JSON.stringify(r.data))
+                navigate("/admin/suscritor/" + r.data.id)
+                return
+            }
+            setErrorIr("No se encontró un cliente registrado con la cédula " + s.cedula + ".")
+        } catch (_e) { setErrorIr("No se pudo abrir al cliente. Inténtalo de nuevo.") }
+        setYendo(false)
+    }
     const pendientesAnular = (s.ventas || []).length ? (s.ventas || []).some((v) => v.estado_pago !== "Anulado") : !s.compra_anulada
     const puedeAnular = s.estado === "Devuelta" && !s.compra_anulada && pendientesAnular && !sinGuardar
     const copiar = (texto, que) => navigator.clipboard?.writeText(String(texto)).then(() => onCopiado && onCopiado(`${que} copiado.`))
@@ -67,6 +78,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                 <Button size="small" disabled={!siguiente} onClick={() => siguiente && siguiente()}>Siguiente ›</Button>
             </DialogTitle>
             <DialogContent dividers>
+                {errorIr ? <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setErrorIr("")}>{errorIr}</Alert> : null}
                 <Box display="grid" gap={3} sx={{ gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
                     <Box>
                         <Seccion titulo="Cliente">
@@ -217,10 +229,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onC
                     onClick={async () => { if (!window.confirm(`¿Marcar la solicitud ${s.codigo} como Resuelto?`)) return; setGuardando(true); await onGuardarEstado(s, "Devuelta", nota); setGuardando(false) }}>
                     {s.estado === "Devuelta" ? "Ya está resuelto" : "Cambiar a Resuelto"}
                 </Button>
-                <Button variant="outlined" disabled={!perfiles.length} onClick={irACompra}>Ir a compra</Button>
-                <Menu anchorEl={menuCompra} open={Boolean(menuCompra)} onClose={() => setMenuCompra(null)}>
-                    {perfiles.map((v) => <MenuItem key={v.id_usuario} onClick={() => { setMenuCompra(null); irPerfil(v) }}>Perfil del usuario {v.id_usuario} · compra {v.id}</MenuItem>)}
-                </Menu>
+                <Button variant="outlined" disabled={yendo} onClick={irACompra}>{yendo ? "Abriendo…" : "Ir a compra"}</Button>
                 <Button variant="outlined" color="error" disabled={!puedeAnular} onClick={() => onAnularCompra(s)}
                     title={s.compra_anulada ? "La compra ya está anulada" : s.estado !== "Devuelta" ? "Primero cambia la solicitud a Resuelto" : sinGuardar ? "Guarda los cambios primero" : ""}>
                     {s.compra_anulada ? "Compra anulada" : "Anular compra"}
