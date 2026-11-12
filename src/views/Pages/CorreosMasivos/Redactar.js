@@ -223,6 +223,7 @@ export default function Redactar({ inicio, onEnviado, notificar }) {
                     <Box display="flex" gap={1.5} flexWrap="wrap" alignItems="center" mt={2.5}>
                         <TextField select size="small" label="Velocidad" value={pausa} onChange={(e) => setPausa(Number(e.target.value))} sx={{ minWidth: 220 }}>
                             <MenuItem value={800}>Rápido (0,8 s entre correos)</MenuItem>
+                            <MenuItem value={2000}>Como tu script (2 s entre correos)</MenuItem>
                             <MenuItem value={1500}>Normal (1,5 s)</MenuItem>
                             <MenuItem value={3000}>Lento (3 s)</MenuItem>
                             <MenuItem value={6000}>Muy lento (6 s)</MenuItem>

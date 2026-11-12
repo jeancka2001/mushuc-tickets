@@ -72,7 +72,16 @@ function Detalle({ id, onCerrar, notificar }) {
                             <Typography variant="caption" color="text.secondary">{fecha(c.creado_en)} · {quien(c.audiencia)}</Typography>
                         </Box>
                         {c.nota ? <Alert severity={c.estado === "Pausada" ? "warning" : "info"} sx={{ mb: 1 }}>{c.nota}</Alert> : null}
-                        {!c.es_prueba ? <LinearProgress variant="determinate" value={c.total ? (hechos / c.total) * 100 : 0} sx={{ mb: 1, height: 8, borderRadius: 4 }} /> : null}
+                        {!c.es_prueba ? (
+                            <Box mb={1.5}>
+                                <Box display="flex" justifyContent="space-between" mb={0.5}>
+                                    <Typography variant="body2"><b>{hechos}</b> de <b>{c.total}</b> procesados ({c.total ? Math.round((hechos / c.total) * 100) : 0} %)</Typography>
+                                    {r.Pendiente > 0 && c.estado === "Enviando" ? <Typography variant="caption" color="text.secondary">Faltan {r.Pendiente} · unos {Math.max(1, Math.ceil((r.Pendiente * (c.pausa_ms || 1500)) / 60000))} min</Typography> : null}
+                                </Box>
+                                <LinearProgress variant="determinate" value={c.total ? (hechos / c.total) * 100 : 0} sx={{ height: 10, borderRadius: 5 }} />
+                                {c.estado === "Enviando" && c.activa ? <Typography variant="caption" color="text.secondary">Se sigue enviando aunque cierres esta página.</Typography> : null}
+                            </Box>
+                        ) : null}
                         <Box display="flex" gap={1} flexWrap="wrap" mb={1.5}>
                             {["Enviado", "Rechazado", "Error", "Pendiente"].map((e) => (
                                 <Chip key={e} clickable color={estado === e ? COLOR_ENVIO[e] : "default"} variant={estado === e ? "filled" : "outlined"} label={`${e}: ${r[e]}`} onClick={() => { setEstado(estado === e ? "" : e); setPagina(1) }} />
@@ -132,7 +141,7 @@ export default function Historial({ notificar, abrirId, onAbierto }) {
         <>
             <TableContainer component={Paper} variant="outlined">
                 <Table size="small">
-                    <TableHead><TableRow><TableCell>#</TableCell><TableCell>Asunto</TableCell><TableCell>A quién</TableCell><TableCell>Estado</TableCell><TableCell align="right">Enviados</TableCell><TableCell align="right">Rechazados</TableCell><TableCell align="right">Errores</TableCell><TableCell align="right">Pendientes</TableCell><TableCell>Fecha</TableCell><TableCell /></TableRow></TableHead>
+                    <TableHead><TableRow><TableCell>#</TableCell><TableCell>Asunto</TableCell><TableCell>A quién</TableCell><TableCell>Estado</TableCell><TableCell sx={{ minWidth: 150 }}>Avance</TableCell><TableCell align="right">Enviados</TableCell><TableCell align="right">Rechazados</TableCell><TableCell align="right">Errores</TableCell><TableCell align="right">Pendientes</TableCell><TableCell>Fecha</TableCell><TableCell /></TableRow></TableHead>
                     <TableBody>
                         {lista.map((c) => (
                             <TableRow key={c.id} hover>
@@ -140,12 +149,15 @@ export default function Historial({ notificar, abrirId, onAbierto }) {
                                 <TableCell sx={{ maxWidth: 260, overflowWrap: "anywhere" }}>{c.es_prueba ? <Chip size="small" label="Prueba" sx={{ mr: 0.5 }} /> : null}{c.asunto}</TableCell>
                                 <TableCell>{quien(c.audiencia)}</TableCell>
                                 <TableCell><Chip size="small" color={COLOR_ESTADO[c.estado]} label={c.estado === "Enviando" && !c.activa ? "Detenida" : c.estado} /></TableCell>
+                                <TableCell>{c.es_prueba ? "—" : (
+                                    <Box><Typography variant="caption">{c.enviados + c.rechazados + c.errores} de {c.total}</Typography>
+                                        <LinearProgress variant="determinate" value={c.total ? ((c.enviados + c.rechazados + c.errores) / c.total) * 100 : 0} sx={{ height: 6, borderRadius: 3 }} /></Box>)}</TableCell>
                                 <TableCell align="right">{c.enviados}</TableCell><TableCell align="right">{c.rechazados}</TableCell><TableCell align="right">{c.errores}</TableCell><TableCell align="right">{c.pendientes}</TableCell>
                                 <TableCell>{fecha(c.creado_en)}</TableCell>
                                 <TableCell><Button size="small" onClick={() => setVer(c.id)}>Ver</Button></TableCell>
                             </TableRow>
                         ))}
-                        {!lista.length ? <TableRow><TableCell colSpan={10}>Todavía no se ha enviado ningún correo.</TableCell></TableRow> : null}
+                        {!lista.length ? <TableRow><TableCell colSpan={11}>Todavía no se ha enviado ningún correo.</TableCell></TableRow> : null}
                     </TableBody>
                 </Table>
             </TableContainer>
