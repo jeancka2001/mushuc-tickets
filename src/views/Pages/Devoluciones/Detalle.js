@@ -12,7 +12,7 @@ import VisibilityIcon from "@mui/icons-material/Visibility";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import { puedoVer } from "utils/permisosPaginas";
 import {
-    AnularCompraDevolucion, CambiarEstadoDevolucion, CambiarEstadoMasivo, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, mensajeDevolucion,
+    AnularCompraDevolucion, CambiarEstadoDevolucion, CambiarEstadoMasivo, ComentarDevolucion, DevolucionAdmin, GuardarDevolucion, ResolverDevolucion, mensajeDevolucion,
 } from "utils/DevolucionQuery";
 import { solicitudesACsv } from "./csv";
 import { AYUDA_ESTADO, COLOR, ESTADOS, coincideDocs, dinero, etiqueta, FILTROS_DOCS, formatearFecha, resumenDocs } from "./estados";
@@ -133,7 +133,7 @@ export default function DevolucionDetalle() {
     useEffect(() => { if (permitido) cargar() }, [permitido, cargar])
 
     // Los correos de documentos salen en segundo plano (uno por uno): mientras haya alguno "Pendiente" se vuelve a consultar solo
-    const hayPendientes = (datos?.solicitudes || []).some((x) => x.docs_estado === "Pendiente")
+    const hayPendientes = (datos?.solicitudes || []).some((x) => x.docs_estado === "Pendiente" || x.res_correo_estado === "Pendiente")
     useEffect(() => {
         if (!hayPendientes) return undefined
         let veces = 0 // tope: si un envio se quedo trabado, no se consulta para siempre
@@ -163,6 +163,19 @@ export default function DevolucionDetalle() {
             await cargar(true)
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo actualizar") })
+        }
+    }
+
+    // Resolver: pasa a Resuelto con valor, comprobante y aviso por correo opcionales. Devuelve true si salio bien o el texto del problema.
+    const resolver = async (s, datos) => {
+        try {
+            const r = await ResolverDevolucion(codigoEvento, s.id, datos)
+            if (!r?.success) return r?.message || "No se pudo completar"
+            setMensaje({ tipo: "success", texto: `${s.codigo} está resuelto${datos.notificar ? ". Se está enviando el aviso al cliente (pulsa Actualizar para ver el resultado)" : ""}.` })
+            await cargar(true)
+            return true
+        } catch (err) {
+            return mensajeDevolucion(err, "No se pudo completar. Revisa tu conexión e inténtalo de nuevo.")
         }
     }
 
@@ -337,6 +350,7 @@ export default function DevolucionDetalle() {
                                 <TableCell>
                                     <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Resuelto ✓" : etiqueta(s.estado)} />
                                     {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}
+                                    {s.estado === "Devuelta" && s.res_correo_estado ? <Chip size="small" variant="outlined" color={s.res_correo_estado === "Enviado" ? "success" : s.res_correo_estado === "Pendiente" ? "info" : "warning"} label={s.res_correo_estado === "Enviado" ? "Cliente avisado" : s.res_correo_estado === "Pendiente" ? "Avisando…" : "Aviso falló"} sx={{ ml: 0.5, mt: 0.5 }} /> : null}
                                     {(() => { const d = resumenDocs(s); return (
                                         <Box mt={0.5} display="flex" gap={0.5} flexWrap="wrap">
                                             <Chip size="small" variant="outlined" color={d.color} label={d.texto} />
@@ -353,7 +367,7 @@ export default function DevolucionDetalle() {
                 </Table>
             </TableContainer>
 
-            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onComentar={comentar} onAnularCompra={setAnulando} onActualizar={() => cargar(true)} actualizando={actualizando} onDocumentos={(s, nueva) => setDocs({ ids: [s.id], nuevaRonda: !!nueva })} codigoEvento={codigoEvento}
+            <VerSolicitud solicitud={viendo} onCerrar={() => setViendoId(null)} onGuardarEstado={cambiarEstado} onResolver={resolver} onComentar={comentar} onAnularCompra={setAnulando} onActualizar={() => cargar(true)} actualizando={actualizando} onDocumentos={(s, nueva) => setDocs({ ids: [s.id], nuevaRonda: !!nueva })} codigoEvento={codigoEvento}
                 onCopiado={(texto) => setMensaje({ tipo: "success", texto })}
                 anterior={indiceVer > 0 ? () => setViendoId(visibles[indiceVer - 1].id) : null}
                 siguiente={indiceVer >= 0 && indiceVer < visibles.length - 1 ? () => setViendoId(visibles[indiceVer + 1].id) : null} />

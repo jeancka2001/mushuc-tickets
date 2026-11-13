@@ -56,6 +56,12 @@ export const guardarBlob = (blob, nombre) => {
 export const DocsPublico = async (token) => (await axios.get(`${BASE}/docs/publico`, { headers: headers(), params: { token } })).data
 // El cliente entrega todo de una vez: archivos = [{ nombre, datos(base64) }]
 export const EntregarArchivosCliente = async (token, archivos) => (await axios.post(`${BASE}/docs/entregar`, { token, archivos }, { headers: headers(), timeout: 120000 })).data
+// Resolver: pasa la solicitud a Resuelto; datos = { nota, monto, mensaje, notificar, comprobantes: [{ nombre, datos(base64) }] }
+export const ResolverDevolucion = async (codigoEvento, id, datos) => (await axios.post(`${BASE}/resolver`, { codigoEvento, id, ...datos }, { headers: headers(), timeout: 120000 })).data
+export const BlobComprobante = (codigoEvento, id) => pedirBlob(`${BASE}/resuelto/archivo`, { codigoEvento, id })
+// Pagina privada del cliente con su comprobante
+export const ResueltoPublico = async (token) => (await axios.get(`${BASE}/resuelto/publico`, { headers: headers(), params: { token } })).data
+export const BlobComprobantePublico = async (token, id) => (await axios.get(`${BASE}/resuelto/comprobante`, { headers: headers(), params: { token, id }, responseType: "blob" })).data
 export const DescargarPlantillaPublica = async (token, id, nombre, compra) => {
     const r = await axios.get(`${BASE}/docs/descargar`, { headers: headers(), params: { token, id, ...(compra ? { compra } : {}) }, responseType: "blob" })
     guardarBlob(r.data, nombre)

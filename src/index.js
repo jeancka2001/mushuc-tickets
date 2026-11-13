@@ -46,6 +46,7 @@ const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Vent
 const SorteoPage = Loadable(lazy(() => import("views/Pages/SorteoPublico/index")))
 const DevolucionPage = Loadable(lazy(() => import("views/Pages/Devolucion/index")))
 const DevolucionDocumentosPage = Loadable(lazy(() => import("views/Pages/Devolucion/Documentos")))
+const DevolucionComprobantePage = Loadable(lazy(() => import("views/Pages/Devolucion/Comprobante")))
 const AsignarAsientoPage = Loadable(lazy(() => import("views/Pages/AsignarAsiento/index")))
 const root = ReactDOM.createRoot(document.getElementById("root"));
 // PERF: Handsontable (~700 KB) ya no se registra aca para toda la app; solo lo
@@ -105,6 +106,7 @@ root.render(
         <Route path="/asignar-asiento/:cedula/:token" element={<AsignarAsientoPage />} />
         <Route path="/devolucion" element={<DevolucionPage />} />
         <Route path="/devolucion/documentos/:token" element={<DevolucionDocumentosPage />} />
+        <Route path="/devolucion/comprobante/:token" element={<DevolucionComprobantePage />} />
         <Route path="/devolucion/:codigoEvento" element={<DevolucionPage />} />
         <Route path="/sorteo" element={<SorteoPage />} />
         <Route path="/sorteo/:codigoEvento" element={<SorteoPage />} />
