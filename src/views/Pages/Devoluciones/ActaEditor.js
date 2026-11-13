@@ -29,6 +29,18 @@ export default function ActaEditor({ codigoEvento, doc, duplicar, modelo, marcad
         cambiar("texto", cfg.texto.slice(0, a) + marca + cfg.texto.slice(b))
         setTimeout(() => { el.focus(); el.setSelectionRange(a + marca.length, a + marca.length) }, 0)
     }
+    // Negrita: envuelve lo seleccionado con ** (si no hay seleccion, deja ** ** para escribir en medio); si ya estaba en negrita, la quita
+    const negrita = () => {
+        const el = area.current
+        if (!el) return
+        const a = el.selectionStart; const b = el.selectionEnd
+        const t = cfg.texto
+        const yaNegrita = a >= 2 && t.slice(a - 2, a) === "**" && t.slice(b, b + 2) === "**"
+        const nuevo = yaNegrita ? t.slice(0, a - 2) + t.slice(a, b) + t.slice(b + 2) : t.slice(0, a) + "**" + t.slice(a, b) + "**" + t.slice(b)
+        const ini = yaNegrita ? a - 2 : a + 2
+        cambiar("texto", nuevo)
+        setTimeout(() => { el.focus(); el.setSelectionRange(ini, ini + (b - a)) }, 0)
+    }
     const guardar = async () => {
         if (!nombre.trim()) { setAviso("Ponle un nombre al documento."); return }
         if (!cfg.texto.trim()) { setAviso("El texto del documento está vacío."); return }
@@ -75,7 +87,10 @@ export default function ActaEditor({ codigoEvento, doc, duplicar, modelo, marcad
 
                     <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} mb={0.5}>
                         <Typography variant="subtitle2">Texto del documento</Typography>
-                        <Button size="small" onClick={() => { if (!cfg.texto.trim() || window.confirm("Se reemplaza el texto actual por el modelo de acta. ¿Continuar?")) cambiar("texto", modelo || "") }}>Usar el modelo de acta</Button>
+                        <Box display="flex" gap={0.5}>
+                            <Tooltip title="Selecciona un texto y pulsa para ponerlo en negrita (queda entre **dos asteriscos**)"><Button size="small" variant="outlined" onClick={negrita} sx={{ minWidth: 36, fontWeight: 800 }} aria-label="Negrita">B</Button></Tooltip>
+                            <Button size="small" onClick={() => { if (!cfg.texto.trim() || window.confirm("Se reemplaza el texto actual por el modelo de acta. ¿Continuar?")) cambiar("texto", modelo || "") }}>Usar el modelo de acta</Button>
+                        </Box>
                     </Box>
                     <Box display="flex" gap={0.5} flexWrap="wrap" mb={1} aria-label="Marcadores disponibles">
                         {(marcadores || []).map((m) => (
@@ -85,7 +100,7 @@ export default function ActaEditor({ codigoEvento, doc, duplicar, modelo, marcad
                     <TextField fullWidth multiline minRows={12} maxRows={22} value={cfg.texto} onChange={(e) => cambiar("texto", e.target.value)} inputRef={area}
                         inputProps={{ maxLength: 20000, style: { fontFamily: "Consolas, monospace", fontSize: 13 } }} />
                     <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                        Toca un marcador para insertarlo donde está el cursor. Formato: <code># Título</code> (centrado), <code>## Subtítulo</code> (negrita), <code>- punto</code> (viñeta), <code>---pagina---</code> (salto de página); una línea en blanco separa los párrafos.
+                        Toca un marcador para insertarlo donde está el cursor. Formato: <code># Título</code> (centrado), <code>## Subtítulo</code> (negrita), <code>- punto</code> (viñeta), <code>**palabra**</code> (negrita, también sirve con un marcador: <code>{"**{{nombre}}**"}</code>), <code>---pagina---</code> (salto de página); una línea en blanco separa los párrafos.
                     </Typography>
                     {sinMarcas ? <Alert severity="warning" sx={{ mt: 1 }}>El texto no tiene ningún marcador: todos los clientes recibirían el mismo documento.</Alert> : null}
                 </DialogContent>
