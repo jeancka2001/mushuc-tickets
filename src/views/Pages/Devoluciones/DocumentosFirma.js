@@ -3,12 +3,16 @@ import {
     Alert, Box, Button, Checkbox, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, Table, TableBody, TableCell, TableRow, TextField, Tooltip, Typography,
 } from "@mui/material";
 import DeleteOutlineIcon from "@mui/icons-material/DeleteOutline";
+import AutoFixHighOutlinedIcon from "@mui/icons-material/AutoFixHighOutlined";
+import EditOutlinedIcon from "@mui/icons-material/EditOutlined";
+import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import PictureAsPdfOutlinedIcon from "@mui/icons-material/PictureAsPdfOutlined";
 import ImageOutlinedIcon from "@mui/icons-material/ImageOutlined";
 import { BlobPlantilla, BorrarPlantilla, DocsPlantillas, EnviarDocumentos, SubirPlantilla, mensajeDevolucion } from "utils/DevolucionQuery";
 import { archivoABase64, tamanoLegible } from "utils/archivoBase64";
 import VisorArchivo from "./VisorArchivo";
+import ActaEditor from "./ActaEditor";
 
 /* Documentos para firmar: el equipo sube los documentos (PDF, Word o imagen), los guarda y elige cuales enviar por correo a las
    solicitudes elegidas. Cada cliente recibe un enlace privado donde descarga el documento y entrega sus copias.
@@ -25,10 +29,12 @@ export default function DocumentosFirma({ codigoEvento, ids, onCerrar, onEnviado
     const [enviando, setEnviando] = useState(false)
     const [aviso, setAviso] = useState(null)
     const [viendo, setViendo] = useState(-1)
+    const [guia, setGuia] = useState({ marcadores: [], modelo: "" })
+    const [editando, setEditando] = useState(null) // { doc?, duplicar? }
     const entrada = useRef(null)
 
     const cargar = useCallback(async () => {
-        try { const r = await DocsPlantillas(codigoEvento); setLista(r.data || []) } catch (e) { setAviso({ tipo: "error", texto: mensajeDevolucion(e, "No se pudieron cargar los documentos") }); setLista([]) }
+        try { const r = await DocsPlantillas(codigoEvento); setLista(r.data || []); setGuia({ marcadores: r.marcadores || [], modelo: r.modelo || "" }) } catch (e) { setAviso({ tipo: "error", texto: mensajeDevolucion(e, "No se pudieron cargar los documentos") }); setLista([]) }
     }, [codigoEvento])
     useEffect(() => { cargar() }, [cargar])
 
@@ -63,7 +69,7 @@ export default function DocumentosFirma({ codigoEvento, ids, onCerrar, onEnviado
         } catch (err) { setAviso({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo enviar") }) }
         setEnviando(false)
     }
-    const paraVisor = (lista || []).map((d) => ({ clave: `p${d.id}`, nombre: d.nombre, tipo: d.tipo, detalle: tamanoLegible(d.tamano), cargar: () => BlobPlantilla(codigoEvento, d.id) }))
+    const paraVisor = (lista || []).map((d) => ({ clave: `p${d.id}`, nombre: d.nombre, tipo: d.tipo, detalle: d.acta ? (ids.length ? "Con los datos de la primera solicitud elegida" : "Con datos de ejemplo") : tamanoLegible(d.tamano), cargar: () => BlobPlantilla(codigoEvento, d.id, d.acta && ids.length ? ids[0] : null) }))
 
     return (
         <>
@@ -86,11 +92,17 @@ export default function DocumentosFirma({ codigoEvento, ids, onCerrar, onEnviado
                             {lista.map((d, i) => (
                                 <TableRow key={d.id} hover>
                                     {ids.length ? <TableCell padding="checkbox"><Checkbox size="small" checked={elegidos.has(d.id)} onChange={() => alternar(d.id)} inputProps={{ "aria-label": `Enviar ${d.nombre}` }} /></TableCell> : null}
-                                    <TableCell sx={{ width: 32, pr: 0 }}><IconoArchivo tipo={d.tipo} nombre={d.nombre} fontSize="small" color="action" /></TableCell>
+                                    <TableCell sx={{ width: 32, pr: 0 }}>{d.acta ? <AutoFixHighOutlinedIcon fontSize="small" color="primary" /> : <IconoArchivo tipo={d.tipo} nombre={d.nombre} fontSize="small" color="action" />}</TableCell>
                                     <TableCell sx={{ overflowWrap: "anywhere" }}>{d.nombre}
-                                        <Typography variant="caption" display="block" color="text.secondary">{tamanoLegible(d.tamano)}{d.general ? " · para todos los eventos" : ""}</Typography></TableCell>
+                                        <Typography variant="caption" display="block" color="text.secondary">{d.acta ? "Acta que se llena sola con los datos de cada cliente" : tamanoLegible(d.tamano)}{d.general ? " · para todos los eventos" : ""}</Typography></TableCell>
                                     <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                                         <Button size="small" onClick={() => setViendo(i)}>Ver</Button>
+                                        {d.acta ? (
+                                            <>
+                                                <Tooltip title="Editar el texto y los datos"><IconButton size="small" onClick={() => setEditando({ doc: d })} aria-label={`Editar ${d.nombre}`}><EditOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+                                                <Tooltip title="Duplicar (por ejemplo para otro evento)"><IconButton size="small" onClick={() => setEditando({ doc: d, duplicar: true })} aria-label={`Duplicar ${d.nombre}`}><ContentCopyOutlinedIcon fontSize="small" /></IconButton></Tooltip>
+                                            </>
+                                        ) : null}
                                         <Tooltip title="Quitar"><IconButton size="small" onClick={() => quitar(d)} aria-label={`Quitar ${d.nombre}`}><DeleteOutlineIcon fontSize="small" /></IconButton></Tooltip>
                                     </TableCell>
                                 </TableRow>
@@ -101,6 +113,7 @@ export default function DocumentosFirma({ codigoEvento, ids, onCerrar, onEnviado
                     <Box mt={1.5} display="flex" gap={1.5} alignItems="center" flexWrap="wrap">
                         <input ref={entrada} type="file" hidden multiple accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" onChange={subir} />
                         <Button variant="outlined" size="small" disabled={subiendo} onClick={() => entrada.current && entrada.current.click()}>{subiendo ? "Subiendo…" : "Subir documento(s)"}</Button>
+                        <Button variant="outlined" size="small" startIcon={<AutoFixHighOutlinedIcon />} onClick={() => setEditando({})}>Crear acta con datos del cliente</Button>
                         {esAdmin ? <FormControlLabel control={<Checkbox size="small" checked={general} onChange={(e) => setGeneral(e.target.checked)} />} label={<Typography variant="body2">Para todos los eventos</Typography>} /> : null}
                     </Box>
 
@@ -119,6 +132,10 @@ export default function DocumentosFirma({ codigoEvento, ids, onCerrar, onEnviado
                     {ids.length ? <Button variant="contained" disabled={enviando || !elegidos.size} onClick={enviar}>{enviando ? "Enviando…" : nuevaRonda ? `Enviar nuevo enlace a ${ids.length}` : `Enviar a ${ids.length}`}</Button> : null}
                 </DialogActions>
             </Dialog>
+            {editando ? (
+                <ActaEditor codigoEvento={codigoEvento} doc={editando.doc} duplicar={editando.duplicar} modelo={guia.modelo} marcadores={guia.marcadores} esAdmin={esAdmin} solicitudId={ids.length ? ids[0] : null}
+                    onCerrar={() => setEditando(null)} onGuardado={(t) => { setEditando(null); setAviso({ tipo: "success", texto: t }); cargar() }} />
+            ) : null}
             {viendo >= 0 ? <VisorArchivo archivos={paraVisor} indice={viendo} onIndice={setViendo} onCerrar={() => setViendo(-1)} /> : null}
         </>
     )

@@ -41,7 +41,11 @@ export const EnviarDocumentos = async (codigoEvento, ids, documentos, mensaje, n
 
 // Archivos protegidos: se piden con la sesion como blob (el visor los muestra dentro de la pagina)
 const pedirBlob = async (url, params) => (await axios.get(url, { headers: headers(), params, responseType: "blob" })).data
-export const BlobPlantilla = (codigoEvento, id) => pedirBlob(`${BASE}/docs/plantilla-archivo`, { codigoEvento, id })
+// solicitud: para un acta generada, la arma con los datos de esa solicitud (sin ella usa datos de ejemplo)
+export const BlobPlantilla = (codigoEvento, id, solicitud) => pedirBlob(`${BASE}/docs/plantilla-archivo`, { codigoEvento, id, ...(solicitud ? { solicitud } : {}) })
+// Actas que se llenan solas con los datos del cliente
+export const GuardarActa = async (codigoEvento, { id, nombre, general, config }) => (await axios.post(`${BASE}/docs/acta`, { codigoEvento, ...(id ? { id } : {}), nombre, general: !!general, config }, { headers: headers() })).data
+export const BlobVistaActa = async (codigoEvento, nombre, config, solicitud) => (await axios.post(`${BASE}/docs/acta-vista`, { codigoEvento, nombre, config, ...(solicitud ? { solicitud } : {}) }, { headers: headers(), responseType: "blob" })).data
 export const BlobArchivoCliente = (codigoEvento, id) => pedirBlob(`${BASE}/docs/archivo-cliente`, { codigoEvento, id, ver: "1" })
 export const guardarBlob = (blob, nombre) => {
     const a = document.createElement("a")
@@ -52,8 +56,8 @@ export const guardarBlob = (blob, nombre) => {
 export const DocsPublico = async (token) => (await axios.get(`${BASE}/docs/publico`, { headers: headers(), params: { token } })).data
 // El cliente entrega todo de una vez: archivos = [{ nombre, datos(base64) }]
 export const EntregarArchivosCliente = async (token, archivos) => (await axios.post(`${BASE}/docs/entregar`, { token, archivos }, { headers: headers(), timeout: 120000 })).data
-export const DescargarPlantillaPublica = async (token, id, nombre) => {
-    const r = await axios.get(`${BASE}/docs/descargar`, { headers: headers(), params: { token, id }, responseType: "blob" })
+export const DescargarPlantillaPublica = async (token, id, nombre, compra) => {
+    const r = await axios.get(`${BASE}/docs/descargar`, { headers: headers(), params: { token, id, ...(compra ? { compra } : {}) }, responseType: "blob" })
     guardarBlob(r.data, nombre)
 }
 // Panel: { success, data: { [codigoEvento]: { activo, vencida, total, por_revisar } } }

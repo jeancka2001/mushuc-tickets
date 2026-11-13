@@ -70,7 +70,7 @@ export default function DevolucionDocumentos() {
         }
         setEnviando(false)
     }
-    const bajar = async (d) => { try { await DescargarPlantillaPublica(token, d.id, d.nombre) } catch (_e) { setAviso({ tipo: "error", texto: "No se pudo descargar el documento." }) } }
+    const bajar = async (d) => { try { await DescargarPlantillaPublica(token, d.id, d.generado ? `${d.nombre}.pdf` : d.nombre, d.compra) } catch (_e) { setAviso({ tipo: "error", texto: "No se pudo descargar el documento." }) } }
 
     return (
         <div className="dev-pagina">
@@ -87,7 +87,7 @@ export default function DevolucionDocumentos() {
                         <h2>Descarga y firma</h2>
                         <ul className="dev-docs">
                             {datos.documentos.map((d) => (
-                                <li key={d.id}><span className="dev-docs__nombre"><IconoArchivo /><span>{d.nombre} <small className="dev-suave">({tamanoLegible(d.tamano)})</small></span></span>
+                                <li key={`${d.id}-${d.compra || ""}`}><span className="dev-docs__nombre"><IconoArchivo /><span>{d.nombre} {d.generado ? null : <small className="dev-suave">({tamanoLegible(d.tamano)})</small>}</span></span>
                                     <button type="button" className="dev-btn dev-btn--suave" onClick={() => bajar(d)}>Descargar</button></li>
                             ))}
                         </ul>
