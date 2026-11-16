@@ -1,4 +1,4 @@
-import { GuardarUsuarioSinComisiones, UsuariosSinComisiones } from "utils/VentaPersonalQuery";
+import { GuardarUsuarioCortesias, GuardarUsuarioSinComisiones, UsuariosCortesias, UsuariosSinComisiones } from "utils/VentaPersonalQuery";
 import React, { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Autocomplete from '@mui/material/Autocomplete';
@@ -66,6 +66,23 @@ const EditaruserView = (props) => {
     } catch (error) {
       console.error("[ModalEditar] no se pudo guardar 'vende sin comisiones'", error)
       window.alert(`El usuario se guardó, pero NO se pudo guardar "Vende sin comisiones": ${error?.response?.data?.message || "revisa tu sesión e intenta de nuevo"}`)
+    }
+  }
+
+  // "Puede registrar cortesías": entradas sin cobrar ($0.00) desde Vender tickets y la app de venta. admin / super_admin siempre pueden.
+  const [puedeCortesias, setPuedeCortesias] = useState(false)
+  const [puedeCortesiasInicial, setPuedeCortesiasInicial] = useState(false)
+  const guardarCortesias = async (idUsuario) => {
+    const valor = puedeVenderSinComisiones && puedeCortesias
+    if (!idUsuario || valor === puedeCortesiasInicial) return
+    try {
+      const r = await GuardarUsuarioCortesias(idUsuario, valor)
+      if (!r?.success) {
+        window.alert(`El usuario se guardó, pero NO se pudo guardar "Puede registrar cortesías": ${r?.message || "error"}`)
+      }
+    } catch (error) {
+      console.error("[ModalEditar] no se pudo guardar 'puede registrar cortesias'", error)
+      window.alert(`El usuario se guardó, pero NO se pudo guardar "Puede registrar cortesías": ${error?.response?.data?.message || "revisa tu sesión e intenta de nuevo"}`)
     }
   }
 
@@ -143,6 +160,7 @@ const EditaruserView = (props) => {
         const { success, message } = editados
         if (success) {
           await guardarSinComisiones(targetUserId)
+          await guardarCortesias(targetUserId)
           safeReload()
           SetModalEdit(false)
         } else {
@@ -188,6 +206,7 @@ const EditaruserView = (props) => {
         const { success, message } = useradd
         if (success) {
           await guardarSinComisiones(useradd?.data?.id)
+          await guardarCortesias(useradd?.data?.id)
           safeReload()
           SetModalEdit(false)
           history("/admin/usuario")
@@ -300,7 +319,16 @@ const EditaruserView = (props) => {
 
     setSinComisiones(false)
     setSinComisionesInicial(false)
+    setPuedeCortesias(false)
+    setPuedeCortesiasInicial(false)
     if (estado == "update" && datosuser && datosuser.id) {
+      UsuariosCortesias()
+        .then((r) => {
+          const marcado = Array.isArray(r?.ids) && r.ids.includes(Number(datosuser.id))
+          setPuedeCortesias(marcado)
+          setPuedeCortesiasInicial(marcado)
+        })
+        .catch(() => {})
       UsuariosSinComisiones()
         .then((r) => {
           const marcado = Array.isArray(r?.ids) && r.ids.includes(Number(datosuser.id))
@@ -615,6 +643,22 @@ const EditaruserView = (props) => {
                           <small className="text-muted d-block">
                             En la app de venta y en esta página, sus ventas no cobran los cargos que quite cada evento
                             (Evento → "Canales y venta por personal": comisión por boleto, comisión del método de pago, IVA).
+                          </small>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                ) : null}
+                {puedeVenderSinComisiones ? (
+                  <div className="row">
+                    <div className="col-md-12 mb-2">
+                      <label className="d-flex align-items-start gap-2" style={{ cursor: "pointer" }}>
+                        <input type="checkbox" className="mt-1" checked={puedeCortesias} onChange={(e) => setPuedeCortesias(e.target.checked)} />
+                        <span>
+                          <b>Puede registrar cortesías</b>
+                          <small className="text-muted d-block">
+                            Puede entregar entradas sin cobrar ($0.00) desde "Vender tickets" y la app de venta. Cada cortesía queda marcada
+                            y sale en la Factura Final del evento. Los administradores siempre pueden.
                           </small>
                         </span>
                       </label>

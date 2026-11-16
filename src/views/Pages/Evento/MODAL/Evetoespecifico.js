@@ -93,6 +93,9 @@ const EventoEspecifico = () => {
         factura: [],
         facturaDescuentos: [],
         facturaDescuentosResumen: null,
+        facturaCortesias: [],
+        facturaCortesiasResumen: null,
+        facturaCortesiasCompras: [],
     })
     
     // Ventas sin registro del evento y total de comisiones de vendedores (los manda el panel de comisiones; solo admin)
@@ -720,6 +723,7 @@ const EventoEspecifico = () => {
             boletos_localidad_v2,
             { data: boletos_localidad },
             factura_descuentos,
+            factura_cortesias,
         ] = await Promise.all([
             boleteriaAxios.get("Boleteria/canje/" + id),
             boleteriaAxios.get("Boleteria/boletos/" + id),
@@ -731,6 +735,8 @@ const EventoEspecifico = () => {
             boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id }).then(r => r.data).catch(() => []),
             boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id }),
             boleteriaAxios.post("Boleteria/factura_localidades_descuentos", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null })),
+            // Cortesias ($0.00) del evento: cuantas, en que localidades y su valor de catalogo (no se suman a lo cobrado)
+            boleteriaAxios.post("Boleteria/factura_localidades_cortesias", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })),
         ])
 
         // factura_localidades may arrive as array or nested object depending on proxy/service wrapper.
@@ -795,6 +801,9 @@ const EventoEspecifico = () => {
             factura: facturaRows,
             facturaDescuentos: Array.isArray(factura_descuentos?.data) ? factura_descuentos.data : [],
             facturaDescuentosResumen: factura_descuentos?.resumen || null,
+            facturaCortesias: Array.isArray(factura_cortesias?.data) ? factura_cortesias.data : [],
+            facturaCortesiasResumen: factura_cortesias?.resumen || null,
+            facturaCortesiasCompras: Array.isArray(factura_cortesias?.compras) ? factura_cortesias.compras : [],
             localidades: (Array.isArray(boletos?.data) ? boletos.data : []).map(elem => {
                 return {
                     localidad: elem.localidad,
@@ -1349,6 +1358,12 @@ console.log("descargando", id);
         }
     }
 
+    // Cortesias ($0.00) del evento (aparte de lo vendido)
+    const cortesiasEvento = Array.isArray(report.facturaCortesias) ? report.facturaCortesias : []
+    const totalCortesiasBoletos = cortesiasEvento.reduce((a, r) => a + Number(r.boletos || 0), 0)
+    const totalCortesiasValor = cortesiasEvento.reduce((a, r) => a + Number(r.valor_catalogo || 0), 0)
+    const totalCortesiasCompras = Number(report.facturaCortesiasResumen?.compras ?? (report.facturaCortesiasCompras || []).length) || 0
+
     const descargarFacturaFinalPDF = async () => {
         if (!Array.isArray(facturaDetalleV3Historico) || facturaDetalleV3Historico.length === 0) {
             setAlert(
@@ -1568,6 +1583,62 @@ console.log("descargando", id);
         doc.text(String(totalBoletosV3Historico), col2X, y + 5)
         doc.text(`$ ${subtotalV3Historico.toFixed(2)}`, col3X, y + 5)
         doc.setTextColor(0, 0, 0)
+
+        // ── Sección 3: CORTESÍAS ($0.00) -- no se incluyen en los totales de arriba ──
+        if (cortesiasEvento.length > 0) {
+            y += 16
+            if (y > pageHeight - 50) {
+                doc.addPage()
+                y = 12
+            }
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(11)
+            doc.setFillColor(142, 68, 173)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 8, 'F')
+            doc.text('CORTESIAS ($0.00) - NO INCLUIDAS EN LOS TOTALES', left + 2, y + 5.5)
+            doc.setTextColor(0, 0, 0)
+            y += 10
+            doc.setFillColor(220, 220, 220)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFontSize(8.5)
+            doc.text('Localidad', col1X, y + 5)
+            doc.text('Cortesias', 105, y + 5)
+            doc.text('Compras', 130, y + 5)
+            doc.text('Valor de catalogo', 158, y + 5)
+            y += 7
+            doc.setFont('helvetica', 'normal')
+            cortesiasEvento.forEach((item, idx) => {
+                if (y > pageHeight - 20) {
+                    doc.addPage()
+                    y = 12
+                }
+                if (idx % 2 === 0) {
+                    doc.setFillColor(248, 248, 248)
+                    doc.rect(left, y, right - left, 6, 'F')
+                }
+                doc.setFontSize(8.5)
+                doc.text(String(item.localidad || '').slice(0, 45), col1X, y + 4.5)
+                doc.text(String(item.boletos || 0), 105, y + 4.5)
+                doc.text(String(item.compras || 0), 130, y + 4.5)
+                doc.text(`$ ${Number(item.valor_catalogo || 0).toFixed(2)}`, 158, y + 4.5)
+                y += 6
+            })
+            y += 2
+            doc.setFillColor(142, 68, 173)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(9.5)
+            doc.text('TOTAL CORTESIAS', col1X, y + 5)
+            doc.text(String(totalCortesiasBoletos), 105, y + 5)
+            doc.text(String(totalCortesiasCompras), 130, y + 5)
+            doc.text(`$ ${totalCortesiasValor.toFixed(2)}`, 158, y + 5)
+            doc.setTextColor(0, 0, 0)
+            doc.setFont('helvetica', 'normal')
+            doc.setFontSize(8)
+            doc.text('El valor de catalogo es lo que habrian costado al precio normal; no se cobro y no suma al total de la venta.', left, y + 12)
+        }
 
         const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
         doc.save(`Factura_Final_V3_${nombre}.pdf`)
@@ -2727,6 +2798,85 @@ console.log("descargando", id);
                                 </div>
                             </div>
                         </div>
+
+                        {cortesiasEvento.length > 0 && (
+                            <div className="row">
+                                <div className="col-12 mb-3">
+                                    <div className="card h-100">
+                                        <div className="card-body">
+                                            <h5 className="mb-2">CORTESÍAS ($0.00)</h5>
+                                            <div className="d-flex flex-wrap gap-3 mb-2" style={{ fontSize: '0.9em' }}>
+                                                <span>Cortesías entregadas: <strong>{totalCortesiasBoletos}</strong></span>
+                                                <span>Compras: <strong>{totalCortesiasCompras}</strong></span>
+                                                <span>Valor de catálogo: <strong>$ {totalCortesiasValor.toFixed(2)}</strong></span>
+                                                <span className="text-muted">No se cobró ni suma al total vendido.</span>
+                                            </div>
+                                            <div className="table-responsive">
+                                                <table className="table table-bordered table-striped mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Localidad</th>
+                                                            <th className="text-center">Cortesías</th>
+                                                            <th className="text-center">Compras</th>
+                                                            <th className="text-center">Valor de catálogo</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {cortesiasEvento.map((r, idx) => (
+                                                            <tr key={`cort||${r.localidad}||${idx}`}>
+                                                                <td>{r.localidad}</td>
+                                                                <td className="text-center">{r.boletos}</td>
+                                                                <td className="text-center">{r.compras}</td>
+                                                                <td className="text-center">$ {Number(r.valor_catalogo || 0).toFixed(2)}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <th>Total</th>
+                                                            <th className="text-center">{totalCortesiasBoletos}</th>
+                                                            <th className="text-center">{totalCortesiasCompras}</th>
+                                                            <th className="text-center">$ {totalCortesiasValor.toFixed(2)}</th>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                            {(report.facturaCortesiasCompras || []).length > 0 && (
+                                                <details className="mt-2">
+                                                    <summary style={{ cursor: 'pointer' }}>Ver quién las registró ({report.facturaCortesiasCompras.length} compras)</summary>
+                                                    <div className="table-responsive mt-2">
+                                                        <table className="table table-sm table-bordered mb-0">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Orden</th>
+                                                                    <th>Fecha</th>
+                                                                    <th>Cédula</th>
+                                                                    <th>Registrada por</th>
+                                                                    <th className="text-center">Cortesías</th>
+                                                                    <th className="text-center">Valor de catálogo</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {report.facturaCortesiasCompras.map((c) => (
+                                                                    <tr key={`cortc||${c.id}`}>
+                                                                        <td>#{c.id}</td>
+                                                                        <td>{c.fecha ? moment(c.fecha).format('YYYY-MM-DD HH:mm') : ''}</td>
+                                                                        <td>{c.cedula}</td>
+                                                                        <td>{c.registrado_por || '—'}</td>
+                                                                        <td className="text-center">{c.boletos}</td>
+                                                                        <td className="text-center">$ {Number(c.valor_catalogo || 0).toFixed(2)}</td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </details>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
 
                         {/* Todos los que entran al evento ven las comisiones de sus vendedores (el backend lo permite
                             a quien tiene acceso al evento; sin acceso al evento solo veria lo suyo) */}

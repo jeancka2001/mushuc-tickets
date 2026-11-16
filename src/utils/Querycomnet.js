@@ -140,6 +140,12 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         else if (descSel && descSel.id) datos.descuento = { id: descSel.id }
     } catch (_e) { /* sin descuento */ }
 
+    // Cortesia ($0.00): el backend deja todo en 0, valida el permiso del vendedor y no admite descuentos
+    if (metodo === "Cortesia") {
+        datos.cortesia = true
+        delete datos.descuento
+    }
+
     if (requiereAprobacionManual) {
         datos.estado = "Comprobar"
         datos.estado_pago = "Comprobar"

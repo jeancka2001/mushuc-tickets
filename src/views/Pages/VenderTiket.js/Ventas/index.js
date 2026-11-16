@@ -8,6 +8,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { clienteInfo, DatosUsuariosLocalStorag, getCedula, getDatosUsuariosLocalStorag, setDatosUser, UpdateDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { DatosUsuariocliente, Eventolocalidad, Metodos, ComisionesPago } from "utils/constantes";
 import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery";
+import { PermisoCortesia } from "utils/VentaPersonalQuery";
 import { metodosVisibles } from "utils/metodosVenta";
 import ModalPago from "views/Components/MODAL/ModalPago";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
@@ -568,6 +569,32 @@ console.log("fin")
         ListaPrecioset(GetValores())
     }, [sillas])
     const opcionesMetodo = metodosVisibles(permisosMetodos)
+    // Cortesia ($0.00): solo si el usuario esta autorizado (Editar usuario > "Puede registrar cortesias"; admin siempre).
+    // Es un tipo de venta aparte: el metodo pasa a "Cortesia", todo vale $0.00 y queda marcada en la Factura Final.
+    const [puedeCortesia, setPuedeCortesia] = useState(false)
+    useEffect(() => {
+        const u = clienteInfo()
+        if (u && u.id) PermisoCortesia(u.id).then((r) => setPuedeCortesia(!!(r && r.permitido === true)))
+    }, [])
+    function CambiarCortesia(marcado) {
+        // Los precios del carrito se toman al agregar cada localidad: no se mezclan ventas normales con cortesias
+        if (TotalSelecion() > 0) {
+            $.alert({ title: 'Cortesía', content: 'Quita las entradas seleccionadas antes de cambiar entre venta normal y cortesía.' })
+            return
+        }
+        setCheck(marcado)
+        if (marcado) {
+            resetBeneficiosCliente()
+            elegirDescuentoVenta(null)
+            sessionStorage.setItem(Metodos, "Cortesia")
+            setSelecte("Cortesia")
+        } else {
+            const primero = opcionesMetodo[0] ? opcionesMetodo[0].valor : "Transferencia"
+            sessionStorage.setItem(Metodos, primero)
+            setSelecte(primero)
+        }
+        ListaPrecioset(GetValores())
+    }
     useEffect(() => {
         if (!permisosMetodos || !permisosMetodos.restringido) return
         const actual = sessionStorage.getItem(Metodos) || ""
@@ -1056,17 +1083,18 @@ console.log("fin")
 
                         : ""}
 
-                    <div className="container">
-                        <input className="form-check-input" type="checkbox"
-
-                            value={check}
-                            onChange={(e) => setCheck(e.target.checked)}
-
-                            name="cortesia" id="cortesia" />
-                        <label className="form-check-label" htmlFor="cortesia">
-                            Valor 0
-                        </label>
-                    </div>
+                    {puedeCortesia ? (
+                        <div className="container">
+                            <input className="form-check-input" type="checkbox"
+                                checked={check}
+                                onChange={(e) => CambiarCortesia(e.target.checked)}
+                                name="cortesia" id="cortesia" />
+                            <label className="form-check-label" htmlFor="cortesia">
+                                Cortesía <b>$0.00</b>
+                            </label>
+                            {check ? <small className="d-block text-muted">Entradas sin cobrar: quedan marcadas como cortesía en la Factura Final.</small> : null}
+                        </div>
+                    ) : null}
 
                     {clienteInfo() != null ?
                         <div className="container">
@@ -1097,13 +1125,14 @@ console.log("fin")
 
                     <div>
                         <strong> Método de pago</strong>
-                        <select className=" form-select form-select-lg" name="selctmet" value={select}
+                        <select className=" form-select form-select-lg" name="selctmet" value={check ? "Cortesia" : select} disabled={check}
                             onChange={(e) => handelMetodopago(e.target)}
                         >
                             <option value={""}>
 
                             </option>
                             {/* Solo los metodos que este vendedor tiene autorizados (Editar usuario). Sin restriccion: todos */}
+                            {check ? <option value="Cortesia">Cortesía $0.00</option> : null}
                             {opcionesMetodo.map((o) => <option key={o.valor} value={o.valor}>{o.texto}</option>)}
                             <option className=" d-none" value={"Recaidacion Terceros"}>
                                 Recaidacion Terceros

@@ -16,7 +16,7 @@ import { logWithCallback } from 'utilsstile.js/style';
 import useEnvioCodigoFisico from 'hook/useEnvioCodigoFisico';
 import { AsignarFisicosDeVenta, resumenResultados } from 'utils/BoletosFisicosQuery';
 
-const METODOS_LOCALES = ['Efectivo-Local', 'Tarjeta-Local'];
+const METODOS_LOCALES = ['Efectivo-Local', 'Tarjeta-Local', 'Cortesia'];
 
 /* ── Boletos físicos (impresos de antemano) ──
    El campo "Agregar Boletos" de este modal ya existia y ya manda cada

@@ -25,6 +25,19 @@ export const UsuariosSinComisiones = async () => (await axios.get(`${BASE}/usuar
 export const GuardarUsuarioSinComisiones = async (id_usuario, sin_comisiones) =>
     (await axios.post(`${BASE}/usuario`, { id_usuario, sin_comisiones }, { headers: headers() })).data
 
+// Cortesias ($0.00): quien puede registrarlas (admin y super_admin siempre pueden)
+export const UsuariosCortesias = async () => (await axios.get(`${BASE}/cortesias`, { headers: headers() })).data
+export const GuardarUsuarioCortesias = async (id_usuario, puede) =>
+    (await axios.post(`${BASE}/cortesia`, { id_usuario, puede }, { headers: headers() })).data
+// { success, permitido } -- si es false no se muestra la opcion "Cortesia" (el backend igual valida la venta)
+export const PermisoCortesia = async (id_usuario) => {
+    try {
+        return (await axios.get(`${BASE}/cortesia_permiso/${parseInt(id_usuario, 10) || 0}`, { headers: headers() })).data
+    } catch (_e) {
+        return { success: false, permitido: false }
+    }
+}
+
 // Al vender en esta pagina: con sesion de personal (panel) solo las localidades de "App de venta y panel";
 // sin sesion (tienda publica) solo las de "Pagina y app normal". El backend ya filtra al publico.
 // venta_usuario = 0: la localidad es solo para otros usuarios (lo calcula el backend con la sesion).
