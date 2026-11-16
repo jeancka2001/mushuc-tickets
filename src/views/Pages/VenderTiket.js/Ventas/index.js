@@ -576,12 +576,61 @@ console.log("fin")
         const u = clienteInfo()
         if (u && u.id) PermisoCortesia(u.id).then((r) => setPuedeCortesia(!!(r && r.permitido === true)))
     }, [])
+    // Suelta las entradas seleccionadas (libera asientos y reservas) SIN borrar los datos del cliente ni el metodo elegido
+    function liberarSeleccion() {
+        const sillasatos = verAsientos()
+        const user = getDatosUsuariosLocalStorag()
+        usedispatch(clearMapa({}))
+        usedispatch(borrarseleccion({ estado: "seleccionado" }))
+        const array = ListaElimnaLCompleta()
+        if (array.length > 0) quitarsilla({ "array": [...array] }).catch(err => logWithCallback(err))
+        const correlativos = getVerTienda().filter(e => e.tipo == "correlativo")
+        if (correlativos.length > 0) {
+            correlativos.forEach((elem, index) => {
+                setTimeout(function () {
+                    correlativosadd({ "id": elem.id, "estado": "disponible", "mas": "eliminar", "cedula": user.cedula, "cantidad": elem.cantidad })
+                        .catch(err => logWithCallback(err))
+                }, 20 * index)
+            })
+        } else {
+            sillasatos.forEach((elem, index) => {
+                setTimeout(function () {
+                    correlativosadd({ "estado": "disponible", "cedula": user.cedula, "cantidad": 0, "mesa": [{ ...elem }] })
+                        .catch(err => logWithCallback(err))
+                }, 20 * index)
+            })
+        }
+        Limpiarselecciondos()
+        LimpiarLocalStore()
+        ListaPrecioset(GetValores())
+    }
     function CambiarCortesia(marcado) {
-        // Los precios del carrito se toman al agregar cada localidad: no se mezclan ventas normales con cortesias
+        // Los precios del carrito se toman al agregar cada localidad: no se mezclan ventas normales con cortesias.
+        // Con entradas ya seleccionadas se avisa y se ofrece soltarlas y cambiar de una vez.
         if (TotalSelecion() > 0) {
-            $.alert({ title: 'Cortesía', content: 'Quita las entradas seleccionadas antes de cambiar entre venta normal y cortesía.' })
+            $.confirm({
+                title: marcado ? 'Pasar a cortesía' : 'Volver a venta normal',
+                content: 'Tienes entradas seleccionadas y no se pueden mezclar ventas normales con cortesías. ' +
+                    'Se soltarán esas entradas (quedan libres otra vez) y podrás elegirlas de nuevo con el nuevo tipo de venta.',
+                type: 'orange',
+                typeAnimated: true,
+                buttons: {
+                    cambiar: {
+                        text: 'Quitar selección y cambiar',
+                        btnClass: 'btn-orange',
+                        action: function () {
+                            liberarSeleccion()
+                            aplicarModoCortesia(marcado)
+                        }
+                    },
+                    cancelar: { text: 'Cancelar', action: function () { } }
+                }
+            })
             return
         }
+        aplicarModoCortesia(marcado)
+    }
+    function aplicarModoCortesia(marcado) {
         setCheck(marcado)
         if (marcado) {
             resetBeneficiosCliente()
