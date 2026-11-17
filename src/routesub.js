@@ -44,6 +44,7 @@ const SorteoListaView = Loadable(lazy(() => import("views/Pages/Sorteo")));
 const SorteoDetalleView = Loadable(lazy(() => import("views/Pages/Sorteo/Detalle")));
 const CorreosMasivosView = Loadable(lazy(() => import("views/Pages/CorreosMasivos")));
 const DevolucionesListaView = Loadable(lazy(() => import("views/Pages/Devoluciones")));
+const SoporteView = Loadable(lazy(() => import("views/Pages/Soporte")));
 const DevolucionesDetalleView = Loadable(lazy(() => import("views/Pages/Devoluciones/Detalle")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
@@ -129,6 +130,15 @@ var routes = [
     layout: "/admin",
     component: DevolucionesDetalleView,
     permiso: ["admin"],
+  },
+  {
+    // Soporte: tickets que los clientes crean desde el bot de WhatsApp ("Pagos y problemas").
+    path: "/Soporte",
+    name: "Soporte",
+    layout: "/admin",
+    component: SoporteView,
+    icon: "nc-icon nc-support-17",
+    permiso: ["admin", "super_admin"],
   },
   {
     // Correos masivos: enviar un aviso a los clientes de un evento (compraron / no compraron), a todos o a una lista de correos.
