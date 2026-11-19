@@ -39,17 +39,17 @@ const PreciosViews = () => {
             }))
             return
         } else {
-            actualizarPrecios(precios).then(ouput => {
-               
-                if(ouput.success){
+            // El nombre se manda sin espacios sobrantes; si cambia, el servidor lo cambia en TODO (eventos, mapa, boletos) o avisa por que no pudo
+            actualizarPrecios({ ...precios, localidad: String(precios.localidad || "").trim() }).then(ouput => {
+                if (ouput && ouput.success) {
+                    usedispatch(setToastes({ show: true, message: ouput.message || "Localidad actualizada", color: 'bg-success', estado: "Guardado" }))
                     dispatch(setModal({ nombre: "", estado: "" }))
+                } else {
+                    // Antes el modal se cerraba igual y no se sabia que no se guardo: ahora se queda abierto con el motivo
+                    usedispatch(setToastes({ show: true, message: (ouput && ouput.message) || "No se pudo guardar los cambios", color: 'bg-danger', estado: "No se guardó" }))
                 }
-                else{
-                    dispatch(setModal({ nombre: "", estado: "" }))
-                }
-            }).catch(err => {
-                dispatch(setModal({ nombre: "", estado: "" }))
-                
+            }).catch(() => {
+                usedispatch(setToastes({ show: true, message: "No se pudo guardar los cambios. Revisa tu conexión e inténtalo de nuevo.", color: 'bg-danger', estado: "No se guardó" }))
             })
         }
 
@@ -93,8 +93,13 @@ const PreciosViews = () => {
                                             <i className="fa fa-map"></i>
                                         </span>
                                     </div>
-                                    <input className="numero form-control " value={precios.localidad} name="localidad" onChange={(e) => handelchangeLocalidad(e.target)} />
+                                    <input className="numero form-control " value={precios.localidad} name="localidad" maxLength={100} onChange={(e) => handelchangeLocalidad(e.target)} />
                                 </div>
+                                {String(precios.localidad || "").trim() !== String(valores.estado.localidad || "").trim() && (
+                                    <small className="text-muted w-100 mb-2">
+                                        Al cambiar el nombre, se cambia también en todos los eventos que usan esta localidad, en el mapa y en los boletos. No puede repetir el nombre de otra localidad.
+                                    </small>
+                                )}
                             </div>
                             <div className="d-flex flex-wrap col-12 col-md-6">
                                 <label className="form-label">PRECIO NORMAL</label>
