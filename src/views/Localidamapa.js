@@ -23,7 +23,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { updateboletos } from "StoreRedux/Slice/SuscritorSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { bancos } from "utils/Imgenesutils";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 let { atencion } = bancos
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { cargarMapa, cargarMapaCustom } from "utils/MapaQuery";

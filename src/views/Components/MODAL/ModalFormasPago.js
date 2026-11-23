@@ -312,11 +312,18 @@ export default function FormasPagoMopadal() {
             Duna: metodoPago == "Duna" ? "Duna" : "",
             PagoPlux: metodoPago == "PagoPlux" ? "PagoPlux" : "",
             Payphone: metodoPago == "Payphone" ? "Payphone" : ""
-        }) : handelMetodopago({ name: 'PagoPlux' }, "PagoPlux"), setCheck(false)
+        }) : handelMetodopago(clienteInfo() == null ? { name: 'Transferencia' } : { name: 'PagoPlux' }, clienteInfo() == null ? "Transferencia" : "PagoPlux"), setCheck(false)
         sethideComision(["Tarjeta", "Tarjeta-Local", "Transferencia", "Deposito", "Duna", "PagoPlux", "Payphone", "Stripe", "PayPal", "Efectivo", "Efectivo-Local", "Efectivo-Fisico", "Efectivo-QR", "Tarjeta-QR"].includes(metodoPago) ? "" : "d-none")
         ListaPrecioset(GetValores())
         setListarCarritoDetalle(getVerTienda())
     }, [(modal.nombre == "formasPago"), select])
+    // Transferencia es la forma de pago predeterminada; si ese evento no la tiene activa se pasa a Tarjeta (si esta activa)
+    useEffect(() => {
+        if (clienteInfo() != null || !Array.isArray(gatewaysActivos)) return
+        if (select === "Transferencia" && !gatewaysActivos.includes("Transferencia") && gatewaysActivos.includes("PagoPlux")) {
+            handelMetodopago({ name: "PagoPlux" }, "PagoPlux")
+        }
+    }, [gatewaysActivos, select])
     const [hidecomision, sethideComision] = useState("d-none")
 
     return (
@@ -348,6 +355,28 @@ export default function FormasPagoMopadal() {
                                 </label>
                             </div>
                             */}
+                            {clienteInfo() == null && (gatewaysActivos === null || gatewaysActivos.includes("Transferencia")) ?
+                                <div className="form-check">
+                                    <input className="form-check-input " type="radio"
+                                        checked={checked.Transferencia == "Transferencia" ? true : false}
+                                        onChange={(e) => handelMetodopago({ name: e.target.name }, "Transferencia")}
+                                        name="Transferencia" id="Transferencia" />
+                                    <label className="form-check-label" htmlFor="Transferencia">
+                                        Transferencia/Deposito
+                                    </label>
+                                </div> : ""}
+
+                            {
+                                clienteInfo() == null ? <div className="form-check d-none ">
+                                    <input className="form-check-input" type="radio"
+                                        checked={checked.Deposito == "Deposito" ? true : false}
+                                        onChange={(e) => handelMetodopago({ name: e.target.name }, "Deposito")}
+                                        name="Deposito" id="Deposito" />
+                                    <label className="form-check-label" htmlFor="Deposito">
+                                        Transferencia/Deposito
+                                    </label>
+                                </div> : ""}
+
                             {gatewaysActivos === null || gatewaysActivos.includes("PagoPlux") ? <div className="form-check ">
                                 <input className="v-check form-check-input " type="radio"
                                     checked={checked.PagoPlux == "PagoPlux" ? true : false}
@@ -375,29 +404,6 @@ export default function FormasPagoMopadal() {
                                     Banco pichincha /Deuna
                                 </label>
                             </div> : ""}
-                            {clienteInfo() == null && (gatewaysActivos === null || gatewaysActivos.includes("Transferencia")) ?
-                                <div className="form-check">
-                                    <input className="form-check-input " type="radio"
-                                        checked={checked.Transferencia == "Transferencia" ? true : false}
-                                        onChange={(e) => handelMetodopago({ name: e.target.name }, "Transferencia")}
-                                        name="Transferencia" id="Transferencia" />
-                                    <label className="form-check-label" htmlFor="Transferencia">
-                                        Transferencia/Deposito
-                                    </label>
-                                </div> : ""}
-
-                            {
-                                clienteInfo() == null ? <div className="form-check d-none ">
-                                    <input className="form-check-input" type="radio"
-                                        checked={checked.Deposito == "Deposito" ? true : false}
-                                        onChange={(e) => handelMetodopago({ name: e.target.name }, "Deposito")}
-                                        name="Deposito" id="Deposito" />
-                                    <label className="form-check-label" htmlFor="Deposito">
-                                        Transferencia/Deposito
-                                    </label>
-                                </div> : ""}
-
-
                             {clienteInfo() == null && (gatewaysActivos === null || gatewaysActivos.includes("Efectivo")) ? <div className="form-check ">
                                 <input className="v-check form-check-input" type="radio"
                                     name="Efectivo" id="Efectivo"

@@ -9,7 +9,7 @@ import { carrusel } from 'views/Pages/Flasdeticket/imagenstatctic';
 let { facilito, redacti } = carrusel
 import SweetAlert from 'react-bootstrap-sweetalert';
 import { FacturaComnet } from 'utils/constantes';
-import { Triangle } from 'react-loader-spinner';
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { GetValores } from 'utils/CarritoLocalStorang';
 import { PagoRapido } from 'utils/Querycomnet';
 import SeccionFisicosVenta, { useBoletosFisicosVenta } from 'views/Components/BoletosFisicos/SeccionFisicosVenta';

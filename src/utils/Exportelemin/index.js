@@ -2,7 +2,7 @@
 import FileSaver from "file-saver";
 import React from "react";
 import { useState } from "react";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 
 import * as XLSX from "xlsx"
 

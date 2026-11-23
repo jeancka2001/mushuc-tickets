@@ -1,0 +1,101 @@
+/* =====================================================================================================================
+   Notificaciones (toast) y alertas (SweetAlert) con acabado premium. Global: página pública y panel.
+   SOLO aspecto: antes eran un recuadro de color sólido (verde / rojo / negro) con texto blanco. Ahora son una tarjeta blanca con un
+   acento de color, un icono redondo y texto legible. No cambia cuándo salen ni cuánto duran.
+   ===================================================================================================================== */
+
+:root {
+  --tka-ok: #1fa97a;
+  --tka-error: #d93a3a;
+  --tka-aviso: #f59e0b;
+  --tka-info: #2e3192;
+}
+
+/* ---------- Toast ---------- */
+.toast.top-center {
+  width: min(380px, calc(100vw - 24px));
+  max-width: none;
+  background: #fff;
+  border: none;
+  border-left: 6px solid var(--tka-info);
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(15, 18, 53, 0.28), 0 2px 6px rgba(15, 18, 53, 0.08);
+  overflow: hidden;
+  animation: tka-entra 0.28s ease-out;
+}
+@keyframes tka-entra { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+.toast.top-center .toast-header {
+  background: transparent;
+  border: none;
+  padding: 12px 14px 0 12px;
+  color: #1c2140;
+  align-items: center;
+}
+.toast.top-center .toast-header strong { font-size: 0.98rem; font-weight: 800; color: #1c2140; letter-spacing: 0.01em; }
+.toast.top-center .toast-header .close {
+  color: #8a93b2; opacity: 1; font-size: 1.5rem; line-height: 1; text-shadow: none; background: transparent; border: none; padding: 0 4px; cursor: pointer;
+}
+.toast.top-center .toast-header .close:hover { color: #1c2140; }
+
+/* El cuadradito de color del encabezado pasa a ser un icono redondo */
+.toast.top-center .toast-header > div[class*="bg-"] {
+  width: 26px !important; height: 26px !important; border-radius: 50% !important;
+  display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  color: #fff; font-size: 14px; font-weight: 900; line-height: 1; margin-right: 4px;
+}
+.toast.top-center .toast-header > div.bg-success::after { content: "✓"; }
+.toast.top-center .toast-header > div.bg-danger::after,
+.toast.top-center .toast-header > div[class*="bg-error"]::after { content: "✕"; }
+.toast.top-center .toast-header > div.bg-warning::after { content: "!"; }
+
+/* El cuerpo ya no es un bloque de color: texto oscuro sobre blanco */
+.toast.top-center .toast-body {
+  background: transparent !important;
+  color: #3b4468 !important;
+  padding: 6px 16px 14px 48px;
+  font-size: 0.93rem;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+/* Acento de color según el tipo (el tipo viene en la clase bg-* que ya mandaba cada pantalla) */
+.toast.top-center:has(.bg-success) { border-left-color: var(--tka-ok); }
+.toast.top-center:has(.bg-danger), .toast.top-center:has([class*="bg-error"]) { border-left-color: var(--tka-error); }
+.toast.top-center:has(.bg-warning) { border-left-color: var(--tka-aviso); }
+.toast.top-center .toast-header > div.bg-success { background: var(--tka-ok) !important; }
+.toast.top-center .toast-header > div.bg-danger,
+.toast.top-center .toast-header > div[class*="bg-error"] { background: var(--tka-error) !important; }
+.toast.top-center .toast-header > div.bg-warning { background: var(--tka-aviso) !important; }
+.toast.top-center .toast-header > div[class*="bg-"]:not(.bg-success):not(.bg-danger):not(.bg-warning):not([class*="bg-error"]) { background: var(--tka-info) !important; }
+
+/* ---------- Alertas centradas (SweetAlert) ---------- */
+.sweet-alert {
+  border-radius: 22px !important;
+  box-shadow: 0 30px 70px rgba(15, 10, 50, 0.42) !important;
+  border: none;
+  padding-top: 26px !important;
+}
+.sweet-alert h2 { color: #1a1e52 !important; font-weight: 800 !important; letter-spacing: -0.01em; }
+.sweet-alert p, .sweet-alert .lead { color: #4a5370; }
+.sweet-alert .btn { border-radius: 999px !important; font-weight: 700 !important; padding: 9px 26px !important; letter-spacing: 0.02em; box-shadow: 0 8px 18px rgba(15, 10, 50, 0.18); }
+.sweet-alert .btn-success { background: linear-gradient(135deg, #1fa97a, #168a63) !important; border: none !important; }
+.sweet-alert .btn-danger { background: linear-gradient(135deg, #e04646, #c02f2f) !important; border: none !important; }
+.sweet-alert .btn-primary, .sweet-alert .btn-info { background: linear-gradient(135deg, #f98017, #f46222) !important; border: none !important; }
+.sweet-alert .btn-default, .sweet-alert .btn-secondary { background: #eef0fb !important; color: #311c7c !important; border: none !important; }
+
+@media (prefers-reduced-motion: reduce) { .toast.top-center { animation: none; } }
+
+/* ---------- Indicador de carga con forma de ticket (reemplaza al triángulo verde) ---------- */
+.tk-ticket-loader {
+  position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
+  background: #fff; border-radius: 50%; box-shadow: 0 10px 28px rgba(15, 10, 50, 0.35);
+}
+.tk-ticket-loader img { width: 62%; height: 62%; object-fit: contain; animation: tka-latido 1.5s ease-in-out infinite; }
+.tk-ticket-loader::before {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 4px solid rgba(249, 128, 23, 0.18); border-top-color: #f98017; animation: tka-anillo 0.95s linear infinite;
+}
+@keyframes tka-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes tka-anillo { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tk-ticket-loader img, .tk-ticket-loader::before { animation: none; } }

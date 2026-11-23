@@ -4,7 +4,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import * as XLSX from "xlsx";
 import { ListarEventos, FiltrarConcierto } from "utils/Querypanel";
 import { logWithCallback } from "utilsstile.js/style";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 
 const canon = (s) => String(s || "")
   .toLowerCase()

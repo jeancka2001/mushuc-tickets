@@ -4,10 +4,18 @@ import MesasView from "views/Pages/Mesas"
 // PERF: svgoptio.js pesa ~3MB (todos los mapas de venues); se carga solo cuando este modal
 // realmente se abre, en vez de ir en el bundle inicial de la tienda publica.
 const SVGView = lazy(() => import("views/Pages/Svgviewa/svgoptio.js"));
+// Mismo catalogo de mapas que usa el carrito (y que la pagina ya precarga). svgoptio.js tiene el mismo catalogo pero con ids distintos en algunos
+// mapas (ej. albespen vs albespenanu): la zona de la localidad que se manda pintar no existia y todo quedaba gris. svgoptio se sigue usando para
+// mapas guardados como texto SVG (sus ids llevan el prefijo "mapas") y para la plantilla "estandar", que solo existe ahi.
+const SvgSeleccionView = lazy(() => import("views/Pages/Svgviewa/svgseleccion.js"));
+const usarSvgOptio = (texto) => {
+    const t = String(texto || "")
+    return t.trimStart().startsWith("<svg") || (t.split("-")[0] || t) === "estandar"
+}
 import { TiendaIten, getVerTienda, EliminarByStora, EliminarsilladeMesa } from "utils/CarritoLocalStorang";
 import { Modal } from "react-bootstrap"
 import { useDispatch, useSelector } from "react-redux"
-import { filtrarlocali, settypo } from "StoreRedux/Slice/mapaLocalSlice";
+import { cargarmapa, filtrarlocali, settypo } from "StoreRedux/Slice/mapaLocalSlice";
 import { addSillas, deleteSillas, clearSillas, deleteMesa } from "StoreRedux/Slice/sillasSlice"
 import { EliminarSillas, AgregarAsiento, VerSillaslist, TotalSelecion } from "utils/CarritoLocalStorang"
 import SweetAlert from "react-bootstrap-sweetalert";
@@ -27,7 +35,7 @@ import { factorDeLocalidad, mensajeParesX2 } from "utils/paresX2";
 import { updateboletos } from "StoreRedux/Slice/SuscritorSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { bancos } from "utils/Imgenesutils";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { logWithCallback } from "utilsstile.js/style";
 import axios from "axios";
@@ -48,6 +56,39 @@ const LocalidadmapViews = (props) => {
     const [alineacionFilas, setAlineacionFilas] = useState({})
     const [ordenSillasFilas, setOrdenSillasFilas] = useState({})
     const [zoomMesas, setZoomMesas] = useState(1)
+    const [zoomFilas, setZoomFilas] = useState(1)
+    // Pellizco con dos dedos (celular) para acercar o alejar las sillas/mesas. Guarda la distancia inicial y el zoom de ese momento.
+    const pellizco = useRef({ d: 0, z: 1 })
+    // Zonas del mapa que se pintaron para la localidad elegida, con su aspecto original (gris): al cambiar de localidad con las flechas
+    // la anterior vuelve a gris (antes se quedaba pintada).
+    const zonasPintadas = useRef([])
+    // Contenedor del mapa DE ESTE MODAL: el carrito (detras) tiene otro mapa con los mismos ids, asi que la zona se busca solo aqui dentro.
+    const refMapaLoc = useRef(null)
+    const buscarEnMapaLoc = (id) => {
+        const raiz = refMapaLoc.current
+        if (!raiz) return null
+        const sid = String(id)
+        return Array.from(raiz.querySelectorAll("[id]")).find((e) => e.id === sid) || null
+    }
+    const restaurarZonas = () => {
+        zonasPintadas.current.forEach(({ el, clase, fill, estiloFill }) => {
+            try {
+                if (clase === null) el.removeAttribute("class"); else el.setAttribute("class", clase)
+                if (fill === null) el.removeAttribute("fill"); else el.setAttribute("fill", fill)
+                el.style.fill = estiloFill
+            } catch (_e) { /* el mapa ya no esta */ }
+        })
+        zonasPintadas.current = []
+    }
+    const distanciaDedos = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY)
+    const gestosZoom = (zoom, setZoom) => ({
+        onTouchStart: (e) => { if (e.touches.length === 2) pellizco.current = { d: distanciaDedos(e.touches), z: zoom } },
+        onTouchMove: (e) => {
+            if (e.touches.length !== 2 || !pellizco.current.d) return
+            setZoom(Math.min(2, Math.max(0.4, +(pellizco.current.z * (distanciaDedos(e.touches) / pellizco.current.d)).toFixed(2))))
+        },
+        onTouchEnd: () => { pellizco.current.d = 0 },
+    })
     function ordenarMesas(mesas, ordenMap) {
         return mesas
             .map((m, i) => ({ m, i }))
@@ -579,17 +620,37 @@ const LocalidadmapViews = (props) => {
         // Pinta la zona de la localidad en el mapa. Se busca por id (no con el selector de jQuery): un
         // id con caracteres raros ya no puede romper la pagina, y si la localidad no tiene zona en el mapa
         // (esta fuera del mapa) simplemente no se pinta nada.
+        // El mapa es un archivo grande que carga bajo demanda: la 1ra vez todavia no esta dibujado cuando corre este efecto (la zona no se pintaba
+        // y todo quedaba gris); la 2da ya estaba en cache. Ahora se reintenta hasta que aparezca (maximo ~6 s). El id de la zona puede venir
+        // tal cual (mapas de plantilla) o con el prefijo "mapas" (mapas guardados como texto SVG).
         const pintarZona = (path, fill) => {
             try {
-                const zona = document.getElementById("mapas" + path)
-                if (!zona) return
+                const zona = buscarEnMapaLoc(path) || buscarEnMapaLoc("mapas" + path)
+                if (!zona) return false
+                if (!zonasPintadas.current.some((z) => z.el === zona)) {
+                    zonasPintadas.current.push({ el: zona, clase: zona.getAttribute("class"), fill: zona.getAttribute("fill"), estiloFill: zona.style.fill })
+                }
                 zona.setAttribute("fill", fill)
                 zona.removeAttribute("class")
-            } catch (_e) { /* zona sin pintar, la compra sigue */ }
+                zona.style.fill = fill
+                return true
+            } catch (_e) { return false /* zona sin pintar, la compra sigue */ }
         }
-        mapath.localidadespecica != undefined && mapath.pathmap.length > 0 ? mapath.pathmap.forEach((e) => {
-            pintarZona(e.path, sessionStorage.getItem("eventoid") != "YZPQQ3" ? e.fill : "red")
-        }) : ''
+        const zonasPorPintar = mapath.localidadespecica != undefined && mapath.pathmap.length > 0 ? mapath.pathmap : []
+        const pintarSeleccion = () => {
+            let pintadas = 0
+            zonasPorPintar.forEach((e) => { if (pintarZona(e.path, sessionStorage.getItem("eventoid") != "YZPQQ3" ? e.fill : "red")) pintadas++ })
+            console.log("[MAPA] modal localidad: zonas pintadas", pintadas, "de", zonasPorPintar.length, "| contenedor:", !!refMapaLoc.current, "| ids ej.:", zonasPorPintar.map((z) => z.path).slice(0, 3).join(","))
+            return pintadas === zonasPorPintar.length
+        }
+        let reintentoPintado = null
+        if (zonasPorPintar.length > 0 && !pintarSeleccion()) {
+            let intentos = 0
+            reintentoPintado = setInterval(() => {
+                intentos++
+                if (pintarSeleccion() || intentos >= 30) { clearInterval(reintentoPintado); reintentoPintado = null }
+            }, 200)
+        }
         let producto = {
             localidad: mapath.precio.localidad,
             localidaEspacio: mapath.precio,
@@ -609,6 +670,7 @@ const LocalidadmapViews = (props) => {
             'value': mapath.precio.precio_normal
 
         });
+        return () => { if (reintentoPintado) clearInterval(reintentoPintado); restaurarZonas() }
     }, [modalshow.nombre == "Modallocalida" ? true : false, mapath.precio.idcolor])
     
     useEffect(() => {
@@ -703,6 +765,9 @@ const LocalidadmapViews = (props) => {
             const { typo, agrupado } = agruparPorTipo(ouput.data)
             const localidadSeleccionada = { ...nuevaLocalidad, typo }
             usedispatch(filtrarlocali(agrupado))
+            // Las zonas del mapa que se pintan deben ser las de la NUEVA localidad (antes se quedaban las de la anterior y volvia a pintarse la vieja).
+            // Se cargan ANTES de cambiar la localidad, que es lo que dispara el repintado.
+            usedispatch(cargarmapa((precios?.pathmapa || []).filter((z) => z.id == nuevaLocalidad.idcolor)))
             usedispatch(settypo({ nombre: mapath.nombre, typo, precio: localidadSeleccionada }))
             sessionStorage.seleccionmapa = JSON.stringify(localidadSeleccionada)
         } catch (error) {
@@ -796,8 +861,8 @@ const LocalidadmapViews = (props) => {
                                     }}
                                 >$ {mapath.precio.precio_tarjeta} </h6>
                             </div>
-                            <div className="col-12 d-flex justify-content-center align-items-center" style={{ maxHeight: "200px", overflow: "hidden", pointerEvents: "none", position: "relative", zIndex: 0 }}>
-                                {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <Suspense fallback={null}><SVGView text={mapath.nombre} /></Suspense> : "" : ''}
+                            <div ref={refMapaLoc} className="col-12 d-flex justify-content-center align-items-center tk-mapa-loc" style={{ maxHeight: "200px", overflow: "hidden", pointerEvents: "none", position: "relative", zIndex: 0 }}>
+                                {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <Suspense fallback={null}>{usarSvgOptio(mapath.nombre) ? <SVGView text={mapath.nombre} /> : <SvgSeleccionView text={mapath.nombre} />}</Suspense> : "" : ''}
                             </div> 
                             {mostrarAlertaPromocion && mapath?.precio?.mensaje_promocion ? (
                                 <div className="col-12">
@@ -860,7 +925,14 @@ const LocalidadmapViews = (props) => {
                                 {modalshow.nombre == "Modallocalida" && mapath.precio.typo == "fila" ? (() => {
                                     const totalFilas = mapath.localidadespecica.length
                                     return (
-                                    <div className="section" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto' }}>
+                                    <>
+                                    <div className="d-flex justify-content-center align-items-center mb-2" style={{ gap: '8px' }}>
+                                        <button className="btn btn-sm btn-outline-secondary" onClick={() => setZoomFilas(z => Math.max(0.4, +(z - 0.1).toFixed(2)))} title="Alejar (ver más sillas)">➖</button>
+                                        <button className="btn btn-sm btn-link small text-muted px-1" onClick={() => setZoomFilas(1)} title="Volver al tamaño normal" style={{ minWidth: 48, textDecoration: 'none' }}>{Math.round(zoomFilas * 100)}%</button>
+                                        <button className="btn btn-sm btn-outline-secondary" onClick={() => setZoomFilas(z => Math.min(2, +(z + 0.1).toFixed(2)))} title="Acercar sillas">➕</button>
+                                    </div>
+                                    <div className="section tk-zoom-area" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto', touchAction: 'pan-x pan-y' }} {...gestosZoom(zoomFilas, setZoomFilas)}>
+                                        <div style={{ zoom: zoomFilas }}>
                                         <div className="row">
                                             {mapath.localidadespecica.length > 0 ?
                                                 mapath.localidadespecica.map((e, i) => {
@@ -921,7 +993,9 @@ const LocalidadmapViews = (props) => {
                                                 })
                                                 : ""}
                                         </div>
+                                        </div>
                                     </div>
+                                    </>
                                     )
                                 })() : ''}
 
@@ -933,17 +1007,17 @@ const LocalidadmapViews = (props) => {
                                         <div className="d-flex justify-content-center align-items-center mb-2" style={{ gap: '8px' }}>
                                             <button
                                                 className="btn btn-sm btn-outline-secondary"
-                                                onClick={() => setZoomMesas(z => Math.max(0.5, +(z - 0.1).toFixed(2)))}
+                                                onClick={() => setZoomMesas(z => Math.max(0.4, +(z - 0.1).toFixed(2)))}
                                                 title="Alejar mesas"
                                             >➖</button>
                                             <span className="small text-muted">{Math.round(zoomMesas * 100)}%</span>
                                             <button
                                                 className="btn btn-sm btn-outline-secondary"
-                                                onClick={() => setZoomMesas(z => Math.min(1.5, +(z + 0.1).toFixed(2)))}
+                                                onClick={() => setZoomMesas(z => Math.min(2, +(z + 0.1).toFixed(2)))}
                                                 title="Acercar mesas"
                                             >➕</button>
                                         </div>
-                                        <div className="col-sm-12 text-center" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto' }}>
+                                        <div className="col-sm-12 text-center tk-zoom-area" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto', touchAction: 'pan-x pan-y' }} {...gestosZoom(zoomMesas, setZoomMesas)}>
                                             <div style={{ display: 'inline-block', transform: `scale(${zoomMesas})`, transformOrigin: 'top center', transition: 'transform 0.15s' }}>
                                             {mapath.localidadespecica.length > 0 ?
                                                 mapath.localidadespecica.map((fila, fi) => {

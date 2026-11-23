@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react"
 import { useParams } from "react-router-dom"
 import { Modal } from "react-bootstrap"
-import { Triangle } from "react-loader-spinner"
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import {
     ValidarLinkAsignacion,
     ObtenerMapaYVerificarAsiento,

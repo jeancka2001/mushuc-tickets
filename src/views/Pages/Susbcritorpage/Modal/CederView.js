@@ -5,7 +5,7 @@ import { Modal, Form } from "react-bootstrap";
 import SweetAlert from "react-bootstrap-sweetalert";
 import { GetSuscritores } from "utils/SuscritorQuery";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { buscarcliente } from "utils/Querypanelsigui";
 import axios from "axios";
 import { Host } from "utils/constantes";

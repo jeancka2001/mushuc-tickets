@@ -110,3 +110,40 @@ body:not(:has(.wrapper)) .modalCarrito .modal-footer .btn.btn-primary { min-widt
 
 /* El aviso de notificaciones ("¿Te avisamos…?") tapaba el pie del modal (botón Continuar) en el teléfono: se oculta mientras haya un modal abierto */
 body.modal-open [role="dialog"][aria-label="Avisos de T-ickets"] { display: none !important; }
+
+/* ---------- Mapa de la localidad elegida: se ve COMPLETO y más pequeño (antes se cortaba a 200 px y no se veía la zona elegida) ---------- */
+.tk-mapa-loc { max-height: 190px !important; overflow: hidden; }
+.tk-mapa-loc > div { width: 100% !important; }
+.tk-mapa-loc svg { display: block; margin: 0 auto; width: 100% !important; height: 190px !important; max-height: 190px; }
+@media (max-width: 575.98px) {
+  .tk-mapa-loc { max-height: 150px !important; }
+  .tk-mapa-loc svg { height: 150px !important; max-height: 150px; }
+}
+/* La zona elegida resalta sobre las grises */
+.tk-mapa-loc svg [id]:not(.none):not([class*="none"]) { filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.35)); }
+
+/* ---------- Selección de sillas: zonas con zoom (botones ➖➕ y pellizco con dos dedos) ---------- */
+.tk-zoom-area { -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+
+/* ---------- Carrito en el teléfono: barra azul (Localidad / Total / Cant. / Acciones) y renglones en una cuadrícula de 4 columnas fijas ---------- */
+@media (max-width: 575.98px) {
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .bg-secondary.d-none { display: block !important; margin: 0 !important; padding: 9px 6px !important; border-radius: 12px; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .bg-secondary.d-sm-none { display: none !important; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .bg-secondary .header {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) 60px 46px 98px; gap: 4px; align-items: center; margin: 0 !important; width: 100%; font-size: 0.74rem;
+  }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .bg-secondary .header > div { width: auto !important; max-width: none !important; flex: none !important; padding: 0 !important; margin: 0 !important; text-align: center; white-space: nowrap; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .bg-secondary .header > div:first-child { text-align: left; padding-left: 4px !important; }
+
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item {
+    display: grid !important; grid-template-columns: minmax(0, 1fr) 60px 46px 98px; gap: 4px; align-items: center;
+    margin: 0 !important; width: 100%; padding: 9px 6px; font-size: 0.82rem; text-align: center;
+  }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .d-none.d-sm-block { display: block !important; width: auto !important; max-width: none !important; flex: none !important; padding: 0 !important; margin: 0 !important; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .d-flex.d-none.d-sm-block { display: flex !important; justify-content: flex-end; align-items: center; gap: 4px; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .first { text-align: left; font-weight: 700; overflow-wrap: anywhere; line-height: 1.2; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item .btn.d-none.d-sm-block { display: inline-flex !important; align-items: center; justify-content: center; margin: 0 !important; padding: 5px 8px; min-height: 0; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .d-block.d-sm-none { display: none !important; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .collapse { grid-column: 1 / -1; }
+  body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .collapse.show { display: block; }
+}

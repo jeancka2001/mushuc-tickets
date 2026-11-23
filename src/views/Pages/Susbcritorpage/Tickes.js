@@ -30,7 +30,7 @@ import ListaderegistroView from "../Flasdeticket/Listaregistro/index.js";
 import { ticketsboletos } from "utils/columnasub.js";
 import TablasViwe from "layouts/Tablasdoc.js";
 import { generaTiketsBingo, generaTiketspdf } from "utils/Querycomnet.js";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import Inframene from "views/Components/IFrame/index.js";
 import { setToastes } from "StoreRedux/Slice/ToastSlice.js";
 import axios from "axios";

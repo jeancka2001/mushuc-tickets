@@ -10,7 +10,7 @@ import { Authsucrito } from "utils/Query"
 import { setModal } from "StoreRedux/Slice/SuscritorSlice"
 import logo from "../../../../assets/imagen/logo-inicio.png";
 import { Whatsappnumero } from "utils/constantes"
-import { Triangle } from "react-loader-spinner"
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { addususcritor } from "StoreRedux/Slice/SuscritorSlice"
 import { buscarcliente } from "utils/Querypanelsigui"
 import { setToastes } from "StoreRedux/Slice/ToastSlice"

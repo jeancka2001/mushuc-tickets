@@ -8,6 +8,7 @@ import 'bootstrap/dist/css/bootstrap.min.css';
 import "swiper/css/bundle";
 import "assets/scss/light-bootstrap-dashboard-pro-react.scss?v=2.0.0";
 import "assets/css/demo.css";
+import "assets/css/premium-avisos.css";
 
 import "views/Components/MODAL/localidas.css"
 import "views/Pages/Svgviewa/isvg.css"

@@ -19,7 +19,7 @@ import { ticketsboletos } from "utils/columnasub";
 import { Listarticketporestado } from "utils/userQuery";
 import { setdetalle } from "StoreRedux/Slice/SuscritorSlice";
 import { useDispatch, useSelector } from "react-redux";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
 import ModalConfima from "views/Components/MODAL/Modalconfirmacion";
 import ModalRepostar from "views/Components/MODAL/Modalconfirmacio";

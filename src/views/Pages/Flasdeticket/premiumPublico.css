@@ -136,3 +136,7 @@ nav.navbar.navbar-dark.shadow .navbar-brand:hover img { transform: scale(1.04); 
 @media (prefers-reduced-motion: reduce) {
   #accordion .img-evento, #accordion .collapse > .card .btn.btn-primary.evento, .swiper .btn.btn-lg.btn-light { transition: none; }
 }
+
+/* ---------- Flecha que indica que el evento se despliega: siempre DELANTE de la imagen (al pasar el mouse la imagen sube un poco y la tapaba) ---------- */
+#accordion a.eventos i.btn-hover { z-index: 5; }
+#accordion a.eventos i.btn-hover svg { display: block; }

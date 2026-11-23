@@ -42,7 +42,7 @@ import { agregarComprobanteAdicional, listarComprobantesAdicionales } from "util
 import { ComentarioRegistro } from "utils/pagos/Queripagos";
 import { updateRegistro } from "utils/pagos/Queripagos";
 import { listarRegistropanel } from "utils/pagos/Queripagos";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import WhastappWiev from "views/Components/MODAL/ModalWhast";
 import 'react-super-responsive-table/dist/SuperResponsiveTableStyle.css';
 import jsPDF from "jspdf"

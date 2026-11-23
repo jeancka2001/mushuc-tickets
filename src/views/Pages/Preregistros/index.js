@@ -4,7 +4,7 @@ import MaterialReactTable from "material-react-table";
 import { MRT_Localization_ES } from "material-react-table/locales/es";
 import { ListarPreregistros } from "utils/userQuery";
 import { logWithCallback } from "utilsstile.js/style";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 
 const emptyValue = (v) => (v === null || v === undefined || v === "" ? "-" : String(v).trim());

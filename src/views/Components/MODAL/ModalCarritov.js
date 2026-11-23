@@ -25,7 +25,7 @@ import { aplicarOpcion, opcionDelCarrito, opcionesDe, textoOpcion } from "utils/
 import { updateboletos } from "StoreRedux/Slice/SuscritorSlice"
 import { Listarticketporestado } from "utils/userQuery"
 import { Eventoid } from "utils/constantes"
-import { Triangle } from "react-loader-spinner"
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { bancos } from "utils/Imgenesutils"
 import moment from "moment"
 import { logWithCallback } from "utilsstile.js/style"
@@ -1238,7 +1238,7 @@ const ModalCarritoView = (prop) => {
                             className="px-1 text-danger total-detalle"> {listaPrecio.subtotal ? "$" + parseFloat(listaPrecio.subtotal).toFixed(2) : null}</h4>
 
                     </div>
-                    <div className="d-flex   bg-danger  ">
+                    <div className="d-flex">
                         <div className=" text-center ">
                             <div className="py-1 d-none" >
                                 <div className="input-group">

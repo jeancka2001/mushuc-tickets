@@ -38,7 +38,7 @@ import { espacio } from "utils/constantes";
 import { listarRegistropanel } from "utils/pagos/Queripagos";
 import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag";
 import { useNavigate } from "react-router-dom";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { correlativosadd } from "utils/Querypanelsigui";
 
 import ReporteView from "views/Components/MODAL/ModalReporte";

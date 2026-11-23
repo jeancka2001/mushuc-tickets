@@ -50,7 +50,7 @@ import ModalConfima from "views/Components/MODAL/Modalconfirmacion.js";
 import { quitarsilla } from "utils/Querypanelsigui.js";
 import { correlativodelete } from "utils/Querypanelsigui.js";
 import { ListaElimnaLCompleta } from "utils/CarritoLocalStorang.js";
-import { Triangle } from "react-loader-spinner";
+import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { espacio } from "utils/constantes.js";
 import { correlativosadd } from "utils/Querypanelsigui.js";
 import { listarRegistropanel } from "utils/pagos/Queripagos.js";
