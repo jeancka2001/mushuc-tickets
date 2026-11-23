@@ -18,7 +18,7 @@ import Resolver from "./Resolver";
 /* Ver una solicitud en grande, en dos pestañas:
    - "Datos y venta": quien es el cliente, su cuenta y lo que pago (cada compra se abre por separado).
    - "Gestión": estado y cierre de la devolucion (aviso por correo y comprobante), documentos y archivos del cliente, comentarios del equipo.
-   Los botones de abajo (Resuelto, Ir a compra, Anular compra) y el titulo con el estado se ven siempre. */
+   Los botones de abajo (Resuelto, Ir a compra, Devolución completada) y el titulo con el estado se ven siempre. */
 
 const Dato = ({ titulo, children }) => (
     <Box minWidth={0}>
@@ -116,7 +116,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onR
                         <Typography variant="caption" color="text.secondary" display="block" sx={{ lineHeight: 1.2 }}>{s.codigo} · solicitud del {formatearFecha(s.fecha)}</Typography>
                     </Box>
                     <Chip size="small" color={COLOR[s.estado]} label={resuelta ? "Resuelto ✓" : etiqueta(s.estado)} />
-                    {resuelta ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada · QR cambiado" : "Compra sin anular"} /> : null}
+                    {resuelta ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Devolución completada · QR cambiado" : "Falta completar la devolución"} /> : null}
                     <Button size="small" variant="outlined" startIcon={<RefreshIcon fontSize="small" />} disabled={actualizando || !onActualizar} onClick={() => onActualizar && onActualizar()}>{actualizando ? "Actualizando…" : "Actualizar"}</Button>
                     <Box flexGrow={1} />
                     <Button size="small" disabled={!anterior} onClick={() => anterior && anterior()}>‹ Anterior</Button>
@@ -223,7 +223,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onR
                                 <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 1.5 }}>{AYUDA_ESTADO[estado]}</Alert>
                                 {resuelta && !s.compra_anulada ? (
                                     <Alert severity="warning" sx={{ mt: 1.5 }}>
-                                        Ya se devolvió el dinero: la compra quedó en estado <b>Devuelto</b> (no suma en las ventas y se registra en la Factura Final). Usa «Anular compra» (abajo) para liberar los asientos y <b>cambiar el QR</b> de cada entrada, así el boleto del cliente no pasa en los escáneres.
+                                        Ya se devolvió el dinero: la compra quedó en estado <b>Devuelto</b> (no suma en las ventas y se registra en la Factura Final). Pulsa «Devolución completada» (abajo) para cerrar la compra: libera los asientos y <b>cambia el QR</b> de cada entrada, así el boleto del cliente no pasa en los escáneres.
                                     </Alert>
                                 ) : null}
                                 {s.compra_anulada && s.anulacion_detalle ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>{s.anulacion_detalle}</Typography> : null}
@@ -328,8 +328,8 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onR
                 </Button>
                 <Button variant="outlined" disabled={yendo} onClick={irACompra}>{yendo ? "Abriendo…" : "Ir a compra"}</Button>
                 <Button variant="outlined" color="error" disabled={!puedeAnular} onClick={() => onAnularCompra(s)}
-                    title={s.compra_anulada ? "La compra ya está anulada" : !resuelta ? "Primero cambia la solicitud a Resuelto" : sinGuardar ? "Guarda los cambios primero" : ""}>
-                    {s.compra_anulada ? "Compra anulada" : "Anular compra"}
+                    title={s.compra_anulada ? "La devolución ya está completada" : !resuelta ? "Primero cambia la solicitud a Resuelto" : sinGuardar ? "Guarda los cambios primero" : ""}>
+                    {s.compra_anulada ? "Devolución completada ✓" : "Devolución completada"}
                 </Button>
                 <Box flexGrow={1} />
                 <Button onClick={onCerrar}>Cerrar</Button>

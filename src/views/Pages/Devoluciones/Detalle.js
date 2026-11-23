@@ -38,30 +38,30 @@ function DialogoAnularCompra({ solicitud, onCerrar, onConfirmar }) {
     const alternar = (id) => setSel((prev) => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n })
     return (
         <Dialog open onClose={(_e, motivo) => { if (!anulando && motivo !== "backdropClick") onCerrar() }} fullWidth maxWidth="sm">
-            <DialogTitle>Anular la compra de {solicitud.nombre}</DialogTitle>
+            <DialogTitle>Devolución completada: {solicitud.nombre}</DialogTitle>
             <DialogContent dividers>
                 <Alert severity="warning" sx={{ mb: 2 }}>
-                    Como ya se devolvió el dinero, la compra se anula: sus asientos quedan libres y <b>cada entrada recibe un QR nuevo</b>,
+                    Como ya se devolvió el dinero, la compra queda en estado <b>Devuelto</b>: sus asientos quedan libres y <b>cada entrada recibe un QR nuevo</b>,
                     así el boleto que tiene el cliente (PDF o impreso) <b>ya no pasa en los escáneres</b>, ni siquiera si el asiento se vuelve a vender.
                 </Alert>
                 {varias ? (
                     <>
-                        <Typography variant="body2" fontWeight={600}>Este cliente tiene {pendientes.length} compras. ¿Cuál quieres anular?</Typography>
-                        <FormControlLabel sx={{ display: "block", mt: 0.5 }} label={<b>Anular todas ({pendientes.length})</b>}
+                        <Typography variant="body2" fontWeight={600}>Este cliente tiene {pendientes.length} compras. ¿Cuál das por completada?</Typography>
+                        <FormControlLabel sx={{ display: "block", mt: 0.5 }} label={<b>Completar todas ({pendientes.length})</b>}
                             control={<Checkbox checked={todas} indeterminate={!todas && elegidas.length > 0} onChange={() => setSel(todas ? new Set() : new Set(pendientes.map((c) => c.id)))} />} />
                         {pendientes.map((c) => (
                             <FormControlLabel key={c.id} sx={{ display: "block", ml: 2 }} control={<Checkbox checked={sel.has(c.id)} onChange={() => alternar(c.id)} />}
                                 label={<span>Compra <b>{c.id}</b>{c.entradas ? ` · ${c.entradas} entrada(s) de este evento` : ""}{c.mixta ? " · incluye otro evento (no se anula aquí)" : ""}</span>} />
                         ))}
                     </>
-                ) : <Typography variant="body2">Compra a anular: <b>{pendientes.map((c) => c.id).join(", ") || "—"}</b></Typography>}
-                <Typography variant="body2" mt={1.5}>Después de anular, vuelve a descargar los códigos para los escáneres (Evento → Boletos físicos / escáner). Esta acción no se puede deshacer.</Typography>
+                ) : <Typography variant="body2">Compra a completar: <b>{pendientes.map((c) => c.id).join(", ") || "—"}</b></Typography>}
+                <Typography variant="body2" mt={1.5}>Después de completar la devolución, vuelve a descargar los códigos para los escáneres (Evento → Boletos físicos / escáner). Esta acción no se puede deshacer.</Typography>
                 <Typography variant="caption" color="text.secondary" display="block" mt={1}>Si una compra incluye entradas de otro evento no se anula aquí: se te avisará para que la anules a mano.</Typography>
             </DialogContent>
             <DialogActions>
                 <Button onClick={onCerrar} disabled={anulando}>Cancelar</Button>
                 <Button color="error" variant="contained" disabled={anulando || !elegidas.length} onClick={async () => { setAnulando(true); await onConfirmar(solicitud, varias ? elegidas : undefined); setAnulando(false) }}>
-                    {anulando ? "Anulando…" : elegidas.length > 1 ? `Anular ${elegidas.length} compras y cambiar el QR` : "Anular compra y cambiar el QR"}
+                    {anulando ? "Completando…" : elegidas.length > 1 ? `Completar ${elegidas.length} devoluciones y cambiar el QR` : "Devolución completada: cambiar el QR"}
                 </Button>
             </DialogActions>
         </Dialog>
@@ -196,7 +196,7 @@ export default function DevolucionDetalle() {
         try {
             const r = await AnularCompraDevolucion(codigoEvento, s.id, compras)
             setAnulando(null)
-            setMensaje({ tipo: r?.success && r.completa ? "success" : "warning", texto: r?.message || "No se pudo anular la compra" })
+            setMensaje({ tipo: r?.success && r.completa ? "success" : "warning", texto: r?.message || "No se pudo completar la devolución" })
             await cargar(true)
         } catch (err) {
             setAnulando(null)
@@ -349,7 +349,7 @@ export default function DevolucionDetalle() {
                                 </TableCell>
                                 <TableCell>
                                     <Chip size="small" color={COLOR[s.estado]} label={s.estado === "Devuelta" ? "Resuelto ✓" : etiqueta(s.estado)} />
-                                    {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Compra anulada" : "Compra sin anular"} sx={{ ml: 0.5 }} /> : null}
+                                    {s.estado === "Devuelta" ? <Chip size="small" variant="outlined" color={s.compra_anulada ? "success" : "warning"} label={s.compra_anulada ? "Devolución completada" : "Falta completar"} sx={{ ml: 0.5 }} /> : null}
                                     {s.estado === "Devuelta" && s.res_correo_estado ? <Chip size="small" variant="outlined" color={s.res_correo_estado === "Enviado" ? "success" : s.res_correo_estado === "Pendiente" ? "info" : "warning"} label={s.res_correo_estado === "Enviado" ? "Cliente avisado" : s.res_correo_estado === "Pendiente" ? "Avisando…" : "Aviso falló"} sx={{ ml: 0.5, mt: 0.5 }} /> : null}
                                     {(() => { const d = resumenDocs(s); return (
                                         <Box mt={0.5} display="flex" gap={0.5} flexWrap="wrap">
