@@ -274,7 +274,7 @@ a.list-group-item:hover {
 }
 /* Pantalla de arranque: el logo de T-ickets (PNG transparente) latiendo, en vez del icono gris girando */
 #superpuesto { background-color: rgba(244, 246, 251, 0.92) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-#superpuesto .loader { --size: 92px; background: url("/iso-t-ickets.png") center / 66% no-repeat; animation: tk-latido-inicio 1.5s ease-in-out infinite; }
+#superpuesto .loader { --size: 92px; background: url("/marca-carga.png") center / 74% no-repeat; animation: tk-latido-inicio 1.5s ease-in-out infinite; }
 #superpuesto .loader svg { display: none; }
 #superpuesto .loader::after {
   content: ""; position: absolute; inset: 0; border-radius: 50%;

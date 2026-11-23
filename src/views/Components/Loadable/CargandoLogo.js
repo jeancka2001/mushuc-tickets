@@ -1,4 +1,4 @@
-import logo from "assets/img/iso-t-ickets.png"
+import logo from "assets/img/marca-carga.png"
 
 /* Pantalla / bloque de carga con el logo de T-ickets (PNG con fondo transparente). Solo aspecto: no hace ninguna llamada.
    pagina = true -> cubre la pantalla con un velo suave (para cargas de página completa); false -> un bloque centrado dentro del contenido. */

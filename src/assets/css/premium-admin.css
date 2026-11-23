@@ -204,7 +204,7 @@
 .tk-cargando { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 36px 12px; width: 100%; }
 .tk-cargando.tk-cargando-pagina { position: fixed; inset: 0; z-index: 2001; padding: 0; background: rgba(244, 246, 251, 0.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .tk-cargando-logo { position: relative; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
-.tk-cargando-logo img { width: 62px; height: 62px; object-fit: contain; background: transparent; animation: tk-latido 1.5s ease-in-out infinite; }
+.tk-cargando-logo img { width: 70px; height: 70px; object-fit: contain; border-radius: 50%; background: transparent; animation: tk-latido 1.5s ease-in-out infinite; }
 .tk-cargando-logo::before {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
   border: 3px solid rgba(46, 49, 146, 0.12); border-top-color: var(--tk-orange, #f98017);
@@ -219,7 +219,7 @@
   position: relative;
   width: 64px !important;
   height: 64px !important;
-  background: url("../img/iso-t-ickets.png") center / 62% no-repeat;
+  background: url("../img/marca-carga.png") center / 78% no-repeat;
   animation: tk-latido 1.5s ease-in-out infinite !important;
 }
 .wrapper .MuiCircularProgress-root[style*="width: 40px"] > svg { display: none; }

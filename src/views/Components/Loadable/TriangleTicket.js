@@ -1,4 +1,4 @@
-import logo from "assets/img/iso-t-ickets.png"
+import logo from "assets/img/marca-carga.png"
 
 /* Indicador de carga con forma de ticket (el ícono de T-ickets), en lugar del triángulo verde de react-loader-spinner.
    Recibe las mismas propiedades que <Triangle> (height, width, visible, ariaLabel, wrapperStyle, wrapperClass) para poder cambiar solo la línea de import.

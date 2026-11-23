@@ -89,9 +89,9 @@
 /* ---------- Indicador de carga con forma de ticket (reemplaza al triángulo verde) ---------- */
 .tk-ticket-loader {
   position: relative; display: flex; align-items: center; justify-content: center; flex: 0 0 auto;
-  background: #fff; border-radius: 50%; box-shadow: 0 10px 28px rgba(15, 10, 50, 0.35);
+  border-radius: 50%; box-shadow: 0 10px 28px rgba(15, 10, 50, 0.35);
 }
-.tk-ticket-loader img { width: 62%; height: 62%; object-fit: contain; animation: tka-latido 1.5s ease-in-out infinite; }
+.tk-ticket-loader img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; animation: tka-latido 1.5s ease-in-out infinite; }
 .tk-ticket-loader::before {
   content: ""; position: absolute; inset: -5px; border-radius: 50%;
   border: 4px solid rgba(249, 128, 23, 0.18); border-top-color: #f98017; animation: tka-anillo 0.95s linear infinite;
