@@ -8,6 +8,7 @@ let { logo, portada } = bancos
 import { Badge, Button, Card, Form, Navbar, Nav, Toast, Container, Col, Row } from "react-bootstrap";
 import jwtDecode from "jwt-decode";
 import { logWithCallback } from "utilsstile.js/style";
+import "assets/css/premium-login.css";
 function LoginPage({ setUSers }) {
   const history = useNavigate();
   const [cardClasses, setCardClasses] = React.useState("card-hidden");
@@ -104,8 +105,8 @@ function LoginPage({ setUSers }) {
 
       <div style={{
         position: 'absolute',
-        backgroundColor: '#c9ccd1',
-      }} className=" container-fluid  h-100 d-flex justify-content-center align-items-center">
+        background: 'linear-gradient(140deg, #14173f 0%, #1a1e52 48%, #2a2e84 100%)',
+      }} className="tk-login container-fluid  h-100 d-flex justify-content-center align-items-center">
         <Container className="d-flex justify-content-center">
           <div className="card-group row col-12 col-md-10">
             <div className="card p-4 col-12 px-0 shadow-md">
@@ -134,10 +135,10 @@ function LoginPage({ setUSers }) {
                   </div>
                   <div className="row">
                     <div className="col-6">
-                      <button className="btn btn-primary px-4" type="submit">Sign In</button>
+                      <button className="btn btn-primary px-4" type="submit">Ingresar</button>
                     </div>
                     <div className="col-6 text-right">
-                      <a className="btn btn-link px-0" href="#">I forgot my password</a>
+                      <a className="btn btn-link px-0" href="#">¿Olvidaste tu contraseña?</a>
                     </div>
                   </div>
                 </form>

@@ -3,6 +3,7 @@ import { Routes, Route, useNavigate, Navigate, useLocation } from "react-router-
 // react-bootstrap components
 import "../assets/css/animate.css";
 import "../assets/css/bootstrap.css";
+import "../assets/css/premium-admin.css";
 import "../assets/css/admin-movil.css";
 import Sidebar from "components/Sidebar/Sidebar.js";
 import AdminNavbar from "components/Navbars/AdminNavbar.js";

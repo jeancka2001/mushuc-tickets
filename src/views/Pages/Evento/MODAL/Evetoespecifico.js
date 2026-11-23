@@ -1658,62 +1658,6 @@ console.log("descargando", id);
             doc.text('El valor de catalogo es lo que habrian costado al precio normal; no se cobro y no suma al total de la venta.', left, y + 12)
         }
 
-        // ── Sección 4: DEVOLUCIONES -- ya restadas de los totales de arriba, aqui solo se registran ──
-        if (devolucionesEvento.length > 0) {
-            y += cortesiasEvento.length > 0 ? 20 : 16
-            if (y > pageHeight - 50) {
-                doc.addPage()
-                y = 12
-            }
-            doc.setFont('helvetica', 'bold')
-            doc.setFontSize(11)
-            doc.setFillColor(192, 57, 43)
-            doc.setTextColor(255, 255, 255)
-            doc.rect(left, y, right - left, 8, 'F')
-            doc.text('DEVOLUCIONES - NO INCLUIDAS EN LOS TOTALES', left + 2, y + 5.5)
-            doc.setTextColor(0, 0, 0)
-            y += 10
-            doc.setFillColor(220, 220, 220)
-            doc.rect(left, y, right - left, 7, 'F')
-            doc.setFontSize(8.5)
-            doc.text('Localidad', col1X, y + 5)
-            doc.text('Entradas', 105, y + 5)
-            doc.text('Compras', 130, y + 5)
-            doc.text('Valor entradas', 158, y + 5)
-            y += 7
-            doc.setFont('helvetica', 'normal')
-            devolucionesEvento.forEach((item, idx) => {
-                if (y > pageHeight - 20) {
-                    doc.addPage()
-                    y = 12
-                }
-                if (idx % 2 === 0) {
-                    doc.setFillColor(248, 248, 248)
-                    doc.rect(left, y, right - left, 6, 'F')
-                }
-                doc.setFontSize(8.5)
-                doc.text(String(item.localidad || '').slice(0, 45), col1X, y + 4.5)
-                doc.text(String(item.boletos || 0), 105, y + 4.5)
-                doc.text(String(item.compras || 0), 130, y + 4.5)
-                doc.text(`$ ${Number(item.valor || 0).toFixed(2)}`, 158, y + 4.5)
-                y += 6
-            })
-            y += 2
-            doc.setFillColor(192, 57, 43)
-            doc.setTextColor(255, 255, 255)
-            doc.rect(left, y, right - left, 7, 'F')
-            doc.setFont('helvetica', 'bold')
-            doc.setFontSize(9.5)
-            doc.text('TOTAL DEVUELTO', col1X, y + 5)
-            doc.text(String(totalDevueltosBoletos), 105, y + 5)
-            doc.text(String(totalDevolucionesCompras), 130, y + 5)
-            doc.text(`$ ${totalDevueltosValor.toFixed(2)}`, 158, y + 5)
-            doc.setTextColor(0, 0, 0)
-            doc.setFont('helvetica', 'normal')
-            doc.setFontSize(8)
-            doc.text(`${totalDevolucionesPersonas} persona(s). Dinero devuelto a los clientes: $ ${totalDevuelto.toFixed(2)}. Estas compras ya fueron restadas de lo vendido.`, left, y + 12)
-        }
-
         const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
         doc.save(`Factura_Final_V3_${nombre}.pdf`)
     }

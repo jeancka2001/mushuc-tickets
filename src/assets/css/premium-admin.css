@@ -1,0 +1,234 @@
+/* =====================================================================================================================
+   Acabado "premium" del panel de administración (Tickets admin).
+   SOLO cambia aspecto: colores, sombras, bordes redondeados, tipografía y transiciones.
+   NO toca posiciones, anchos, lógica ni el comportamiento del menú (en el teléfono manda admin-movil.css).
+   Todo vive dentro de .wrapper (el panel) para no afectar la página pública ni el login.
+   ===================================================================================================================== */
+
+.wrapper {
+  --tk-navy: #1a1e52;
+  --tk-navy-2: #2e3192;
+  --tk-navy-deep: #0f1235;
+  --tk-orange: #f98017;
+  --tk-orange-soft: rgba(249, 128, 23, 0.16);
+  --tk-bg: #f4f6fb;
+  --tk-line: #e4e8f3;
+  --tk-text: #1c2140;
+  --tk-muted: #6b7599;
+  --tk-radius: 14px;
+  --tk-shadow: 0 1px 2px rgba(20, 24, 70, 0.05), 0 8px 24px rgba(20, 24, 70, 0.07);
+  --tk-shadow-hover: 0 2px 4px rgba(20, 24, 70, 0.06), 0 14px 32px rgba(20, 24, 70, 0.12);
+}
+
+/* ---------- Fondo del panel y entrada suave de cada pantalla ---------- */
+.wrapper, .wrapper .main-panel { background: var(--tk-bg); }
+.wrapper .main-panel > .content { color: var(--tk-text); }
+@keyframes tk-aparecer { from { opacity: 0; } to { opacity: 1; } }
+.wrapper .main-panel > .content > * { animation: tk-aparecer 0.28s ease-out both; }
+
+/* ---------- Menú lateral ---------- */
+.wrapper .sidebar[data-color="black"]:after,
+.wrapper .sidebar:after {
+  background: linear-gradient(185deg, var(--tk-navy) 0%, #151946 55%, var(--tk-navy-deep) 100%) !important;
+  opacity: 1 !important;
+}
+.wrapper .sidebar .sidebar-wrapper { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, 0.25) transparent; }
+.wrapper .sidebar .sidebar-wrapper::-webkit-scrollbar { width: 6px; }
+.wrapper .sidebar .sidebar-wrapper::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.22); border-radius: 6px; }
+.wrapper .sidebar .logo { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.wrapper .sidebar .logo .logo-img img { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
+.wrapper .sidebar .user { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.wrapper .sidebar .user .photo { border: 2px solid var(--tk-orange); box-shadow: 0 0 0 3px rgba(249, 128, 23, 0.18); }
+.wrapper .sidebar .user .info > a { font-weight: 600; letter-spacing: 0.01em; }
+
+.wrapper .sidebar .nav li > a {
+  border-radius: 12px;
+  margin: 3px 12px;
+  transition: background-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.wrapper .sidebar .nav li:hover:not(.active) > a,
+.wrapper .sidebar .nav li .nav-link:hover { background: rgba(255, 255, 255, 0.09); }
+.wrapper .sidebar .nav li.active > a {
+  background: linear-gradient(135deg, rgba(249, 128, 23, 0.95), rgba(244, 98, 34, 0.92)) !important;
+  color: #fff !important;
+  box-shadow: 0 8px 18px rgba(249, 128, 23, 0.35);
+}
+.wrapper .sidebar .nav li.active > a i,
+.wrapper .sidebar .nav li.active > a p,
+.wrapper .sidebar .nav li.active > a .sidebar-normal { color: #fff !important; opacity: 1; }
+/* Un grupo con submenú (Ventas, Ajustes...) no se pinta naranja: solo se marca suave; el naranja es para la página en la que estás */
+.wrapper .sidebar .nav li.active > a[data-toggle="collapse"] {
+  background: rgba(255, 255, 255, 0.10) !important;
+  box-shadow: inset 3px 0 0 var(--tk-orange);
+}
+.wrapper .sidebar .nav li.active > a[data-toggle="collapse"] i,
+.wrapper .sidebar .nav li.active > a[data-toggle="collapse"] p { color: #fff !important; }
+.wrapper .sidebar .nav .collapse .nav li > a,
+.wrapper .sidebar .nav .collapsing .nav li > a { margin-left: 22px; }
+.wrapper .sidebar .nav li > a i { transition: transform 0.18s ease; }
+.wrapper .sidebar .nav li:hover > a i { transform: translateX(1px) scale(1.06); }
+
+/* ---------- Barra superior ---------- */
+.wrapper .main-panel .navbar {
+  background: rgba(255, 255, 255, 0.92) !important;
+  -webkit-backdrop-filter: saturate(160%) blur(10px);
+  backdrop-filter: saturate(160%) blur(10px);
+  border-bottom: 1px solid var(--tk-line);
+  box-shadow: 0 6px 20px rgba(20, 24, 70, 0.05);
+}
+.wrapper .main-panel .navbar .navbar-brand { color: var(--tk-navy) !important; font-weight: 800; letter-spacing: 0.06em; font-size: 1.02rem; }
+.wrapper .main-panel .navbar .navbar-minimize .btn,
+.wrapper .main-panel .navbar .navbar-minimize button {
+  background: linear-gradient(135deg, var(--tk-navy), var(--tk-navy-2)) !important;
+  border: none !important;
+  box-shadow: 0 6px 14px rgba(26, 30, 82, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.wrapper .main-panel .navbar .navbar-minimize .btn:hover { transform: translateY(-1px); box-shadow: 0 10px 18px rgba(26, 30, 82, 0.32); }
+
+/* Buscadores de la barra (cédula/correo e id de registro) */
+.wrapper .main-panel .navbar input[type="text"],
+.wrapper .main-panel .navbar input:not([type]),
+.wrapper .main-panel .navbar .form-control {
+  border: 1px solid var(--tk-line) !important;
+  border-radius: 999px 0 0 999px !important;
+  background: #f7f8fd !important;
+  color: var(--tk-text);
+  padding-left: 16px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.wrapper .main-panel .navbar input:focus { outline: none; border-color: var(--tk-navy-2) !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(46, 49, 146, 0.12); }
+.wrapper .main-panel .navbar input::placeholder { color: #9aa3c2; }
+.wrapper .main-panel .navbar .btn.btn-default {
+  border: 1px solid var(--tk-line) !important;
+  border-left: none !important;
+  border-radius: 0 999px 999px 0 !important;
+  background: #f7f8fd !important;
+  color: var(--tk-navy-2) !important;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.wrapper .main-panel .navbar .btn.btn-default:hover { background: var(--tk-navy) !important; color: #fff !important; }
+
+/* ---------- Tipografía y tarjetas ---------- */
+.wrapper .main-panel h1, .wrapper .main-panel h2, .wrapper .main-panel h3,
+.wrapper .main-panel h4, .wrapper .main-panel h5, .wrapper .main-panel .card-title { color: var(--tk-navy); letter-spacing: -0.01em; }
+.wrapper .main-panel h2 { font-weight: 800; }
+.wrapper .main-panel .card {
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius);
+  box-shadow: var(--tk-shadow);
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+}
+.wrapper .main-panel .card:hover { box-shadow: var(--tk-shadow-hover); }
+.wrapper .main-panel .card .card-header { background: transparent; border-bottom: 1px solid var(--tk-line); }
+.wrapper .main-panel .card .card-footer { background: #fafbfe; border-top: 1px solid var(--tk-line); }
+
+.wrapper .main-panel .MuiTypography-h3, .wrapper .main-panel .MuiTypography-h4,
+.wrapper .main-panel .MuiTypography-h5, .wrapper .main-panel .MuiTypography-h6 { color: var(--tk-navy); font-weight: 800; letter-spacing: -0.01em; }
+.wrapper .main-panel .MuiTypography-body2.MuiTypography-colorTextSecondary,
+.wrapper .main-panel .text-muted { color: var(--tk-muted) !important; }
+
+/* ---------- Botones (Bootstrap y MUI) ---------- */
+.wrapper .main-panel .btn { border-radius: 10px; font-weight: 600; letter-spacing: 0.01em; transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+.wrapper .main-panel .btn:not(:disabled):not(.disabled):hover { transform: translateY(-1px); box-shadow: 0 8px 18px rgba(20, 24, 70, 0.16); filter: brightness(1.04); }
+.wrapper .main-panel .btn:not(:disabled):not(.disabled):active { transform: translateY(0); box-shadow: none; }
+.wrapper .main-panel .btn-round, .wrapper .main-panel .btn-icon.btn-round { border-radius: 999px; }
+.wrapper .main-panel .MuiButton-root { border-radius: 10px; text-transform: none; font-weight: 600; letter-spacing: 0.01em; }
+.wrapper .main-panel .MuiButton-contained { box-shadow: 0 4px 12px rgba(20, 24, 70, 0.16); }
+.wrapper .main-panel .MuiButton-contained:hover { box-shadow: 0 10px 20px rgba(20, 24, 70, 0.22); }
+.wrapper .main-panel .MuiIconButton-root { transition: background-color 0.15s ease, transform 0.15s ease; }
+
+/* ---------- Campos de formulario ---------- */
+.wrapper .main-panel .form-control,
+.wrapper .main-panel .form-select { border-radius: 10px; border-color: var(--tk-line); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+.wrapper .main-panel .form-control:focus,
+.wrapper .main-panel .form-select:focus { border-color: var(--tk-navy-2); box-shadow: 0 0 0 3px rgba(46, 49, 146, 0.12); }
+.wrapper .main-panel .MuiOutlinedInput-root { border-radius: 10px; background: #fff; }
+.wrapper .main-panel .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--tk-navy-2); border-width: 1.5px; }
+
+/* ---------- Tablas (MUI y Bootstrap) ---------- */
+.wrapper .main-panel .MuiPaper-root.MuiPaper-elevation,
+.wrapper .main-panel .MuiTableContainer-root { border-radius: var(--tk-radius); }
+.wrapper .main-panel .MuiPaper-outlined { border-color: var(--tk-line); }
+.wrapper .main-panel .MuiTableHead-root .MuiTableCell-head,
+.wrapper .main-panel .MuiTableHead-root th {
+  background: #f1f3fb;
+  color: var(--tk-navy);
+  font-weight: 700;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--tk-line);
+}
+.wrapper .main-panel .MuiTableBody-root .MuiTableRow-root { transition: background-color 0.12s ease; }
+.wrapper .main-panel .MuiTableBody-root .MuiTableRow-root:hover { background-color: rgba(46, 49, 146, 0.05); }
+.wrapper .main-panel .MuiTableCell-root { border-bottom-color: #eef0f8; }
+.wrapper .main-panel .MuiTablePagination-root { color: var(--tk-muted); }
+.wrapper .main-panel .table > thead > tr > th { background: #f1f3fb; color: var(--tk-navy); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--tk-line); }
+.wrapper .main-panel .table-striped > tbody > tr:nth-of-type(odd) > * { background-color: #fafbff; }
+.wrapper .main-panel .table > tbody > tr { transition: background-color 0.12s ease; }
+.wrapper .main-panel .table-hover > tbody > tr:hover > * { background-color: rgba(46, 49, 146, 0.06); }
+
+/* ---------- Pestañas ---------- */
+.wrapper .main-panel .MuiTabs-indicator { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--tk-orange), #f46222); }
+.wrapper .main-panel .MuiTab-root { text-transform: none; font-weight: 700; letter-spacing: 0.01em; color: var(--tk-muted); }
+.wrapper .main-panel .MuiTab-root.Mui-selected { color: var(--tk-navy); }
+.wrapper .main-panel .nav-tabs { border-bottom: 1px solid var(--tk-line); }
+.wrapper .main-panel .nav-tabs .nav-link { border: none; border-bottom: 3px solid transparent; color: var(--tk-muted); font-weight: 700; transition: color 0.15s ease, border-color 0.15s ease; }
+.wrapper .main-panel .nav-tabs .nav-link:hover { color: var(--tk-navy); }
+.wrapper .main-panel .nav-tabs .nav-link.active { color: var(--tk-navy); border-bottom-color: var(--tk-orange); background: transparent; }
+
+/* ---------- Etiquetas, alertas, ventanas ---------- */
+.wrapper .main-panel .MuiChip-root { font-weight: 700; }
+.wrapper .main-panel .badge { border-radius: 999px; font-weight: 700; letter-spacing: 0.02em; }
+.wrapper .main-panel .MuiAlert-root { border-radius: 12px; }
+.MuiDialog-paper { border-radius: 18px !important; box-shadow: 0 24px 60px rgba(15, 18, 53, 0.28) !important; }
+.MuiDialogTitle-root { color: #1a1e52; font-weight: 800 !important; }
+.modal-content { border: none; border-radius: 18px; box-shadow: 0 24px 60px rgba(15, 18, 53, 0.28); overflow: hidden; }
+.modal-header { border-bottom: 1px solid #e4e8f3; }
+.modal-footer { border-top: 1px solid #e4e8f3; }
+
+/* ---------- Barras de desplazamiento del contenido ---------- */
+.wrapper .main-panel * { scrollbar-width: thin; scrollbar-color: #c3c9e0 transparent; }
+.wrapper .main-panel *::-webkit-scrollbar { width: 8px; height: 8px; }
+.wrapper .main-panel *::-webkit-scrollbar-thumb { background: #c3c9e0; border-radius: 8px; }
+.wrapper .main-panel *::-webkit-scrollbar-thumb:hover { background: #a2aacb; }
+
+/* ---------- Pantallas de carga: logo de T-ickets (fondo transparente) ---------- */
+@keyframes tk-latido {
+  0%, 100% { transform: scale(1); opacity: 0.92; filter: drop-shadow(0 6px 14px rgba(46, 49, 146, 0.25)); }
+  50% { transform: scale(1.09); opacity: 1; filter: drop-shadow(0 10px 22px rgba(249, 128, 23, 0.38)); }
+}
+@keyframes tk-anillo { to { transform: rotate(360deg); } }
+
+/* Componente <CargandoLogo/> */
+.tk-cargando { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 36px 12px; width: 100%; }
+.tk-cargando.tk-cargando-pagina { position: fixed; inset: 0; z-index: 2001; padding: 0; background: rgba(244, 246, 251, 0.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.tk-cargando-logo { position: relative; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
+.tk-cargando-logo img { width: 62px; height: 62px; object-fit: contain; background: transparent; animation: tk-latido 1.5s ease-in-out infinite; }
+.tk-cargando-logo::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid rgba(46, 49, 146, 0.12); border-top-color: var(--tk-orange, #f98017);
+  animation: tk-anillo 0.95s linear infinite;
+}
+.tk-cargando-texto { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; color: #6b7599; text-transform: uppercase; }
+
+/* Los círculos de carga grandes de MUI (los de tamaño por defecto, 40px) pasan a ser el logo; los chicos de los botones no se tocan */
+.wrapper .MuiCircularProgress-root[style*="width: 40px"] {
+  animation: none !important;
+  color: transparent !important;
+  position: relative;
+  width: 64px !important;
+  height: 64px !important;
+  background: url("../img/logo-final.png") center / 70% no-repeat;
+  animation: tk-latido 1.5s ease-in-out infinite !important;
+}
+.wrapper .MuiCircularProgress-root[style*="width: 40px"] > svg { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wrapper .main-panel > .content > * { animation: none; }
+  .tk-cargando-logo img, .tk-cargando-logo::before, .wrapper .MuiCircularProgress-root[style*="width: 40px"] { animation: none !important; }
+}

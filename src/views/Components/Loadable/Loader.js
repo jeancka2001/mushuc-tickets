@@ -1,25 +1,8 @@
-// material-ui
-import { styled } from '@mui/material/styles';
-import LinearProgress from '@mui/material/LinearProgress';
+import CargandoLogo from "./CargandoLogo";
 
-// loader style
-const LoaderWrapper = styled('div')(({ theme }) => ({
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    zIndex: 2001,
-    width: '100%',
-    '& > * + *': {
-        marginTop: theme.spacing(2)
-    }
-}));
+// ==============================|| Loader (pantalla de carga de las páginas) ||============================== //
+// Antes era una barra de progreso arriba; ahora es el logo de T-ickets (estilos en assets/css/premium-admin.css)
 
-// ==============================|| Loader ||============================== //
-
-const Loader = () => (
-    <LoaderWrapper>
-        <LinearProgress color="primary" />
-    </LoaderWrapper>
-);
+const Loader = () => <CargandoLogo pagina />;
 
 export default Loader;
