@@ -38,6 +38,13 @@ document.addEventListener("DOMContentLoaded", function () {
   window.addEventListener('scroll', function () {
     var navbar = document.querySelector('.navbar');
     if (!navbar) return;
+    // Panel de administracion en telefono: la barra se queda fija arriba por CSS (assets/css/admin-movil.css).
+    // Este efecto es para la pagina publica; aqui la sacaba de su lugar (corrida a la derecha) y movia todo el contenido.
+    if (window.innerWidth < 992 && navbar.closest && navbar.closest('.main-panel')) {
+      navbar.classList.remove('fixed-top');
+      document.body.style.paddingTop = '0';
+      return;
+    }
     if (window.scrollY > 4) {
       navbar.classList.add('fixed-top');
       var navbar_height = navbar.offsetHeight;
