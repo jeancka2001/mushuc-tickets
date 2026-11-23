@@ -47,7 +47,7 @@ export default function Soporte() {
         <Box sx={{ p: { xs: 1.5, md: 3 } }}>
             <Typography variant="h5" gutterBottom>Soporte</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 720 }}>
-                Tickets que los clientes crean desde el chat de WhatsApp. Toma uno, escribe al cliente por WhatsApp o correo y cambia su estado cuando lo resuelvas.
+                Tickets que los clientes crean desde el chat de WhatsApp o desde el botón de soporte de la página. Toma uno, respóndele (en la página el cliente ve tu respuesta en su chat; por WhatsApp o correo también puedes) y cambia su estado cuando lo resuelvas.
             </Typography>
 
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>
@@ -83,14 +83,14 @@ export default function Soporte() {
                         <TableBody>
                             {datos.tickets.map((t) => (
                                 <TableRow key={t.id} hover tabIndex={0} onClick={() => setAbierto(t.id)} onKeyDown={(e) => { if (e.key === "Enter") setAbierto(t.id) }} sx={{ cursor: "pointer" }}>
-                                    <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{t.codigo}</TableCell>
+                                    <TableCell sx={{ fontWeight: 600, whiteSpace: "nowrap" }}>{t.codigo}{t.canal === "web" && <Chip size="small" variant="outlined" label="Chat web" sx={{ ml: 0.75, height: 20, fontSize: "0.68rem" }} />}</TableCell>
                                     <TableCell>
                                         <Typography variant="body2" noWrap sx={{ maxWidth: 200 }}>{t.nombre || "Sin nombre"}</Typography>
                                         <Typography variant="caption" color="text.secondary">{t.telefono || t.cedula || ""}</Typography>
                                     </TableCell>
                                     <TableCell>{t.categoria_texto}</TableCell>
                                     <TableCell sx={{ display: { xs: "none", md: "table-cell" }, maxWidth: 360 }}><Typography variant="body2" noWrap>{t.descripcion}</Typography></TableCell>
-                                    <TableCell><Chip size="small" color={COLOR[t.estado]} label={t.estado} />{t.operador && <Typography variant="caption" color="text.secondary" display="block">{t.operador}</Typography>}</TableCell>
+                                    <TableCell><Chip size="small" color={COLOR[t.estado]} label={t.estado} />{t.esperando_equipo && <Chip size="small" color="error" label="Espera respuesta" sx={{ ml: 0.75 }} />}{t.operador && <Typography variant="caption" color="text.secondary" display="block">{t.operador}</Typography>}</TableCell>
                                     <TableCell sx={{ whiteSpace: "nowrap" }}>{hace(t.creado_en)}</TableCell>
                                 </TableRow>
                             ))}

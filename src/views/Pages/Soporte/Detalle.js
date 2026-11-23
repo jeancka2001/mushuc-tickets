@@ -8,7 +8,7 @@ import { CambiarEstadoSoporte, ComentarSoporte, DetalleSoporte, TomarSoporte, me
 import { AYUDA_ESTADO, COLOR, ESTADOS, enlaceWhatsApp, fecha } from "./estados";
 
 // Un ticket de soporte: datos del cliente, lo que escribio, estado y historial. Se abre sobre la lista.
-const TIPO = { nota: { texto: "Nota interna", color: "default" }, publica: { texto: "Visible para el cliente", color: "success" }, estado: { texto: "Estado", color: "info" }, sistema: { texto: "Sistema", color: "default" } }
+const TIPO = { cliente: { texto: "Mensaje del cliente (chat)", color: "warning" }, nota: { texto: "Nota interna", color: "default" }, publica: { texto: "Respuesta al cliente", color: "success" }, estado: { texto: "Estado", color: "info" }, sistema: { texto: "Sistema", color: "default" } }
 
 function Dato({ titulo, children }) {
     if (!children) return null
@@ -27,15 +27,19 @@ export default function DetalleSoporteTicket({ id, onCerrar, onCambio }) {
     const [nota, setNota] = useState("")
     const [comentario, setComentario] = useState("")
     const [publico, setPublico] = useState(false)
+    const [publicoElegido, setPublicoElegido] = useState(false) // si el equipo ya eligio a mano, no se cambia solo
     const [guardando, setGuardando] = useState(false)
 
     const cargar = useCallback(async () => {
         try {
             const r = await DetalleSoporte(id)
-            setDatos(r); setEstado(r.ticket.estado); setError("")
+            setDatos(r); setEstado((e) => e || r.ticket.estado); setError("")
+            setPublico((p) => (publicoElegido ? p : r.ticket.canal === "web"))
         } catch (e) { setError(mensajeSoporte(e, "No se pudo cargar el ticket")) }
-    }, [id])
-    useEffect(() => { setDatos(null); cargar() }, [cargar])
+    }, [id, publicoElegido])
+    useEffect(() => { setDatos(null); setEstado(""); setPublicoElegido(false); cargar() }, [id]) // eslint-disable-line
+    // Mientras el ticket esta abierto se revisa si el cliente escribio algo nuevo
+    useEffect(() => { const i = setInterval(cargar, 15000); return () => clearInterval(i) }, [cargar])
 
     const ejecutar = async (accion, despues) => {
         setGuardando(true); setError("")
@@ -71,8 +75,10 @@ export default function DetalleSoporteTicket({ id, onCerrar, onCambio }) {
                             <Dato titulo="Responsable">{t.operador}</Dato>
                         </Box>
 
+                        {t.esperando_equipo && <Alert severity="warning">El cliente escribió y está esperando tu respuesta. Contéstale abajo y la verá en el chat de la página.</Alert>}
+
                         <Box>
-                            <Typography variant="caption" color="text.secondary">Lo que escribió el cliente</Typography>
+                            <Typography variant="caption" color="text.secondary">{t.canal === "web" ? "Primer mensaje del cliente (chat de la página)" : "Lo que escribió el cliente"}</Typography>
                             <Box sx={{ mt: 0.5, p: 1.5, borderRadius: 1, bgcolor: "action.hover", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{t.descripcion}</Box>
                         </Box>
 
@@ -100,10 +106,10 @@ export default function DetalleSoporteTicket({ id, onCerrar, onCambio }) {
                                 ))}
                             </Stack>
                             <Box sx={{ mt: 2, display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "flex-start" }}>
-                                <TextField size="small" multiline minRows={2} fullWidth label="Agregar un comentario" value={comentario} onChange={(e) => setComentario(e.target.value)} inputProps={{ maxLength: 1000 }} />
-                                <FormControlLabel control={<Checkbox checked={publico} onChange={(e) => setPublico(e.target.checked)} />}
-                                    label="Que lo vea el cliente cuando consulte su ticket en el chat" sx={{ flex: 1, m: 0 }} />
-                                <Button variant="contained" disabled={guardando || !comentario.trim()} onClick={() => ejecutar(() => ComentarSoporte(t.id, comentario, publico), () => { setComentario(""); setPublico(false) })}>Guardar comentario</Button>
+                                <TextField size="small" multiline minRows={2} fullWidth label={publico ? "Respuesta para el cliente" : "Nota interna (el cliente no la ve)"} value={comentario} onChange={(e) => setComentario(e.target.value)} inputProps={{ maxLength: 1000 }} />
+                                <FormControlLabel control={<Checkbox checked={publico} onChange={(e) => { setPublicoElegido(true); setPublico(e.target.checked) }} />}
+                                    label="Responder al cliente: lo verá en el chat de la página y al consultar su ticket" sx={{ flex: 1, m: 0 }} />
+                                <Button variant="contained" disabled={guardando || !comentario.trim()} onClick={() => ejecutar(() => ComentarSoporte(t.id, comentario, publico), () => { setComentario("") })}>{publico ? "Enviar respuesta" : "Guardar nota"}</Button>
                             </Box>
                         </Box>
                     </Stack>
