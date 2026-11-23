@@ -49,7 +49,10 @@ nav.navbar.navbar-dark.shadow .navbar-brand:hover img { transform: scale(1.04); 
 .swiper .btn.btn-lg.btn-light:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(249, 128, 23, 0.55) !important; filter: brightness(1.05); }
 
 /* ---------- Listado de eventos ---------- */
-#accordion a.eventos { display: block; text-decoration: none; }
+/* OJO: NO poner display:block a a.eventos: hay un estilo antiguo (.eventos { height: 265px !important }) que, siendo bloque, recorta la tarjeta y la siguiente se monta encima de la imagen */
+#accordion a.eventos { text-decoration: none; }
+/* Separación entre un evento y el siguiente */
+#accordion .row > a.col-12 { margin-top: 1.6rem !important; margin-bottom: 1.6rem !important; }
 #accordion .img-evento {
   transition: transform 0.28s ease, box-shadow 0.28s ease;
   box-shadow: 0 12px 30px rgba(31, 17, 86, 0.18) !important;
