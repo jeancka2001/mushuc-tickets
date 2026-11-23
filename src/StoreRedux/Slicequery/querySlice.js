@@ -21,6 +21,10 @@ export const sawerg = createApi({
         getBoletos:builder.query({
             query: () =>"ticket_admin"
         }),
+        // Solo los boletos de un evento (la pantalla del evento ya no baja los de todos los eventos)
+        getBoletosEvento: builder.query({
+            query: (codigoEvento) => "ticket_admin/evento?codigoEvento=" + encodeURIComponent(codigoEvento)
+        }),
         getSuscritor:builder.query({
             query: () =>"api/v1/listas_suscriptor"
         }),
@@ -41,5 +45,5 @@ export const sawerg = createApi({
 
     })
 })
-export const { useGetEventosQuery, useGetRegistroCompraMutation, useGetPubicidadQuery,useGetBoletosQuery
+export const { useGetEventosQuery, useGetRegistroCompraMutation, useGetPubicidadQuery,useGetBoletosQuery, useGetBoletosEventoQuery
 ,useGetSuscritorQuery,useGetLocalidadQuery } = sawerg

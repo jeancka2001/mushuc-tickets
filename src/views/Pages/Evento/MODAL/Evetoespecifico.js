@@ -24,7 +24,9 @@ import moment from "moment";
 import 'moment-timezone'
 import 'moment/locale/es';
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
-import { useGetBoletosQuery } from "StoreRedux/Slicequery/querySlice";
+import { useGetBoletosQuery, useGetBoletosEventoQuery } from "StoreRedux/Slicequery/querySlice";
+import CargandoLogo from "views/Components/Loadable/CargandoLogo";
+import EstadisticasEventoModal from "./EstadisticasEventoModal";
 import { ticketsboletos } from "utils/columnasub";
 import PiecharViews from "views/Components/Piechar";
 import ExportToExcel from "utils/Exportelemin";
@@ -101,6 +103,11 @@ const EventoEspecifico = () => {
         facturaDevolucionesCompras: [],
     })
     
+    // Carga por bloques: cada parte se pinta apenas llega (antes se esperaba a la mas lenta de todas) y mientras tanto sale el logo cargando
+    const [cargandoBase, setCargandoBase] = useState(true)
+    const [cargandoFactura, setCargandoFactura] = useState(true)
+    const [verEstadisticas, setVerEstadisticas] = useState(false)
+
     // Ventas sin registro del evento y total de comisiones de vendedores (los manda el panel de comisiones; solo admin)
     const [extraFactura, setExtraFactura] = useState({ ventasSr: [], comisionTotal: null })
     const [espacio, setEspacio] = useState([])
@@ -715,112 +722,96 @@ const EventoEspecifico = () => {
         })
     }
     async function Obtener_valores() {
-        const [
-            { data: boletos_camjeados },
-            { data: boletos_boleto },
-            { data: boletos_eventos },
-            { data: boletos_user },
-            { data: datos },
-            { data: boletos },
-            boletos_localidad_v3,
-            boletos_localidad_v2,
-            { data: boletos_localidad },
-            factura_descuentos,
-            factura_cortesias,
-            factura_devoluciones,
-        ] = await Promise.all([
+        const parcial = (parte) => setReport((prev) => ({ ...prev, ...parte }))
+        const lista = (v) => Array.isArray(v) ? v : Array.isArray(v?.data) ? v.data : Array.isArray(v?.data?.data) ? v.data.data : []
+
+        // Bloque 1: lo basico del evento (reportes, formas de pago, localidades)
+        Promise.all([
             boleteriaAxios.get("Boleteria/canje/" + id),
             boleteriaAxios.get("Boleteria/boletos/" + id),
             boleteriaAxios.post("Boleteria/evento_valor", { "nombre": id }),
             boleteriaAxios.post("Boleteria/evento_user", { "nombre": id }),
             Axiosmikroserdos.get("api/registros_porEvento/" + id),
             boleteriaAxios.post("Boleteria/evento_forma", { "nombre": id }),
+        ]).then(([
+            { data: boletos_camjeados },
+            { data: boletos_boleto },
+            { data: boletos_eventos },
+            { data: boletos_user },
+            { data: datos },
+            { data: boletos },
+        ]) => {
+            parcial({
+                canje: Array.isArray(boletos_camjeados?.data) ? boletos_camjeados.data : [],
+                boleto: Array.isArray(boletos_boleto?.data) ? boletos_boleto.data : [],
+                valores: (Array.isArray(boletos_eventos?.data) ? boletos_eventos.data : []).map(elem => {
+                    return {
+                        estado: elem.estado_pago,
+                        forma_pago: elem.forma_pago,
+                        cantidad: elem.cantidad,
+                        boleto: elem.boleto,
+                        comision_boleto: elem.comision_boleto,
+                        iva: elem.iba,
+                        subtotal: elem.subtotal,
+                        comision_bancaria: elem.comision_bancaria,
+                        total: elem.total
+                    }
+                }),
+                uservalor: (Array.isArray(boletos_user?.data) ? boletos_user.data : []).map(elem => {
+                    return {
+                        operador: elem.operador,
+                        estado: elem.estado_pago,
+                        forma_pago: elem.forma_pago,
+                        cantidad: elem.cantidad,
+                        boleto: elem.boleto,
+                        comision_boleto: elem.comision_boleto,
+                        iva: elem.iba,
+                        subtotal: elem.subtotal,
+                        comision_bancaria: elem.comision_bancaria,
+                        total: elem.total
+                    }
+                }),
+                FormaPago: Array.isArray(datos?.data) ? datos.data : [],
+                pagos: Array.isArray(datos?.pagos) ? datos.pagos : [],
+                localidades: (Array.isArray(boletos?.data) ? boletos.data : []).map(elem => {
+                    return {
+                        localidad: elem.localidad,
+                        forma_pago: elem.forma_pago,
+                        precios: elem.valor,
+                        total: elem.Total,
+                        cantidad: elem.Cantidad
+                    }
+                })
+            })
+        }).catch((error) => logWithCallback(error)).finally(() => setCargandoBase(false))
+
+        // Bloque 2: la factura final (las 3 versiones)
+        Promise.all([
             boleteriaAxios.post("Boleteria/factura_localidades_v3", { "nombre": id }).then(r => r.data).catch(() => []),
             boleteriaAxios.post("Boleteria/factura_localidades_v2", { "nombre": id }).then(r => r.data).catch(() => []),
-            boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id }),
-            boleteriaAxios.post("Boleteria/factura_localidades_descuentos", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null })),
-            // Cortesias ($0.00) del evento: cuantas, en que localidades y su valor de catalogo (no se suman a lo cobrado)
-            boleteriaAxios.post("Boleteria/factura_localidades_cortesias", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })),
-            // Devoluciones: compras en estado "Devuelto" (no suman en lo vendido, pero se registran aqui)
-            boleteriaAxios.post("Boleteria/factura_localidades_devoluciones", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })),
-        ])
+            boleteriaAxios.post("Boleteria/factura_localidades", { "nombre": id }).then(r => r.data).catch(() => []),
+        ]).then(([v3, v2, v1]) => {
+            parcial({ facturaV3: lista(v3), facturaV2: lista(v2), factura: lista(v1) })
+        }).finally(() => setCargandoFactura(false))
 
-        // factura_localidades may arrive as array or nested object depending on proxy/service wrapper.
-        const facturaRowsV2 = Array.isArray(boletos_localidad_v2)
-            ? boletos_localidad_v2
-            : Array.isArray(boletos_localidad_v2?.data)
-                ? boletos_localidad_v2.data
-                : Array.isArray(boletos_localidad_v2?.data?.data)
-                    ? boletos_localidad_v2.data.data
-                    : []
-
-        const facturaRowsV3 = Array.isArray(boletos_localidad_v3)
-            ? boletos_localidad_v3
-            : Array.isArray(boletos_localidad_v3?.data)
-                ? boletos_localidad_v3.data
-                : Array.isArray(boletos_localidad_v3?.data?.data)
-                    ? boletos_localidad_v3.data.data
-                    : []
-
-        const facturaRows = Array.isArray(boletos_localidad)
-            ? boletos_localidad
-            : Array.isArray(boletos_localidad?.data)
-                ? boletos_localidad.data
-                : Array.isArray(boletos_localidad?.data?.data)
-                    ? boletos_localidad.data.data
-                    : []
-
-        setReport({
-            canje: Array.isArray(boletos_camjeados?.data) ? boletos_camjeados.data : [],
-            boleto: Array.isArray(boletos_boleto?.data) ? boletos_boleto.data : [],
-            valores: (Array.isArray(boletos_eventos?.data) ? boletos_eventos.data : []).map(elem => {
-                return {
-                    estado: elem.estado_pago,
-                    forma_pago: elem.forma_pago,
-                    cantidad: elem.cantidad,
-                    boleto: elem.boleto,
-                    comision_boleto: elem.comision_boleto,
-                    iva: elem.iba,
-                    subtotal: elem.subtotal,
-                    comision_bancaria: elem.comision_bancaria,
-                    total: elem.total
-                }
-            }),
-            uservalor: (Array.isArray(boletos_user?.data) ? boletos_user.data : []).map(elem => {
-                return {
-                    operador: elem.operador,
-                    estado: elem.estado_pago,
-                    forma_pago: elem.forma_pago,
-                    cantidad: elem.cantidad,
-                    boleto: elem.boleto,
-                    comision_boleto: elem.comision_boleto,
-                    iva: elem.iba,
-                    subtotal: elem.subtotal,
-                    comision_bancaria: elem.comision_bancaria,
-                    total: elem.total
-                }
-            }),
-            FormaPago: Array.isArray(datos?.data) ? datos.data : [],
-            pagos: Array.isArray(datos?.pagos) ? datos.pagos : [],
-            facturaV3: facturaRowsV3,
-            facturaV2: facturaRowsV2,
-            factura: facturaRows,
-            facturaDescuentos: Array.isArray(factura_descuentos?.data) ? factura_descuentos.data : [],
-            facturaDescuentosResumen: factura_descuentos?.resumen || null,
-            facturaCortesias: Array.isArray(factura_cortesias?.data) ? factura_cortesias.data : [],
-            facturaCortesiasResumen: factura_cortesias?.resumen || null,
-            facturaCortesiasCompras: Array.isArray(factura_cortesias?.compras) ? factura_cortesias.compras : [],
-            facturaDevoluciones: Array.isArray(factura_devoluciones?.data) ? factura_devoluciones.data : [],
-            facturaDevolucionesResumen: factura_devoluciones?.resumen || null,
-            facturaDevolucionesCompras: Array.isArray(factura_devoluciones?.compras) ? factura_devoluciones.compras : [],
-            localidades: (Array.isArray(boletos?.data) ? boletos.data : []).map(elem => {
-                return {
-                    localidad: elem.localidad,
-                    forma_pago: elem.forma_pago,
-                    precios: elem.valor,
-                    total: elem.Total,
-                    cantidad: elem.Cantidad
-                }
+        // Bloque 3: extras (descuentos, cortesias, devoluciones): cada uno se suma cuando llega, sin frenar lo demas
+        boleteriaAxios.post("Boleteria/factura_localidades_descuentos", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null })).then((d) => {
+            parcial({ facturaDescuentos: Array.isArray(d?.data) ? d.data : [], facturaDescuentosResumen: d?.resumen || null })
+        })
+        // Cortesias ($0.00) del evento: cuantas, en que localidades y su valor de catalogo (no se suman a lo cobrado)
+        boleteriaAxios.post("Boleteria/factura_localidades_cortesias", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })).then((c) => {
+            parcial({
+                facturaCortesias: Array.isArray(c?.data) ? c.data : [],
+                facturaCortesiasResumen: c?.resumen || null,
+                facturaCortesiasCompras: Array.isArray(c?.compras) ? c.compras : [],
+            })
+        })
+        // Devoluciones: compras en estado "Devuelto" (no suman en lo vendido, pero se registran aqui)
+        boleteriaAxios.post("Boleteria/factura_localidades_devoluciones", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })).then((d) => {
+            parcial({
+                facturaDevoluciones: Array.isArray(d?.data) ? d.data : [],
+                facturaDevolucionesResumen: d?.resumen || null,
+                facturaDevolucionesCompras: Array.isArray(d?.compras) ? d.compras : [],
             })
         })
     }
@@ -919,7 +910,11 @@ console.log("descargando", id);
         }
     }
 
-    let { data: nuevos, isLoading: boletosloading } = useGetBoletosQuery()
+    // Solo los boletos de ESTE evento. Si el servidor todavia no tiene la ruta nueva, se usa el listado general (como antes).
+    const boletosEventoQ = useGetBoletosEventoQuery(id)
+    const boletosGeneralQ = useGetBoletosQuery(undefined, { skip: !boletosEventoQ.isError })
+    const nuevos = boletosEventoQ.isError ? boletosGeneralQ.data : boletosEventoQ.data
+    const boletosloading = boletosEventoQ.isLoading || (boletosEventoQ.isError && boletosGeneralQ.isLoading)
     const cedulaPorRegistro = useMemo(() => {
         const source = Array.isArray(nuevos?.data) ? nuevos.data : []
         return source
@@ -940,31 +935,25 @@ console.log("descargando", id);
         pieSliceText: "labels",
 
     };
+    // Boletos del evento -> lista de abajo y graficos (pastel y barras)
+    useEffect(() => {
+        if (boletosloading) return
+        const delEvento = Array.isArray(nuevos?.data) ? nuevos.data.filter(e => e.codigoEvento == id && e.estado == "Pagado") : []
+        setTikes(delEvento)
+        const porLocalidad = new Map()
+        delEvento.forEach(elm => porLocalidad.set(elm.localidad, (porLocalidad.get(elm.localidad) || 0) + 1))
+        setDatas([
+            ["Localida", "ganancias"],
+            ...Array.from(porLocalidad.entries()).map(([localidad, cantidad]) => [localidad, parseInt(cantidad)])
+        ])
+    }, [boletosloading, nuevos, id])
+    // Reportes y factura: una sola vez al entrar (y cuando cambian precios), ya no se repiten al terminar los boletos
     useEffect(() => {
         (async () => {
             Obtener_valores()
-            boletosloading ? "" : setTikes(nuevos.data.filter(e => e.codigoEvento == id && e.estado == "Pagado"))
-            let arrayIndividual = []
-            boletosloading ? "" : nuevos.data.filter(e => e.codigoEvento == id && e.estado == "Pagado").forEach(elm => {
-                if (arrayIndividual.some(e => e.id == elm.localidad)) {
-                    let dat = arrayIndividual.findIndex(e => e.id == elm.localidad)
-                    let tota = parseInt(arrayIndividual[dat].cantidad) + 1
-                    arrayIndividual[dat].cantidad = parseInt(tota)
-                } else {
-                    arrayIndividual.push({ id: elm.localidad, localidad: elm.localidad, cantidad: 1 })
-                }
-            })
-
-            let newdatos = boletosloading ? [] : arrayIndividual.map(f => {
-                return [f.localidad, parseInt(f.cantidad)]
-            })
-            boletosloading ? [] : setDatas([
-                ["Localida", "ganancias"],
-                ...newdatos
-            ])
             await Evento()
         })()
-    }, [boletosloading, show, (valores.nombre == "precios")])
+    }, [show, (valores.nombre == "precios")])
     const successAlert = (i) => {
         if (useradmin.perfil == 'suscriptores') return
         setAlert(
@@ -1742,6 +1731,15 @@ console.log("descargando", id);
                 evento={evento}
             />
             {alert}
+            {verEstadisticas && (
+                <EstadisticasEventoModal
+                    codigoEvento={id}
+                    nombreEvento={evento?.nombreConcierto || id}
+                    datas={datas}
+                    cargandoLocalidades={boletosloading}
+                    onClose={() => setVerEstadisticas(false)}
+                />
+            )}
             {modalLiberarAsientos && (
                 <ModalLiberarAsientos
                     localidad={modalLiberarAsientos.localidad}
@@ -1781,6 +1779,9 @@ console.log("descargando", id);
                                 </button>
                                 <button className="btn btn-primary" onClick={() => usehistory("/admin/Evento")}>
                                     <i className="fa fa-arrow-left"></i> Regresar
+                                </button>
+                                <button className="btn btn-info" onClick={() => setVerEstadisticas(true)}>
+                                    <i className="fa fa-chart-bar"></i> Estadísticas
                                 </button>
                                 {canViewReportes && <button className="btn btn-success" onClick={DecargarRegistors}>
                                     <i className="fa fa-download"></i> Reporte
@@ -1886,7 +1887,7 @@ console.log("descargando", id);
                         {/* Pie Chart */}
                         <div className="row mb-3">
                             <div className="col-12">
-                                <PiecharViews options={options} datas={datas} />
+                                {boletosloading ? <CargandoLogo texto="Cargando ventas por localidad" /> : <PiecharViews options={options} datas={datas} />}
                             </div>
                         </div>
                         {/* Sub Tabs */}
@@ -1940,7 +1941,7 @@ console.log("descargando", id);
                                         <div className="card-header pb-2">
                                             <h5>Tickets</h5>
                                         </div>
-                                        {tickes && (
+                                        {boletosloading ? <CargandoLogo texto="Cargando boletos" /> : tickes && (
                                             <MaterialReactTable
                                                 columns={ticketsboletos}
                                                 data={tickes}
@@ -2092,7 +2093,7 @@ console.log("descargando", id);
                                     {/* Forma de pago */}
                                     {canViewFormaPago && (
                                         <div className="tab-pane fade" id="listas">
-                                            <ExtendedForms data={report.valores} />
+                                            {cargandoBase ? <CargandoLogo texto="Cargando reportes" /> : <ExtendedForms data={report.valores} />}
                                         </div>
                                     )}
                                     {/* Localidades */}
@@ -2666,6 +2667,7 @@ console.log("descargando", id);
                             <div className="col-12">
                                 <div className="card">
                                     <div className="card-body">
+                                        {cargandoFactura && <CargandoLogo texto="Cargando factura final" />}
                                         <div className="d-flex justify-content-between align-items-center flex-wrap">
                                             <h4 className="mb-1">Factura de Venta Final</h4>
                                             <button
