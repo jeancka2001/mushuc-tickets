@@ -58,6 +58,7 @@ export default function SoporteChat() {
     const [enviando, setEnviando] = useState(false)
     const [cargandoChat, setCargandoChat] = useState(false)
     const [globo, setGlobo] = useState(false)
+    const [alturaCookies, setAlturaCookies] = useState(0) // el aviso de cookies tapaba el boton: mientras esté visible, el boton sube por encima
     const [texto, setTexto] = useState("")
     const [form, setForm] = useState(() => {
         const g = leerDatosCliente()
@@ -117,6 +118,17 @@ export default function SoporteChat() {
         const t = setInterval(() => { if (document.visibilityState === "visible") cargar(false) }, abierto ? CADA_ABIERTO_MS : CADA_CERRADO_MS)
         return () => clearInterval(t)
     }, [chat, oculto, abierto, cargar])
+
+    useEffect(() => {
+        if (oculto) return undefined
+        const medir = () => {
+            const el = document.querySelector('[aria-label="Consentimiento de cookies"]')
+            setAlturaCookies(el ? Math.ceil(el.getBoundingClientRect().height) + 12 : 0)
+        }
+        medir()
+        const t = setInterval(medir, 700)
+        return () => clearInterval(t)
+    }, [oculto])
 
     // Globo "¿Necesitas ayuda?" una sola vez por sesión
     useEffect(() => {
@@ -241,10 +253,10 @@ export default function SoporteChat() {
     return (
         <>
             {!abierto && globo && !chat && (
-                <button type="button" className="tkc-globo" onClick={abrir}>¿Necesitas ayuda? Escríbenos 👋</button>
+                <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
             )}
             {!abierto && (
-                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} mensaje(s) nuevo(s)` : "Abrir chat de soporte"} title="Soporte T-ickets">
+                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} mensaje(s) nuevo(s)` : "Abrir chat de soporte"} title="Soporte T-ickets" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
                     <IconoSoporte />
                     {sinLeer > 0 && <span className="tkc-badge" aria-hidden="true">{sinLeer > 9 ? "9+" : sinLeer}</span>}
                 </button>
