@@ -2,10 +2,22 @@ import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
+import { EVENTO_PENDIENTES } from "utils/ChatsQuery";
 import {
   Collapse,
   Nav,
 } from "react-bootstrap";
+
+/* Insignia con el número de chats que esperan respuesta (lo publica NotificacionChats cada pocos segundos) */
+function InsigniaChats() {
+  const [n, setN] = React.useState(0);
+  React.useEffect(() => {
+    const alCambiar = (e) => setN(Number((e.detail && e.detail.sin_responder) || 0));
+    window.addEventListener(EVENTO_PENDIENTES, alCambiar);
+    return () => window.removeEventListener(EVENTO_PENDIENTES, alCambiar);
+  }, []);
+  return n > 0 ? <span className="tk-insignia-chats" title={`${n} chat(s) esperando respuesta`}>{n > 99 ? "99+" : n}</span> : null;
+}
 
 function Sidebar({ routes, image, background, filtradas }) {
   let user = clienteInfo()
@@ -94,7 +106,7 @@ function Sidebar({ routes, image, background, filtradas }) {
             {prop.icon ? (
               <>
                 <i className={prop.icon} />
-                <p>{prop.name}</p>
+                <p>{prop.name}{prop.path === "/Chats" ? <InsigniaChats /> : null}</p>
               </>
             ) : (
               <>

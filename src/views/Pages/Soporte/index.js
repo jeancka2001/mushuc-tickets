@@ -30,7 +30,7 @@ export default function Soporte() {
     const cargar = useCallback(async () => {
         const mia = ++peticion.current
         try {
-            const r = await ListaSoporte({ estado, categoria, q: busqueda, pagina, limite: POR_PAGINA })
+            const r = await ListaSoporte({ estado, categoria, q: busqueda, pagina, limite: POR_PAGINA, canal: "sin_web" }) // los chats de la pagina estan en Admin > Chats
             if (mia === peticion.current) { setDatos(r); setError("") }
         } catch (e) { if (mia === peticion.current) setError(mensajeSoporte(e, "No se pudieron cargar los tickets")) }
     }, [estado, categoria, busqueda, pagina])
@@ -47,7 +47,7 @@ export default function Soporte() {
         <Box sx={{ p: { xs: 1.5, md: 3 } }}>
             <Typography variant="h5" gutterBottom>Soporte</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: 720 }}>
-                Tickets que los clientes crean desde el chat de WhatsApp o desde el botón de soporte de la página. Toma uno, respóndele (en la página el cliente ve tu respuesta en su chat; por WhatsApp o correo también puedes) y cambia su estado cuando lo resuelvas.
+                Tickets que los clientes crean desde el chat de WhatsApp. Toma uno, escribe al cliente por WhatsApp o correo y cambia su estado cuando lo resuelvas. Las conversaciones del botón de soporte de la página están en Chats.
             </Typography>
 
             <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, mb: 2 }}>

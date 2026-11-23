@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom"
 import {
     ChatEnviar, ChatIniciar, ChatMensajes, ChatRecuperar, guardarChat, guardarDatosCliente, leerChatGuardado, leerDatosCliente, mensajeChat, olvidarChat, sinConexionChat,
 } from "utils/SoporteChatQuery"
+import { sonidoAviso } from "utils/ChatsQuery"
 import "./soporteChat.css"
 
 /* Botón flotante de soporte (como el de WhatsApp) + chat con el equipo, en la página pública.
@@ -58,6 +59,9 @@ export default function SoporteChat() {
     const [enviando, setEnviando] = useState(false)
     const [cargandoChat, setCargandoChat] = useState(false)
     const [globo, setGlobo] = useState(false)
+    const [vistaPrevia, setVistaPrevia] = useState(null) // { texto } respuesta nueva del equipo mientras el chat esta cerrado
+    const idsVistos = useRef(new Set())
+    const tituloOriginal = useRef("")
     const [alturaCookies, setAlturaCookies] = useState(0) // el aviso de cookies tapaba el boton: mientras esté visible, el boton sube por encima
     const [texto, setTexto] = useState("")
     const [form, setForm] = useState(() => {
@@ -82,12 +86,25 @@ export default function SoporteChat() {
             setTicket(r.ticket || null)
             const nuevos = Array.isArray(r.mensajes) ? r.mensajes : []
             if (!nuevos.length && !completo) return
+            // Respuestas del equipo que todavia no habia visto este navegador: aviso (vista previa, sonido, titulo de la pestana)
+            if (completo) idsVistos.current = new Set()
+            const respuestas = completo ? [] : nuevos.filter((m) => m.de === "equipo" && !idsVistos.current.has(`equipo-${m.id}`))
+            nuevos.forEach((m) => idsVistos.current.add(`${m.de}-${m.id}`))
+            if (respuestas.length) {
+                const ultima = respuestas[respuestas.length - 1]
+                if (!abiertoRef.current) { setSinLeer((n) => n + respuestas.length); setVistaPrevia({ texto: ultima.texto }) }
+                if (!abiertoRef.current || document.hidden) {
+                    sonidoAviso()
+                    if (document.hidden) {
+                        tituloOriginal.current = tituloOriginal.current || document.title
+                        document.title = `💬 Soporte te respondió · ${tituloOriginal.current}`
+                    }
+                }
+            }
             setMensajes((previos) => {
                 const base = completo ? [] : previos.filter((m) => !m.pendiente)
                 const vistos = new Set(base.map((m) => `${m.de}-${m.id}`))
-                const agregados = nuevos.filter((m) => !vistos.has(`${m.de}-${m.id}`))
-                if (!completo && !abiertoRef.current) setSinLeer((n) => n + agregados.filter((m) => m.de === "equipo").length)
-                return [...base, ...agregados]
+                return [...base, ...nuevos.filter((m) => !vistos.has(`${m.de}-${m.id}`))]
             })
             const maximo = nuevos.reduce((a, m) => Math.max(a, Number(m.id) || 0), completo ? 0 : ultimoId.current)
             ultimoId.current = maximo
@@ -130,6 +147,14 @@ export default function SoporteChat() {
         return () => clearInterval(t)
     }, [oculto])
 
+    // Al volver a la pestaña se quita el aviso del titulo
+    useEffect(() => {
+        const restaurar = () => { if (!document.hidden && tituloOriginal.current) { document.title = tituloOriginal.current; tituloOriginal.current = "" } }
+        document.addEventListener("visibilitychange", restaurar)
+        window.addEventListener("focus", restaurar)
+        return () => { document.removeEventListener("visibilitychange", restaurar); window.removeEventListener("focus", restaurar) }
+    }, [])
+
     // Globo "¿Necesitas ayuda?" una sola vez por sesión
     useEffect(() => {
         if (oculto) return undefined
@@ -150,7 +175,7 @@ export default function SoporteChat() {
         return () => window.removeEventListener("keydown", alTeclear)
     }, [abierto])
 
-    const abrir = () => { setAbierto(true); setSinLeer(0); setGlobo(false); setError(""); if (chat) cargar(false) }
+    const abrir = () => { setAbierto(true); setSinLeer(0); setVistaPrevia(null); setGlobo(false); setError(""); if (chat) cargar(false) }
     const cerrar = () => setAbierto(false)
 
     /* ---------- acciones ---------- */
@@ -252,6 +277,12 @@ export default function SoporteChat() {
 
     return (
         <>
+            {!abierto && vistaPrevia && (
+                <button type="button" className="tkc-previa" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>
+                    <strong>Soporte T-ickets</strong>
+                    <span>{vistaPrevia.texto.length > 90 ? `${vistaPrevia.texto.slice(0, 89)}…` : vistaPrevia.texto}</span>
+                </button>
+            )}
             {!abierto && globo && !chat && (
                 <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
             )}
@@ -268,7 +299,7 @@ export default function SoporteChat() {
                         <div className="tkc-cab-icono"><IconoSoporte /></div>
                         <div className="tkc-cab-texto">
                             <strong>Soporte T-ickets</strong>
-                            <span>{vista === "chat" && ticket ? `Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}` : "Te respondemos lo antes posible"}</span>
+                            <span>{vista === "chat" && ticket ? `${ticket.operador ? `Te atiende ${ticket.operador} · ` : ""}Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}` : "Te respondemos lo antes posible"}</span>
                         </div>
                         <button type="button" className="tkc-cerrar" onClick={cerrar} aria-label="Minimizar el chat">&times;</button>
                     </header>

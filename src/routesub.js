@@ -45,6 +45,7 @@ const SorteoDetalleView = Loadable(lazy(() => import("views/Pages/Sorteo/Detalle
 const CorreosMasivosView = Loadable(lazy(() => import("views/Pages/CorreosMasivos")));
 const DevolucionesListaView = Loadable(lazy(() => import("views/Pages/Devoluciones")));
 const SoporteView = Loadable(lazy(() => import("views/Pages/Soporte")));
+const ChatsView = Loadable(lazy(() => import("views/Pages/Chats")));
 const DevolucionesDetalleView = Loadable(lazy(() => import("views/Pages/Devoluciones/Detalle")));
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
@@ -138,6 +139,15 @@ var routes = [
     layout: "/admin",
     component: SoporteView,
     icon: "nc-icon nc-support-17",
+    permiso: ["admin", "super_admin"],
+  },
+  {
+    // Chat en vivo con los clientes de la pagina (misma pagina de permisos que Soporte)
+    path: "/Chats",
+    name: "Chats",
+    layout: "/admin",
+    component: ChatsView,
+    icon: "nc-icon nc-chat-round",
     permiso: ["admin", "super_admin"],
   },
   {

@@ -1,0 +1,27 @@
+/* Aviso de mensaje nuevo de un cliente (panel de administración) */
+.tkn-contenedor { position: fixed; top: 76px; right: 16px; z-index: 100001; display: flex; flex-direction: column; gap: 10px; width: min(380px, calc(100vw - 24px)); }
+.tkn-tarjeta {
+  position: relative; display: flex; gap: 12px; background: #fff; color: #1c2140; border-radius: 16px; padding: 14px 34px 14px 14px;
+  border-left: 6px solid #f98017; box-shadow: 0 18px 44px rgba(15, 18, 53, 0.3), 0 2px 6px rgba(15, 18, 53, 0.08); animation: tkn-entra 0.3s ease-out;
+}
+@keyframes tkn-entra { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.tkn-icono { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%; background: rgba(249, 128, 23, 0.14); display: flex; align-items: center; justify-content: center; font-size: 19px; }
+.tkn-cuerpo { min-width: 0; flex: 1 1 auto; }
+.tkn-titulo { font-weight: 800; font-size: 0.95rem; color: #311c7c; }
+.tkn-codigo { font-weight: 600; font-size: 0.72rem; color: #6b7599; margin-left: 4px; }
+.tkn-texto { font-size: 0.9rem; color: #3b4468; margin-top: 2px; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tkn-etiqueta { margin-top: 6px; font-size: 0.72rem; font-weight: 700; color: #7a5200; background: #fff4d6; display: inline-block; padding: 2px 8px; border-radius: 999px; }
+.tkn-acciones { display: flex; gap: 8px; margin-top: 10px; }
+.tkn-ver { border: none; cursor: pointer; background-image: linear-gradient(135deg, #f98017, #f46222); color: #fff; font-weight: 800; font-size: 0.82rem; padding: 7px 14px; border-radius: 999px; box-shadow: 0 8px 18px rgba(249, 128, 23, 0.35); }
+.tkn-ver:hover { filter: brightness(1.06); }
+.tkn-cerrar { border: none; cursor: pointer; background: #eef0fb; color: #311c7c; font-weight: 700; font-size: 0.82rem; padding: 7px 12px; border-radius: 999px; }
+.tkn-x { position: absolute; top: 6px; right: 10px; border: none; background: transparent; color: #8a93b2; font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.tkn-x:hover { color: #1c2140; }
+
+/* Insignia con el número de chats por atender, en el menú lateral */
+.tk-insignia-chats {
+  display: inline-block; min-width: 20px; padding: 1px 7px; margin-left: 8px; border-radius: 999px; background: #f98017; color: #fff;
+  font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; animation: tkn-pulso 1.8s ease-in-out infinite;
+}
+@keyframes tkn-pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(249, 128, 23, 0.5); } 50% { box-shadow: 0 0 0 6px rgba(249, 128, 23, 0); } }
+@media (prefers-reduced-motion: reduce) { .tkn-tarjeta, .tk-insignia-chats { animation: none; } }

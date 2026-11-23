@@ -26,6 +26,7 @@ import ToastViews from "views/Components/TOAST/toast";
 import { useEffect, useMemo } from "react";
 import { cargarMisPaginas, filtrarRutas, leerMisPaginas } from "utils/permisosPaginas";
 import { cerrarMenuMovil } from "utils/menuMovil";
+import NotificacionChats from "components/NotificacionChats";
 
 function Admin() {
   let user = clienteInfo()
@@ -116,6 +117,8 @@ function Admin() {
           asi que "Extender sesion" devuelve al usuario exactamente a lo que
           estaba haciendo (formulario, carrito, etc.) en vez de perderlo. */}
       {sesionVencida && <SesionExpirada />}
+      {/* Aviso de mensajes nuevos de clientes (chat de la pagina) con boton para abrir la conversacion */}
+      {user ? <NotificacionChats /> : null}
       {user ? <div className="wrapper">
         <Sidebar
           routes={rutasVisibles}
