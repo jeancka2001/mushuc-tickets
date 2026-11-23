@@ -1370,6 +1370,13 @@ console.log("descargando", id);
     const totalDevolucionesCompras = Number(resumenDevoluciones.compras ?? (report.facturaDevolucionesCompras || []).length) || 0
     const totalDevolucionesPersonas = Number(resumenDevoluciones.personas) || 0
     const totalDevuelto = Number(resumenDevoluciones.valor_devuelto) || 0
+    const solicitudesResueltas = Number(resumenDevoluciones.solicitudes) || 0
+    const entradasResueltas = Number(resumenDevoluciones.entradas_resueltas) || 0
+    const solicitudesPorDevolver = Number(resumenDevoluciones.solicitudes_por_devolver) || 0
+    const entradasPorDevolver = Number(resumenDevoluciones.entradas_por_devolver) || 0
+    const valorPorDevolver = Number(resumenDevoluciones.valor_por_devolver) || 0
+    // Resueltas cuya compra aun esta en "Pagado" (se resolvieron antes del estado Devuelto): siguen sumando en lo vendido
+    const resueltasSinMarcar = Math.max(0, entradasResueltas - totalDevueltosBoletos)
 
     const descargarFacturaFinalPDF = async () => {
         if (!Array.isArray(facturaDetalleV3Historico) || facturaDetalleV3Historico.length === 0) {
@@ -2898,13 +2905,14 @@ console.log("descargando", id);
                             </div>
                         )}
 
-                        {devolucionesEvento.length > 0 && (
+                        {(
                             <div className="row">
                                 <div className="col-12 mb-3">
                                     <div className="card h-100" style={{ borderLeft: '4px solid #c0392b' }}>
                                         <div className="card-body">
                                             <h5 className="mb-2">DEVOLUCIONES</h5>
                                             <div className="d-flex flex-wrap gap-3 mb-2" style={{ fontSize: '0.9em' }}>
+                                                <span>Solicitudes resueltas: <strong>{solicitudesResueltas}</strong></span>
                                                 <span>Entradas devueltas: <strong>{totalDevueltosBoletos}</strong></span>
                                                 <span>Personas: <strong>{totalDevolucionesPersonas}</strong></span>
                                                 <span>Compras: <strong>{totalDevolucionesCompras}</strong></span>
@@ -2912,7 +2920,20 @@ console.log("descargando", id);
                                                 <span>Dinero devuelto: <strong>$ {totalDevuelto.toFixed(2)}</strong></span>
                                                 <span className="text-muted">Ya están restadas de lo vendido; aquí solo se registran.</span>
                                             </div>
-                                            <div className="table-responsive">
+                                            {(solicitudesPorDevolver > 0) && (
+                                                <div className="alert alert-warning py-2 mb-2" style={{ fontSize: '0.9em' }}>
+                                                    Por devolver todavía: <strong>{solicitudesPorDevolver}</strong> solicitud(es), <strong>{entradasPorDevolver}</strong> entrada(s), <strong>$ {valorPorDevolver.toFixed(2)}</strong>.
+                                                </div>
+                                            )}
+                                            {(resueltasSinMarcar > 0) && (
+                                                <div className="alert alert-info py-2 mb-2" style={{ fontSize: '0.9em' }}>
+                                                    Hay <strong>{resueltasSinMarcar}</strong> entrada(s) de solicitudes ya resueltas cuya compra sigue en "Pagado" (se resolvieron antes de este estado), por eso todavía suman en lo vendido. Para pasarlas a "Devuelto": Devoluciones → abrir la solicitud → guardar de nuevo el estado Resuelto.
+                                                </div>
+                                            )}
+                                            {devolucionesEvento.length === 0 && solicitudesResueltas === 0 && solicitudesPorDevolver === 0 && (
+                                                <p className="text-muted mb-0">Este evento no tiene devoluciones.</p>
+                                            )}
+                                            {devolucionesEvento.length > 0 && <div className="table-responsive">
                                                 <table className="table table-bordered table-striped mb-0">
                                                     <thead>
                                                         <tr>
@@ -2941,7 +2962,7 @@ console.log("descargando", id);
                                                         </tr>
                                                     </tfoot>
                                                 </table>
-                                            </div>
+                                            </div>}
                                             {(report.facturaDevolucionesCompras || []).length > 0 && (
                                                 <details className="mt-2">
                                                     <summary style={{ cursor: 'pointer' }}>Ver las compras devueltas ({report.facturaDevolucionesCompras.length})</summary>
