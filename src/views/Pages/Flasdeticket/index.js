@@ -42,6 +42,7 @@ import "swiper/css/pagination";
 import "./swipermedia.css"
 import "./fechaefect.scss"
 import "./premiumPublico.css"
+import "./premiumCompra.css"
 import "../../../assets/css/animate.css";
 import "../../../assets/css/bootstrap.css";
 import Iframe from "views/Components/IFrame/Iframe.js";

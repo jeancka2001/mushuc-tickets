@@ -1,0 +1,112 @@
+/* =====================================================================================================================
+   Acabado premium de los MODALES de compra de la página pública: iniciar sesión, mapa y selección de localidades (carrito),
+   datos del comprador, formas de pago y confirmación.
+   SOLO cambia aspecto. No toca el mapa (SVG), los asientos, ids, data-toggle ni la lógica de compra.
+   Se limita a la página pública: body:not(:has(.wrapper)) deja fuera los modales del panel de administración.
+   ===================================================================================================================== */
+
+/* ---------- Ventana ---------- */
+body:not(:has(.wrapper)) .modal-backdrop.show { background-color: #0f0a32; opacity: 0.62; }
+body:not(:has(.wrapper)) .modal-content {
+  border: none;
+  border-radius: 22px;
+  box-shadow: 0 30px 70px rgba(15, 10, 50, 0.45);
+  overflow: hidden;
+}
+body:not(:has(.wrapper)) .modal-header {
+  background-image: linear-gradient(135deg, #3a2190 0%, #311c7c 55%, #1f1156 100%) !important;
+  border-bottom: 3px solid #f98017 !important;
+  color: #fff;
+  padding: 14px 22px;
+}
+body:not(:has(.wrapper)) .modal-header .modal-title { color: #fff; letter-spacing: 0.02em; font-weight: 800; }
+body:not(:has(.wrapper)) .modal-header .close,
+body:not(:has(.wrapper)) .modal-header .btn-close {
+  color: #fff; opacity: 0.9; text-shadow: none; font-size: 1.7rem; line-height: 1; transition: transform 0.15s ease, color 0.15s ease;
+}
+body:not(:has(.wrapper)) .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(2); font-size: 1rem; }
+body:not(:has(.wrapper)) .modal-header .close:hover,
+body:not(:has(.wrapper)) .modal-header .btn-close:hover { color: #f98017; opacity: 1; transform: scale(1.12); }
+body:not(:has(.wrapper)) .modal-footer { border-top: 1px solid #e4e8f3; background: #fff; }
+
+/* ---------- Botones ---------- */
+body:not(:has(.wrapper)) .modal .btn { border-radius: 12px; font-weight: 700; letter-spacing: 0.01em; transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
+body:not(:has(.wrapper)) .modal .btn-primary {
+  background-image: linear-gradient(135deg, #f98017, #f46222) !important;
+  background-color: #f98017 !important;
+  border: none !important;
+  border-radius: 999px;
+  padding-left: 26px; padding-right: 26px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  box-shadow: 0 10px 22px rgba(249, 128, 23, 0.38);
+}
+body:not(:has(.wrapper)) .modal .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(249, 128, 23, 0.5); filter: brightness(1.05); }
+body:not(:has(.wrapper)) .modal .btn-primary:disabled,
+body:not(:has(.wrapper)) .modal .btn-primary.disabled { opacity: 0.45; box-shadow: none; filter: grayscale(0.3); }
+body:not(:has(.wrapper)) .modal .btn-outline-primary { color: #311c7c; border-color: #311c7c; }
+body:not(:has(.wrapper)) .modal .btn-outline-primary:hover { background: #311c7c; color: #fff; }
+body:not(:has(.wrapper)) .modal .btn-success { box-shadow: 0 8px 18px rgba(25, 135, 84, 0.3); border: none; }
+body:not(:has(.wrapper)) .modal .btn:not(:disabled):hover { box-shadow: 0 8px 18px rgba(15, 10, 50, 0.18); }
+
+/* ---------- Formularios ---------- */
+body:not(:has(.wrapper)) .modal .form-control,
+body:not(:has(.wrapper)) .modal .form-select {
+  border-radius: 12px; border: 1px solid #dfe3f1; background-color: #f7f8fd; color: #1c2140; transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+body:not(:has(.wrapper)) .modal .form-control:focus,
+body:not(:has(.wrapper)) .modal .form-select:focus { border-color: #2e3192; background-color: #fff; box-shadow: 0 0 0 3px rgba(46, 49, 146, 0.14); }
+body:not(:has(.wrapper)) .modal .input-group-text { background: #eef0fb; border-color: #dfe3f1; color: #311c7c; }
+body:not(:has(.wrapper)) .modal .input-group > .form-control:not(:first-child),
+body:not(:has(.wrapper)) .modal .input-group > .input-group-text:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+body:not(:has(.wrapper)) .modal .input-group > .input-group-prepend + .form-control { border-top-left-radius: 0; border-bottom-left-radius: 0; }
+body:not(:has(.wrapper)) .modal label, body:not(:has(.wrapper)) .modal .form-label { font-weight: 600; color: #3b4468; }
+body:not(:has(.wrapper)) .modal .form-check-input:checked { background-color: #311c7c; border-color: #311c7c; }
+
+/* ---------- Pestañas y tablas dentro de los modales ---------- */
+body:not(:has(.wrapper)) .modal .nav-tabs { border-bottom: 1px solid #e4e8f3; }
+body:not(:has(.wrapper)) .modal .nav-tabs .nav-link { border: none; border-bottom: 3px solid transparent; color: #6b7599; font-weight: 700; }
+body:not(:has(.wrapper)) .modal .nav-tabs .nav-link.active { color: #311c7c; border-bottom-color: #f98017; background: transparent; }
+body:not(:has(.wrapper)) .modal .nav-pills .nav-link { border-radius: 999px; font-weight: 700; color: #311c7c; }
+body:not(:has(.wrapper)) .modal .nav-pills .nav-link.active { background-image: linear-gradient(135deg, #3a2190, #311c7c); color: #fff; }
+body:not(:has(.wrapper)) .modal .table > thead > tr > th { background: #f1f3fb; color: #311c7c; font-weight: 700; border-bottom: 1px solid #e4e8f3; }
+
+/* ---------- Carrito: mapa y selección de localidades ---------- */
+body:not(:has(.wrapper)) .modalCarrito .modal-body { background: #f5f6fb; }
+body:not(:has(.wrapper)) .modalCarrito .modal-header .text-danger {
+  display: inline-block; background: #f98017; color: #fff !important; padding: 2px 14px; border-radius: 999px; margin-left: 6px;
+  font-variant-numeric: tabular-nums; box-shadow: 0 6px 14px rgba(249, 128, 23, 0.4);
+}
+body:not(:has(.wrapper)) .modalCarrito .modal-body h3,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h4,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h5 { color: #311c7c; font-weight: 800; letter-spacing: 0.01em; }
+/* Cada localidad de la leyenda como una pastilla tocable */
+body:not(:has(.wrapper)) .modalCarrito .precios {
+  background: #fff; border: 1px solid #e4e8f3; border-radius: 14px; padding: 6px 12px !important; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(31, 17, 86, 0.05); transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+body:not(:has(.wrapper)) .modalCarrito .precios:hover { border-color: #f98017; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(31, 17, 86, 0.14); }
+body:not(:has(.wrapper)) .modalCarrito .precios > div:first-child { border-radius: 8px !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
+/* Tabla de lo elegido */
+body:not(:has(.wrapper)) .modalCarrito .bg-secondary.flex-table {
+  background-image: linear-gradient(135deg, #311c7c, #2e3192) !important; background-color: #311c7c !important;
+  border-radius: 12px; font-weight: 700; letter-spacing: 0.03em;
+}
+body:not(:has(.wrapper)) .modalCarrito .flex-table:not(.bg-secondary) { border-bottom: 1px solid #eef0f8; }
+/* Pie: subtotal y continuar */
+body:not(:has(.wrapper)) .modalCarrito .modal-footer h4 { color: #311c7c; font-weight: 800; }
+body:not(:has(.wrapper)) .modalCarrito .modal-footer .btn.btn-primary { min-width: 170px; padding-top: 11px; padding-bottom: 11px; font-size: 1.05em; text-transform: uppercase; }
+
+/* ---------- Teléfono: ventanas a pantalla completa, sin bordes redondeados ---------- */
+@media (max-width: 767.98px) {
+  body:not(:has(.wrapper)) .modal-fullscreen-md-down .modal-content { border-radius: 0; }
+  body:not(:has(.wrapper)) .modal-header { padding: 12px 14px; }
+  body:not(:has(.wrapper)) .modalCarrito .modal-footer .btn.btn-primary { width: 100%; }
+  body:not(:has(.wrapper)) .modalCarrito .precios { padding: 5px 9px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body:not(:has(.wrapper)) .modal .btn, body:not(:has(.wrapper)) .modalCarrito .precios { transition: none; }
+}
+
+/* El aviso de notificaciones ("¿Te avisamos…?") tapaba el pie del modal (botón Continuar) en el teléfono: se oculta mientras haya un modal abierto */
+body.modal-open [role="dialog"][aria-label="Avisos de T-ickets"] { display: none !important; }
