@@ -87,7 +87,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onR
         } catch (_e) { setErrorIr("No se pudo abrir al cliente. Inténtalo de nuevo.") }
         setYendo(false)
     }
-    const pendientesAnular = (s.ventas || []).length ? (s.ventas || []).some((v) => v.estado_pago !== "Anulado") : !s.compra_anulada
+    const pendientesAnular = (s.ventas || []).length ? (s.ventas || []).some((v) => !(v.liberada ?? v.estado_pago === "Anulado")) : !s.compra_anulada
     const puedeAnular = s.estado === "Devuelta" && !s.compra_anulada && pendientesAnular && !sinGuardar
     const copiar = (texto, que) => navigator.clipboard?.writeText(String(texto)).then(() => onCopiado && onCopiado(`${que} copiado.`))
     const resuelta = s.estado === "Devuelta"
@@ -178,7 +178,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onR
                                             <Box display="flex" alignItems="center" gap={1} flexWrap="wrap" pr={1}>
                                                 <Typography variant="body2" fontWeight={700}>Compra {v.id}</Typography>
                                                 <Typography variant="body2">{dinero(v.total_pago)}</Typography>
-                                                <Chip size="small" variant="outlined" color={v.estado_pago === "Pagado" ? "success" : v.estado_pago === "Anulado" ? "error" : "default"} label={v.estado_pago || "—"} />
+                                                <Chip size="small" variant="outlined" color={v.estado_pago === "Pagado" ? "success" : v.estado_pago === "Anulado" ? "error" : v.estado_pago === "Devuelto" ? "warning" : "default"} label={v.estado_pago || "—"} />
                                             </Box>
                                         </AccordionSummary>
                                         <AccordionDetails sx={{ pt: 0 }}>
@@ -223,7 +223,7 @@ export default function VerSolicitud({ solicitud, onCerrar, onGuardarEstado, onR
                                 <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 1.5 }}>{AYUDA_ESTADO[estado]}</Alert>
                                 {resuelta && !s.compra_anulada ? (
                                     <Alert severity="warning" sx={{ mt: 1.5 }}>
-                                        Ya se devolvió el dinero: usa «Anular compra» (abajo) para liberar los asientos y <b>cambiar el QR</b> de cada entrada, así el boleto del cliente no pasa en los escáneres.
+                                        Ya se devolvió el dinero: la compra quedó en estado <b>Devuelto</b> (no suma en las ventas y se registra en la Factura Final). Usa «Anular compra» (abajo) para liberar los asientos y <b>cambiar el QR</b> de cada entrada, así el boleto del cliente no pasa en los escáneres.
                                     </Alert>
                                 ) : null}
                                 {s.compra_anulada && s.anulacion_detalle ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>{s.anulacion_detalle}</Typography> : null}

@@ -96,6 +96,9 @@ const EventoEspecifico = () => {
         facturaCortesias: [],
         facturaCortesiasResumen: null,
         facturaCortesiasCompras: [],
+        facturaDevoluciones: [],
+        facturaDevolucionesResumen: null,
+        facturaDevolucionesCompras: [],
     })
     
     // Ventas sin registro del evento y total de comisiones de vendedores (los manda el panel de comisiones; solo admin)
@@ -724,6 +727,7 @@ const EventoEspecifico = () => {
             { data: boletos_localidad },
             factura_descuentos,
             factura_cortesias,
+            factura_devoluciones,
         ] = await Promise.all([
             boleteriaAxios.get("Boleteria/canje/" + id),
             boleteriaAxios.get("Boleteria/boletos/" + id),
@@ -737,6 +741,8 @@ const EventoEspecifico = () => {
             boleteriaAxios.post("Boleteria/factura_localidades_descuentos", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null })),
             // Cortesias ($0.00) del evento: cuantas, en que localidades y su valor de catalogo (no se suman a lo cobrado)
             boleteriaAxios.post("Boleteria/factura_localidades_cortesias", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })),
+            // Devoluciones: compras en estado "Devuelto" (no suman en lo vendido, pero se registran aqui)
+            boleteriaAxios.post("Boleteria/factura_localidades_devoluciones", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })),
         ])
 
         // factura_localidades may arrive as array or nested object depending on proxy/service wrapper.
@@ -804,6 +810,9 @@ const EventoEspecifico = () => {
             facturaCortesias: Array.isArray(factura_cortesias?.data) ? factura_cortesias.data : [],
             facturaCortesiasResumen: factura_cortesias?.resumen || null,
             facturaCortesiasCompras: Array.isArray(factura_cortesias?.compras) ? factura_cortesias.compras : [],
+            facturaDevoluciones: Array.isArray(factura_devoluciones?.data) ? factura_devoluciones.data : [],
+            facturaDevolucionesResumen: factura_devoluciones?.resumen || null,
+            facturaDevolucionesCompras: Array.isArray(factura_devoluciones?.compras) ? factura_devoluciones.compras : [],
             localidades: (Array.isArray(boletos?.data) ? boletos.data : []).map(elem => {
                 return {
                     localidad: elem.localidad,
@@ -1364,6 +1373,15 @@ console.log("descargando", id);
     const totalCortesiasValor = cortesiasEvento.reduce((a, r) => a + Number(r.valor_catalogo || 0), 0)
     const totalCortesiasCompras = Number(report.facturaCortesiasResumen?.compras ?? (report.facturaCortesiasCompras || []).length) || 0
 
+    // Devoluciones (compras en estado "Devuelto"): ya se restaron de lo vendido, aqui solo se registran
+    const devolucionesEvento = Array.isArray(report.facturaDevoluciones) ? report.facturaDevoluciones : []
+    const resumenDevoluciones = report.facturaDevolucionesResumen || {}
+    const totalDevueltosBoletos = devolucionesEvento.reduce((a, r) => a + Number(r.boletos || 0), 0)
+    const totalDevueltosValor = devolucionesEvento.reduce((a, r) => a + Number(r.valor || 0), 0)
+    const totalDevolucionesCompras = Number(resumenDevoluciones.compras ?? (report.facturaDevolucionesCompras || []).length) || 0
+    const totalDevolucionesPersonas = Number(resumenDevoluciones.personas) || 0
+    const totalDevuelto = Number(resumenDevoluciones.valor_devuelto) || 0
+
     const descargarFacturaFinalPDF = async () => {
         if (!Array.isArray(facturaDetalleV3Historico) || facturaDetalleV3Historico.length === 0) {
             setAlert(
@@ -1638,6 +1656,62 @@ console.log("descargando", id);
             doc.setFont('helvetica', 'normal')
             doc.setFontSize(8)
             doc.text('El valor de catalogo es lo que habrian costado al precio normal; no se cobro y no suma al total de la venta.', left, y + 12)
+        }
+
+        // ── Sección 4: DEVOLUCIONES -- ya restadas de los totales de arriba, aqui solo se registran ──
+        if (devolucionesEvento.length > 0) {
+            y += cortesiasEvento.length > 0 ? 20 : 16
+            if (y > pageHeight - 50) {
+                doc.addPage()
+                y = 12
+            }
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(11)
+            doc.setFillColor(192, 57, 43)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 8, 'F')
+            doc.text('DEVOLUCIONES - NO INCLUIDAS EN LOS TOTALES', left + 2, y + 5.5)
+            doc.setTextColor(0, 0, 0)
+            y += 10
+            doc.setFillColor(220, 220, 220)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFontSize(8.5)
+            doc.text('Localidad', col1X, y + 5)
+            doc.text('Entradas', 105, y + 5)
+            doc.text('Compras', 130, y + 5)
+            doc.text('Valor entradas', 158, y + 5)
+            y += 7
+            doc.setFont('helvetica', 'normal')
+            devolucionesEvento.forEach((item, idx) => {
+                if (y > pageHeight - 20) {
+                    doc.addPage()
+                    y = 12
+                }
+                if (idx % 2 === 0) {
+                    doc.setFillColor(248, 248, 248)
+                    doc.rect(left, y, right - left, 6, 'F')
+                }
+                doc.setFontSize(8.5)
+                doc.text(String(item.localidad || '').slice(0, 45), col1X, y + 4.5)
+                doc.text(String(item.boletos || 0), 105, y + 4.5)
+                doc.text(String(item.compras || 0), 130, y + 4.5)
+                doc.text(`$ ${Number(item.valor || 0).toFixed(2)}`, 158, y + 4.5)
+                y += 6
+            })
+            y += 2
+            doc.setFillColor(192, 57, 43)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(9.5)
+            doc.text('TOTAL DEVUELTO', col1X, y + 5)
+            doc.text(String(totalDevueltosBoletos), 105, y + 5)
+            doc.text(String(totalDevolucionesCompras), 130, y + 5)
+            doc.text(`$ ${totalDevueltosValor.toFixed(2)}`, 158, y + 5)
+            doc.setTextColor(0, 0, 0)
+            doc.setFont('helvetica', 'normal')
+            doc.setFontSize(8)
+            doc.text(`${totalDevolucionesPersonas} persona(s). Dinero devuelto a los clientes: $ ${totalDevuelto.toFixed(2)}. Estas compras ya fueron restadas de lo vendido.`, left, y + 12)
         }
 
         const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
@@ -2865,6 +2939,89 @@ console.log("descargando", id);
                                                                         <td>{c.registrado_por || '—'}</td>
                                                                         <td className="text-center">{c.boletos}</td>
                                                                         <td className="text-center">$ {Number(c.valor_catalogo || 0).toFixed(2)}</td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </details>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {devolucionesEvento.length > 0 && (
+                            <div className="row">
+                                <div className="col-12 mb-3">
+                                    <div className="card h-100" style={{ borderLeft: '4px solid #c0392b' }}>
+                                        <div className="card-body">
+                                            <h5 className="mb-2">DEVOLUCIONES</h5>
+                                            <div className="d-flex flex-wrap gap-3 mb-2" style={{ fontSize: '0.9em' }}>
+                                                <span>Entradas devueltas: <strong>{totalDevueltosBoletos}</strong></span>
+                                                <span>Personas: <strong>{totalDevolucionesPersonas}</strong></span>
+                                                <span>Compras: <strong>{totalDevolucionesCompras}</strong></span>
+                                                <span>Valor de las entradas: <strong>$ {totalDevueltosValor.toFixed(2)}</strong></span>
+                                                <span>Dinero devuelto: <strong>$ {totalDevuelto.toFixed(2)}</strong></span>
+                                                <span className="text-muted">Ya están restadas de lo vendido; aquí solo se registran.</span>
+                                            </div>
+                                            <div className="table-responsive">
+                                                <table className="table table-bordered table-striped mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Localidad</th>
+                                                            <th className="text-center">Entradas devueltas</th>
+                                                            <th className="text-center">Compras</th>
+                                                            <th className="text-center">Valor de las entradas</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {devolucionesEvento.map((r, idx) => (
+                                                            <tr key={`dev||${r.localidad}||${idx}`}>
+                                                                <td>{r.localidad}</td>
+                                                                <td className="text-center">{r.boletos}</td>
+                                                                <td className="text-center">{r.compras}</td>
+                                                                <td className="text-center">$ {Number(r.valor || 0).toFixed(2)}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <th>Total</th>
+                                                            <th className="text-center">{totalDevueltosBoletos}</th>
+                                                            <th className="text-center">{totalDevolucionesCompras}</th>
+                                                            <th className="text-center">$ {totalDevueltosValor.toFixed(2)}</th>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                            {(report.facturaDevolucionesCompras || []).length > 0 && (
+                                                <details className="mt-2">
+                                                    <summary style={{ cursor: 'pointer' }}>Ver las compras devueltas ({report.facturaDevolucionesCompras.length})</summary>
+                                                    <div className="table-responsive mt-2">
+                                                        <table className="table table-sm table-bordered mb-0">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Compra</th>
+                                                                    <th>Fecha</th>
+                                                                    <th>Cédula</th>
+                                                                    <th className="text-center">Entradas</th>
+                                                                    <th className="text-center">Valor entradas</th>
+                                                                    <th className="text-center">Total pagado</th>
+                                                                    <th>Solicitud</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {report.facturaDevolucionesCompras.map((c) => (
+                                                                    <tr key={`devc||${c.id}`}>
+                                                                        <td>#{c.id}</td>
+                                                                        <td>{c.fecha ? moment(c.fecha).format('YYYY-MM-DD HH:mm') : ''}</td>
+                                                                        <td>{c.cedula}</td>
+                                                                        <td className="text-center">{c.boletos}</td>
+                                                                        <td className="text-center">$ {Number(c.valor_entradas || 0).toFixed(2)}</td>
+                                                                        <td className="text-center">$ {Number(c.total_pago || 0).toFixed(2)}</td>
+                                                                        <td>{c.solicitud ? `DV${String(c.solicitud).padStart(5, '0')}` : '—'}</td>
                                                                     </tr>
                                                                 ))}
                                                             </tbody>

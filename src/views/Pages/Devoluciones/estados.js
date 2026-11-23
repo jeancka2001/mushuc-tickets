@@ -11,7 +11,7 @@ export const AYUDA_ESTADO = {
     "En proceso": "Se está revisando o ya se está haciendo la transferencia.",
     "Documentos recibidos": "El cliente ya subió su documento firmado y la copia de su cédula. Revísalos y sigue con la transferencia (se pone solo cuando el cliente sube su primer archivo).",
     "Datos incorrectos": "La cuenta falló o falta un dato: hay que contactar al cliente. Pon el motivo en la nota.",
-    Devuelta: "Resuelto: ya se le devolvió el dinero. Después puedes anular su compra para que su QR deje de pasar.",
+    Devuelta: "Resuelto: ya se le devolvió el dinero. Su compra pasa a estado Devuelto (se resta de las ventas y se registra en la Factura Final). Después puedes anular la compra para liberar los asientos y que su QR deje de pasar.",
     Rechazada: "No procede. El cliente podrá enviar otra solicitud.",
     Cancelada: "El cliente desistió de la devolución. Podrá enviar otra si cambia de idea.",
 }

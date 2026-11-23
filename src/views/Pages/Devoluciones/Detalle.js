@@ -30,7 +30,7 @@ function DialogoAnularCompra({ solicitud, onCerrar, onConfirmar }) {
     useEffect(() => { setSel(new Set()); setAnulando(false) }, [solicitud?.id])
     if (!solicitud) return null
     const ventas = solicitud.ventas || []
-    const pendientes = (ventas.length ? ventas.map((v) => ({ id: Number(v.id), entradas: v.entradas, anulada: v.estado_pago === "Anulado", mixta: v.incluye_otros_eventos })) : (solicitud.compra_ids || []).map((id) => ({ id: Number(id), anulada: false })))
+    const pendientes = (ventas.length ? ventas.map((v) => ({ id: Number(v.id), entradas: v.entradas, anulada: v.liberada ?? v.estado_pago === "Anulado", mixta: v.incluye_otros_eventos })) : (solicitud.compra_ids || []).map((id) => ({ id: Number(id), anulada: false })))
         .filter((c) => !c.anulada)
     const varias = pendientes.length > 1
     const elegidas = varias ? pendientes.filter((c) => sel.has(c.id)).map((c) => c.id) : pendientes.map((c) => c.id)
@@ -84,7 +84,7 @@ function DialogoMasivo({ cantidad, abierto, onCerrar, onConfirmar }) {
                 </TextField>
                 <TextField fullWidth size="small" multiline minRows={2} label="Nota para todas (opcional)" value={nota} onChange={(e) => setNota(e.target.value)} inputProps={{ maxLength: 500 }} helperText="Si la dejas vacía, cada solicitud conserva su nota." />
                 <Alert severity={estado === "Devuelta" ? "success" : "info"} sx={{ mt: 2 }}>{AYUDA_ESTADO[estado]}</Alert>
-                {estado === "Devuelta" ? <Alert severity="warning" sx={{ mt: 1 }}>Marcarlas como resueltas no anula las compras: cada compra se anula (y su QR cambia) abriendo la solicitud con "Ver".</Alert> : null}
+                {estado === "Devuelta" ? <Alert severity="warning" sx={{ mt: 1 }}>Al marcarlas como resueltas, sus compras pasan al estado <b>Devuelto</b>: dejan de sumar en las ventas y quedan registradas en la Factura Final. Para liberar los asientos y cambiar el QR, anula cada compra abriendo la solicitud con "Ver".</Alert> : null}
             </DialogContent>
             <DialogActions>
                 <Button onClick={onCerrar} disabled={guardando}>Cancelar</Button>
@@ -159,7 +159,7 @@ export default function DevolucionDetalle() {
         try {
             const r = await CambiarEstadoDevolucion(codigoEvento, s.id, estado, nota)
             if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudo actualizar" }); return }
-            setMensaje({ tipo: "success", texto: `${s.codigo} pasó a ${estado}.` })
+            setMensaje({ tipo: r.compras_omitidas?.length ? "warning" : "success", texto: `${s.codigo} pasó a ${estado}.${r.compras_marcadas ? ` ${r.compras_marcadas} compra(s) quedaron en estado Devuelto.` : ""}${r.compras_omitidas?.length ? ` La compra ${r.compras_omitidas.join(", ")} incluye otro evento y NO se marcó Devuelto: revísala a mano.` : ""}` })
             await cargar(true)
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudo actualizar") })
@@ -171,7 +171,7 @@ export default function DevolucionDetalle() {
         try {
             const r = await ResolverDevolucion(codigoEvento, s.id, datos)
             if (!r?.success) return r?.message || "No se pudo completar"
-            setMensaje({ tipo: "success", texto: `${s.codigo} está resuelto${datos.notificar ? ". Se está enviando el aviso al cliente (pulsa Actualizar para ver el resultado)" : ""}.` })
+            setMensaje({ tipo: r.compras_omitidas?.length ? "warning" : "success", texto: `${s.codigo} está resuelto${r.compras_marcadas ? `, ${r.compras_marcadas} compra(s) en estado Devuelto` : ""}${r.compras_omitidas?.length ? ` (la compra ${r.compras_omitidas.join(", ")} incluye otro evento y NO se marcó: revísala a mano)` : ""}${datos.notificar ? ". Se está enviando el aviso al cliente (pulsa Actualizar para ver el resultado)" : ""}.` })
             await cargar(true)
             return true
         } catch (err) {
@@ -185,7 +185,7 @@ export default function DevolucionDetalle() {
             if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudieron actualizar" }); return }
             setMasivo(false)
             setElegidas(new Set())
-            setMensaje({ tipo: "success", texto: `${r.actualizadas} solicitud(es) pasaron a ${estado}.` })
+            setMensaje({ tipo: "success", texto: `${r.actualizadas} solicitud(es) pasaron a ${estado}.${r.compras_marcadas ? ` ${r.compras_marcadas} compra(s) quedaron en estado Devuelto.` : ""}` })
             await cargar(true)
         } catch (err) {
             setMensaje({ tipo: "error", texto: mensajeDevolucion(err, "No se pudieron actualizar") })
@@ -334,7 +334,7 @@ export default function DevolucionDetalle() {
                     </TableHead>
                     <TableBody>
                         {!visibles.length ? <TableRow><TableCell colSpan={10} align="center">Todavía no hay solicitudes</TableCell></TableRow> : visibles.map((s) => (
-                            <TableRow key={s.id} hover selected={elegidas.has(s.id)}>
+                            <TableRow key={s.id} hover selected={elegidas.has(s.id)} sx={s.estado === "Devuelta" ? { bgcolor: "rgba(46, 125, 50, 0.10)", "&:hover": { bgcolor: "rgba(46, 125, 50, 0.16)" }, "& > td:first-of-type": { borderLeft: "4px solid #2e7d32" } } : undefined}>
                                 <TableCell padding="checkbox"><Checkbox size="small" checked={elegidas.has(s.id)} onChange={() => alternar(s.id)} inputProps={{ "aria-label": `Elegir ${s.codigo}` }} /></TableCell>
                                 <TableCell><strong>{s.codigo}</strong></TableCell>
                                 <TableCell>{s.nombre}<Typography variant="caption" display="block" color="text.secondary">{s.cedula}</Typography></TableCell>
