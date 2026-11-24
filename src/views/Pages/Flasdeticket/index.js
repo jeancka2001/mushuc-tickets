@@ -51,6 +51,14 @@ import { quitarsilla } from "utils/Querypanelsigui.js";
 import { correlativodelete } from "utils/Querypanelsigui.js";
 import { ListaElimnaLCompleta } from "utils/CarritoLocalStorang.js";
 import { Triangle } from "views/Components/Loadable/TriangleTicket";
+
+/* Icono de entrada (ticket) para los botones de comprar; toma el color del texto del boton */
+const IconoEntrada = () => (
+  <svg className="tk-ico-entrada" viewBox="0 0 24 16" width="24" height="16" fill="none" aria-hidden="true">
+    <path d="M3 1h18a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9.8a2.3 2.3 0 0 0 0-4.6V3a2 2 0 0 1 2-2Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    <path d="M16 3v10" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2 2" strokeLinecap="round" />
+  </svg>
+)
 import { espacio } from "utils/constantes.js";
 import { correlativosadd } from "utils/Querypanelsigui.js";
 import { listarRegistropanel } from "utils/pagos/Queripagos.js";
@@ -1164,7 +1172,7 @@ const IndexFlas = () => {
                                     <button className="btn border rounded-1  btn-lg btn-light "
                                       onClick={() => eventocarrusel(element.evento)}
                                       style={styleswiper.button}
-                                    >COMPRAR</button>
+                                    ><IconoEntrada /> COMPRAR</button>
                                 }
                               </div>
                             </div>
@@ -1239,7 +1247,7 @@ const IndexFlas = () => {
                                     <button className="btn border rounded-1  btn-lg btn-light "
                                       onClick={() => eventocarrusel(element.evento)}
                                       style={styleswiper.button}
-                                    >COMPRAR</button>
+                                    ><IconoEntrada /> COMPRAR</button>
 
                                 }
                               </div>

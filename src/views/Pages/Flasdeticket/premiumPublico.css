@@ -140,3 +140,45 @@ nav.navbar.navbar-dark.shadow .navbar-brand:hover img { transform: scale(1.04); 
 /* ---------- Flecha que indica que el evento se despliega: siempre DELANTE de la imagen (al pasar el mouse la imagen sube un poco y la tapaba) ---------- */
 #accordion a.eventos i.btn-hover { z-index: 5; }
 #accordion a.eventos i.btn-hover svg { display: block; }
+
+/* ---------- Banner principal: las letras blancas siempre se leen (fondo oscuro degradado detrás del texto y sombra) ---------- */
+.swiper .descripciones {
+  padding: 18px 34px 18px 24px;
+  border-radius: 18px;
+  background-image: linear-gradient(100deg, rgba(14, 8, 48, 0.82) 0%, rgba(14, 8, 48, 0.62) 62%, rgba(14, 8, 48, 0) 100%);
+  max-width: min(640px, 92%);
+}
+.swiper .descripciones h4 {
+  color: #fff !important;
+  -webkit-text-stroke: 0 !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7), 0 0 2px rgba(0, 0, 0, 0.9) !important;
+}
+.swiper .descripciones h5,
+.swiper .descripciones > div > span {
+  color: #fff !important;
+  font-weight: 700;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.75);
+}
+@media (max-width: 767.98px) {
+  /* Celular: el texto y el botón van abajo, sobre un degradado largo y suave que se funde con la imagen (sin corte duro) */
+  .swiper .descripciones {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; max-width: none; border-radius: 0; margin: 0 !important;
+    padding: 90px 18px 38px; text-align: center;
+    background-image: linear-gradient(0deg, rgba(14, 8, 48, 0.94) 0%, rgba(14, 8, 48, 0.78) 38%, rgba(14, 8, 48, 0.38) 70%, rgba(14, 8, 48, 0) 100%);
+  }
+  .swiper .descripciones h4 { font-size: 1.05em !important; margin-bottom: 4px; }
+  .swiper .descripciones .btn.btn-lg.btn-light {
+    width: auto !important; min-width: 170px; padding: 10px 26px !important; font-size: 1rem !important;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35) !important;
+  }
+}
+
+/* ---------- Icono de ticket en los botones de comprar ---------- */
+.swiper .btn .tk-ico-entrada { width: 24px; height: 16px; margin-right: 8px; vertical-align: -2px; }
+#accordion .collapse > .card .btn.btn-primary.evento::before {
+  content: ""; display: inline-block; width: 24px; height: 16px; margin-right: 10px; vertical-align: -2px;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16' fill='none'><path d='M3 1h18a2 2 0 0 1 2 2v2.2a2.3 2.3 0 0 0 0 4.6V13a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V9.8a2.3 2.3 0 0 0 0-4.6V3a2 2 0 0 1 2-2Z' stroke='white' stroke-width='1.8' stroke-linejoin='round'/><path d='M16 3v10' stroke='white' stroke-width='1.6' stroke-dasharray='2 2' stroke-linecap='round'/></svg>") center / contain no-repeat;
+}

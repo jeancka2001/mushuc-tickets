@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useLocation } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
+import { useDispatch, useSelector } from "react-redux"
+import { setModal } from "StoreRedux/Slice/SuscritorSlice"
+import { getCliente } from "utils/DatosUsuarioLocalStorag"
 import {
-    ChatEnviar, ChatIniciar, ChatMensajes, ChatRecuperar, guardarChat, guardarDatosCliente, leerChatGuardado, leerDatosCliente, mensajeChat, olvidarChat, sinConexionChat,
+    ChatEnviar, ChatIniciar, ChatMensajes, ChatRecuperar, ChatResumen, guardarChat, leerChats, marcarVisto, mensajeChat, olvidarChat, sinConexionChat,
 } from "utils/SoporteChatQuery"
 import { sonidoAviso } from "utils/ChatsQuery"
 import "./soporteChat.css"
@@ -17,9 +20,10 @@ const WHATSAPP = "https://api.whatsapp.com/send?phone=593980009000&text=Necesito
 const CATEGORIAS = [["pago", "Pago o compra"], ["boletos", "Boletos / entradas"], ["evento", "Un evento"], ["otro", "Otro tema"]]
 const CADA_ABIERTO_MS = 5000
 const CADA_CERRADO_MS = 30000
+const CADA_LISTA_MS = 10000
+const AVISO_PACIENCIA = "La lectura y respuesta de tu chat dependen de la disponibilidad del personal. Ten paciencia: te contestamos en cuanto nos sea posible."
+const MAX_ABIERTOS = 5
 
-const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(v || "").trim())
-const soloDigitos = (v) => String(v || "").replace(/\D/g, "")
 const hora = (v) => {
     const d = v ? new Date(v) : null
     return d && !Number.isNaN(d.getTime()) ? d.toLocaleTimeString("es-EC", { timeZone: "America/Guayaquil", hour: "2-digit", minute: "2-digit", hour12: false }) : ""
@@ -40,43 +44,121 @@ const IconoSoporte = () => (
         <path d="M19 18.5c0 1.9-1.8 3-4.5 3H12" />
     </svg>
 )
+const IconoAtras = () => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
+)
 const IconoEnviar = () => (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z" /></svg>
 )
 
+const sesionActual = () => {
+    const c = getCliente()
+    return c && c.cedula ? { cedula: String(c.cedula), nombre: c.name || "", email: c.email || "", telefono: c.telefono || c.whatsapp || "" } : null
+}
+const cuando = (v) => {
+    const d = v ? new Date(v) : null
+    if (!d || Number.isNaN(d.getTime())) return ""
+    const hoyClave = new Date().toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" })
+    return claveDia(v) === hoyClave ? hora(v) : d.toLocaleDateString("es-EC", { timeZone: "America/Guayaquil", day: "numeric", month: "short" })
+}
+
 export default function SoporteChat() {
     const { pathname } = useLocation()
+    const navegar = useNavigate()
+    const despachar = useDispatch()
+    const loginRedux = useSelector((st) => st.SuscritorSlice.login) // al iniciar/cerrar sesion se vuelve a evaluar la cuenta
     const oculto = OCULTAR.some((r) => r.test(pathname))
 
     const [abierto, setAbierto] = useState(false)
-    const [vista, setVista] = useState(() => (leerChatGuardado() ? "chat" : "inicio")) // inicio | chat | recuperar
-    const [chat, setChat] = useState(() => leerChatGuardado()) // { id, codigo, token }
-    const [ticket, setTicket] = useState(null) // { codigo, estado, estado_texto, atendido }
+    const [vista, setVista] = useState("lista") // lista | nuevo | chat | recuperar
+    const [sesion, setSesion] = useState(() => sesionActual())
+    const [chats, setChats] = useState(() => { const s = sesionActual(); return s ? leerChats(s.cedula) : [] })
+    const [resumen, setResumen] = useState({}) // id -> datos del servidor
+    const [chat, setChat] = useState(null) // chat abierto: { id, codigo, token }
+    const [ticket, setTicket] = useState(null)
     const [mensajes, setMensajes] = useState([])
-    const [sinLeer, setSinLeer] = useState(0)
     const [error, setError] = useState("")
     const [sinConexion, setSinConexion] = useState(false)
     const [enviando, setEnviando] = useState(false)
     const [cargandoChat, setCargandoChat] = useState(false)
     const [globo, setGlobo] = useState(false)
-    const [vistaPrevia, setVistaPrevia] = useState(null) // { texto } respuesta nueva del equipo mientras el chat esta cerrado
-    const idsVistos = useRef(new Set())
+    const [vistaPrevia, setVistaPrevia] = useState(null)
     const tituloOriginal = useRef("")
-    const [alturaCookies, setAlturaCookies] = useState(0) // el aviso de cookies tapaba el boton: mientras esté visible, el boton sube por encima
+    const [alturaCookies, setAlturaCookies] = useState(0)
     const [texto, setTexto] = useState("")
-    const [form, setForm] = useState(() => {
-        const g = leerDatosCliente()
-        return { nombre: g.nombre || "", email: g.email || "", telefono: g.telefono || "", cedula: g.cedula || "", categoria: "pago", mensaje: "" }
-    })
+    const [form, setForm] = useState({ categoria: "pago", mensaje: "" })
     const [rec, setRec] = useState({ codigo: "", dato: "" })
+    const [verResueltos, setVerResueltos] = useState(false)
 
     const finRef = useRef(null)
     const campoRef = useRef(null)
     const ultimoId = useRef(0)
     const abiertoRef = useRef(false)
     abiertoRef.current = abierto
+    const chatRef = useRef(null)
+    chatRef.current = chat
+    const notificado = useRef({}) // id -> ultimo mensaje del equipo ya avisado (para no repetir el aviso)
 
-    /* ---------- cargar mensajes (todos al abrir, solo los nuevos al consultar) ---------- */
+    /* ---------- sesión: se reevalúa al iniciar/cerrar sesión y al abrir el chat ---------- */
+    const refrescarSesion = useCallback(() => {
+        const s = sesionActual()
+        setSesion((previa) => (previa?.cedula === s?.cedula && previa?.email === s?.email ? previa : s))
+        return s
+    }, [])
+    useEffect(() => { refrescarSesion() }, [loginRedux, pathname, refrescarSesion])
+    useEffect(() => {
+        setChats(sesion ? leerChats(sesion.cedula) : [])
+        setResumen({}); notificado.current = {}
+        setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista"); setVistaPrevia(null)
+    }, [sesion?.cedula]) // eslint-disable-line
+
+    const claveChats = chats.map((c) => c.id).join(",")
+
+    /* ---------- resumen de todos los chats (lista, punto de "respuesta nueva", aviso con el panel cerrado) ---------- */
+    const traerResumen = useCallback(async () => {
+        const mios = sesion ? leerChats(sesion.cedula) : []
+        if (!mios.length) return
+        try {
+            const r = await ChatResumen(mios)
+            setSinConexion(false)
+            if (!r?.success) return
+            const porId = {}
+            const invalidos = []
+            ;(r.chats || []).forEach((c) => { if (c.valido) porId[c.id] = c; else invalidos.push(c.id) })
+            invalidos.forEach((id) => olvidarChat(id))
+            if (invalidos.length) setChats(leerChats(sesion.cedula))
+            setResumen(porId)
+            // Aviso de respuesta nueva: solo de chats que no estoy leyendo ahora mismo
+            const actual = chatRef.current && abiertoRef.current ? String(chatRef.current.id) : ""
+            let nuevo = null
+            mios.forEach((c) => {
+                const x = porId[c.id]
+                if (!x) return
+                const previo = notificado.current[c.id]
+                notificado.current[c.id] = Math.max(x.ultimo_equipo_id, previo || 0)
+                if (previo === undefined) return // primera lectura: no se avisa de lo que ya estaba
+                if (x.ultimo_equipo_id > Math.max(previo, c.visto || 0) && String(c.id) !== actual) nuevo = x
+            })
+            if (nuevo) {
+                if (!abiertoRef.current) setVistaPrevia({ texto: nuevo.ultimo_texto || "Tienes una respuesta nueva", codigo: nuevo.codigo })
+                if (!abiertoRef.current || document.hidden) {
+                    sonidoAviso()
+                    if (document.hidden) { tituloOriginal.current = tituloOriginal.current || document.title; document.title = `💬 Soporte te respondió · ${tituloOriginal.current}` }
+                }
+            }
+        } catch (err) {
+            if (sinConexionChat(err)) setSinConexion(true)
+        }
+    }, [sesion])
+
+    useEffect(() => {
+        if (oculto || !sesion || !claveChats) return undefined
+        traerResumen()
+        const t = setInterval(() => { if (document.visibilityState === "visible") traerResumen() }, abierto && vista === "lista" ? CADA_LISTA_MS : CADA_CERRADO_MS)
+        return () => clearInterval(t)
+    }, [oculto, sesion, claveChats, abierto, vista, traerResumen])
+
+    /* ---------- conversación abierta ---------- */
     const cargar = useCallback(async (completo = false) => {
         if (!chat) return
         try {
@@ -86,55 +168,47 @@ export default function SoporteChat() {
             setTicket(r.ticket || null)
             const nuevos = Array.isArray(r.mensajes) ? r.mensajes : []
             if (!nuevos.length && !completo) return
-            // Respuestas del equipo que todavia no habia visto este navegador: aviso (vista previa, sonido, titulo de la pestana)
-            if (completo) idsVistos.current = new Set()
-            const respuestas = completo ? [] : nuevos.filter((m) => m.de === "equipo" && !idsVistos.current.has(`equipo-${m.id}`))
-            nuevos.forEach((m) => idsVistos.current.add(`${m.de}-${m.id}`))
-            if (respuestas.length) {
-                const ultima = respuestas[respuestas.length - 1]
-                if (!abiertoRef.current) { setSinLeer((n) => n + respuestas.length); setVistaPrevia({ texto: ultima.texto }) }
-                if (!abiertoRef.current || document.hidden) {
-                    sonidoAviso()
-                    if (document.hidden) {
-                        tituloOriginal.current = tituloOriginal.current || document.title
-                        document.title = `💬 Soporte te respondió · ${tituloOriginal.current}`
-                    }
-                }
+            if (!completo && document.hidden && nuevos.some((m) => m.de === "equipo")) {
+                sonidoAviso()
+                tituloOriginal.current = tituloOriginal.current || document.title
+                document.title = `💬 Soporte te respondió · ${tituloOriginal.current}`
             }
             setMensajes((previos) => {
                 const base = completo ? [] : previos.filter((m) => !m.pendiente)
                 const vistos = new Set(base.map((m) => `${m.de}-${m.id}`))
                 return [...base, ...nuevos.filter((m) => !vistos.has(`${m.de}-${m.id}`))]
             })
-            const maximo = nuevos.reduce((a, m) => Math.max(a, Number(m.id) || 0), completo ? 0 : ultimoId.current)
-            ultimoId.current = maximo
+            ultimoId.current = nuevos.reduce((a, m) => Math.max(a, Number(m.id) || 0), completo ? 0 : ultimoId.current)
         } catch (err) {
             if (err?.response?.status === 404) {
-                // La clave ya no sirve (ticket borrado o clave distinta): se empieza de nuevo
-                olvidarChat(); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("inicio")
-                setError("No encontramos esa conversación. Puedes abrir una nueva.")
+                olvidarChat(chat.id); setChats(sesion ? leerChats(sesion.cedula) : []); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista")
+                setError("No encontramos esa conversación; la quitamos de tu lista.")
             } else if (sinConexionChat(err)) {
                 setSinConexion(true)
             }
         }
-    }, [chat])
+    }, [chat, sesion])
 
-    // Al tener un chat guardado se traen sus mensajes (para el aviso de "respuesta nueva" aunque el panel esté cerrado)
     useEffect(() => {
         if (!chat || oculto) return undefined
         let vigente = true
-        setCargandoChat(true)
-        ultimoId.current = 0
+        setCargandoChat(true); setMensajes([]); ultimoId.current = 0
         cargar(true).finally(() => { if (vigente) setCargandoChat(false) })
         return () => { vigente = false }
-    }, [chat, oculto, cargar])
+    }, [chat?.id, oculto]) // eslint-disable-line
 
-    // Consulta periódica: más seguido con el chat abierto
     useEffect(() => {
-        if (!chat || oculto) return undefined
-        const t = setInterval(() => { if (document.visibilityState === "visible") cargar(false) }, abierto ? CADA_ABIERTO_MS : CADA_CERRADO_MS)
+        if (!chat || oculto || !abierto || vista !== "chat") return undefined
+        const t = setInterval(() => { if (document.visibilityState === "visible") cargar(false) }, CADA_ABIERTO_MS)
         return () => clearInterval(t)
-    }, [chat, oculto, abierto, cargar])
+    }, [chat, oculto, abierto, vista, cargar])
+
+    // Lo que se ve en pantalla cuenta como leído (quita el punto de "respuesta nueva" de la lista)
+    useEffect(() => {
+        if (!chat || !abierto || vista !== "chat") return
+        const maximo = mensajes.reduce((a, m) => (m.de === "equipo" ? Math.max(a, Number(m.id) || 0) : a), 0)
+        if (maximo) { marcarVisto(chat.id, maximo); setChats((cs) => cs.map((c) => (String(c.id) === String(chat.id) ? { ...c, visto: Math.max(c.visto || 0, maximo) } : c))) }
+    }, [mensajes, chat, abierto, vista])
 
     useEffect(() => {
         if (oculto) return undefined
@@ -147,7 +221,6 @@ export default function SoporteChat() {
         return () => clearInterval(t)
     }, [oculto])
 
-    // Al volver a la pestaña se quita el aviso del titulo
     useEffect(() => {
         const restaurar = () => { if (!document.hidden && tituloOriginal.current) { document.title = tituloOriginal.current; tituloOriginal.current = "" } }
         document.addEventListener("visibilitychange", restaurar)
@@ -155,18 +228,17 @@ export default function SoporteChat() {
         return () => { document.removeEventListener("visibilitychange", restaurar); window.removeEventListener("focus", restaurar) }
     }, [])
 
-    // Globo "¿Necesitas ayuda?" una sola vez por sesión
+    // Globo "¿Necesitas ayuda?" una sola vez por sesión (solo si no tiene chats)
     useEffect(() => {
         if (oculto) return undefined
         let visto = false
         try { visto = sessionStorage.getItem("tickets_soporte_globo") === "1" } catch (_e) { visto = false }
-        if (visto || chat) return undefined
+        if (visto || claveChats) return undefined
         const a = setTimeout(() => { setGlobo(true); try { sessionStorage.setItem("tickets_soporte_globo", "1") } catch (_e) { /* nada */ } }, 6000)
         const b = setTimeout(() => setGlobo(false), 15000)
         return () => { clearTimeout(a); clearTimeout(b) }
-    }, [oculto, chat])
+    }, [oculto, claveChats])
 
-    // Baja al último mensaje; Esc cierra
     useEffect(() => { if (abierto && vista === "chat") finRef.current?.scrollIntoView({ block: "end" }) }, [mensajes, abierto, vista])
     useEffect(() => {
         if (!abierto) return undefined
@@ -175,34 +247,48 @@ export default function SoporteChat() {
         return () => window.removeEventListener("keydown", alTeclear)
     }, [abierto])
 
-    const abrir = () => { setAbierto(true); setSinLeer(0); setVistaPrevia(null); setGlobo(false); setError(""); if (chat) cargar(false) }
+    /* ---------- derivados ---------- */
+    const sinLeerDe = (c) => { const x = resumen[c.id]; return !!x && x.ultimo_equipo_id > (c.visto || 0) }
+    const sinLeer = chats.filter(sinLeerDe).length
+    const terminado = (x) => x && (x.estado === "Resuelto" || x.estado === "Cerrado")
+    const pendientes = chats.filter((c) => !terminado(resumen[c.id]))
+    const resueltos = chats.filter((c) => terminado(resumen[c.id]))
+    const cuentaAbiertos = pendientes.length
+
+    const abrir = () => {
+        const s = refrescarSesion()
+        setAbierto(true); setVistaPrevia(null); setGlobo(false); setError("")
+        if (s) { setChats(leerChats(s.cedula)); traerResumen() }
+        if (!chat) setVista("lista")
+    }
     const cerrar = () => setAbierto(false)
 
-    /* ---------- acciones ---------- */
-    const cambiar = (campo) => (e) => setForm((f) => ({ ...f, [campo]: e.target.value }))
+    const iniciarSesion = () => {
+        setAbierto(false)
+        if (pathname !== "/") navegar("/")
+        setTimeout(() => despachar(setModal({ nombre: "loginpage", estado: null })), pathname !== "/" ? 500 : 0)
+    }
 
+    const abrirChat = (c) => { setError(""); setChat({ id: c.id, codigo: c.codigo, token: c.token }); setTicket(null); setVista("chat") }
+    const volverALista = () => { setError(""); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista"); traerResumen() }
+
+    /* ---------- acciones ---------- */
     const iniciar = async (e) => {
         e.preventDefault()
-        if (enviando) return
-        const nombre = form.nombre.trim()
+        if (enviando || !sesion) return
         const mensaje = form.mensaje.trim()
-        if (nombre.length < 2) return setError("Escribe tu nombre.")
-        if (!form.email.trim() && soloDigitos(form.telefono).length < 7) return setError("Déjanos un correo o un celular para poder contactarte.")
-        if (form.email.trim() && !emailOk(form.email)) return setError("El correo no es válido.")
         if (mensaje.length < 5) return setError("Cuéntanos con un poco más de detalle qué pasó.")
         setError(""); setEnviando(true)
         try {
-            const r = await ChatIniciar({
-                nombre, email: form.email.trim(), telefono: soloDigitos(form.telefono), cedula: form.cedula.trim(), categoria: form.categoria, mensaje,
-            })
+            const r = await ChatIniciar({ cedula: sesion.cedula, nombre: sesion.nombre, email: sesion.email, telefono: String(sesion.telefono || "").replace(/\D/g, ""), categoria: form.categoria, mensaje })
             if (!r?.success) { setError(r?.message || "No pudimos abrir el chat. Inténtalo de nuevo."); return }
-            guardarDatosCliente({ nombre, email: form.email.trim(), telefono: soloDigitos(form.telefono), cedula: form.cedula.trim() })
             const nuevo = { id: r.id, codigo: r.codigo, token: r.token }
-            guardarChat(nuevo)
+            guardarChat(nuevo, sesion.cedula)
+            setChats(leerChats(sesion.cedula))
             setForm((f) => ({ ...f, mensaje: "" }))
-            setMensajes([]); ultimoId.current = 0
-            setChat(nuevo); setVista("chat")
+            abrirChat(nuevo)
         } catch (err) {
+            if (err?.response?.data?.requiere_sesion) { setError(err.response.data.message); return }
             setError(sinConexionChat(err) ? "Sin conexión. Revisa tu internet e inténtalo de nuevo." : mensajeChat(err, "No pudimos abrir el chat. Inténtalo de nuevo."))
         } finally {
             setEnviando(false)
@@ -235,20 +321,19 @@ export default function SoporteChat() {
 
     const recuperar = async (e) => {
         e.preventDefault()
-        if (enviando) return
+        if (enviando || !sesion) return
         const dato = rec.dato.trim()
         if (!rec.codigo.trim() || !dato) return setError("Escribe el código de tu ticket y tu celular, cédula o correo.")
         setError(""); setEnviando(true)
         try {
             const cuerpo = { codigo: rec.codigo.trim() }
-            // Con @ es el correo; si no, se prueba como celular y como cédula (el servidor acepta si coincide alguno con el ticket)
             if (dato.includes("@")) cuerpo.email = dato
             else { cuerpo.telefono = dato; cuerpo.cedula = dato }
             const r = await ChatRecuperar(cuerpo)
             if (!r?.success) { setError(r?.message || "No encontramos un ticket con esos datos."); return }
             const nuevo = { id: r.id, codigo: r.codigo, token: r.token }
-            guardarChat(nuevo); setMensajes([]); ultimoId.current = 0
-            setChat(nuevo); setVista("chat"); setRec({ codigo: "", dato: "" })
+            guardarChat(nuevo, sesion.cedula); setChats(leerChats(sesion.cedula)); setRec({ codigo: "", dato: "" })
+            abrirChat(nuevo)
         } catch (err) {
             setError(sinConexionChat(err) ? "Sin conexión. Revisa tu internet e inténtalo de nuevo." : mensajeChat(err, "No encontramos un ticket con esos datos."))
         } finally {
@@ -256,12 +341,6 @@ export default function SoporteChat() {
         }
     }
 
-    const nuevaConversacion = () => {
-        olvidarChat(); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setSinLeer(0); setError(""); setVista("inicio")
-    }
-
-    /* ---------- vista ---------- */
-    const terminado = ticket && (ticket.estado === "Resuelto" || ticket.estado === "Cerrado")
     const lista = useMemo(() => {
         const salida = []
         let ultimoDia = ""
@@ -275,6 +354,35 @@ export default function SoporteChat() {
 
     if (oculto) return null
 
+    const tarjeta = (c) => {
+        const x = resumen[c.id]
+        const nuevoMsj = sinLeerDe(c)
+        return (
+            <li key={c.id}>
+                <button type="button" className={`tkc-item ${nuevoMsj ? "tkc-item-nuevo" : ""}`} onClick={() => abrirChat(c)}>
+                    <span className="tkc-item-cab">
+                        <strong>{x?.categoria || "Chat de soporte"}</strong>
+                        <em className={`tkc-etq tkc-etq-${terminado(x) ? "fin" : x?.estado === "En proceso" ? "proc" : "ab"}`}>{x ? x.estado : "…"}</em>
+                    </span>
+                    <span className="tkc-item-msj">{x ? `${x.ultimo_de === "equipo" ? "Soporte: " : "Tú: "}${x.ultimo_texto}` : "Cargando…"}</span>
+                    <span className="tkc-item-pie">
+                        <span>{c.codigo}{x?.operador ? ` · Te atiende ${x.operador}` : x ? " · Esperando atención" : ""}</span>
+                        <span>{x ? cuando(x.ultimo_en) : ""}</span>
+                    </span>
+                    {nuevoMsj && <span className="tkc-punto" aria-label="Respuesta nueva" />}
+                </button>
+            </li>
+        )
+    }
+
+    const subtitulo = () => {
+        if (!sesion) return "Inicia sesión para chatear"
+        if (vista === "chat" && ticket) return `${ticket.operador ? `Te atiende ${ticket.operador} · ` : ""}Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}`
+        if (vista === "nuevo") return "Nuevo chat"
+        if (vista === "recuperar") return "Buscar un ticket"
+        return cuentaAbiertos ? `${cuentaAbiertos} chat${cuentaAbiertos === 1 ? "" : "s"} abierto${cuentaAbiertos === 1 ? "" : "s"}` : "Te respondemos lo antes posible"
+    }
+
     return (
         <>
             {!abierto && vistaPrevia && (
@@ -283,11 +391,11 @@ export default function SoporteChat() {
                     <span>{vistaPrevia.texto.length > 90 ? `${vistaPrevia.texto.slice(0, 89)}…` : vistaPrevia.texto}</span>
                 </button>
             )}
-            {!abierto && globo && !chat && (
+            {!abierto && globo && !claveChats && (
                 <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
             )}
             {!abierto && (
-                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} mensaje(s) nuevo(s)` : "Abrir chat de soporte"} title="Soporte T-ickets" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
+                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte T-ickets" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
                     <IconoSoporte />
                     {sinLeer > 0 && <span className="tkc-badge" aria-hidden="true">{sinLeer > 9 ? "9+" : sinLeer}</span>}
                 </button>
@@ -296,54 +404,78 @@ export default function SoporteChat() {
             {abierto && (
                 <section className="tkc-panel" role="dialog" aria-label="Chat de soporte de T-ickets">
                     <header className="tkc-cabecera">
-                        <div className="tkc-cab-icono"><IconoSoporte /></div>
+                        {sesion && vista !== "lista" ? (
+                            <button type="button" className="tkc-atras" onClick={() => { setError(""); if (vista === "chat") volverALista(); else setVista("lista") }} aria-label="Volver a mis chats"><IconoAtras /></button>
+                        ) : (
+                            <div className="tkc-cab-icono"><IconoSoporte /></div>
+                        )}
                         <div className="tkc-cab-texto">
                             <strong>Soporte T-ickets</strong>
-                            <span>{vista === "chat" && ticket ? `${ticket.operador ? `Te atiende ${ticket.operador} · ` : ""}Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}` : "Te respondemos lo antes posible"}</span>
+                            <span>{subtitulo()}</span>
                         </div>
                         <button type="button" className="tkc-cerrar" onClick={cerrar} aria-label="Minimizar el chat">&times;</button>
                     </header>
 
                     {error && <div className="tkc-error" role="alert">{error}</div>}
+                    {sinConexion && vista !== "chat" && <div className="tkc-aviso">Sin conexión. Seguimos intentando…</div>}
 
-                    {vista === "inicio" && (
-                        <form className="tkc-cuerpo tkc-form" onSubmit={iniciar} noValidate>
-                            <p className="tkc-intro">Cuéntanos qué pasó y abrimos un ticket. Te contestamos aquí mismo.</p>
-                            <label>Tu nombre<input value={form.nombre} onChange={cambiar("nombre")} maxLength={120} autoComplete="name" placeholder="Nombre y apellido" /></label>
-                            <div className="tkc-fila">
-                                <label>Correo<input type="email" value={form.email} onChange={cambiar("email")} maxLength={150} autoComplete="email" inputMode="email" placeholder="tucorreo@mail.com" /></label>
-                                <label>Celular<input type="tel" value={form.telefono} onChange={cambiar("telefono")} maxLength={15} autoComplete="tel" inputMode="tel" placeholder="09XXXXXXXX" /></label>
-                            </div>
-                            <small className="tkc-ayuda">Con el correo <b>o</b> el celular basta.</small>
-                            <div className="tkc-fila">
-                                <label>Tema<select value={form.categoria} onChange={cambiar("categoria")}>{CATEGORIAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
-                                <label>Cédula (opcional)<input value={form.cedula} onChange={cambiar("cedula")} maxLength={20} inputMode="numeric" placeholder="Si es por una compra" /></label>
-                            </div>
-                            <label>¿En qué te ayudamos?<textarea rows={3} value={form.mensaje} onChange={cambiar("mensaje")} maxLength={1500} placeholder="Ej.: Pagué mis entradas y no me llegaron al correo." /></label>
-                            <button type="submit" className="tkc-boton" disabled={enviando}>{enviando ? "Abriendo…" : "Iniciar chat"}</button>
+                    {!sesion && (
+                        <div className="tkc-cuerpo tkc-sesion">
+                            <div className="tkc-sesion-icono"><IconoSoporte /></div>
+                            <h3>Inicia sesión para chatear</h3>
+                            <p>Para atenderte mejor y mantener tus conversaciones juntas, el chat con soporte es solo para clientes con sesión iniciada.</p>
+                            <button type="button" className="tkc-boton" onClick={iniciarSesion}>Iniciar sesión</button>
+                            <div className="tkc-enlaces tkc-centro"><a className="tkc-link" href={WHATSAPP} target="_blank" rel="noopener noreferrer">Prefiero escribir por WhatsApp</a></div>
+                        </div>
+                    )}
+
+                    {sesion && vista === "lista" && (
+                        <div className="tkc-cuerpo tkc-listado">
+                            <p className="tkc-paciencia">{AVISO_PACIENCIA}</p>
+                            {!chats.length && <div className="tkc-vacio-grande"><strong>Aún no tienes chats</strong><span>Abre uno y te respondemos aquí mismo.</span></div>}
+                            {pendientes.length > 0 && <h4 className="tkc-titulo-lista">Pendientes ({pendientes.length})</h4>}
+                            <ul className="tkc-items">{pendientes.map(tarjeta)}</ul>
+                            {resueltos.length > 0 && (
+                                <>
+                                    <button type="button" className="tkc-link tkc-resueltos-toggle" onClick={() => setVerResueltos((v) => !v)}>{verResueltos ? "Ocultar" : "Ver"} resueltos ({resueltos.length})</button>
+                                    {verResueltos && <ul className="tkc-items">{resueltos.map(tarjeta)}</ul>}
+                                </>
+                            )}
+                            <button type="button" className="tkc-boton tkc-nuevo" disabled={cuentaAbiertos >= MAX_ABIERTOS} onClick={() => { setError(""); setVista("nuevo") }}>＋ Nuevo chat</button>
+                            {cuentaAbiertos >= MAX_ABIERTOS && <small className="tkc-ayuda">Tienes {MAX_ABIERTOS} chats abiertos. Continúa uno de ellos.</small>}
                             <div className="tkc-enlaces">
                                 <button type="button" className="tkc-link" onClick={() => { setError(""); setVista("recuperar") }}>Ya tengo un ticket</button>
                                 <a className="tkc-link" href={WHATSAPP} target="_blank" rel="noopener noreferrer">Prefiero WhatsApp</a>
                             </div>
+                        </div>
+                    )}
+
+                    {sesion && vista === "nuevo" && (
+                        <form className="tkc-cuerpo tkc-form" onSubmit={iniciar} noValidate>
+                            <p className="tkc-paciencia">{AVISO_PACIENCIA}</p>
+                            <p className="tkc-intro">Chateas como <b>{sesion.nombre || sesion.email || sesion.cedula}</b>. Cuéntanos qué pasó y abrimos tu chat; seguirá abierto hasta que lo resolvamos.</p>
+                            <label>Tema<select value={form.categoria} onChange={(e) => setForm((f) => ({ ...f, categoria: e.target.value }))}>{CATEGORIAS.map(([v, t]) => <option key={v} value={v}>{t}</option>)}</select></label>
+                            <label>¿En qué te ayudamos?<textarea rows={4} value={form.mensaje} onChange={(e) => setForm((f) => ({ ...f, mensaje: e.target.value }))} maxLength={1500} placeholder="Ej.: Pagué mis entradas y no me llegaron al correo." /></label>
+                            <button type="submit" className="tkc-boton" disabled={enviando}>{enviando ? "Abriendo…" : "Iniciar chat"}</button>
                         </form>
                     )}
 
-                    {vista === "recuperar" && (
+                    {sesion && vista === "recuperar" && (
                         <form className="tkc-cuerpo tkc-form" onSubmit={recuperar} noValidate>
                             <p className="tkc-intro">Escribe el código de tu ticket (ejemplo: <b>TS00012</b>) y el celular, la cédula o el correo con el que lo abriste.</p>
                             <label>Código del ticket<input value={rec.codigo} onChange={(e) => setRec({ ...rec, codigo: e.target.value })} maxLength={12} placeholder="TS00012" autoCapitalize="characters" /></label>
                             <label>Celular, cédula o correo<input value={rec.dato} onChange={(e) => setRec({ ...rec, dato: e.target.value })} maxLength={150} placeholder="09XXXXXXXX, cédula o correo" /></label>
-                            <button type="submit" className="tkc-boton" disabled={enviando}>{enviando ? "Buscando…" : "Abrir mi conversación"}</button>
-                            <div className="tkc-enlaces"><button type="button" className="tkc-link" onClick={() => { setError(""); setVista(chat ? "chat" : "inicio") }}>Volver</button></div>
+                            <button type="submit" className="tkc-boton" disabled={enviando}>{enviando ? "Buscando…" : "Agregar a mis chats"}</button>
                         </form>
                     )}
 
-                    {vista === "chat" && (
+                    {sesion && vista === "chat" && chat && (
                         <>
                             {sinConexion && <div className="tkc-aviso">Sin conexión. Seguimos intentando…</div>}
                             <div className="tkc-mensajes" aria-live="polite">
+                                <div className="tkc-paciencia tkc-paciencia-chat">{AVISO_PACIENCIA}</div>
                                 {cargandoChat && !mensajes.length && <div className="tkc-vacio">Cargando tu conversación…</div>}
-                                {ticket && ticket.estado_texto && !terminado && <div className="tkc-estado">{ticket.estado_texto}</div>}
+                                {ticket && ticket.estado_texto && !terminado(ticket) && <div className="tkc-estado">{ticket.estado_texto}</div>}
                                 {lista.map((m) => m.separador
                                     ? <div key={m.clave} className="tkc-dia">{m.texto}</div>
                                     : (
@@ -353,7 +485,7 @@ export default function SoporteChat() {
                                             <time>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</time>
                                         </div>
                                     ))}
-                                {terminado && (
+                                {terminado(ticket) && (
                                     <div className="tkc-resuelto">
                                         ✅ {ticket.estado === "Cerrado" ? "Este ticket está cerrado." : "Este caso fue marcado como resuelto."} Si necesitas algo más, escribe abajo y lo reabrimos.
                                     </div>
@@ -366,7 +498,7 @@ export default function SoporteChat() {
                             </form>
                             <div className="tkc-pie">
                                 <span>Ticket {ticket?.codigo || chat?.codigo}: guárdalo para consultar tu caso.</span>
-                                <button type="button" className="tkc-link" onClick={nuevaConversacion}>Nuevo ticket</button>
+                                <button type="button" className="tkc-link" onClick={volverALista}>Mis chats</button>
                             </div>
                         </>
                     )}

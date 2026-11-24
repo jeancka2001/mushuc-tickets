@@ -15,7 +15,8 @@
 .toast.top-center {
   width: min(380px, calc(100vw - 24px));
   max-width: none;
-  background: #fff;
+  background: #fff !important; /* localidas.css fuerza .toast en negro (#212529 !important): aqui se gana con la misma fuerza */
+  color: #1c2140 !important;
   border: none;
   border-left: 6px solid var(--tka-info);
   border-radius: 16px;
@@ -26,15 +27,15 @@
 @keyframes tka-entra { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
 .toast.top-center .toast-header {
-  background: transparent;
+  background: transparent !important;
   border: none;
   padding: 12px 14px 0 12px;
-  color: #1c2140;
+  color: #1c2140 !important;
   align-items: center;
 }
-.toast.top-center .toast-header strong { font-size: 0.98rem; font-weight: 800; color: #1c2140; letter-spacing: 0.01em; }
+.toast.top-center .toast-header strong { font-size: 0.98rem; font-weight: 800; color: #1c2140 !important; letter-spacing: 0.01em; }
 .toast.top-center .toast-header .close {
-  color: #8a93b2; opacity: 1; font-size: 1.5rem; line-height: 1; text-shadow: none; background: transparent; border: none; padding: 0 4px; cursor: pointer;
+  color: #8a93b2 !important; opacity: 1; font-size: 1.5rem; line-height: 1; text-shadow: none; background: transparent; border: none; padding: 0 4px; cursor: pointer;
 }
 .toast.top-center .toast-header .close:hover { color: #1c2140; }
 

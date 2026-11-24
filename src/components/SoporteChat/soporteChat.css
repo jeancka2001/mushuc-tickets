@@ -55,7 +55,7 @@
 .tkc-ayuda { display: block; color: #6b7599; font-size: 12px; margin: -4px 0 10px; }
 .tkc-boton {
   width: 100%; border: none; cursor: pointer; padding: 12px; border-radius: 12px; font-size: 15px; font-weight: 800; color: #fff;
-  background: linear-gradient(135deg, #f98017, #f46222); box-shadow: 0 8px 18px rgba(249, 128, 23, .35);
+  background-color: #f98017 !important; background-image: linear-gradient(135deg, #f98017, #f46222) !important; box-shadow: 0 8px 18px rgba(249, 128, 23, .35);
 }
 .tkc-boton:disabled { opacity: .6; cursor: default; box-shadow: none; }
 .tkc-enlaces { display: flex; justify-content: space-between; margin-top: 12px; }
@@ -83,7 +83,7 @@
 .tkc-redactar textarea:focus { border-color: #2e3192; background: #fff; }
 .tkc-redactar button {
   flex: 0 0 auto; width: 42px; height: 42px; border-radius: 50%; border: none; cursor: pointer; color: #fff;
-  background: linear-gradient(135deg, #f98017, #f46222); display: flex; align-items: center; justify-content: center;
+  background-color: #f98017 !important; background-image: linear-gradient(135deg, #f98017, #f46222) !important; display: flex; align-items: center; justify-content: center;
 }
 .tkc-redactar button:disabled { opacity: .45; cursor: default; }
 .tkc-pie { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 7px 14px 10px; font-size: 11.5px; color: #6b7599; background: #fff; flex: 0 0 auto; }
@@ -95,6 +95,36 @@
 }
 .tkc-previa strong { display: block; font-size: 12px; color: #f98017; }
 .tkc-previa span { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 13.5px; }
+
+/* Lista de chats, aviso de paciencia, pantalla sin sesión */
+.tkc-atras { flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; border: none; background: rgba(255,255,255,.16); color: #fff; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.tkc-atras:hover { background: rgba(255,255,255,.26); }
+.tkc-paciencia { background: #fff4e5; color: #8a4b08; border-left: 3px solid #f98017; font-size: 12.5px; line-height: 1.4; padding: 8px 11px; border-radius: 8px; margin: 0 0 12px; }
+.tkc-paciencia-chat { align-self: stretch; margin: 0 0 4px; }
+.tkc-sesion { text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.tkc-sesion-icono { width: 64px; height: 64px; border-radius: 50%; background: #eceefb; color: #2e3192; display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
+.tkc-sesion h3 { font-size: 18px; font-weight: 800; margin: 0 0 4px; color: #1c2140; }
+.tkc-sesion p { font-size: 13.5px; color: #4a5370; margin: 0 0 14px; }
+.tkc-centro { justify-content: center !important; }
+.tkc-titulo-lista { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #6b7599; margin: 4px 0 8px; }
+.tkc-items { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.tkc-item { position: relative; display: block; width: 100%; text-align: left; background: #fff; border: 1px solid #e0e4f2; border-radius: 14px; padding: 10px 14px 9px; cursor: pointer; color: #1c2140; transition: border-color .15s, box-shadow .15s; }
+.tkc-item:hover { border-color: #2e3192; box-shadow: 0 4px 14px rgba(46,49,146,.12); }
+.tkc-item-nuevo { border-color: #f98017; background: #fffaf3; }
+.tkc-item-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tkc-item-cab strong { font-size: 14px; }
+.tkc-etq { font-style: normal; font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 999px; }
+.tkc-etq-ab { background: #e7ebff; color: #2e3192; }
+.tkc-etq-proc { background: #fff0d9; color: #9a5a00; }
+.tkc-etq-fin { background: #e4f6ea; color: #14532d; }
+.tkc-item-msj { display: block; font-size: 13px; color: #4a5370; margin: 3px 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 14px; }
+.tkc-item-pie { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: #6b7599; }
+.tkc-punto { position: absolute; right: 12px; top: 36px; width: 10px; height: 10px; border-radius: 50%; background: #f98017; box-shadow: 0 0 0 3px rgba(249,128,23,.2); }
+.tkc-vacio-grande { text-align: center; padding: 26px 8px; color: #6b7599; font-size: 13px; }
+.tkc-vacio-grande strong { display: block; font-size: 15px; color: #1c2140; margin-bottom: 4px; }
+.tkc-resueltos-toggle { display: block; margin: 2px 0 10px; }
+.tkc-nuevo { margin-top: 6px; }
+.tkc-nuevo:disabled { opacity: .5; cursor: default; box-shadow: none; }
 
 /* Teléfono: el chat ocupa casi toda la pantalla */
 @media (max-width: 575.98px) {
