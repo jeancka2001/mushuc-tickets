@@ -17,6 +17,7 @@ export default function NotificacionChats() {
     const { pathname, search } = useLocation()
     const [tarjetas, setTarjetas] = useState([])
     const ultimo = useRef(0)
+    const iniciado = useRef(false) // ya se hizo la primera consulta (punto de partida)
     const ruta = useRef({ pathname, search })
     ruta.current = { pathname, search }
     const permitido = puedoVer("soporte")
@@ -29,13 +30,15 @@ export default function NotificacionChats() {
     }, [navigate])
 
     const consultar = useCallback(async () => {
-        if (document.visibilityState !== "visible") return
+        // Se consulta también con la pestaña en segundo plano: así el aviso del navegador (que solo sale cuando la pestaña está oculta) sí llega.
+        // (Antes se saltaba la consulta con la pestaña oculta y ese aviso nunca salía.) Los navegadores ya espacian estos intervalos solos.
         try {
-            const r = await NovedadesChats(ultimo.current)
+            const primera = !iniciado.current
+            const r = await NovedadesChats(primera ? null : ultimo.current)
             if (!r || r.success === false) return
             window.dispatchEvent(new CustomEvent(EVENTO_PENDIENTES, { detail: r.pendientes || { sin_responder: 0, mios: 0, sin_asignar: 0 } }))
-            const primera = !ultimo.current
-            if (r.ultimo) ultimo.current = r.ultimo
+            iniciado.current = true
+            if (r.ultimo !== undefined && r.ultimo !== null) ultimo.current = Number(r.ultimo) || 0
             if (primera || !Array.isArray(r.nuevos) || !r.nuevos.length) return
             // Si ya esta mirando justo ese chat en la pagina Chats, no hace falta avisarle
             const abierto = new URLSearchParams(ruta.current.search).get("chat")

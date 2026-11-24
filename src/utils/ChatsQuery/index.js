@@ -19,7 +19,8 @@ export const mensajeChats = (err, porDefecto) => err?.response?.data?.message ||
 export const ListaChats = async (filtros = {}) => (await axios.get(BASE, { headers: headers(), params: filtros, timeout: 20000 })).data
 export const MensajesChat = async (id, despues = 0) => (await axios.get(`${BASE}/mensajes`, { headers: headers(), params: { id, ...(despues ? { despues } : {}) }, timeout: 20000 })).data
 export const ResponderChat = async (id, texto) => (await axios.post(`${BASE}/responder`, { id, texto }, { headers: headers(), timeout: 20000 })).data
-export const NovedadesChats = async (desde = 0) => (await axios.get(`${BASE}/novedades`, { headers: headers(), params: desde ? { desde } : {}, timeout: 15000 })).data
+// Sin "desde" (null) = primera consulta: solo da el punto de partida. Con "desde" (aunque sea 0) = mensajes nuevos desde ese punto.
+export const NovedadesChats = async (desde = null) => (await axios.get(`${BASE}/novedades`, { headers: headers(), params: desde === null ? {} : { desde }, timeout: 15000 })).data
 
 /* Pitido corto de aviso (sin archivo de audio). Silencioso si el navegador no deja reproducir sonidos todavia. */
 let contexto = null
