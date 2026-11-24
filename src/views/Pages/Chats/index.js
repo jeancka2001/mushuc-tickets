@@ -40,7 +40,7 @@ const hora = (v) => {
 const iniciales = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("") || "?"
 
 export default function Chats() {
-    const permitido = puedoVer("soporte")
+    const permitido = puedoVer("chats")
     const [params, setParams] = useSearchParams()
     const chatId = Number(params.get("chat")) || null
     const movil = useMediaQuery("(max-width:899px)")

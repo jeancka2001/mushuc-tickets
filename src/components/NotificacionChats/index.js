@@ -20,7 +20,7 @@ export default function NotificacionChats() {
     const iniciado = useRef(false) // ya se hizo la primera consulta (punto de partida)
     const ruta = useRef({ pathname, search })
     ruta.current = { pathname, search }
-    const permitido = puedoVer("soporte")
+    const permitido = puedoVer("chats")
 
     const cerrar = useCallback((id) => setTarjetas((t) => t.filter((x) => x.id_chat !== id)), [])
 

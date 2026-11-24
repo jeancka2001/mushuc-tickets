@@ -1,7 +1,7 @@
 import axios from "axios"
 import { getUsuario } from "utils/DatosUsuarioLocalStorag"
 
-/* Chats del panel (backend MS-LOGIN-BOLETERIA, controller/SoporteChats.controller.js). Mismo permiso que Soporte (pagina "soporte"). */
+/* Chats del panel (backend MS-LOGIN-BOLETERIA, controller/SoporteChats.controller.js). Permiso propio (pagina "chats"). */
 
 const BASE = "https://api.t-ickets.com/ms_login/api/v1/soporte/chats/admin"
 
