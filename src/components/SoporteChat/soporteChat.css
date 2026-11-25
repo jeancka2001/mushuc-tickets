@@ -172,3 +172,9 @@
 }
 @media (prefers-reduced-motion: reduce) { .tkc-fab, .tkc-panel, .tkc-globo { animation: none; transition: none; } }
 .tkc-evento-info .tkc-etq { align-self: flex-start; }
+
+.tkc-burbuja a { color: inherit; text-decoration: underline; word-break: break-all; font-weight: 600; }
+.tkc-faq { display: flex !important; align-items: center; gap: 10px; }
+.tkc-faq-icono { font-size: 20px; flex: 0 0 auto; }
+.tkc-faq-titulo { flex: 1 1 auto; font-size: 13.5px; font-weight: 700; }
+.tkc-faq svg { color: #9aa3c7; flex: 0 0 auto; }

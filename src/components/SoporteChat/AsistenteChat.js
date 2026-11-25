@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { ListarMisCompras, dinero, mensajeCompras } from "utils/ComprasClienteQuery"
 import { EventosAsistente } from "utils/AsistenteQuery"
+import { FAQ } from "./faqChat"
 
 /* Asistente del chat: menú con botones para quien quiere resolver algo sin esperar a una persona (ver eventos, mis compras, hablar con un asesor).
    No crea tickets: solo consulta. Si no alcanza, "Hablar con un asesor" abre el formulario del chat con el tema y el texto ya llenos. */
@@ -11,11 +12,12 @@ const FLECHA = (
 const TONO = { ok: "tkc-etq-fin", aviso: "tkc-etq-proc", info: "tkc-etq-ab", error: "tkc-etq-err" }
 const fechaCorta = (v) => { const d = v ? new Date(String(v).replace(" ", "T")) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric" }) : "" }
 
-export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor, onLogin, onCompras, chats, onChats }) {
+export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor, onLogin, onCompras, chats, onChats, whatsapp }) {
     const [eventos, setEventos] = useState(null)
     const [compras, setCompras] = useState(null)
     const [error, setError] = useState("")
     const [elegida, setElegida] = useState(null)
+    const [faqSel, setFaqSel] = useState(null)
 
     useEffect(() => {
         if (pantalla !== "eventos" || eventos) return undefined
@@ -32,9 +34,48 @@ export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor,
         } catch (e) { setError(mensajeCompras(e, "No pudimos cargar tus compras.")) }
     }, [sesion])
     useEffect(() => { if (pantalla === "compras" && !compras) cargarCompras() }, [pantalla, compras, cargarCompras])
-    useEffect(() => { setError("") }, [pantalla])
+    useEffect(() => { setError(""); if (pantalla !== "faq") setFaqSel(null) }, [pantalla])
 
     const irEvento = (codigo) => { window.location.assign(`/?evento=${encodeURIComponent(codigo)}`) }
+
+    const accion = (a) => {
+        if (a.tipo === "compras") setPantalla("compras")
+        else if (a.tipo === "eventos") setPantalla("eventos")
+        else if (a.tipo === "whatsapp") window.open(whatsapp, "_blank", "noopener")
+        else onAsesor(a.categoria || "otro", a.mensaje || "")
+    }
+
+    if (pantalla === "faq") {
+        if (faqSel) {
+            return (
+                <div className="tkc-cuerpo tkc-listado">
+                    <div className="tkc-compra">
+                        <strong>{faqSel.icono} {faqSel.titulo}</strong>
+                        {faqSel.respuesta.map((t, k) => <p key={k} className="tkc-compra-texto">{t}</p>)}
+                    </div>
+                    {faqSel.acciones.map((a, k) => (
+                        <button key={k} type="button" className={`tkc-boton ${k > 0 ? "tkc-secundario" : ""}`} onClick={() => accion(a)}>{a.texto}</button>
+                    ))}
+                    <button type="button" className="tkc-link" onClick={() => setFaqSel(null)}>← Otras preguntas</button>
+                </div>
+            )
+        }
+        return (
+            <div className="tkc-cuerpo tkc-listado">
+                <p className="tkc-intro">Toca tu pregunta y te respondemos al instante.</p>
+                <ul className="tkc-items">
+                    {FAQ.map((f) => (
+                        <li key={f.id}>
+                            <button type="button" className="tkc-item tkc-faq" onClick={() => setFaqSel(f)}>
+                                <span className="tkc-faq-icono">{f.icono}</span><span className="tkc-faq-titulo">{f.titulo}</span>{FLECHA}
+                            </button>
+                        </li>
+                    ))}
+                </ul>
+                <p className="tkc-ayuda">¿No encuentras lo que buscas? Habla con un asesor desde el menú.</p>
+            </div>
+        )
+    }
 
     if (pantalla === "eventos") {
         return (
@@ -121,6 +162,7 @@ export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor,
         <div className="tkc-menu">
             <p className="tkc-menu-titulo">¿Qué necesitas?</p>
             <button type="button" className="tkc-opcion" onClick={() => setPantalla("eventos")}><span className="tkc-opcion-icono">🎟️</span><span><strong>Ver eventos y comprar</strong><small>Fechas, lugares y precios</small></span>{FLECHA}</button>
+            <button type="button" className="tkc-opcion" onClick={() => setPantalla("faq")}><span className="tkc-opcion-icono">❓</span><span><strong>Preguntas frecuentes</strong><small>Entradas, pagos, asientos y más</small></span>{FLECHA}</button>
             <button type="button" className="tkc-opcion" onClick={() => setPantalla("compras")}><span className="tkc-opcion-icono">🧾</span><span><strong>Mis compras</strong><small>Estado, método de pago y entradas</small></span>{FLECHA}</button>
             {sesion && chats?.cuenta > 0 && (
                 <button type="button" className="tkc-opcion" onClick={onChats}><span className="tkc-opcion-icono">📨</span><span><strong>Mis chats con soporte ({chats.cuenta})</strong><small>{chats.sinLeer > 0 ? `${chats.sinLeer} con respuesta nueva` : "Conversaciones abiertas y resueltas"}</small></span>{chats.sinLeer > 0 && <i className="tkc-punto" />}{FLECHA}</button>

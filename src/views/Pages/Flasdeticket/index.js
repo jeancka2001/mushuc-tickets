@@ -132,6 +132,23 @@ const IndexFlas = () => {
     window.addEventListener("tk-abrir-tickets", abrir)
     return () => window.removeEventListener("tk-abrir-tickets", abrir)
   }, [])
+  // Enlace de un aviso del chat: /?compra=ID abre Mis compras en esa compra (si no hay sesion, pide iniciarla y luego la abre)
+  useEffect(() => {
+    try {
+      const id = Number(new URLSearchParams(window.location.search).get("compra")) || 0
+      if (id) {
+        sessionStorage.setItem("tk_compra", String(id))
+        window.history.replaceState(null, "", window.location.pathname)
+      }
+    } catch (_e) { }
+  }, [])
+  useEffect(() => {
+    let pendiente = ""
+    try { pendiente = sessionStorage.getItem("tk_compra") || "" } catch (_e) { }
+    if (!pendiente) return
+    if (userauthi.login) { SetSeleccion("Tickets"); try { window.scrollTo(0, 0) } catch (_e) { } }
+    else { const t = setTimeout(() => usedispatch(setModal({ nombre: "loginpage", estado: null })), 1500); return () => clearTimeout(t) }
+  }, [userauthi.login])
   const [showshop, handleClosesop] = useState(false);
   const [datos, setDatoscon] = useState([])
   const [Toastestado, setDatoToas] = useState({ show: false, message: '', color: '', estado: '', })

@@ -38,6 +38,11 @@ const dia = (v) => {
 }
 const claveDia = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" }) : "" }
 
+/* Los https:// dentro de un mensaje se vuelven enlaces (los avisos de pago aprobado traen el de Mis compras y el de elegir asientos) */
+const enlazar = (texto) => String(texto || "").split(/(https:\/\/[^\s]+)/g).map((t, i) => (
+    /^https:\/\//.test(t) ? <a key={i} href={t} target="_blank" rel="noopener noreferrer">{t.replace(/^https:\/\//, "")}</a> : t
+))
+
 const IconoSoporte = () => (
     <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 13v-2a8 8 0 0 1 16 0v2" />
@@ -452,7 +457,7 @@ export default function SoporteChat() {
     }
 
     const subtitulo = () => {
-        if (vista === "asistente") return pantalla === "eventos" ? "Eventos a la venta" : pantalla === "compras" ? "Mis compras" : "Asistente T-ickets"
+        if (vista === "asistente") return pantalla === "eventos" ? "Eventos a la venta" : pantalla === "compras" ? "Mis compras" : pantalla === "faq" ? "Preguntas frecuentes" : "Asistente T-ickets"
         if (!sesion) return "Inicia sesión para chatear"
         if (vista === "chat" && ticket) return `${ticket.operador ? `Te atiende ${ticket.operador} · ` : ""}Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}`
         if (vista === "nuevo") return "Nuevo chat"
@@ -504,7 +509,7 @@ export default function SoporteChat() {
 
                     {vista === "asistente" && (
                         <div className="tkc-cuerpo tkc-asistente">
-                            <AsistenteChat sesion={sesion} pantalla={pantalla} setPantalla={setPantalla} onAsesor={hablarConAsesor} onLogin={iniciarSesion} onCompras={verMisCompras}
+                            <AsistenteChat sesion={sesion} pantalla={pantalla} setPantalla={setPantalla} onAsesor={hablarConAsesor} onLogin={iniciarSesion} onCompras={verMisCompras} whatsapp={WHATSAPP}
                                 chats={{ cuenta: chats.length, sinLeer }} onChats={() => { setError(""); setVista("lista") }} />
                         </div>
                     )}
@@ -573,7 +578,7 @@ export default function SoporteChat() {
                                         <div key={`${m.de}-${m.id}`} className={`tkc-burbuja ${m.de === "cliente" ? "tkc-yo" : "tkc-ellos"} ${m.pendiente ? "tkc-pendiente" : ""}`}>
                                             {m.de === "equipo" && <span className="tkc-autor">{m.autor || "Soporte T-ickets"}</span>}
                                             {m.imagen && <img className="tkc-img" src={m.imagen} alt="Imagen enviada" loading="lazy" onClick={() => setAmpliada(m.imagen)} />}
-                                            {m.texto ? <p>{m.texto}</p> : null}
+                                            {m.texto ? <p>{enlazar(m.texto)}</p> : null}
                                             <time>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</time>
                                         </div>
                                     ))}
