@@ -14,6 +14,9 @@ export const ChatMensajes = async (id, token, despues = 0) => (await axios.post(
 export const ChatEnviar = async (id, token, texto) => (await axios.post(`${BASE}/enviar`, { id, token, texto }, { headers: headers(), timeout: 20000 })).data
 export const ChatRecuperar = async (datos) => (await axios.post(`${BASE}/recuperar`, datos, { headers: headers(), timeout: 20000 })).data
 
+// Chats que el equipo abrio con esta cuenta (se piden con cedula + correo/celular de la sesion)
+export const ChatPendientes = async (datos) => (await axios.post(`${BASE}/pendientes`, datos, { headers: headers(), timeout: 15000 })).data
+
 export const ChatResumen = async (chats) => (await axios.post(`${BASE}/resumen`, { chats: chats.map((c) => ({ id: c.id, token: c.token })) }, { headers: headers(), timeout: 15000 })).data
 
 /* Chats guardados en este navegador (sobreviven a recargar la página). Cada uno lleva la cédula de la cuenta con la que se abrió, para que

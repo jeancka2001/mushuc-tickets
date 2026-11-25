@@ -4,7 +4,7 @@ import { useDispatch, useSelector } from "react-redux"
 import { setModal } from "StoreRedux/Slice/SuscritorSlice"
 import { getCliente } from "utils/DatosUsuarioLocalStorag"
 import {
-    ChatEnviar, ChatIniciar, ChatMensajes, ChatRecuperar, ChatResumen, guardarChat, leerChats, marcarVisto, mensajeChat, olvidarChat, sinConexionChat,
+    ChatEnviar, ChatIniciar, ChatMensajes, ChatPendientes, ChatRecuperar, ChatResumen, guardarChat, leerChats, marcarVisto, mensajeChat, olvidarChat, sinConexionChat,
 } from "utils/SoporteChatQuery"
 import { sonidoAviso } from "utils/ChatsQuery"
 import "./soporteChat.css"
@@ -111,6 +111,26 @@ export default function SoporteChat() {
         setResumen({}); notificado.current = {}
         setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista"); setVistaPrevia(null)
     }, [sesion?.cedula]) // eslint-disable-line
+
+    /* Chats que el equipo abrió con esta cuenta: este navegador no los tiene, se piden al iniciar sesión (y cada tanto) y se guardan */
+    useEffect(() => {
+        if (oculto || !sesion?.cedula) return undefined
+        let vigente = true
+        const traer = async () => {
+            try {
+                const r = await ChatPendientes({ cedula: sesion.cedula, email: sesion.email || "", telefono: sesion.telefono || "" })
+                if (!vigente || !r?.success || !Array.isArray(r.chats)) return
+                const tengo = new Set(leerChats(sesion.cedula).map((c) => String(c.id)))
+                const nuevos = r.chats.filter((c) => !tengo.has(String(c.id)))
+                if (!nuevos.length) return
+                nuevos.forEach((c) => guardarChat({ id: c.id, codigo: c.codigo, token: c.token, visto: 0 }, sesion.cedula))
+                setChats(leerChats(sesion.cedula))
+            } catch (_e) { /* sin conexion: se reintenta */ }
+        }
+        traer()
+        const t = setInterval(() => { if (document.visibilityState === "visible") traer() }, 60000)
+        return () => { vigente = false; clearInterval(t) }
+    }, [oculto, sesion?.cedula, sesion?.email, sesion?.telefono]) // eslint-disable-line
 
     const claveChats = chats.map((c) => c.id).join(",")
 

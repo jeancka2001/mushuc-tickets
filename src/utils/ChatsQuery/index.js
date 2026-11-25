@@ -19,6 +19,9 @@ export const mensajeChats = (err, porDefecto) => err?.response?.data?.message ||
 export const ListaChats = async (filtros = {}) => (await axios.get(BASE, { headers: headers(), params: filtros, timeout: 20000 })).data
 export const MensajesChat = async (id, despues = 0) => (await axios.get(`${BASE}/mensajes`, { headers: headers(), params: { id, ...(despues ? { despues } : {}) }, timeout: 20000 })).data
 export const ResponderChat = async (id, texto) => (await axios.post(`${BASE}/responder`, { id, texto }, { headers: headers(), timeout: 20000 })).data
+export const BuscarClientesChat = async (q) => (await axios.get(`${BASE}/clientes`, { headers: headers(), params: { q }, timeout: 20000 })).data
+// El equipo abre un chat con una persona (por su cedula) que no ha escrito; si ya tiene uno activo, escribe en ese
+export const IniciarChatEquipo = async (cedula, texto) => (await axios.post(`${BASE}/iniciar`, { cedula, texto }, { headers: headers(), timeout: 20000 })).data
 // Sin "desde" (null) = primera consulta: solo da el punto de partida. Con "desde" (aunque sea 0) = mensajes nuevos desde ese punto.
 export const NovedadesChats = async (desde = null) => (await axios.get(`${BASE}/novedades`, { headers: headers(), params: desde === null ? {} : { desde }, timeout: 15000 })).data
 

@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
-import { Alert, Avatar, Badge, Box, Button, Chip, CircularProgress, IconButton, InputAdornment, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material"
+import { useNavigate, useSearchParams } from "react-router-dom"
+import { Alert, Avatar, Badge, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material"
+import AddCommentIcon from "@mui/icons-material/AddComment"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
+import PersonSearchIcon from "@mui/icons-material/PersonSearch"
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline"
 import NotificationsActiveIcon from "@mui/icons-material/NotificationsActive"
 import SearchIcon from "@mui/icons-material/Search"
@@ -9,7 +11,7 @@ import SendIcon from "@mui/icons-material/Send"
 import WhatsAppIcon from "@mui/icons-material/WhatsApp"
 import { puedoVer } from "utils/permisosPaginas"
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
-import { ListaChats, MensajesChat, ResponderChat, mensajeChats } from "utils/ChatsQuery"
+import { BuscarClientesChat, IniciarChatEquipo, ListaChats, MensajesChat, ResponderChat, mensajeChats } from "utils/ChatsQuery"
 import { CambiarEstadoSoporte, TomarSoporte } from "utils/SoporteQuery"
 import { enlaceWhatsApp, hace } from "views/Pages/Soporte/estados"
 
@@ -39,8 +41,98 @@ const hora = (v) => {
 }
 const iniciales = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((p) => p.charAt(0).toUpperCase()).join("") || "?"
 
+/* Ventana "Nuevo chat": busca a la persona (nombre, cédula, correo o celular) y le envía un primer mensaje.
+   Sirve para escribirle a quien no ha abierto un chat. Si ya tiene un chat activo, el mensaje va en ese mismo. */
+function NuevoChat({ abierto, onCerrar, onCreado }) {
+    const [q, setQ] = useState("")
+    const [buscando, setBuscando] = useState(false)
+    const [resultados, setResultados] = useState(null)
+    const [elegido, setElegido] = useState(null)
+    const [texto, setTexto] = useState("")
+    const [enviando, setEnviando] = useState(false)
+    const [error, setError] = useState("")
+
+    useEffect(() => { if (abierto) { setQ(""); setResultados(null); setElegido(null); setTexto(""); setError("") } }, [abierto])
+    useEffect(() => {
+        if (!abierto || elegido) return undefined
+        const busq = q.trim()
+        if (busq.length < 3) { setResultados(null); return undefined }
+        let vigente = true
+        const t = setTimeout(async () => {
+            setBuscando(true)
+            try { const r = await BuscarClientesChat(busq); if (vigente) { setResultados(r.clientes || []); setError("") } }
+            catch (e) { if (vigente) setError(mensajeChats(e, "No se pudo buscar")) }
+            finally { if (vigente) setBuscando(false) }
+        }, 350)
+        return () => { vigente = false; clearTimeout(t) }
+    }, [q, abierto, elegido])
+
+    const enviar = async () => {
+        if (!elegido || !texto.trim() || enviando) return
+        setEnviando(true); setError("")
+        try {
+            const r = await IniciarChatEquipo(elegido.cedula, texto.trim())
+            if (r?.success === false) throw new Error(r.message)
+            onCreado(r.id)
+        } catch (e) { setError(mensajeChats(e, e?.message || "No se pudo enviar el mensaje")) }
+        finally { setEnviando(false) }
+    }
+
+    return (
+        <Dialog open={abierto} onClose={onCerrar} fullWidth maxWidth="sm">
+            <DialogTitle sx={{ fontWeight: 800 }}>Nuevo chat</DialogTitle>
+            <DialogContent>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                    Escríbele a una persona aunque no haya abierto un chat. Le llega a su cuenta en la página (y por correo si tiene uno).
+                </Typography>
+                {!elegido ? (
+                    <>
+                        <TextField autoFocus size="small" fullWidth placeholder="Buscar por nombre, cédula, correo o celular (mín. 3 letras)" value={q} onChange={(e) => setQ(e.target.value)}
+                            InputProps={{ startAdornment: <InputAdornment position="start"><PersonSearchIcon fontSize="small" /></InputAdornment> }} />
+                        <Box sx={{ mt: 1, maxHeight: 280, overflowY: "auto" }}>
+                            {buscando && <Box sx={{ py: 2, textAlign: "center" }}><CircularProgress size={22} /></Box>}
+                            {resultados && !buscando && resultados.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>No se encontró a nadie con esos datos.</Typography>}
+                            {(resultados || []).map((c) => (
+                                <Box key={c.id} onClick={() => setElegido(c)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setElegido(c) }}
+                                    sx={{ display: "flex", gap: 1.25, alignItems: "center", p: 1, borderRadius: 2, cursor: "pointer", "&:hover": { bgcolor: "rgba(46,49,146,0.06)" } }}>
+                                    <Avatar sx={{ bgcolor: "#311c7c", width: 36, height: 36, fontSize: "0.8rem" }}>{iniciales(c.nombre)}</Avatar>
+                                    <Box sx={{ minWidth: 0, flex: 1 }}>
+                                        <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{c.nombre || "Sin nombre"}</Typography>
+                                        <Typography variant="caption" color="text.secondary" noWrap component="div">{[c.cedula, c.email, c.telefono].filter(Boolean).join(" · ")}</Typography>
+                                    </Box>
+                                    {c.chat_activo ? <Chip size="small" color="warning" variant="outlined" label="Chat activo" /> : null}
+                                </Box>
+                            ))}
+                        </Box>
+                    </>
+                ) : (
+                    <>
+                        <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1, borderRadius: 2, bgcolor: "#f4f6fb", mb: 1.5 }}>
+                            <Avatar sx={{ bgcolor: "#311c7c", width: 36, height: 36, fontSize: "0.8rem" }}>{iniciales(elegido.nombre)}</Avatar>
+                            <Box sx={{ minWidth: 0, flex: 1 }}>
+                                <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{elegido.nombre}</Typography>
+                                <Typography variant="caption" color="text.secondary" noWrap component="div">{[elegido.cedula, elegido.email, elegido.telefono].filter(Boolean).join(" · ")}</Typography>
+                            </Box>
+                            <Button size="small" onClick={() => setElegido(null)}>Cambiar</Button>
+                        </Box>
+                        {elegido.chat_activo ? <Alert severity="info" sx={{ mb: 1.5 }}>Esta persona ya tiene un chat activo: tu mensaje irá en ese mismo chat.</Alert> : null}
+                        <TextField autoFocus multiline minRows={3} maxRows={8} fullWidth placeholder="Escribe el mensaje…" value={texto} onChange={(e) => setTexto(e.target.value)} inputProps={{ maxLength: 1000 }} />
+                    </>
+                )}
+                {error && <Alert severity="error" sx={{ mt: 1.5 }}>{error}</Alert>}
+            </DialogContent>
+            <DialogActions>
+                <Button onClick={onCerrar}>Cancelar</Button>
+                <Button variant="contained" onClick={enviar} disabled={!elegido || !texto.trim() || enviando} endIcon={<SendIcon />}>{enviando ? "Enviando…" : "Enviar"}</Button>
+            </DialogActions>
+        </Dialog>
+    )
+}
+
 export default function Chats() {
     const permitido = puedoVer("chats")
+    const navegar = useNavigate()
+    const [nuevoAbierto, setNuevoAbierto] = useState(false)
     const [params, setParams] = useSearchParams()
     const chatId = Number(params.get("chat")) || null
     const movil = useMediaQuery("(max-width:899px)")
@@ -50,6 +142,7 @@ export default function Chats() {
     const [lista, setLista] = useState(null)
     const [error, setError] = useState("")
     const [conv, setConv] = useState(null)
+    const [cliente, setCliente] = useState(null) // cuenta (suscriptor) de quien escribe
     const [mensajes, setMensajes] = useState([])
     const [cargandoConv, setCargandoConv] = useState(false)
     const [redactar, setRedactar] = useState("")
@@ -86,6 +179,7 @@ export default function Chats() {
             const r = await MensajesChat(chatId, completo ? 0 : Math.max(ultimoId.current, 0))
             if (!r?.success) return
             setConv(r.ticket)
+            if (completo) setCliente(r.cliente || null)
             const nuevos = Array.isArray(r.mensajes) ? r.mensajes : []
             setMensajes((prev) => {
                 const base = completo ? [] : prev.filter((m) => !m.pendiente)
@@ -99,7 +193,7 @@ export default function Chats() {
     }, [chatId])
 
     useEffect(() => {
-        setConv(null); setMensajes([]); ultimoId.current = -1; setRedactar(""); setAviso("")
+        setConv(null); setCliente(null); setMensajes([]); ultimoId.current = -1; setRedactar(""); setAviso("")
         if (!chatId || !permitido) return undefined
         let vigente = true
         setCargandoConv(true)
@@ -112,6 +206,13 @@ export default function Chats() {
 
     /* ---------- acciones ---------- */
     const abrirChat = (id) => setParams({ chat: String(id) })
+    // Perfil del cliente con todas sus compras (la misma ficha de Suscriptores)
+    const verPerfil = () => {
+        if (!cliente) return
+        try { sessionStorage.setItem("Suscritorid", JSON.stringify(cliente)) } catch (_e) { /* sin almacenamiento */ }
+        navegar(`/admin/suscritor/${cliente.id}`)
+    }
+    const chatCreado = async (id) => { setNuevoAbierto(false); setFiltro("activos"); await cargarLista(); abrirChat(id) }
     const volver = () => setParams({})
 
     const enviar = async () => {
@@ -150,6 +251,7 @@ export default function Chats() {
     const conteos = (lista && lista.conteos) || {}
     const cerrado = conv && (conv.estado === "Resuelto" || conv.estado === "Cerrado")
     const wa = conv ? enlaceWhatsApp(conv.telefono) : ""
+    const puedePerfil = !!cliente && (puedoVer("suscriptores") || ["admin", "super_admin", "superadmin"].includes(String(yo?.perfil || "").toLowerCase()))
     const lugarVista = useMemo(() => (movil ? (chatId ? "chat" : "lista") : "ambos"), [movil, chatId])
 
     if (!permitido) return <Box sx={{ p: 3 }}><Alert severity="info">No tienes acceso a Chats. Pídele a un administrador que te dé la página de Soporte en Ajustes → Permisos de páginas.</Alert></Box>
@@ -160,6 +262,7 @@ export default function Chats() {
             <Box sx={{ p: 1.5, pb: 1 }}>
                 <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
                     <Typography variant="h6" sx={{ fontWeight: 800 }}>Chats</Typography>
+                    <Button size="small" variant="contained" startIcon={<AddCommentIcon />} onClick={() => setNuevoAbierto(true)} sx={{ borderRadius: 999, ml: "auto", mr: 0.5 }}>Nuevo chat</Button>
                     {permisoAviso === "default" && (
                         <Tooltip title="Recibir un aviso del navegador cuando un cliente escriba y esta pestaña no esté a la vista">
                             <Button size="small" startIcon={<NotificationsActiveIcon />} onClick={pedirPermisoAviso}>Activar avisos</Button>
@@ -234,6 +337,7 @@ export default function Chats() {
                                 {conv.cliente_en_linea && <Chip size="small" color="success" variant="outlined" label="En línea" />}
                                 <Chip size="small" label={conv.estado} color={conv.estado === "Resuelto" || conv.estado === "Cerrado" ? "success" : conv.estado === "En proceso" ? "info" : "warning"} />
                                 {conv.operador && <Chip size="small" variant="outlined" label={conv.mio ? "Responsable: tú" : `Responsable: ${conv.operador}`} />}
+                                {puedePerfil && <Tooltip title="Abrir su perfil con todas sus compras"><Button size="small" variant="outlined" startIcon={<PersonSearchIcon />} onClick={verPerfil}>Perfil y compras</Button></Tooltip>}
                                 {wa && <Tooltip title="Escribirle por WhatsApp"><IconButton size="small" href={wa} target="_blank" rel="noreferrer"><WhatsAppIcon fontSize="small" /></IconButton></Tooltip>}
                                 {!conv.mio && !cerrado && <Button size="small" variant="outlined" onClick={tomar}>Tomar</Button>}
                                 {cerrado
@@ -257,7 +361,7 @@ export default function Chats() {
                                 <Typography variant="caption" sx={{ display: "block", textAlign: "right", opacity: 0.7, fontSize: "0.68rem" }}>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</Typography>
                             </Box>
                         ))}
-                        {cerrado && <Alert severity="success" sx={{ alignSelf: "center" }}>Este chat está {conv.estado.toLowerCase()}. Si le respondes, el cliente lo verá igual; usa «Reabrir» para volver a atenderlo.</Alert>}
+                        {cerrado && <Alert severity="success" sx={{ alignSelf: "center" }}>Este chat está {conv.estado.toLowerCase()}. Si le escribes, el chat se vuelve a abrir y el cliente lo ve; también puedes usar «Reabrir».</Alert>}
                         <div ref={finRef} />
                     </Box>
 
@@ -286,6 +390,7 @@ export default function Chats() {
                 {lugarVista !== "chat" && panelLista}
                 {lugarVista !== "lista" && panelChat}
             </Box>
+            <NuevoChat abierto={nuevoAbierto} onCerrar={() => setNuevoAbierto(false)} onCreado={chatCreado} />
         </Box>
     )
 }
