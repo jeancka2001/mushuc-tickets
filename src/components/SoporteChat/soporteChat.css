@@ -126,6 +126,43 @@
 .tkc-nuevo { margin-top: 6px; }
 .tkc-nuevo:disabled { opacity: .5; cursor: default; box-shadow: none; }
 
+/* Imágenes en el chat */
+.tkc-img { display: block; max-width: 100%; max-height: 220px; border-radius: 10px; margin-bottom: 4px; cursor: zoom-in; object-fit: cover; }
+.tkc-redactar .tkc-adjuntar { width: 38px; height: 38px; background-color: #eef0fb !important; background-image: none !important; color: #2e3192; }
+.tkc-redactar .tkc-adjuntar:hover:not(:disabled) { background-color: #e0e4f7 !important; }
+.tkc-foto-prev { display: flex; align-items: center; gap: 10px; padding: 8px 12px; background: #f7f8fd; border-top: 1px solid #e4e8f3; font-size: 12.5px; color: #4a5370; flex: 0 0 auto; }
+.tkc-foto-prev img { width: 48px; height: 48px; object-fit: cover; border-radius: 8px; }
+.tkc-foto-prev span { flex: 1 1 auto; }
+.tkc-foto-prev button { width: 28px; height: 28px; border-radius: 50%; border: none; background: #e4e8f3 !important; background-image: none !important; color: #1c2140; font-size: 18px; line-height: 1; cursor: pointer; }
+.tkc-lightbox { position: fixed; inset: 0; z-index: 2147483000; background: rgba(8, 10, 30, .88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+.tkc-lightbox img { max-width: 100%; max-height: 100%; border-radius: 10px; object-fit: contain; }
+.tkc-lightbox button { position: absolute; top: 14px; right: 18px; width: 40px; height: 40px; border-radius: 50%; border: none; background: rgba(255,255,255,.18) !important; background-image: none !important; color: #fff; font-size: 26px; cursor: pointer; }
+
+/* Asistente: menú, eventos y compras */
+.tkc-asistente { padding: 0; }
+.tkc-menu { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.tkc-menu-titulo { font-size: 17px; font-weight: 800; color: #1c2140; margin: 2px 0 4px; }
+.tkc-opcion { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 13px 14px; border: 1px solid #e0e4f2; border-radius: 16px; background-color: #fff !important; background-image: none !important; color: #1c2140; cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .15s; position: relative; }
+.tkc-opcion:hover { border-color: #2e3192; box-shadow: 0 6px 18px rgba(46,49,146,.12); transform: translateY(-1px); }
+.tkc-opcion > span:nth-child(2) { flex: 1 1 auto; display: flex; flex-direction: column; }
+.tkc-opcion strong { font-size: 14.5px; }
+.tkc-opcion small { font-size: 12px; color: #6b7599; }
+.tkc-opcion svg { color: #9aa3c7; flex: 0 0 auto; }
+.tkc-opcion-icono { width: 42px; height: 42px; border-radius: 12px; background: #eceefb; display: flex; align-items: center; justify-content: center; font-size: 21px; flex: 0 0 auto; }
+.tkc-opcion .tkc-punto { top: 12px; right: 40px; }
+.tkc-evento { display: flex !important; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; }
+.tkc-evento img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; flex: 0 0 auto; }
+.tkc-evento-info { flex: 1 1 auto; display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 12px; color: #4a5370; }
+.tkc-evento-info strong { font-size: 14px; color: #1c2140; }
+.tkc-evento svg { color: #9aa3c7; flex: 0 0 auto; }
+.tkc-etq-err { background: #fde8ea; color: #9b1c2c; }
+.tkc-compra { background: #fff; border: 1px solid #e0e4f2; border-radius: 14px; padding: 12px 14px; margin-bottom: 10px; }
+.tkc-compra-texto { font-size: 13px; color: #4a5370; margin: 6px 0 8px; }
+.tkc-datos { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
+.tkc-datos dt { color: #6b7599; font-weight: 600; }
+.tkc-datos dd { margin: 0; color: #1c2140; text-align: right; }
+.tkc-secundario { margin-top: 8px; background-color: #eef0fb !important; background-image: none !important; color: #2e3192 !important; box-shadow: none !important; }
+
 /* Teléfono: el chat ocupa casi toda la pantalla */
 @media (max-width: 575.98px) {
   .tkc-fab { right: 14px; bottom: 14px; width: 56px; height: 56px; }
@@ -134,3 +171,4 @@
   .tkc-fila { flex-direction: column; gap: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tkc-fab, .tkc-panel, .tkc-globo { animation: none; transition: none; } }
+.tkc-evento-info .tkc-etq { align-self: flex-start; }

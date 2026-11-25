@@ -27,6 +27,7 @@ import Tabs from "@mui/material/Tabs";
 
 
 import ListaderegistroView from "../Flasdeticket/Listaregistro/index.js";
+import MisCompras from "./MisCompras.js";
 import { ticketsboletos } from "utils/columnasub.js";
 import TablasViwe from "layouts/Tablasdoc.js";
 import { generaTiketsBingo, generaTiketspdf } from "utils/Querycomnet.js";
@@ -80,7 +81,13 @@ function Example() {
     const [rowSelection, setRowSelection] = useState({});
     const tableInstanceRef = useRef(null);
     const [alert, setAlert] = useState(null)
-    const [value, setValue] = React.useState(0);
+    // Pestana inicial: 4 = "Mis compras" cuando el asistente del chat pide abrir una compra concreta (sessionStorage "tk_compra")
+    const [value, setValue] = React.useState(() => { try { return sessionStorage.getItem("tk_compra") ? 4 : 0 } catch (_e) { return 0 } });
+    useEffect(() => {
+        const alAbrir = () => setValue(4)
+        window.addEventListener("tk-abrir-tickets", alAbrir)
+        return () => window.removeEventListener("tk-abrir-tickets", alAbrir)
+    }, [])
 
     const handleChange = (event, newValue) => {
         setValue(newValue);
@@ -533,10 +540,11 @@ function Example() {
                     aria-label="scrollable auto tabs example"
                 >
 
-                    <Tab className="" label="Tickets "{...a11yProps(0)} />
-                    <Tab className="d-none" label="Tickets" {...a11yProps(2)} />
-                    <Tab label="Reportar Compras" {...a11yProps(1)} />
-                    <Tab className="" label="Otras compras  "{...a11yProps(3)} />
+                    <Tab className="" value={0} label="Tickets "{...a11yProps(0)} />
+                    <Tab value={4} label="Mis compras" {...a11yProps(4)} />
+                    <Tab className="d-none" value={1} label="Tickets" {...a11yProps(2)} />
+                    <Tab value={2} label="Reportar Compras" {...a11yProps(1)} />
+                    <Tab className="" value={3} label="Otras compras  "{...a11yProps(3)} />
 
                 </Tabs>
 
@@ -639,6 +647,10 @@ function Example() {
                             cedula={getDatosUsuariosLocalStorag().cedula}
                         />
 
+                    </TabPanel>
+
+                    <TabPanel value={value} index={4}>
+                        <MisCompras />
                     </TabPanel>
 
                     <TabPanel value={value} index={3}>

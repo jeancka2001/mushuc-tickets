@@ -126,6 +126,12 @@ const IndexFlas = () => {
   const [repShop, setrepShow] = useState(false);
   const [spinervi, setspinervi] = useState("d-none")
   const [seleccion, SetSeleccion] = useState("");
+  // El asistente del chat abre "Mis compras" (y una compra concreta): window "tk-abrir-tickets"
+  useEffect(() => {
+    const abrir = () => { SetSeleccion("Tickets"); try { window.scrollTo(0, 0) } catch (_e) { } }
+    window.addEventListener("tk-abrir-tickets", abrir)
+    return () => window.removeEventListener("tk-abrir-tickets", abrir)
+  }, [])
   const [showshop, handleClosesop] = useState(false);
   const [datos, setDatoscon] = useState([])
   const [Toastestado, setDatoToas] = useState({ show: false, message: '', color: '', estado: '', })

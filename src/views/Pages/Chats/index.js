@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { Alert, Avatar, Badge, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material"
 import AddCommentIcon from "@mui/icons-material/AddComment"
+import AttachFileIcon from "@mui/icons-material/AttachFile"
+import CloseIcon from "@mui/icons-material/Close"
 import ArrowBackIcon from "@mui/icons-material/ArrowBack"
 import PersonSearchIcon from "@mui/icons-material/PersonSearch"
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline"
@@ -34,6 +36,7 @@ const RAPIDAS = [
 ]
 const CADA_LISTA_MS = 7000
 const CADA_CHAT_MS = 3000
+const MAX_FOTO_MB = 8
 
 const hora = (v) => {
     const d = v ? new Date(v) : null
@@ -148,6 +151,9 @@ export default function Chats() {
     const [redactar, setRedactar] = useState("")
     const [enviando, setEnviando] = useState(false)
     const [aviso, setAviso] = useState("")
+    const [foto, setFoto] = useState(null) // { archivo, vista }
+    const [ampliada, setAmpliada] = useState("")
+    const fotoRef = useRef(null)
     const [permisoAviso, setPermisoAviso] = useState(() => (typeof Notification === "undefined" ? "no" : Notification.permission))
     const ultimoId = useRef(-1)
     const finRef = useRef(null)
@@ -193,7 +199,7 @@ export default function Chats() {
     }, [chatId])
 
     useEffect(() => {
-        setConv(null); setCliente(null); setMensajes([]); ultimoId.current = -1; setRedactar(""); setAviso("")
+        setFoto(null); setConv(null); setCliente(null); setMensajes([]); ultimoId.current = -1; setRedactar(""); setAviso("")
         if (!chatId || !permitido) return undefined
         let vigente = true
         setCargandoConv(true)
@@ -215,20 +221,40 @@ export default function Chats() {
     const chatCreado = async (id) => { setNuevoAbierto(false); setFiltro("activos"); await cargarLista(); abrirChat(id) }
     const volver = () => setParams({})
 
+    const elegirFoto = (e) => {
+        const f = e.target.files && e.target.files[0]
+        e.target.value = ""
+        if (!f) return
+        if (!/^image\//.test(f.type)) return setAviso("Solo se pueden enviar imágenes (JPG, PNG o WebP).")
+        if (f.size > MAX_FOTO_MB * 1024 * 1024) return setAviso(`La imagen pesa más de ${MAX_FOTO_MB} MB.`)
+        setAviso("")
+        if (foto?.vista) URL.revokeObjectURL(foto.vista)
+        setFoto({ archivo: f, vista: URL.createObjectURL(f) })
+    }
+    const quitarFoto = () => { if (foto?.vista) URL.revokeObjectURL(foto.vista); setFoto(null) }
+
     const enviar = async () => {
         const t = redactar.trim()
-        if (!t || enviando || !chatId) return
+        if ((!t && !foto) || enviando || !chatId) return
         setEnviando(true); setAviso("")
-        const temporal = { id: `p${Date.now()}`, de: "equipo", autor: yo?.username || "Tú", texto: t, creado_en: new Date().toISOString(), pendiente: true }
+        const fotoEnvio = foto
+        const temporal = { id: `p${Date.now()}`, de: "equipo", autor: yo?.username || "Tú", texto: t, imagen: fotoEnvio?.vista || null, creado_en: new Date().toISOString(), pendiente: true }
         setMensajes((m) => [...m, temporal])
-        setRedactar("")
+        setRedactar(""); setFoto(null)
         try {
-            const r = await ResponderChat(chatId, t)
+            let url = ""
+            if (fotoEnvio) {
+                const { Obtenerlinkimagen } = await import("utils/Querypanel")
+                url = await Obtenerlinkimagen(fotoEnvio.archivo, { comprimir: true, maxAncho: 1600, calidad: 0.82 })
+                if (!url) throw new Error("No se pudo subir la imagen. Inténtalo de nuevo.")
+            }
+            const r = await ResponderChat(chatId, t, url)
             if (r?.success === false) throw new Error(r.message)
+            if (fotoEnvio?.vista) URL.revokeObjectURL(fotoEnvio.vista)
             await Promise.all([cargarConversacion(false), cargarLista()])
         } catch (e) {
             setMensajes((m) => m.filter((x) => x.id !== temporal.id))
-            setRedactar(t)
+            setRedactar(t); if (fotoEnvio) setFoto(fotoEnvio)
             setAviso(mensajeChats(e, e?.message || "No se pudo enviar la respuesta"))
         } finally {
             setEnviando(false); campoRef.current?.focus()
@@ -357,7 +383,8 @@ export default function Chats() {
                                 ...(m.de === "equipo" ? { color: "#fff", backgroundImage: "linear-gradient(135deg,#2e3192,#311c7c)", borderBottomRightRadius: 6 } : { bgcolor: "#fff", color: "#1c2140", borderBottomLeftRadius: 6 }),
                             }}>
                                 <Typography variant="caption" sx={{ fontWeight: 800, color: m.de === "equipo" ? "#ffd9a8" : "#f98017", display: "block" }}>{m.de === "equipo" ? m.autor : m.autor || "Cliente"}</Typography>
-                                <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{m.texto}</Typography>
+                                {m.imagen && <Box component="img" src={m.imagen} alt="Imagen" loading="lazy" onClick={() => setAmpliada(m.imagen)} sx={{ display: "block", maxWidth: "100%", maxHeight: 260, borderRadius: 2, my: 0.5, cursor: "zoom-in", objectFit: "cover" }} />}
+                                {m.texto ? <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{m.texto}</Typography> : null}
                                 <Typography variant="caption" sx={{ display: "block", textAlign: "right", opacity: 0.7, fontSize: "0.68rem" }}>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</Typography>
                             </Box>
                         ))}
@@ -370,10 +397,19 @@ export default function Chats() {
                         <Box sx={{ display: "flex", gap: 0.75, overflowX: "auto", pb: 1 }}>
                             {RAPIDAS.map((r) => <Chip key={r} size="small" variant="outlined" label={r.length > 38 ? `${r.slice(0, 37)}…` : r} title={r} onClick={() => { setRedactar(r); campoRef.current?.focus() }} sx={{ flex: "0 0 auto" }} />)}
                         </Box>
+                        {foto && (
+                            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1, p: 0.75, borderRadius: 2, bgcolor: "#f4f6fb" }}>
+                                <Box component="img" src={foto.vista} alt="Imagen que vas a enviar" sx={{ width: 52, height: 52, objectFit: "cover", borderRadius: 1.5 }} />
+                                <Typography variant="caption" sx={{ flex: 1 }}>Se enviará esta imagen{redactar.trim() ? " con tu mensaje" : ""}.</Typography>
+                                <IconButton size="small" onClick={quitarFoto} aria-label="Quitar la imagen"><CloseIcon fontSize="small" /></IconButton>
+                            </Box>
+                        )}
                         <Box sx={{ display: "flex", gap: 1, alignItems: "flex-end" }}>
+                            <input ref={fotoRef} type="file" accept="image/*" hidden onChange={elegirFoto} />
+                            <Tooltip title="Adjuntar una imagen"><span><IconButton onClick={() => fotoRef.current?.click()} disabled={enviando} aria-label="Adjuntar una imagen"><AttachFileIcon /></IconButton></span></Tooltip>
                             <TextField inputRef={campoRef} multiline minRows={1} maxRows={5} fullWidth size="small" placeholder="Escribe tu respuesta… (Enter envía, Shift+Enter nueva línea)"
                                 value={redactar} onChange={(e) => setRedactar(e.target.value)} onKeyDown={alTeclear} inputProps={{ maxLength: 1000 }} />
-                            <Button variant="contained" onClick={enviar} disabled={enviando || !redactar.trim()} endIcon={<SendIcon />} sx={{ borderRadius: 999, px: 2.5, whiteSpace: "nowrap" }}>Enviar</Button>
+                            <Button variant="contained" onClick={enviar} disabled={enviando || (!redactar.trim() && !foto)} endIcon={<SendIcon />} sx={{ borderRadius: 999, px: 2.5, whiteSpace: "nowrap" }}>Enviar</Button>
                         </Box>
                     </Box>
                 </>
@@ -390,6 +426,9 @@ export default function Chats() {
                 {lugarVista !== "chat" && panelLista}
                 {lugarVista !== "lista" && panelChat}
             </Box>
+            <Dialog open={!!ampliada} onClose={() => setAmpliada("")} maxWidth="lg">
+                <Box component="img" src={ampliada} alt="Imagen ampliada" onClick={() => setAmpliada("")} sx={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", cursor: "zoom-out" }} />
+            </Dialog>
             <NuevoChat abierto={nuevoAbierto} onCerrar={() => setNuevoAbierto(false)} onCreado={chatCreado} />
         </Box>
     )

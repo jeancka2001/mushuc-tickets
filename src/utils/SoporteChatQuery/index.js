@@ -11,7 +11,7 @@ export const sinConexionChat = (err) => !err?.response
 
 export const ChatIniciar = async (datos) => (await axios.post(`${BASE}/iniciar`, datos, { headers: headers(), timeout: 20000 })).data
 export const ChatMensajes = async (id, token, despues = 0) => (await axios.post(`${BASE}/mensajes`, { id, token, ...(despues ? { despues } : {}) }, { headers: headers(), timeout: 15000 })).data
-export const ChatEnviar = async (id, token, texto) => (await axios.post(`${BASE}/enviar`, { id, token, texto }, { headers: headers(), timeout: 20000 })).data
+export const ChatEnviar = async (id, token, texto, imagen) => (await axios.post(`${BASE}/enviar`, { id, token, texto, ...(imagen ? { imagen } : {}) }, { headers: headers(), timeout: 20000 })).data
 export const ChatRecuperar = async (datos) => (await axios.post(`${BASE}/recuperar`, datos, { headers: headers(), timeout: 20000 })).data
 
 // Chats que el equipo abrio con esta cuenta (se piden con cedula + correo/celular de la sesion)

@@ -7,6 +7,7 @@ import {
     ChatEnviar, ChatIniciar, ChatMensajes, ChatPendientes, ChatRecuperar, ChatResumen, guardarChat, leerChats, marcarVisto, mensajeChat, olvidarChat, sinConexionChat,
 } from "utils/SoporteChatQuery"
 import { sonidoAviso } from "utils/ChatsQuery"
+import AsistenteChat from "./AsistenteChat"
 import "./soporteChat.css"
 
 /* Botón flotante de soporte (como el de WhatsApp) + chat con el equipo, en la página pública.
@@ -23,6 +24,7 @@ const CADA_CERRADO_MS = 30000
 const CADA_LISTA_MS = 10000
 const AVISO_PACIENCIA = "La lectura y respuesta de tu chat dependen de la disponibilidad del personal. Ten paciencia: te contestamos en cuanto nos sea posible."
 const MAX_ABIERTOS = 5
+const MAX_FOTO_MB = 8
 
 const hora = (v) => {
     const d = v ? new Date(v) : null
@@ -47,6 +49,9 @@ const IconoSoporte = () => (
 const IconoAtras = () => (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 5 8 12l7 7" /></svg>
 )
+const IconoClip = () => (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9" /></svg>
+)
 const IconoEnviar = () => (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21 12 3.4 3.6l.1 6.5L15 12 3.5 13.9z" /></svg>
 )
@@ -70,7 +75,11 @@ export default function SoporteChat() {
     const oculto = OCULTAR.some((r) => r.test(pathname))
 
     const [abierto, setAbierto] = useState(false)
-    const [vista, setVista] = useState("lista") // lista | nuevo | chat | recuperar
+    const [vista, setVista] = useState("asistente") // asistente | lista | nuevo | chat | recuperar
+    const [pantalla, setPantalla] = useState("menu") // dentro del asistente: menu | eventos | compras
+    const [foto, setFoto] = useState(null) // { archivo, vista }: imagen elegida, todavía sin enviar
+    const [ampliada, setAmpliada] = useState("")
+    const fotoRef = useRef(null)
     const [sesion, setSesion] = useState(() => sesionActual())
     const [chats, setChats] = useState(() => { const s = sesionActual(); return s ? leerChats(s.cedula) : [] })
     const [resumen, setResumen] = useState({}) // id -> datos del servidor
@@ -109,7 +118,7 @@ export default function SoporteChat() {
     useEffect(() => {
         setChats(sesion ? leerChats(sesion.cedula) : [])
         setResumen({}); notificado.current = {}
-        setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista"); setVistaPrevia(null)
+        setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("asistente"); setPantalla("menu"); setVistaPrevia(null)
     }, [sesion?.cedula]) // eslint-disable-line
 
     /* Chats que el equipo abrió con esta cuenta: este navegador no los tiene, se piden al iniciar sesión (y cada tanto) y se guardan */
@@ -279,7 +288,7 @@ export default function SoporteChat() {
         const s = refrescarSesion()
         setAbierto(true); setVistaPrevia(null); setGlobo(false); setError("")
         if (s) { setChats(leerChats(s.cedula)); traerResumen() }
-        if (!chat) setVista("lista")
+        if (!chat) { setVista("asistente"); setPantalla("menu") }
     }
     const cerrar = () => setAbierto(false)
 
@@ -288,6 +297,32 @@ export default function SoporteChat() {
         if (pathname !== "/") navegar("/")
         setTimeout(() => despachar(setModal({ nombre: "loginpage", estado: null })), pathname !== "/" ? 500 : 0)
     }
+
+    // Asistente -> formulario de un chat con asesor (con el tema y el texto ya llenos) o login si no hay sesión
+    const hablarConAsesor = (categoria, mensaje) => {
+        setError("")
+        if (!sesion) { iniciarSesion(); return }
+        setForm({ categoria, mensaje }); setVista("nuevo")
+    }
+    // Asistente -> "Mis compras" del panel (con una compra abierta si se pidió una)
+    const verMisCompras = (id) => {
+        setAbierto(false)
+        try { if (id) sessionStorage.setItem("tk_compra", String(id)) } catch (_e) { /* nada */ }
+        const lanzar = () => window.dispatchEvent(new CustomEvent("tk-abrir-tickets", { detail: { compra: id || 0 } }))
+        if (pathname !== "/") { navegar("/"); setTimeout(lanzar, 900) } else lanzar()
+    }
+    // "Preguntar a soporte" desde el detalle de una compra
+    useEffect(() => {
+        const alPreguntar = (e) => {
+            const id = e?.detail?.id
+            const s = sesionActual()
+            if (!s) return
+            setAbierto(true); setVistaPrevia(null); setGlobo(false); setError("")
+            setForm({ categoria: "pago", mensaje: `Hola, tengo una consulta sobre mi compra #${id}.` }); setVista("nuevo")
+        }
+        window.addEventListener("tk-chat-compra", alPreguntar)
+        return () => window.removeEventListener("tk-chat-compra", alPreguntar)
+    }, [])
 
     const abrirChat = (c) => { setError(""); setChat({ id: c.id, codigo: c.codigo, token: c.token }); setTicket(null); setVista("chat") }
     const volverALista = () => { setError(""); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista"); traerResumen() }
@@ -315,21 +350,42 @@ export default function SoporteChat() {
         }
     }
 
+    const elegirFoto = (e) => {
+        const f = e.target.files && e.target.files[0]
+        e.target.value = ""
+        if (!f) return
+        if (!/^image\//.test(f.type)) return setError("Solo se pueden enviar imágenes (JPG, PNG o WebP).")
+        if (f.size > MAX_FOTO_MB * 1024 * 1024) return setError(`La imagen pesa más de ${MAX_FOTO_MB} MB. Elige una más liviana.`)
+        setError("")
+        if (foto?.vista) URL.revokeObjectURL(foto.vista)
+        setFoto({ archivo: f, vista: URL.createObjectURL(f) })
+    }
+    const quitarFoto = () => { if (foto?.vista) URL.revokeObjectURL(foto.vista); setFoto(null) }
+
     const enviar = async (e) => {
         e?.preventDefault()
         const t = texto.trim()
-        if (!t || enviando || !chat) return
+        if ((!t && !foto) || enviando || !chat) return
         setError(""); setEnviando(true)
-        const temporal = { id: `p${Date.now()}`, de: "cliente", texto: t, creado_en: new Date().toISOString(), pendiente: true }
+        const fotoEnvio = foto
+        const temporal = { id: `p${Date.now()}`, de: "cliente", texto: t, imagen: fotoEnvio?.vista || null, creado_en: new Date().toISOString(), pendiente: true }
         setMensajes((m) => [...m, temporal])
-        setTexto("")
+        setTexto(""); setFoto(null)
         try {
-            const r = await ChatEnviar(chat.id, chat.token, t)
+            let url = ""
+            if (fotoEnvio) {
+                // El servidor de imágenes es el mismo de los comprobantes; se reduce el tamaño antes de subirla
+                const { Obtenerlinkimagen } = await import("utils/Querypanel")
+                url = await Obtenerlinkimagen(fotoEnvio.archivo, { comprimir: true, maxAncho: 1600, calidad: 0.82 })
+                if (!url) throw Object.assign(new Error("x"), { response: { data: { message: "No pudimos subir la imagen. Inténtalo de nuevo." } } })
+            }
+            const r = await ChatEnviar(chat.id, chat.token, t, url)
             if (!r?.success) throw Object.assign(new Error("x"), { response: { data: r } })
+            if (fotoEnvio?.vista) URL.revokeObjectURL(fotoEnvio.vista)
             await cargar(false)
         } catch (err) {
             setMensajes((m) => m.filter((x) => x.id !== temporal.id))
-            setTexto(t)
+            setTexto(t); if (fotoEnvio) setFoto(fotoEnvio)
             setError(sinConexionChat(err) ? "Sin conexión: tu mensaje no se envió. Inténtalo de nuevo." : mensajeChat(err, "No pudimos enviar tu mensaje."))
         } finally {
             setEnviando(false)
@@ -396,6 +452,7 @@ export default function SoporteChat() {
     }
 
     const subtitulo = () => {
+        if (vista === "asistente") return pantalla === "eventos" ? "Eventos a la venta" : pantalla === "compras" ? "Mis compras" : "Asistente T-ickets"
         if (!sesion) return "Inicia sesión para chatear"
         if (vista === "chat" && ticket) return `${ticket.operador ? `Te atiende ${ticket.operador} · ` : ""}Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}`
         if (vista === "nuevo") return "Nuevo chat"
@@ -424,8 +481,14 @@ export default function SoporteChat() {
             {abierto && (
                 <section className="tkc-panel" role="dialog" aria-label="Chat de soporte de T-ickets">
                     <header className="tkc-cabecera">
-                        {sesion && vista !== "lista" ? (
-                            <button type="button" className="tkc-atras" onClick={() => { setError(""); if (vista === "chat") volverALista(); else setVista("lista") }} aria-label="Volver a mis chats"><IconoAtras /></button>
+                        {!(vista === "asistente" && pantalla === "menu") && (sesion || vista === "asistente") ? (
+                            <button type="button" className="tkc-atras" aria-label="Volver" onClick={() => {
+                                setError("")
+                                if (vista === "chat") volverALista()
+                                else if (vista === "asistente") setPantalla("menu")
+                                else if (vista === "lista") { setVista("asistente"); setPantalla("menu") }
+                                else setVista("lista")
+                            }}><IconoAtras /></button>
                         ) : (
                             <div className="tkc-cab-icono"><IconoSoporte /></div>
                         )}
@@ -439,12 +502,20 @@ export default function SoporteChat() {
                     {error && <div className="tkc-error" role="alert">{error}</div>}
                     {sinConexion && vista !== "chat" && <div className="tkc-aviso">Sin conexión. Seguimos intentando…</div>}
 
-                    {!sesion && (
+                    {vista === "asistente" && (
+                        <div className="tkc-cuerpo tkc-asistente">
+                            <AsistenteChat sesion={sesion} pantalla={pantalla} setPantalla={setPantalla} onAsesor={hablarConAsesor} onLogin={iniciarSesion} onCompras={verMisCompras}
+                                chats={{ cuenta: chats.length, sinLeer }} onChats={() => { setError(""); setVista("lista") }} />
+                        </div>
+                    )}
+
+                    {!sesion && vista !== "asistente" && (
                         <div className="tkc-cuerpo tkc-sesion">
                             <div className="tkc-sesion-icono"><IconoSoporte /></div>
                             <h3>Inicia sesión para chatear</h3>
                             <p>Para atenderte mejor y mantener tus conversaciones juntas, el chat con soporte es solo para clientes con sesión iniciada.</p>
                             <button type="button" className="tkc-boton" onClick={iniciarSesion}>Iniciar sesión</button>
+                            <button type="button" className="tkc-link" onClick={() => { setVista("asistente"); setPantalla("eventos") }}>Ver los eventos a la venta</button>
                             <div className="tkc-enlaces tkc-centro"><a className="tkc-link" href={WHATSAPP} target="_blank" rel="noopener noreferrer">Prefiero escribir por WhatsApp</a></div>
                         </div>
                     )}
@@ -501,7 +572,8 @@ export default function SoporteChat() {
                                     : (
                                         <div key={`${m.de}-${m.id}`} className={`tkc-burbuja ${m.de === "cliente" ? "tkc-yo" : "tkc-ellos"} ${m.pendiente ? "tkc-pendiente" : ""}`}>
                                             {m.de === "equipo" && <span className="tkc-autor">{m.autor || "Soporte T-ickets"}</span>}
-                                            <p>{m.texto}</p>
+                                            {m.imagen && <img className="tkc-img" src={m.imagen} alt="Imagen enviada" loading="lazy" onClick={() => setAmpliada(m.imagen)} />}
+                                            {m.texto ? <p>{m.texto}</p> : null}
                                             <time>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</time>
                                         </div>
                                     ))}
@@ -512,9 +584,18 @@ export default function SoporteChat() {
                                 )}
                                 <div ref={finRef} />
                             </div>
+                            {foto && (
+                                <div className="tkc-foto-prev">
+                                    <img src={foto.vista} alt="Imagen que vas a enviar" />
+                                    <span>Se enviará esta imagen{texto.trim() ? " con tu mensaje" : ""}.</span>
+                                    <button type="button" onClick={quitarFoto} aria-label="Quitar la imagen">&times;</button>
+                                </div>
+                            )}
                             <form className="tkc-redactar" onSubmit={enviar}>
-                                <textarea ref={campoRef} rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={alTeclear} maxLength={1000} placeholder="Escribe tu mensaje…" aria-label="Escribe tu mensaje" />
-                                <button type="submit" disabled={enviando || !texto.trim()} aria-label="Enviar mensaje"><IconoEnviar /></button>
+                                <input ref={fotoRef} type="file" accept="image/*" hidden onChange={elegirFoto} />
+                                <button type="button" className="tkc-adjuntar" onClick={() => fotoRef.current?.click()} disabled={enviando} aria-label="Adjuntar una imagen" title="Adjuntar una imagen"><IconoClip /></button>
+                                <textarea ref={campoRef} rows={1} value={texto} onChange={(e) => setTexto(e.target.value)} onKeyDown={alTeclear} maxLength={foto ? 500 : 1000} placeholder={foto ? "Agrega un mensaje (opcional)…" : "Escribe tu mensaje…"} aria-label="Escribe tu mensaje" />
+                                <button type="submit" disabled={enviando || (!texto.trim() && !foto)} aria-label="Enviar mensaje"><IconoEnviar /></button>
                             </form>
                             <div className="tkc-pie">
                                 <span>Ticket {ticket?.codigo || chat?.codigo}: guárdalo para consultar tu caso.</span>
@@ -523,6 +604,12 @@ export default function SoporteChat() {
                         </>
                     )}
                 </section>
+            )}
+            {ampliada && (
+                <div className="tkc-lightbox" role="dialog" aria-label="Imagen ampliada" onClick={() => setAmpliada("")}>
+                    <img src={ampliada} alt="Imagen ampliada" />
+                    <button type="button" aria-label="Cerrar la imagen">&times;</button>
+                </div>
             )}
         </>
     )
