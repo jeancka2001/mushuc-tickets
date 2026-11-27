@@ -25,6 +25,9 @@ const CADA_LISTA_MS = 10000
 const AVISO_PACIENCIA = "La lectura y respuesta de tu chat dependen de la disponibilidad del personal. Ten paciencia: te contestamos en cuanto nos sea posible."
 const MAX_ABIERTOS = 5
 const MAX_FOTO_MB = 8
+const DIAS_AVISO = 7
+// Un mensaje del equipo sin leer y de hace poco (p. ej. el aviso de pago aprobado o de devolucion, que llega ya "Resuelto")
+const esNovedad = (c, x) => !!x && x.ultimo_equipo_id > (c.visto || 0) && Date.now() - new Date(x.ultimo_en).getTime() < DIAS_AVISO * 86400000
 
 const hora = (v) => {
     const d = v ? new Date(v) : null
@@ -170,11 +173,14 @@ export default function SoporteChat() {
                 if (!x) return
                 const previo = notificado.current[c.id]
                 notificado.current[c.id] = Math.max(x.ultimo_equipo_id, previo || 0)
-                if (previo === undefined) return // primera lectura: no se avisa de lo que ya estaba
-                if (x.ultimo_equipo_id > Math.max(previo, c.visto || 0) && String(c.id) !== actual) nuevo = x
+                if (previo === undefined) { // primera lectura: solo se muestra (sin sonido) lo reciente que sigue sin leer
+                    if (esNovedad(c, x) && String(c.id) !== actual && !abiertoRef.current) setVistaPrevia({ id: c.id, texto: x.ultimo_texto || "Tienes un aviso nuevo" })
+                    return
+                }
+                if (x.ultimo_equipo_id > Math.max(previo, c.visto || 0) && String(c.id) !== actual) nuevo = { ...x, id: c.id }
             })
             if (nuevo) {
-                if (!abiertoRef.current) setVistaPrevia({ texto: nuevo.ultimo_texto || "Tienes una respuesta nueva", codigo: nuevo.codigo })
+                if (!abiertoRef.current) setVistaPrevia({ id: nuevo.id, texto: nuevo.ultimo_texto || "Tienes una respuesta nueva" })
                 if (!abiertoRef.current || document.hidden) {
                     sonidoAviso()
                     if (document.hidden) { tituloOriginal.current = tituloOriginal.current || document.title; document.title = `💬 Soporte te respondió · ${tituloOriginal.current}` }
@@ -285,9 +291,10 @@ export default function SoporteChat() {
     const sinLeerDe = (c) => { const x = resumen[c.id]; return !!x && x.ultimo_equipo_id > (c.visto || 0) }
     const sinLeer = chats.filter(sinLeerDe).length
     const terminado = (x) => x && (x.estado === "Resuelto" || x.estado === "Cerrado")
-    const pendientes = chats.filter((c) => !terminado(resumen[c.id]))
-    const resueltos = chats.filter((c) => terminado(resumen[c.id]))
-    const cuentaAbiertos = pendientes.length
+    // Arriba: los abiertos y los avisos recientes sin leer (aunque ya vengan resueltos)
+    const pendientes = chats.filter((c) => !terminado(resumen[c.id]) || esNovedad(c, resumen[c.id]))
+    const resueltos = chats.filter((c) => !pendientes.includes(c))
+    const cuentaAbiertos = chats.filter((c) => !terminado(resumen[c.id])).length
 
     const abrir = () => {
         const s = refrescarSesion()
@@ -330,6 +337,12 @@ export default function SoporteChat() {
     }, [])
 
     const abrirChat = (c) => { setError(""); setChat({ id: c.id, codigo: c.codigo, token: c.token }); setTicket(null); setVista("chat") }
+    // Tocar el aviso emergente abre directamente esa conversacion
+    const abrirAviso = () => {
+        const c = chats.find((x) => String(x.id) === String(vistaPrevia?.id)) || (sesion ? leerChats(sesion.cedula).find((x) => String(x.id) === String(vistaPrevia?.id)) : null)
+        abrir()
+        if (c) abrirChat(c)
+    }
     const volverALista = () => { setError(""); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista"); traerResumen() }
 
     /* ---------- acciones ---------- */
@@ -468,7 +481,7 @@ export default function SoporteChat() {
     return (
         <>
             {!abierto && vistaPrevia && (
-                <button type="button" className="tkc-previa" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>
+                <button type="button" className="tkc-previa" onClick={abrirAviso} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>
                     <strong>Soporte T-ickets</strong>
                     <span>{vistaPrevia.texto.length > 90 ? `${vistaPrevia.texto.slice(0, 89)}…` : vistaPrevia.texto}</span>
                 </button>
@@ -529,7 +542,7 @@ export default function SoporteChat() {
                         <div className="tkc-cuerpo tkc-listado">
                             <p className="tkc-paciencia">{AVISO_PACIENCIA}</p>
                             {!chats.length && <div className="tkc-vacio-grande"><strong>Aún no tienes chats</strong><span>Abre uno y te respondemos aquí mismo.</span></div>}
-                            {pendientes.length > 0 && <h4 className="tkc-titulo-lista">Pendientes ({pendientes.length})</h4>}
+                            {pendientes.length > 0 && <h4 className="tkc-titulo-lista">Pendientes y avisos ({pendientes.length})</h4>}
                             <ul className="tkc-items">{pendientes.map(tarjeta)}</ul>
                             {resueltos.length > 0 && (
                                 <>
