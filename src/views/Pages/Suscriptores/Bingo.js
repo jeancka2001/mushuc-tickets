@@ -162,7 +162,7 @@ function BingoViewticketApp({ ...props }) {
                                 paddingLeft: "15px",
                                 position: "absolute"
 
-                            }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#f75800" }}>0980009000 </h3></div>
+                            }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#f75800" }}>0999070572 </h3></div>
                         </div>
 
                     </div>

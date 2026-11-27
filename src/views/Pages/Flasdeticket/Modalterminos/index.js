@@ -83,7 +83,7 @@ const Modalterminos = () => {
                 <Accordion.Item eventKey="10" >
                   <Accordion.Header>DECIMA PRIMERA </Accordion.Header>
                   <Accordion.Body>
-                    En caso de cancelación definitiva del evento por cualquier causa, EL CLIENTE podrá solicitar el reembolso del valor de la entrada dentro de los 15 días siguientes al anuncio de la cancelación, escribiendo a infotickets@t-ickets.com o al WhatsApp +593 98 000 9000, conforme a la <a href="#!" data-toggle="modal" data-target="#reembolsosModal" data-dismiss="modal">Política de Reembolsos</a>. Los cargos por servicio no son reembolsables. El reembolso puede tardar hasta 30 días en acreditarse una vez validada la solicitud.
+                    En caso de cancelación definitiva del evento por cualquier causa, EL CLIENTE podrá solicitar el reembolso del valor de la entrada dentro de los 15 días siguientes al anuncio de la cancelación, escribiendo a infotickets@t-ickets.com o al WhatsApp +593 99 907 0572, conforme a la <a href="#!" data-toggle="modal" data-target="#reembolsosModal" data-dismiss="modal">Política de Reembolsos</a>. Los cargos por servicio no son reembolsables. El reembolso puede tardar hasta 30 días en acreditarse una vez validada la solicitud.
                   </Accordion.Body>
                 </Accordion.Item>
                 <Accordion.Item eventKey="11" >

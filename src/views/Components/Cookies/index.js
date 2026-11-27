@@ -160,7 +160,7 @@ export const ModalCookies = () => (
           <h6 className="font-weight-bold">5. Cambios y contacto</h6>
           <p className="mb-0">
             Podemos actualizar esta política; la versión vigente estará siempre publicada en este sitio. Para consultas
-            escríbenos por WhatsApp al +593 98 000 9000 o a ventas@t-ickets.com. Más detalles sobre el tratamiento de tus
+            escríbenos por WhatsApp al +593 99 907 0572 o a ventas@t-ickets.com. Más detalles sobre el tratamiento de tus
             datos en nuestra{" "}
             <a href={URL_POLITICA_PRIVACIDAD} target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
           </p>

@@ -1,7 +1,7 @@
 import React from "react"
 
 const CORREO = "infotickets@t-ickets.com"
-const WHATSAPP = "https://api.whatsapp.com/send?phone=593980009000&text=Solicitud%20de%20reembolso%20por%20evento%20cancelado"
+const WHATSAPP = "https://api.whatsapp.com/send?phone=593999070572&text=Solicitud%20de%20reembolso%20por%20evento%20cancelado"
 
 const ModalReembolsos = () => (
   <div className="modal fade" id="reembolsosModal" role="dialog" aria-labelledby="reembolsosModalLabel" aria-hidden="true">
@@ -42,7 +42,7 @@ const ModalReembolsos = () => (
           <h6 className="font-weight-bold">4. Cómo solicitarlo</h6>
           <p>
             Escríbenos al correo <a href={`mailto:${CORREO}?Subject=Solicitud%20de%20reembolso`}>{CORREO}</a> o por{" "}
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp al +593 98 000 9000</a> con el asunto
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp al +593 99 907 0572</a> con el asunto
             “Solicitud de reembolso” y la siguiente información:
           </p>
           <p className="mb-1"><b>Datos del comprador</b></p>

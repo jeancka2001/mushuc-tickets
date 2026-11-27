@@ -187,7 +187,7 @@ export default function ReporteView(prop) {
                                 <h5><strong> Titular de la Cuenta : </strong> <span>TICKETSECUADORS.A.</span> </h5>
                                 <h5><strong> RUC: </strong> <span>0993377293001</span></h5>
                                 <h5><strong> Email: </strong> <span>ventas@t-ickets.com</span> </h5>
-                                <h5><strong> Whastapp: </strong> <span>0980009000</span> </h5>
+                                <h5><strong> Whastapp: </strong> <span>0999070572</span> </h5>
 
                                 <h5><strong> Valor a Dépositar </strong>{"$" + parseFloat(modalshow.estado.total).toFixed(2)}</h5>
                             </div>

@@ -119,9 +119,9 @@ export default function Footer(props) {
                                         <h6 className='text-capitalize font-weight-bold '
 
                                         >Habla con Nosotros</h6>
-                                        <a href='https://api.whatsapp.com/send?phone=593980009000&text=Me%20interesa%20comprar%20vengo%20desde%20la%20pagina%20web.' target="_blank" className=' nav-link link-light px-0 txt-white nav-icons ' >
+                                        <a href='https://api.whatsapp.com/send?phone=593999070572&text=Me%20interesa%20comprar%20vengo%20desde%20la%20pagina%20web.' target="_blank" className=' nav-link link-light px-0 txt-white nav-icons ' >
                                             <i className="bi bi-whatsapp"></i>
-                                            <span className=" text-white" style={{ fontFamily: '', }} > 593980009000  </span>
+                                            <span className=" text-white" style={{ fontFamily: '', }} > 593999070572  </span>
                                         </a>
                                         <a
                                             href="tel:043585652" target="_blank"

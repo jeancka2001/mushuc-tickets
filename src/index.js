@@ -72,7 +72,7 @@ function RedirigirCodigoOInicio() {
 
 function ExternalRedirect(e) {
 
-  window.location.href = `https://api.whatsapp.com/send?phone=593980009000&text=${e.e}`;
+  window.location.href = `https://api.whatsapp.com/send?phone=593999070572&text=${e.e}`;
   return null; // No renderiza nada
 }
 function ElementoDicho() {
