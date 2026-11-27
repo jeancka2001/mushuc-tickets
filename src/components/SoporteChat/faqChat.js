@@ -1,7 +1,7 @@
 /* Preguntas frecuentes del asistente del chat. Para agregar o cambiar una, edita esta lista:
    - titulo: la pregunta tal como la ve el cliente.
    - respuesta: párrafos (un texto por cada uno).
-   - acciones: botones al final. tipo "compras" (abre Mis compras), "eventos" (lista de eventos), "whatsapp" o "asesor" (abre un chat con asesor con ese tema y mensaje). */
+   - acciones: botones al final. tipo "compras" (abre Mis compras), "eventos" (lista de eventos) o "asesor" (abre un chat con asesor con ese tema y mensaje). */
 
 export const FAQ = [
     {
@@ -85,8 +85,7 @@ export const FAQ = [
         titulo: "No puedo iniciar sesión",
         respuesta: [
             "Revisa que tu cédula y tu contraseña estén bien escritas. Si no la recuerdas, usa la opción para recuperar tu contraseña en la ventana de inicio de sesión.",
-            "Si sigues sin poder entrar, escríbenos por WhatsApp y te ayudamos.",
         ],
-        acciones: [{ tipo: "whatsapp", texto: "Escribir por WhatsApp" }],
+        acciones: [],
     },
 ]

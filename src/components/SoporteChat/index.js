@@ -17,7 +17,6 @@ import "./soporteChat.css"
    - No aparece en el panel de administración ni en el login. */
 
 const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/]
-const WHATSAPP = "https://api.whatsapp.com/send?phone=593980009000&text=Necesito%20ayuda%20con%20mi%20compra%20(vengo%20desde%20la%20p%C3%A1gina%20web)."
 const CATEGORIAS = [["pago", "Pago o compra"], ["boletos", "Boletos / entradas"], ["evento", "Un evento"], ["otro", "Otro tema"]]
 const CADA_ABIERTO_MS = 5000
 const CADA_CERRADO_MS = 30000
@@ -522,7 +521,7 @@ export default function SoporteChat() {
 
                     {vista === "asistente" && (
                         <div className="tkc-cuerpo tkc-asistente">
-                            <AsistenteChat sesion={sesion} pantalla={pantalla} setPantalla={setPantalla} onAsesor={hablarConAsesor} onLogin={iniciarSesion} onCompras={verMisCompras} whatsapp={WHATSAPP}
+                            <AsistenteChat sesion={sesion} pantalla={pantalla} setPantalla={setPantalla} onAsesor={hablarConAsesor} onLogin={iniciarSesion} onCompras={verMisCompras}
                                 chats={{ cuenta: chats.length, sinLeer }} onChats={() => { setError(""); setVista("lista") }} />
                         </div>
                     )}
@@ -534,7 +533,6 @@ export default function SoporteChat() {
                             <p>Para atenderte mejor y mantener tus conversaciones juntas, el chat con soporte es solo para clientes con sesión iniciada.</p>
                             <button type="button" className="tkc-boton" onClick={iniciarSesion}>Iniciar sesión</button>
                             <button type="button" className="tkc-link" onClick={() => { setVista("asistente"); setPantalla("eventos") }}>Ver los eventos a la venta</button>
-                            <div className="tkc-enlaces tkc-centro"><a className="tkc-link" href={WHATSAPP} target="_blank" rel="noopener noreferrer">Prefiero escribir por WhatsApp</a></div>
                         </div>
                     )}
 
@@ -554,7 +552,6 @@ export default function SoporteChat() {
                             {cuentaAbiertos >= MAX_ABIERTOS && <small className="tkc-ayuda">Tienes {MAX_ABIERTOS} chats abiertos. Continúa uno de ellos.</small>}
                             <div className="tkc-enlaces">
                                 <button type="button" className="tkc-link" onClick={() => { setError(""); setVista("recuperar") }}>Ya tengo un ticket</button>
-                                <a className="tkc-link" href={WHATSAPP} target="_blank" rel="noopener noreferrer">Prefiero WhatsApp</a>
                             </div>
                         </div>
                     )}

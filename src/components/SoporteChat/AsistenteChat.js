@@ -12,7 +12,7 @@ const FLECHA = (
 const TONO = { ok: "tkc-etq-fin", aviso: "tkc-etq-proc", info: "tkc-etq-ab", error: "tkc-etq-err" }
 const fechaCorta = (v) => { const d = v ? new Date(String(v).replace(" ", "T")) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("es-EC", { day: "numeric", month: "short", year: "numeric" }) : "" }
 
-export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor, onLogin, onCompras, chats, onChats, whatsapp }) {
+export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor, onLogin, onCompras, chats, onChats }) {
     const [eventos, setEventos] = useState(null)
     const [compras, setCompras] = useState(null)
     const [error, setError] = useState("")
@@ -41,7 +41,6 @@ export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor,
     const accion = (a) => {
         if (a.tipo === "compras") setPantalla("compras")
         else if (a.tipo === "eventos") setPantalla("eventos")
-        else if (a.tipo === "whatsapp") window.open(whatsapp, "_blank", "noopener")
         else onAsesor(a.categoria || "otro", a.mensaje || "")
     }
 
