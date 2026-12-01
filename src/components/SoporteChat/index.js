@@ -8,6 +8,7 @@ import {
 } from "utils/SoporteChatQuery"
 import { sonidoAviso } from "utils/ChatsQuery"
 import AsistenteChat from "./AsistenteChat"
+import AvisoRespuestas from "./AvisoRespuestas"
 import "./soporteChat.css"
 
 /* Botón flotante de soporte (como el de WhatsApp) + chat con el equipo, en la página pública.
@@ -336,6 +337,15 @@ export default function SoporteChat() {
     }, [])
 
     const abrirChat = (c) => { setError(""); setChat({ id: c.id, codigo: c.codigo, token: c.token }); setTicket(null); setVista("chat") }
+
+    // Se llego tocando la notificacion de una respuesta (/?soporte=ID): se abre esa conversacion
+    const porAbrir = useRef(new URLSearchParams(window.location.search).get("soporte"))
+    useEffect(() => {
+        if (oculto || !porAbrir.current || !sesion) return
+        const c = leerChats(sesion.cedula).find((x) => String(x.id) === String(porAbrir.current))
+        if (c) { porAbrir.current = null; setAbierto(true); setVistaPrevia(null); abrirChat(c) }
+        // si este navegador aun no tiene ese chat, se vuelve a intentar cuando lleguen los pendientes
+    }, [oculto, sesion, claveChats]) // eslint-disable-line
     // Tocar el aviso emergente abre directamente esa conversacion
     const abrirAviso = () => {
         const c = chats.find((x) => String(x.id) === String(vistaPrevia?.id)) || (sesion ? leerChats(sesion.cedula).find((x) => String(x.id) === String(vistaPrevia?.id)) : null)
@@ -599,6 +609,7 @@ export default function SoporteChat() {
                                 )}
                                 <div ref={finRef} />
                             </div>
+                            <AvisoRespuestas sesion={sesion} mensajesCliente={mensajes.filter((m) => m.de === "cliente").length} />
                             {foto && (
                                 <div className="tkc-foto-prev">
                                     <img src={foto.vista} alt="Imagen que vas a enviar" />

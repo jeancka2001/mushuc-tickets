@@ -78,10 +78,10 @@ const Solicitud = ({ s, onGestionar }) => {
     )
 }
 
-export default function DevolucionesCliente({ solicitudes, cargando, error, onReintentar, onGestionar }) {
+export default function DevolucionesCliente({ solicitudes, cargando, error, onReintentar, onGestionar, vacio = "Este cliente no tiene solicitudes de devolución." }) {
     if (cargando) return <Typography variant="body2" color="text.secondary" py={2}>Consultando devoluciones…</Typography>
     if (error) return <Alert severity="warning" sx={{ my: 2 }} action={<Button size="small" onClick={onReintentar}>Reintentar</Button>}>{error}</Alert>
-    if (!solicitudes.length) return <Alert severity="info" sx={{ my: 2 }}>Este cliente no tiene solicitudes de devolución.</Alert>
+    if (!solicitudes.length) return <Alert severity="info" sx={{ my: 2 }}>{vacio}</Alert>
     return (
         <Box py={2}>
             {solicitudes.map((s) => <Solicitud key={s.id} s={s} onGestionar={onGestionar} />)}

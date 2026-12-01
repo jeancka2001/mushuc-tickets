@@ -68,7 +68,7 @@ export const reiniciarClaveCache = () => { claveCache = null; };
  * cuadro del navegador). Sin permiso ya concedido y sin pedirPermiso no hace nada. codigoEvento: concierto que miraba;
  * idCompra + cedula: para avisarle cuando sus boletos esten listos (el servidor verifica que la compra sea de esa cedula).
  */
-export const suscribirPush = async ({ codigoEvento = "", idCompra = null, cedula = "", pedirPermiso = false, permitirPanel = false } = {}) => {
+export const suscribirPush = async ({ codigoEvento = "", idCompra = null, cedula = "", email = "", telefono = "", pedirPermiso = false, permitirPanel = false } = {}) => {
     try {
         if (!puedeOfrecerPush({ permitirPanel })) return { ok: false, motivo: "no_disponible" };
         const clave = await claveServidor();
@@ -86,11 +86,24 @@ export const suscribirPush = async ({ codigoEvento = "", idCompra = null, cedula
             subscription: suscripcion.toJSON(),
             ...(codigoEvento ? { codigoEvento: String(codigoEvento) } : {}),
             ...(idCompra && cedula ? { idCompra: Number(idCompra), cedula: String(cedula) } : {}),
+            // Chat: con el correo o celular de la cuenta el servidor liga el navegador a ese cliente para avisarle las respuestas
+            ...(cedula && (email || telefono) ? { cedula: String(cedula), email: String(email), telefono: String(telefono) } : {}),
         });
         return { ok: !!(data && data.success), vinculadaCompra: !!(data && data.vinculadaCompra), endpoint: suscripcion.endpoint };
     } catch (_e) {
         return { ok: false, motivo: "error" };
     }
+};
+
+/* Como esta este navegador respecto a los avisos (para el chat de soporte):
+   "activo" ya acepto | "preguntar" se le puede pedir | "bloqueado" dijo que no en el navegador |
+   "instalar" iPhone/iPad fuera de la pantalla de inicio | "no" no hay avisos aqui o el servidor no los tiene habilitados */
+export const estadoAvisos = async () => {
+    if (!pushSoportado()) return /iPad|iPhone|iPod/.test((typeof navigator !== "undefined" && navigator.userAgent) || "") ? "instalar" : "no";
+    if (enElPanel()) return "no";
+    if (!(await claveServidor()).habilitado) return "no";
+    if (Notification.permission === "granted") return "activo";
+    return Notification.permission === "denied" ? "bloqueado" : "preguntar";
 };
 
 export const darseDeBajaPush = async () => {

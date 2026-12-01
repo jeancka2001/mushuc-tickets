@@ -1,6 +1,7 @@
 import { puedoVer } from "utils/permisosPaginas";
 import { ResumenDevoluciones } from "utils/DevolucionQuery";
 import ListaEventos from "./ListaEventos";
+import BuscarDevolucion from "./BuscarDevolucion";
 
 // Admin > Devoluciones: eventos (tambien los cancelados). Desde aqui se habilita la pagina de devolucion de cada uno.
 const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO", "FINALIZADO"]
@@ -27,7 +28,7 @@ const describir = (_ev, r) => {
 
 export default function DevolucionesLista() {
     return (
-        <ListaEventos titulo="Devoluciones" permitido={puedoVer("devoluciones")}
+        <ListaEventos titulo="Devoluciones" permitido={puedoVer("devoluciones")} arriba={<BuscarDevolucion />}
             sinAcceso="No tienes acceso a Devoluciones. Pídele a un administrador que te dé la página en Ajustes → Permisos de páginas."
             descripcion="Si un evento se cancela, habilita su página de devolución: los clientes ponen su cédula, se verifica que compraron y dejan los datos de su cuenta. Mientras esté apagada, esa página no se ve en la web. Aquí ves y gestionas las solicitudes."
             estadosCarga={ESTADOS} ordenar={ordenar} cargarResumen={ResumenDevoluciones} describir={describir} filtros={FILTROS}

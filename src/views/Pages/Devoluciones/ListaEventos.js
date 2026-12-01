@@ -15,7 +15,7 @@ import { EventosActivos } from "utils/Querypanel";
 const COLOR_ESTADO = { ACTIVO: "success", PROCESO: "info", PROXIMO: "warning", CANCELADO: "error", FINALIZADO: "default" }
 const NOMBRE_ESTADO = { ACTIVO: "Activo", PROCESO: "En proceso", PROXIMO: "Próximo", CANCELADO: "Cancelado", FINALIZADO: "Finalizado" }
 
-export default function ListaEventos({ titulo, descripcion, permitido, sinAcceso, estadosCarga, ordenar, cargarResumen, describir, filtros, boton, vacio }) {
+export default function ListaEventos({ titulo, descripcion, permitido, sinAcceso, estadosCarga, ordenar, cargarResumen, describir, filtros, boton, vacio, arriba = null }) {
     const navigate = useNavigate()
     const [eventos, setEventos] = useState([])
     const [resumen, setResumen] = useState({})
@@ -68,6 +68,8 @@ export default function ListaEventos({ titulo, descripcion, permitido, sinAcceso
         <Box p={2}>
             <Typography variant="h5">{titulo}</Typography>
             <Typography variant="body2" color="text.secondary" mb={2} sx={{ maxWidth: 820 }}>{descripcion}</Typography>
+
+            {arriba}
 
             <Paper variant="outlined" sx={{ p: 1.5, mb: 1.5, display: "flex", gap: 1.5, flexWrap: "wrap", alignItems: "center" }}>
                 <TextField size="small" placeholder="Buscar evento, código o lugar" value={buscar} onChange={(e) => setBuscar(e.target.value)} sx={{ flex: "1 1 260px", maxWidth: 380 }}
