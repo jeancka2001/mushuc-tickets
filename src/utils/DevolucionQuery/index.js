@@ -24,6 +24,8 @@ export const VerificarCompra = async (codigoEvento, cedula) => (await axios.post
 export const SolicitarDevolucion = async (codigoEvento, datos) => (await axios.post(`${BASE}/solicitar`, { codigoEvento, ...datos }, { headers: headers() })).data
 
 // Panel de administracion
+// Devoluciones de UN cliente en todos sus eventos (ficha del cliente); 403 si el usuario no tiene la pagina "devoluciones"
+export const DevolucionesDeCliente = async (cedula) => (await axios.get(`${BASE}/cliente`, { headers: headers(), params: { cedula } })).data
 export const DevolucionAdmin = async (codigoEvento) => (await axios.get(`${BASE}/admin`, { headers: headers(), params: { codigoEvento } })).data
 export const GuardarDevolucion = async (codigoEvento, config) => (await axios.post(`${BASE}/config`, { codigoEvento, ...config }, { headers: headers() })).data
 export const ComentarDevolucion = async (codigoEvento, id, comentario) => (await axios.post(`${BASE}/comentar`, { codigoEvento, id, comentario }, { headers: headers() })).data

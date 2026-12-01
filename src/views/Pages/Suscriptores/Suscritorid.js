@@ -37,6 +37,10 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import PdfViewticketApp from "./Pdfwie";
 import CederView from "../Susbcritorpage/Modal/CederView";
 import { logWithCallback } from "utilsstile.js/style";
+import DevolucionesCliente from "./DevolucionesCliente";
+import { DevolucionesDeCliente, mensajeDevolucion } from "utils/DevolucionQuery";
+import { puedoVer } from "utils/permisosPaginas";
+import { etiqueta } from "../Devoluciones/estados";
 
 export const PreciosStore = () => {
   let datos = JSON.parse(sessionStorage.getItem("PreciosLocalidad"))
@@ -57,6 +61,24 @@ const SuscritoridView = () => {
   const [alert, setAlert] = React.useState(null)
   const [tiketslist, setTikes] = useState([])
   const [boletos, setBoletos] = useState([])
+  // Devoluciones del cliente (solo usuarios con permiso a la pagina "devoluciones")
+  const verDevoluciones = puedoVer("devoluciones")
+  const [devoluciones, setDevoluciones] = useState({ lista: [], cargando: verDevoluciones, error: "" })
+  const cargarDevoluciones = async () => {
+    if (!verDevoluciones) return
+    setDevoluciones({ lista: [], cargando: true, error: "" })
+    try {
+      const r = await DevolucionesDeCliente(String(info.cedula || "").trim())
+      setDevoluciones({ lista: r.solicitudes || [], cargando: false, error: r.success ? "" : r.message || "No se pudieron consultar las devoluciones." })
+    } catch (error) {
+      setDevoluciones({ lista: [], cargando: false, error: mensajeDevolucion(error, "No se pudieron consultar las devoluciones.") })
+    }
+  }
+  // Etiqueta de la pestaña: dice si tiene o no devolucion y en que estado va la mas reciente
+  const etiquetaDevoluciones = devoluciones.cargando ? "Devoluciones: …"
+    : devoluciones.error ? "Devoluciones: ?"
+      : !devoluciones.lista.length ? "Devoluciones: no tiene"
+        : `Devoluciones: ${devoluciones.lista.length} · ${etiqueta(devoluciones.lista[0].estado)}`
   const [suscritoid, setsuscritor] = useState({
     ciudad: "",
     email: "",
@@ -482,6 +504,7 @@ const SuscritoridView = () => {
     }).catch(err => {
       logWithCallback(err)
     })
+    cargarDevoluciones()
 
   }, []);
 
@@ -651,6 +674,8 @@ const SuscritoridView = () => {
               <Tab className="" label={"Registro tercero: " + tikesele.length} {...a11yProps(1)} />
               <Tab className="d-none" label={"Registro Pagados: " + tiketslist.filter(e => e.estado_pago == "Pagado").length} {...a11yProps(2)} />
               <Tab label={"Tickets: " + boletos.length} {...a11yProps(3)} />
+              {verDevoluciones ? <Tab label={etiquetaDevoluciones} {...a11yProps(4)}
+                sx={devoluciones.lista.length ? { color: "warning.dark", fontWeight: 700 } : undefined} /> : null}
             </Tabs>
             <div className=" text-center  py-2  ">
               {/** pendientes*/}
@@ -966,6 +991,12 @@ const SuscritoridView = () => {
                 />
 
               </TabPanel>
+              {/** devoluciones: fuera de TabPanel para que no se vuelva a montar en cada cambio de la ficha */}
+              {verDevoluciones && value === 4 ? (
+                <DevolucionesCliente solicitudes={devoluciones.lista} cargando={devoluciones.cargando} error={devoluciones.error}
+                  onReintentar={cargarDevoluciones}
+                  onGestionar={(sol) => history("/admin/Devoluciones/" + sol.codigoEvento + "?buscar=" + encodeURIComponent(sol.cedula))} />
+              ) : null}
 
             </div>
           </div>

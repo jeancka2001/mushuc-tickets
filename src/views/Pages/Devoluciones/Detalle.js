@@ -108,7 +108,7 @@ export default function DevolucionDetalle() {
     const [instrucciones, setInstrucciones] = useState("")
     const [limite, setLimite] = useState("")
     const [filtro, setFiltro] = useState("")
-    const [buscar, setBuscar] = useState("")
+    const [buscar, setBuscar] = useState(() => new URLSearchParams(window.location.search).get("buscar") || "") // llega asi desde la ficha del cliente
     const [viendoId, setViendoId] = useState(null)
     const [anulando, setAnulando] = useState(null)
     const [elegidas, setElegidas] = useState(() => new Set())
