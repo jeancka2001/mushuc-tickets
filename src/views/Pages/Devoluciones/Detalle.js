@@ -19,6 +19,7 @@ import { AYUDA_ESTADO, COLOR, ESTADOS, coincideDocs, dinero, etiqueta, FILTROS_D
 import DocumentosFirma from "./DocumentosFirma";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import VerSolicitud from "./VerSolicitud";
+import AutoDocumentos from "./AutoDocumentos";
 
 // Admin > Devoluciones > evento: habilitar la pagina publica y gestionar las solicitudes (ver una en grande, cambiar estados, anular compras).
 
@@ -109,7 +110,8 @@ export default function DevolucionDetalle() {
     const [limite, setLimite] = useState("")
     const [filtro, setFiltro] = useState("")
     const [buscar, setBuscar] = useState(() => new URLSearchParams(window.location.search).get("buscar") || "") // llega asi desde la ficha del cliente
-    const [viendoId, setViendoId] = useState(null)
+    const [viendoId, setViendoId] = useState(() => Number(new URLSearchParams(window.location.search).get("ver")) || null) // desde la lista general
+    const [versionDocs, setVersionDocs] = useState(0)
     const [anulando, setAnulando] = useState(null)
     const [elegidas, setElegidas] = useState(() => new Set())
     const [masivo, setMasivo] = useState(false)
@@ -247,7 +249,7 @@ export default function DevolucionDetalle() {
     if (cargando) return <Box p={4} display="flex" justifyContent="center"><CircularProgress /></Box>
     if (!datos) return <Box p={2}><Alert severity="error">{mensaje?.texto || "No se pudo cargar"}</Alert><Button sx={{ mt: 1 }} onClick={() => navigate("/admin/Devoluciones")}>Volver</Button></Box>
 
-    const { evento, resumen, config } = datos
+    const { evento, resumen, config, auto } = datos
     const cambios = activo !== config.activo || motivo !== config.motivo || instrucciones !== config.instrucciones || limite !== config.fecha_limite
     const enlace = `${window.location.origin}/devolucion/${codigoEvento}`
 
@@ -282,6 +284,10 @@ export default function DevolucionDetalle() {
                 </Box>
                 {config.activo ? <Typography variant="caption" color="text.secondary" display="block" mt={1}>Enlace para compartir: {enlace}</Typography> : null}
             </Paper>
+
+            <AutoDocumentos key={codigoEvento} codigoEvento={codigoEvento} auto={auto} solicitudes={datos.solicitudes} version={versionDocs}
+                onAdministrarDocumentos={() => setDocs({ ids: [], nuevaRonda: false })} onMensaje={setMensaje}
+                onGuardado={(nuevo) => { if (nuevo) setDatos((prev) => ({ ...prev, auto: nuevo })); else setTimeout(() => cargar(true), 3000) }} />
 
             <Box display="flex" alignItems="center" gap={1.5} flexWrap="wrap" mb={1.5}>
                 <Typography variant="h6">Solicitudes</Typography>
@@ -372,7 +378,7 @@ export default function DevolucionDetalle() {
                 anterior={indiceVer > 0 ? () => setViendoId(visibles[indiceVer - 1].id) : null}
                 siguiente={indiceVer >= 0 && indiceVer < visibles.length - 1 ? () => setViendoId(visibles[indiceVer + 1].id) : null} />
             <DialogoAnularCompra solicitud={anulando} onCerrar={() => setAnulando(null)} onConfirmar={anularCompra} />
-            {docs ? <DocumentosFirma codigoEvento={codigoEvento} ids={docs.ids} nuevaRonda={docs.nuevaRonda} esAdmin={["admin", "super_admin"].includes(String(clienteInfo()?.perfil || "").toLowerCase())} onCerrar={() => setDocs(null)}
+            {docs ? <DocumentosFirma codigoEvento={codigoEvento} ids={docs.ids} nuevaRonda={docs.nuevaRonda} esAdmin={["admin", "super_admin"].includes(String(clienteInfo()?.perfil || "").toLowerCase())} onCerrar={() => { setDocs(null); setVersionDocs((v) => v + 1) }}
                 onEnviado={(texto) => { setDocs(null); setMensaje({ tipo: "success", texto }); setTimeout(() => cargar(true), 4000) }} /> : null}
             <DialogoMasivo abierto={masivo} cantidad={elegidasVisibles.length} onCerrar={() => setMasivo(false)} onConfirmar={cambiarMasivo} />
         </Box>

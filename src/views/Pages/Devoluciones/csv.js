@@ -1,6 +1,6 @@
 /* CSV de las solicitudes de devolucion, listo para abrir en Excel (con BOM, separador ;) y para armar la transferencia masiva. */
 
-const COLUMNAS = [
+export const COLUMNAS = [
     ["Código", (s) => s.codigo], ["Estado", (s) => (s.estado === "Devuelta" ? "Resuelto" : s.estado)], ["Fecha", (s) => String(s.fecha || "").slice(0, 16).replace("T", " ")],
     ["Cédula comprador", (s) => s.cedula], ["Nombre", (s) => s.nombre], ["Correo", (s) => s.email], ["Celular", (s) => s.telefono],
     ["Entradas", (s) => s.cantidad], ["Valor a devolver", (s) => Number(s.valor || 0).toFixed(2)],

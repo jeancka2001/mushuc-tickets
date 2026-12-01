@@ -151,6 +151,7 @@ function DevolucionEvento({ codigoEvento }) {
                         <p>Guarda tu código: <strong className="dev-codigo">{listo.codigo}</strong></p>
                         <p>{listo.cantidad} entrada(s) · valor de las entradas {dinero(listo.valor)}</p>
                         <p>{listo.banco}, cuenta {listo.cuenta}</p>
+                        {listo.documentos_por_correo ? <p className="dev-aviso" role="status">📩 Te enviamos un correo a <strong>{form.email}</strong> con los documentos que debes firmar y el enlace para devolverlos. Revisa también la carpeta de correo no deseado.</p> : null}
                         <p className="dev-suave">Revisaremos tus datos y haremos la transferencia a esa cuenta. {info.instrucciones ? "" : "Te contactaremos si hace falta algo más."}</p>
                         {info.instrucciones ? <p className="dev-instrucciones">{info.instrucciones}</p> : null}
                         <AvisoPaciencia compacto />
