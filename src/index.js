@@ -30,6 +30,7 @@ import "views/Pages/Suscriptores/Pdfwie.css"
 import Loadable from "views/Components/Loadable/index";
 import AvisoPush from "components/AvisoPush";
 import SoporteChat from "components/SoporteChat";
+import Nieve from "components/Nieve";
 import { reiniciarDescuentoAlCargar } from "utils/descuentoAlCargar";
 
 // Recargar la pagina reinicia el descuento (si la direccion ya no trae ?desc=)
@@ -91,6 +92,7 @@ root.render(
       <RastreoMeta />
       <AvisoPush />
       <SoporteChat />
+      <Nieve />
       <Routes>
         <Route path="/auth/login" element={<LoginPage />} />
         <Route path="/auth" element={<Navigate to="/admin" replace />} />

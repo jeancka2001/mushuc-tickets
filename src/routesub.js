@@ -50,6 +50,7 @@ const DevolucionesDetalleView = Loadable(lazy(() => import("views/Pages/Devoluci
 const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPaginas")));
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
 const NotificacionesPushView = Loadable(lazy(() => import("views/Pages/NotificacionesPush")));
+const DecoracionView = Loadable(lazy(() => import("views/Pages/Decoracion")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -586,6 +587,15 @@ var routes = [
         name: "Notificaciones push",
         mini: "*",
         component: NotificacionesPushView,
+        permiso: ["admin"]
+      },
+      {
+        // Nieve y muñeco de la pagina publica (por defecto solo admin)
+        path: "/Decoracion",
+        layout: "/admin",
+        name: "Decoración",
+        mini: "*",
+        component: DecoracionView,
         permiso: ["admin"]
       },
       {

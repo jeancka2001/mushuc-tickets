@@ -1,0 +1,18 @@
+/* Nieve y muñeco de la pagina publica: solo adorno. El lienzo no recibe clics (pointer-events: none) y queda por debajo de los
+   cuadros de dialogo; el unico elemento tocable es el muñeco. */
+.nv-lienzo { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1040; }
+
+.nv-muneco {
+  position: fixed; left: 10px; z-index: 1041; width: 64px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; transform-origin: 50% 100%; animation: nv-aparece .45s cubic-bezier(.2, 1.4, .4, 1) both;
+}
+.nv-muneco svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(20, 30, 70, .35)); }
+.nv-muneco:hover { animation: nv-saludo .6s ease-in-out; }
+.nv-muneco:focus-visible { outline: 3px solid #f98017; outline-offset: 2px; border-radius: 12px; }
+.nv-muneco--aplasta { animation: none; transform: scale(1.12, .55); transition: transform .12s ease-in; }
+
+@keyframes nv-aparece { from { transform: scale(0) translateY(20px); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes nv-saludo { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+
+@media (max-width: 575px) { .nv-muneco { width: 52px; height: 68px; left: 6px; } }
+@media (prefers-reduced-motion: reduce) { .nv-muneco, .nv-muneco:hover { animation: none; } }
