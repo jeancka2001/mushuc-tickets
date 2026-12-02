@@ -16,7 +16,8 @@ export const nieveEncendida = async ({ sinCache = false } = {}) => {
         }
     } catch (_e) { /* sin sessionStorage */ }
     try {
-        const { data } = await AxioBoleteria.get("api/v1/decoracion")
+        // El servidor deja que el navegador recuerde la respuesta 1 minuto: el panel necesita el valor real, asi que la pide "nueva"
+        const { data } = await AxioBoleteria.get("api/v1/decoracion", sinCache ? { params: { t: Date.now() } } : undefined)
         const v = !!(data && data.nieve)
         try { sessionStorage.setItem(CLAVE_CACHE, JSON.stringify({ v, t: Date.now() })) } catch (_e) { /* sin sessionStorage */ }
         return v
