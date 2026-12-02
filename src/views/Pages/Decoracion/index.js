@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Alert, Box, Card, CardContent, FormControlLabel, Switch, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, FormControlLabel, Switch, Typography } from "@mui/material";
 import { puedoVer } from "utils/permisosPaginas";
 import { guardarNieve, nieveEncendida } from "utils/DecoracionQuery";
 
@@ -20,7 +20,7 @@ export default function Decoracion() {
             const r = await guardarNieve(nuevo)
             if (!r?.success) { setMensaje({ tipo: "error", texto: r?.message || "No se pudo guardar" }); return }
             setNieve(!!r.nieve)
-            setMensaje({ tipo: "success", texto: r.nieve ? "Nieve encendida. Los visitantes la verán en unos minutos (o al volver a abrir la página)." : "Nieve apagada." })
+            setMensaje({ tipo: "success", texto: r.nieve ? "Nieve encendida. Los visitantes la verán en máximo 1 minuto." : "Nieve apagada." })
         } catch (err) {
             setMensaje({ tipo: "error", texto: err?.response?.data?.message || "No se pudo guardar. Revisa tu conexión." })
         } finally {
@@ -41,8 +41,10 @@ export default function Decoracion() {
                     <FormControlLabel disabled={nieve === null || guardando} control={<Switch checked={!!nieve} onChange={cambiar} />}
                         label={nieve === null ? "Consultando…" : nieve ? "Encendida: nieve y muñeco visibles en la página" : "Apagada"} />
                     <Typography variant="caption" color="text.secondary" display="block" mt={1}>
-                        No aparece en el panel de administración, y quien tenga activado "reducir movimiento" en su aparato no la ve. Si quieres verla tú, abre la página pública en otra pestaña.
+                        No aparece dentro del panel de administración, sino en la página pública. Los visitantes pueden tardar hasta 1 minuto en notar el cambio.
+                        Quien tenga activado "reducir movimiento" (animaciones apagadas en Windows, Android o iPhone) no la ve.
                     </Typography>
+                    <Button sx={{ mt: 1.5 }} variant="outlined" size="small" href="/?nieve=1" target="_blank" rel="noopener">Ver cómo se ve en la página (vista previa)</Button>
                 </CardContent>
             </Card>
         </Box>

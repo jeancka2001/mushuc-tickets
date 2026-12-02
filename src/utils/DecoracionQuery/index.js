@@ -5,7 +5,7 @@ import { getUsuario } from "utils/DatosUsuarioLocalStorag"
 /* Decoracion de la pagina (nieve y muñeco). La consulta es publica; el interruptor exige sesion del panel (pagina "decoracion"). */
 
 const CLAVE_CACHE = "decoracion_nieve"
-const VIGENCIA_MS = 5 * 60 * 1000
+const VIGENCIA_MS = 60 * 1000
 
 // ¿Esta encendida la nieve? Se recuerda 5 minutos en la sesion para no preguntar en cada pagina. Si algo falla: apagada.
 export const nieveEncendida = async ({ sinCache = false } = {}) => {

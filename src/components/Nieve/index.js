@@ -67,7 +67,11 @@ export default function Nieve() {
     useEffect(() => {
         let vigente = true
         const sinMovimiento = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        if (!sinMovimiento) nieveEncendida().then((v) => { if (vigente) setEncendida(!!v) })
+        // /?nieve=1 la muestra al instante (vista previa desde Ajustes > Decoracion), sin esperar al servidor ni a la memoria de la sesion
+        const vistaPrevia = new URLSearchParams(window.location.search).get("nieve") === "1"
+        if (sinMovimiento) console.info("[Nieve] oculta: este aparato tiene activado reducir movimiento / animaciones")
+        else if (vistaPrevia) setEncendida(true)
+        else nieveEncendida().then((v) => { if (vigente) setEncendida(!!v) })
         return () => { vigente = false }
     }, [])
 
