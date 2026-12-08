@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
-# Guarda todo en GitHub y genera (y sube) la imagen de Docker del frontend.
+# Guarda todo en GitHub y genera (y sube) la imagen de Docker del frontend de MUSHUC TICKET.
 #
 #   ./build.sh                      commit con la fecha como mensaje
 #   ./build.sh "arreglo de pagos"   commit con ese mensaje
 #   SUBIR_IMAGEN=no ./build.sh      solo construye la imagen, no la sube a Docker Hub
 #
-# La imagen queda como djmarret1992/ticke-frontend:dev_<commit> (lo mismo que
-# "docker build -t djmarret1992/ticke-frontend:dev_$(git rev-parse --short HEAD) .")
+# La imagen queda como djmarret1992/mushuc-ticket-frontend:dev_<commit> (lo mismo que
+# "docker build -t djmarret1992/mushuc-ticket-frontend:dev_$(git rev-parse --short HEAD) .")
+#
+# OJO: este proyecto salio de una copia de TicketsWeb. NO usar la imagen ticke-frontend
+# ni el repo de TicketsEcuador: pisaria la pagina de Tickets Ecuador en produccion.
+# Por eso el script se detiene si el "origin" de git no es un repositorio de Mushuc.
 # y tambien como :latest. El tag se toma DESPUES del commit, asi la imagen
 # corresponde exactamente a lo que quedo en GitHub.
 #
@@ -16,7 +20,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-IMAGEN="djmarret1992/ticke-frontend"
+IMAGEN="djmarret1992/mushuc-ticket-frontend"
 MENSAJE="${1:-$(date +%Y-%m-%d_%H:%M:%S)}"
 RAMA="$(git rev-parse --abbrev-ref HEAD)" 
 
@@ -25,6 +29,15 @@ if [ "$RAMA" = "HEAD" ]; then
   exit 1
 fi
 echo "==> Rama: $RAMA"
+
+# 0) Seguro: el origin debe ser el repositorio de Mushuc (no el de Tickets Ecuador)
+ORIGEN="$(git remote get-url origin 2>/dev/null || true)"
+if ! echo "$ORIGEN" | grep -qi "mushuc"; then
+  echo "ERROR: el origin de git es '$ORIGEN' y no parece el repositorio de Mushuc Ticket." >&2
+  echo "       Cambialo con: git remote set-url origin <url-del-repo-de-mushuc>" >&2
+  echo "       (No se sube nada para no pisar el proyecto de Tickets Ecuador.)" >&2
+  exit 1
+fi
 
 # 1) Guardar en GitHub
 git add -A

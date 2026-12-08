@@ -228,3 +228,91 @@
   .wrapper .main-panel > .content > * { animation: none; }
   .tk-cargando-logo img, .tk-cargando-logo::before, .wrapper .MuiCircularProgress-root[style*="width: 40px"] { animation: none !important; }
 }
+
+/* =====================================================================================================================
+   Capa Mushuc Ticket: el panel toma el estilo de la pagina principal (morado profundo, coral, turquesa, Anton/Inter).
+   Solo colores, tipografia y detalles; no cambia tamanos ni posiciones.
+   ===================================================================================================================== */
+.wrapper {
+  --mk-tinta: #241146;
+  --mk-tinta-2: #391f6f;
+  --mk-morado: #6e2ce0;
+  --mk-coral: #ff2e8a;
+  --mk-turquesa: #00d2d6;
+  --mk-sol: #ffc42e;
+  --mk-papel: #f4eada;
+  --tk-bg: #f7f2ea;
+  font-family: "Inter", "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Menu lateral: el mismo morado de la pagina con las baldosas del "mar" muy suaves encima */
+.wrapper .sidebar:after,
+.wrapper .sidebar[data-color="black"]:after {
+  background: linear-gradient(185deg, var(--mk-tinta-2) 0%, var(--mk-tinta) 60%, #180b30 100%) !important;
+  z-index: 2;
+}
+.wrapper .sidebar:before {
+  background: url("../marca/mar-baldosas.svg") 0 0 / 220px repeat !important;
+  opacity: 0.16 !important;
+  z-index: 3;
+}
+.wrapper .sidebar .logo { border-bottom: 3px solid var(--mk-turquesa); }
+.wrapper .sidebar .user .photo { border-color: var(--mk-sol); box-shadow: 0 0 0 3px rgba(255, 196, 46, 0.22); }
+.wrapper .sidebar .nav li.active > a {
+  background: var(--mk-coral) !important;
+  box-shadow: 4px 4px 0 var(--mk-turquesa);
+}
+.wrapper .sidebar .nav li.active > a[data-toggle="collapse"] { box-shadow: inset 3px 0 0 var(--mk-turquesa); }
+
+/* Barra superior: titulo en Anton y una franja turquesa/coral como la cinta de la portada */
+.wrapper .main-panel .navbar { border-bottom: 0; box-shadow: 0 3px 0 var(--mk-turquesa), 0 6px 0 var(--mk-coral), 0 10px 22px rgba(36, 17, 70, 0.08); }
+.wrapper .main-panel .navbar .navbar-brand {
+  font-family: "Anton", "Impact", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.05em;
+  font-size: 1.25rem;
+  color: var(--mk-tinta) !important;
+}
+
+/* Titulos de tarjetas y paginas */
+.wrapper .main-panel .card .card-title,
+.wrapper .main-panel h2,
+.wrapper .main-panel h3 {
+  font-family: "Anton", "Impact", sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  color: var(--mk-tinta);
+}
+.wrapper .main-panel .card { border-top: 4px solid var(--mk-morado); }
+.wrapper .main-panel .card .card .card { border-top: none; }
+
+/* Botones principales: la pastilla coral con sombra turquesa de la portada (los de contorno quedan en coral sin relleno) */
+.wrapper .main-panel .btn-primary {
+  border-color: var(--mk-coral) !important;
+  color: var(--mk-coral) !important;
+}
+.wrapper .main-panel .btn-primary.btn-fill,
+.wrapper .main-panel .btn-primary:not(:disabled):not(.disabled):hover,
+.wrapper .main-panel .MuiButton-containedPrimary {
+  background: var(--mk-coral) !important;
+  border-color: var(--mk-coral) !important;
+  color: #fff !important;
+  box-shadow: 4px 4px 0 var(--mk-turquesa);
+}
+.wrapper .main-panel .btn-primary.btn-fill:not(:disabled):not(.disabled):hover,
+.wrapper .main-panel .MuiButton-containedPrimary:hover {
+  background: #e8187a !important;
+  box-shadow: 6px 6px 0 var(--mk-turquesa);
+  transform: translate(-1px, -1px);
+}
+.wrapper .main-panel .btn-primary:not(:disabled):not(.disabled):active,
+.wrapper .main-panel .MuiButton-containedPrimary:active { box-shadow: 1px 1px 0 var(--mk-turquesa); transform: translate(2px, 2px); }
+
+/* Pestanas y tablas con los acentos de la marca */
+.wrapper .main-panel .MuiTabs-indicator { background: var(--mk-coral); }
+.wrapper .main-panel .nav-tabs .nav-link.active { border-bottom-color: var(--mk-coral); }
+.wrapper .main-panel .MuiTableHead-root th,
+.wrapper .main-panel .table > thead > tr > th { border-bottom: 2px solid var(--mk-turquesa); }
+
+/* Ventanas emergentes del panel: cabecera morada como en la pagina publica */
+.MuiDialogTitle-root { color: var(--mk-tinta, #241146); font-family: "Anton", "Impact", sans-serif; font-weight: 400 !important; letter-spacing: 0.03em; }
