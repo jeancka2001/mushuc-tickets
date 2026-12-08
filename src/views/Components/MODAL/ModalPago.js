@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import React, { useEffect, useState } from 'react';
 //import { CrearLinkPagoPayPhone } from 'utils/Query';
 import Pagos from "../../../assets/imagen/pagosmedios.jpeg"
@@ -25,7 +26,7 @@ import { textoDescuento } from 'utils/descuentoTexto';
 import SeccionFisicosVenta, { useBoletosFisicosVenta } from 'views/Components/BoletosFisicos/SeccionFisicosVenta';
 let { atencion, diners, visas, paypal } = bancos
 
-const TRACKING_ID = "G-LJN507B5NX";
+const TRACKING_ID = MARCA.googleAnalytics;
 function ModalPago(props) {
     useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
     const { setModalPago, modalPago, detenervelocidad, intervalo } = props
@@ -1007,20 +1008,20 @@ function ModalPago(props) {
                                                     <div style={{
                                                         fontSize: '1.05em',
                                                         fontWeight: 700,
-                                                        color: '#F97316',
+                                                        color: '#ff2e8a',
                                                         letterSpacing: '-0.3px',
                                                     }}>Pago</div>
                                                     <div style={{
                                                         fontSize: '1.7em',
                                                         fontWeight: 800,
-                                                        color: '#6C2EB5',
+                                                        color: '#6e2ce0',
                                                         letterSpacing: '-0.5px',
                                                     }}>Plux</div>
                                                 </div>
                                                 <div style={{
                                                     fontSize: '0.8em',
                                                     fontWeight: 700,
-                                                    color: '#6C2EB5',
+                                                    color: '#6e2ce0',
                                                     letterSpacing: '0.5px',
                                                     textTransform: 'uppercase',
                                                 }}>Plataforma de pagos</div>

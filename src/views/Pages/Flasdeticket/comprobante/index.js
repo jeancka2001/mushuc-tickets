@@ -36,7 +36,7 @@ export default function () {
                         height: 30
                     }}
                 >
-                    <div className="    text-light "><p> Empres: Comnet - Speed - T-ickets    </p></div>
+                    <div className="    text-light "><p> Empresa: Mushuc Ticket    </p></div>
 
                 </div>
                 <div className="row py-2">

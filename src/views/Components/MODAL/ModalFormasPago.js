@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import { useEffect, useState } from "react"
 import { Modal } from "react-bootstrap"
 import { useDispatch, useSelector } from "react-redux"
@@ -14,7 +15,7 @@ import axios from "../../../../node_modules/axios/index"
 
 import ReactGA from 'react-ga4';
 import { logWithCallback } from "utilsstile.js/style"
-const TRACKING_ID = "G-LJN507B5NX";
+const TRACKING_ID = MARCA.googleAnalytics;
 export default function FormasPagoMopadal() {
 
     useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);

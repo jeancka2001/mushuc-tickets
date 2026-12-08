@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import React from "react";
 import { Link, useLocation } from "react-router-dom";
 import PropTypes from "prop-types";
@@ -143,7 +144,7 @@ function Sidebar({ routes, image, background, filtradas }) {
               className="simple-text logo-normal nav-link"
               href="/admin/inicio"
             >
-              <img src={"https://tickets.com.ec/img/ticket.png"} className="img-fluid" style={{ height: '50px' }} alt="" />
+              <img src={MARCA.logoBlanco} className="img-fluid" style={{ height: '50px' }} alt="" />
             </a>
           </div>
           <div className="user">

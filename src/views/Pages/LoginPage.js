@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -105,14 +106,14 @@ function LoginPage({ setUSers }) {
 
       <div style={{
         position: 'absolute',
-        background: 'linear-gradient(140deg, #14173f 0%, #1a1e52 48%, #2a2e84 100%)',
+        background: 'linear-gradient(140deg, #14173f 0%, #241146 48%, #2a2e84 100%)',
       }} className="tk-login container-fluid  h-100 d-flex justify-content-center align-items-center">
         <Container className="d-flex justify-content-center">
           <div className="card-group row col-12 col-md-10">
             <div className="card p-4 col-12 px-0 shadow-md">
               <div className="card-body">
                 <div className="container text-center">
-                  <img src={"https://api.t-ickets.com/store/img/tckets-texto-azul.png"} className="mb-4 img-fluid" style={{ height: '80px' }} alt="" />
+                  <img src={MARCA.logoColor} className="mb-4 img-fluid" style={{ height: '80px' }} alt={MARCA.nombre} />
                 </div>
                 <form onSubmit={(e) => handleSubmit(e)} method="post">
                   <div className="input-group mb-4">
@@ -146,8 +147,8 @@ function LoginPage({ setUSers }) {
             </div>
             <div className="card px-0  shadow-md text-white py-5 d-none d-lg-block "
               style={{
-                width: '100%', backgroundImage:
-                  "url('https://tickets.com.ec/img/ticket.png')", backgroundSize: '80%',
+                width: '100%', backgroundColor: '#241146', backgroundImage:
+                  `url(${MARCA.logoBlanco})`, backgroundSize: '62%',
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat'
               }}>

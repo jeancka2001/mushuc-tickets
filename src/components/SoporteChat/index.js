@@ -479,7 +479,7 @@ export default function SoporteChat() {
     }
 
     const subtitulo = () => {
-        if (vista === "asistente") return pantalla === "eventos" ? "Eventos a la venta" : pantalla === "compras" ? "Mis compras" : pantalla === "faq" ? "Preguntas frecuentes" : "Asistente T-ickets"
+        if (vista === "asistente") return pantalla === "eventos" ? "Eventos a la venta" : pantalla === "compras" ? "Mis compras" : pantalla === "faq" ? "Preguntas frecuentes" : "Asistente Mushuc Ticket"
         if (!sesion) return "Inicia sesión para chatear"
         if (vista === "chat" && ticket) return `${ticket.operador ? `Te atiende ${ticket.operador} · ` : ""}Ticket ${ticket.codigo || chat?.codigo} · ${ticket.estado}`
         if (vista === "nuevo") return "Nuevo chat"
@@ -491,7 +491,7 @@ export default function SoporteChat() {
         <>
             {!abierto && vistaPrevia && (
                 <button type="button" className="tkc-previa" onClick={abrirAviso} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>
-                    <strong>Soporte T-ickets</strong>
+                    <strong>Soporte Mushuc Ticket</strong>
                     <span>{vistaPrevia.texto.length > 90 ? `${vistaPrevia.texto.slice(0, 89)}…` : vistaPrevia.texto}</span>
                 </button>
             )}
@@ -499,14 +499,14 @@ export default function SoporteChat() {
                 <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
             )}
             {!abierto && (
-                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte T-ickets" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
+                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte Mushuc Ticket" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
                     <IconoSoporte />
                     {sinLeer > 0 && <span className="tkc-badge" aria-hidden="true">{sinLeer > 9 ? "9+" : sinLeer}</span>}
                 </button>
             )}
 
             {abierto && (
-                <section className="tkc-panel" role="dialog" aria-label="Chat de soporte de T-ickets">
+                <section className="tkc-panel" role="dialog" aria-label="Chat de soporte de Mushuc Ticket">
                     <header className="tkc-cabecera">
                         {!(vista === "asistente" && pantalla === "menu") && (sesion || vista === "asistente") ? (
                             <button type="button" className="tkc-atras" aria-label="Volver" onClick={() => {
@@ -520,7 +520,7 @@ export default function SoporteChat() {
                             <div className="tkc-cab-icono"><IconoSoporte /></div>
                         )}
                         <div className="tkc-cab-texto">
-                            <strong>Soporte T-ickets</strong>
+                            <strong>Soporte Mushuc Ticket</strong>
                             <span>{subtitulo()}</span>
                         </div>
                         <button type="button" className="tkc-cerrar" onClick={cerrar} aria-label="Minimizar el chat">&times;</button>
@@ -596,7 +596,7 @@ export default function SoporteChat() {
                                     ? <div key={m.clave} className="tkc-dia">{m.texto}</div>
                                     : (
                                         <div key={`${m.de}-${m.id}`} className={`tkc-burbuja ${m.de === "cliente" ? "tkc-yo" : "tkc-ellos"} ${m.pendiente ? "tkc-pendiente" : ""}`}>
-                                            {m.de === "equipo" && <span className="tkc-autor">{m.autor || "Soporte T-ickets"}</span>}
+                                            {m.de === "equipo" && <span className="tkc-autor">{m.autor || "Soporte Mushuc Ticket"}</span>}
                                             {m.imagen && <img className="tkc-img" src={m.imagen} alt="Imagen enviada" loading="lazy" onClick={() => setAmpliada(m.imagen)} />}
                                             {m.texto ? <p>{enlazar(m.texto)}</p> : null}
                                             <time>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</time>

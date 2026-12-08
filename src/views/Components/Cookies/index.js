@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import React, { useEffect, useState } from "react"
 import { actualizarConsentimientoMeta } from "utils/metaPixel"
 import { darseDeBajaPush, pushSoportado } from "utils/pushNotificaciones"
@@ -6,7 +7,7 @@ import { darseDeBajaPush, pushSoportado } from "utils/pushNotificaciones"
    se fija en public/index.html antes de cargar GTM; aquí solo se actualiza. */
 export const CLAVE_CONSENTIMIENTO = "tickets_cookies_consent"
 export const EVENTO_ABRIR_PREFERENCIAS = "tickets:abrir-cookies"
-export const URL_POLITICA_PRIVACIDAD = "https://t-ickets.com/politica-privacidad-tickets.html"
+export const URL_POLITICA_PRIVACIDAD = MARCA.politicaPrivacidad
 
 const leerConsentimiento = () => {
   try { return JSON.parse(localStorage.getItem(CLAVE_CONSENTIMIENTO)) } catch (e) { return null }
@@ -47,7 +48,7 @@ export const ConsentimientoCookies = () => {
     <div role="dialog" aria-live="polite" aria-label="Consentimiento de cookies"
       style={{
         position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 1030, maxWidth: 720, margin: "0 auto",
-        background: "#ffffff", color: "#1a1e52", borderRadius: 12, padding: "16px 18px",
+        background: "#ffffff", color: "#241146", borderRadius: 12, padding: "16px 18px",
         boxShadow: "0 6px 28px rgba(0,0,0,0.25)", fontSize: "0.9em", lineHeight: 1.45,
       }}>
       <p className="mb-2">
@@ -65,7 +66,7 @@ export const ConsentimientoCookies = () => {
         <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => guardar(false)}>
           Solo necesarias
         </button>
-        <button type="button" className="btn btn-sm text-white" style={{ background: "#311C7C" }} onClick={() => guardar(true)}>
+        <button type="button" className="btn btn-sm text-white" style={{ background: "#391f6f" }} onClick={() => guardar(true)}>
           Aceptar todas
         </button>
       </div>
@@ -101,8 +102,8 @@ export const ModalCookies = () => (
         </div>
         <div className="modal-body text-dark" style={{ maxHeight: 600, overflowY: "auto", fontSize: "0.92em" }}>
           <p>
-            Esta política explica cómo TICKETSECUADOR S.A. (T-ICKETS), RUC 0993377293001, utiliza cookies y tecnologías
-            similares en www.t-ickets.com, conforme a la Ley Orgánica de Protección de Datos Personales del Ecuador.
+            Esta política explica cómo {MARCA.razonSocial}, RUC {MARCA.ruc}, utiliza cookies y tecnologías
+            similares en {MARCA.web}, conforme a la Ley Orgánica de Protección de Datos Personales del Ecuador.
           </p>
           <h6 className="font-weight-bold">1. ¿Qué son las cookies?</h6>
           <p>
@@ -160,7 +161,7 @@ export const ModalCookies = () => (
           <h6 className="font-weight-bold">5. Cambios y contacto</h6>
           <p className="mb-0">
             Podemos actualizar esta política; la versión vigente estará siempre publicada en este sitio. Para consultas
-            escríbenos por WhatsApp al +593 99 907 0572 o a ventas@t-ickets.com. Más detalles sobre el tratamiento de tus
+            escríbenos por WhatsApp al {MARCA.whatsappVisible} o a {MARCA.correoVentas}. Más detalles sobre el tratamiento de tus
             datos en nuestra{" "}
             <a href={URL_POLITICA_PRIVACIDAD} target="_blank" rel="noopener noreferrer">Política de privacidad</a>.
           </p>

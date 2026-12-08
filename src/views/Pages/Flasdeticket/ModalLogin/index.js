@@ -1,10 +1,11 @@
+import { MARCA } from "marca";
 import React, { useEffect, useState } from "react";
 import { Modal, Container, Toast } from "react-bootstrap";
 import { getCedula } from "utils/DatosUsuarioLocalStorag";
 import { Host } from "utils/constantes";
 import axios from "axios";
 import { DatosUsuariocliente } from "utils/constantes";
-import logo from "../../../../assets/imagen/logo-inicio.png";
+import logo from "assets/marca/mushuc-logo.png";
 import { useSelector, useDispatch } from "react-redux";
 import { addususcritor } from "StoreRedux/Slice/SuscritorSlice";
 import { setModal } from "StoreRedux/Slice/SuscritorSlice";
@@ -14,7 +15,7 @@ import { Boleteria_password } from "utils/EventosQuery/index";
 
 import ReactGA from 'react-ga4';
 import { logWithCallback } from "utilsstile.js/style";
-const TRACKING_ID = "G-LJN507B5NX";
+const TRACKING_ID = MARCA.googleAnalytics;
 const ModalLogin = (props) => {
   useEffect(() => { ReactGA.initialize(TRACKING_ID, { standardImplementation: true }); }, []);
   const { showLogin, setShowLogin, abrir } = props
@@ -200,7 +201,7 @@ const ModalLogin = (props) => {
           <Container className="d-flex flex-column justify-content-center">
             <div className="card-body">
               <div className="container text-center">
-                <img src={logo} className="mb-4 img-fluid " style={{ height: '125px', color: 'black' }} alt="" />
+                <img src={logo} className="mb-4 img-fluid " style={{ height: '96px', color: 'black' }} alt="" />
               </div>
               <form onSubmit={(e) => handleSubmit(e)}  >
                 <div className="input-group mb-4">

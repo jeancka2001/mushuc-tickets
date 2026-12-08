@@ -1,5 +1,5 @@
 export const index = {
-    backgroundColor: "#311C7C"
+    backgroundColor: "#391f6f"
 }
 export function logWithCallback(message, typo = "log") {
     console.log("logw",message, typo)
@@ -40,8 +40,8 @@ export async function GeneraComprobante(info) {
     };
     var doc = new jsPDF(opciones)
     doc.setFontSize(7);
-    doc.text(12, 3, 'T-ICKETS (TICKETSECUADOR S.A.)');
-    doc.text(20, 12, 'RUC 0993377293001');
+    doc.text(12, 3, 'MUSHUC TICKET');
+    doc.text(20, 12, 'RUC 0999999999001');
     doc.text(15, 15, 'Edifico City Officce Oficina 310');
     doc.text(3, 18, 'Fecha:' + result2);
     doc.text(3, 21, '*******************************************************************');

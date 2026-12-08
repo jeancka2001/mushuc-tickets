@@ -46,7 +46,7 @@ function ListaSorteos() {
     return (
         <div className="srt-pagina">
             <div className="srt-lista">
-                <p className="srt-sobretitulo">T-ickets</p>
+                <p className="srt-sobretitulo">Mushuc Ticket</p>
                 <h1 className="srt-titulo">Sorteos en curso</h1>
                 {lista === null ? <p className="srt-detalle">Cargando…</p> : null}
                 {lista && !lista.length ? <p className="srt-detalle">Por ahora no hay sorteos activos.</p> : null}

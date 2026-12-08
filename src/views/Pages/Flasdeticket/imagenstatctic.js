@@ -5,11 +5,11 @@
 
 import header from "../../../assets/header.jpeg";
 
-import logofla from "../../../assets/imagen/LOGO-WEB.png";
+import logofla from "../../../assets/marca/mushuc-logo-blanco.png";
 //import mapa from "../../../assets/imagen/MAPAPRUEBA.png"
 //import portal from "../../../assets/imagen/Portadashows.jpg"
-import icon from "../../../assets/imagen/50pixeles.png";
-import iconhead from "../../../assets/imagen/LOGO-WEB.png"
+import icon from "../../../assets/marca/mushuc-logo-blanco.png";
+import iconhead from "../../../assets/marca/mushuc-logo-blanco.png"
 //import valla from "../../../assets/imagen/valla-proximo-evento.jpeg";
 import android from "../../../assets/imagen/footericon/app1.png";
 import ios from "../../../assets/imagen/footericon/app2.png";
@@ -17,7 +17,7 @@ import face from "../../../assets/imagen/footericon/face.png";
 import insta from "../../../assets/imagen/footericon/instagram.png";
 import tick from "../../../assets/imagen/footericon/tictok.png";
 import youtube from "../../../assets/imagen/footericon/youtube.png";
-import nombrepage from "../../../assets/imagen/nombrepage.png"
+import nombrepage from "../../../assets/marca/mushuc-logo-blanco.png"
 import redacti from "../../../assets/redactiva.png"
 import facilito from "../../../assets/facilito.png"
 import facilitodos from "../../../assets/facilito.jpeg"

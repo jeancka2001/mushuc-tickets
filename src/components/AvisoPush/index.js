@@ -55,7 +55,7 @@ export default function AvisoPush() {
     const rechazar = () => { descartarOferta(); setOferta(null); };
 
     return (
-        <div role="dialog" aria-label="Avisos de T-ickets"
+        <div role="dialog" aria-label="Avisos de Mushuc Ticket"
             style={{ position: "fixed", left: 16, bottom: 16, zIndex: 2000, maxWidth: 340, background: "#fff", color: "#222", borderRadius: 12,
                 boxShadow: "0 6px 24px rgba(0,0,0,.25)", padding: "14px 16px", fontSize: 14, lineHeight: 1.35 }}>
             {listo ? (

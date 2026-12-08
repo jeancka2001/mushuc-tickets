@@ -21,7 +21,7 @@ const ORIGEN = { ajustes: "guardado aquí", servidor: "configurado en el servido
 const PASOS = [
     "En business.facebook.com → Administrador de eventos → Conectar datos → Web: crea el pixel y copia su ID (el número largo).",
     "En la Configuración del pixel: apaga \"Coincidencia avanzada automática\" y \"Configuración automática de eventos\".",
-    "En Configuración del negocio → Seguridad de la marca → Dominios: verifica tickets.com.ec.",
+    "En Configuración del negocio → Seguridad de la marca → Dominios: verifica mushucticket.com.",
     "En el pixel → Configuración → API de conversiones → Generar token de acceso. Cópialo (Meta lo muestra una sola vez).",
     "Pégalos aquí, pon el código de la pestaña \"Probar eventos\", guarda y toca \"Probar conexión\".",
     "Cuando todo llegue bien a \"Probar eventos\", borra el código de prueba y guarda.",

@@ -1,7 +1,8 @@
+import { MARCA, linkWhatsapp } from "marca";
 import React from "react"
 
-const CORREO = "infotickets@t-ickets.com"
-const WHATSAPP = "https://api.whatsapp.com/send?phone=593999070572&text=Solicitud%20de%20reembolso%20por%20evento%20cancelado"
+const CORREO = MARCA.correoInfo
+const WHATSAPP = linkWhatsapp("Solicitud de reembolso por evento cancelado")
 
 const ModalReembolsos = () => (
   <div className="modal fade" id="reembolsosModal" role="dialog" aria-labelledby="reembolsosModalLabel" aria-hidden="true">
@@ -15,8 +16,8 @@ const ModalReembolsos = () => (
         </div>
         <div className="modal-body text-dark" style={{ maxHeight: 600, overflowY: "auto", fontSize: "0.92em" }}>
           <p>
-            Esta política aplica a las compras realizadas en www.t-ickets.com, en las aplicaciones de T-ICKETS y en sus
-            puntos de venta autorizados. TICKETSECUADOR S.A. (T-ICKETS), RUC 0993377293001.
+            Esta política aplica a las compras realizadas en {MARCA.web} y en sus puntos de venta autorizados.
+            {MARCA.razonSocial}, RUC {MARCA.ruc}.
           </p>
 
           <h6 className="font-weight-bold">1. Cuándo aplica el reembolso</h6>
@@ -42,7 +43,7 @@ const ModalReembolsos = () => (
           <h6 className="font-weight-bold">4. Cómo solicitarlo</h6>
           <p>
             Escríbenos al correo <a href={`mailto:${CORREO}?Subject=Solicitud%20de%20reembolso`}>{CORREO}</a> o por{" "}
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp al +593 99 907 0572</a> con el asunto
+            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer">WhatsApp al {MARCA.whatsappVisible}</a> con el asunto
             “Solicitud de reembolso” y la siguiente información:
           </p>
           <p className="mb-1"><b>Datos del comprador</b></p>
@@ -87,7 +88,7 @@ const ModalReembolsos = () => (
 
           <h6 className="font-weight-bold">8. Verificación</h6>
           <p className="mb-0">
-            T-ICKETS podrá solicitar documentos adicionales para verificar la identidad del comprador y la titularidad de la
+            MUSHUC TICKET podrá solicitar documentos adicionales para verificar la identidad del comprador y la titularidad de la
             cuenta, y podrá rechazar solicitudes incompletas, con datos que no coincidan o con indicios de fraude. Cada
             solicitud se procesa una sola vez. El reembolso se realiza en los términos acordados con el organizador del evento.
           </p>

@@ -142,7 +142,7 @@ export default function ModalFacilitoView() {
                                             style={{
                                                 fontSize: "0.82em",
                                                 fontWeight: "bold"
-                                            }}>¡Estas a punto de finalizar tu compra en t-ickets.com!</h5>
+                                            }}>¡Estas a punto de finalizar tu compra en Mushuc Ticket!</h5>
                                     </div>
                                     <div>
 
@@ -162,7 +162,7 @@ export default function ModalFacilitoView() {
                                                 height: 30
                                             }}
                                         >
-                                            <div className="    text-light "><p> Empres: Comnet - Speed - T-ickets    </p></div>
+                                            <div className="    text-light "><p> Empresa: Mushuc Ticket    </p></div>
 
                                         </div>
                                         <div className="row py-2">

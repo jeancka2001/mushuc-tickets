@@ -1,5 +1,5 @@
 :root {
-    --main-color:#311C7C;
+    --main-color:#391f6f;
     --success: #094d15e5;
     --successtc: #19a833e1;
     --danger:#f44336;
@@ -335,7 +335,7 @@ thead {
 }
 
 .paging_full_numbers span.paginate_button {
-    background: repeat-x scroll 50% 50% #311C7C !important;
+    background: repeat-x scroll 50% 50% #391f6f !important;
     border: 1px solid #174353 !important;
     color: var(--white) !important;
     font-weight: normal !important;

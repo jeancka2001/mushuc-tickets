@@ -8,7 +8,7 @@ import { DatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { getCedula } from "utils/DatosUsuarioLocalStorag"
 import { Authsucrito } from "utils/Query"
 import { setModal } from "StoreRedux/Slice/SuscritorSlice"
-import logo from "../../../../assets/imagen/logo-inicio.png";
+import logo from "assets/marca/mushuc-logo.png";
 import { Whatsappnumero } from "utils/constantes"
 import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { addususcritor } from "StoreRedux/Slice/SuscritorSlice"
@@ -385,7 +385,7 @@ const ResgistroView = (prop) => {
                 <Modal.Body>
                     <div className="d-flex flex-column ">
                         <div className="container text-center d-none d-sm-none d-md-block">
-                            <img src={logo} className="mb-4 img-fluid " style={{ height: '125px', color: 'black' }} alt="" />
+                            <img src={logo} className="mb-4 img-fluid " style={{ height: '96px', color: 'black' }} alt="" />
                         </div>
                         <div className="container-fluid row "  >
                             <div className="col-12 p-0 d-flex flex-column">
@@ -629,7 +629,7 @@ const ResgistroView = (prop) => {
                                                         fontSize: "0.8em",
                                                         fontWeight: "bold"
                                                     }}>
-                                                        Acepto que se crea mi cuenta de usuario en el portal de t-ickets, la misma que contiene mis datos personales, así como los
+                                                        Acepto que se crea mi cuenta de usuario en el portal de Mushuc Ticket, la misma que contiene mis datos personales, así como los
                                                         datos de mis compras, también recibir las promociones por ese mismo medio.
                                                     </p>
                                                 </div>
@@ -737,7 +737,7 @@ const ResgistroView = (prop) => {
                                     fontSize: "0.7em",
                                     fontWeight: "bold"
                                 }}>
-                                    Acepto que se crea mi cuenta de usuario en el portal de t-ickets, la misma que contiene mis datos personales, así como los
+                                    Acepto que se crea mi cuenta de usuario en el portal de Mushuc Ticket, la misma que contiene mis datos personales, así como los
                                     datos de mis compras, también recibir las promociones por ese mismo medio.
                                 </p>
 

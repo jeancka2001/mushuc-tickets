@@ -3,8 +3,8 @@
 .tk-login::before {
   content: ""; position: fixed; inset: 0; pointer-events: none;
   background:
-    radial-gradient(circle at 15% 20%, rgba(249, 128, 23, 0.20), transparent 38%),
-    radial-gradient(circle at 85% 80%, rgba(46, 49, 146, 0.55), transparent 45%);
+    radial-gradient(circle at 15% 20%, rgba(255, 46, 138, 0.20), transparent 38%),
+    radial-gradient(circle at 85% 80%, rgba(110, 44, 224, 0.55), transparent 45%);
 }
 .tk-login .card-group { position: relative; filter: drop-shadow(0 26px 40px rgba(8, 10, 40, 0.5)); }
 .tk-login .card-group > .card { border: none; border-radius: 0; box-shadow: none; }
@@ -13,15 +13,15 @@
 .tk-login .card-group > .card:last-child:not(:first-child) { background-color: #f4f6fb; border-radius: 0 22px 22px 0; }
 .tk-login .card-body { padding: 2rem 2.2rem; }
 .tk-login .input-group { border-radius: 12px; overflow: hidden; border: 1px solid #e4e8f3; background: #f7f8fd; transition: border-color .15s ease, box-shadow .15s ease; }
-.tk-login .input-group:focus-within { border-color: #2e3192; box-shadow: 0 0 0 3px rgba(46, 49, 146, 0.14); background: #fff; }
-.tk-login .input-group .input-group-text { background: transparent; border: none; color: #2e3192; padding-left: 16px; padding-right: 6px; }
+.tk-login .input-group:focus-within { border-color: #6e2ce0; box-shadow: 0 0 0 3px rgba(110, 44, 224, 0.14); background: #fff; }
+.tk-login .input-group .input-group-text { background: transparent; border: none; color: #6e2ce0; padding-left: 16px; padding-right: 6px; }
 .tk-login .input-group .form-control { border: none; background: transparent; box-shadow: none; padding: 12px 14px; color: #1c2140; }
 .tk-login .input-group .form-control:focus { box-shadow: none; }
 .tk-login .btn-primary {
-  background: linear-gradient(135deg, #f98017, #f46222); border: none; border-radius: 12px; font-weight: 700; letter-spacing: 0.02em;
-  padding: 11px 26px; box-shadow: 0 10px 22px rgba(249, 128, 23, 0.38); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
+  background: linear-gradient(135deg, #ff2e8a, #e8187a); border: none; border-radius: 12px; font-weight: 700; letter-spacing: 0.02em;
+  padding: 11px 26px; box-shadow: 0 10px 22px rgba(255, 46, 138, 0.38); transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
 }
-.tk-login .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(249, 128, 23, 0.46); filter: brightness(1.05); }
+.tk-login .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 14px 28px rgba(255, 46, 138, 0.46); filter: brightness(1.05); }
 .tk-login .btn-link { color: #6b7599; text-decoration: none; font-size: 0.85rem; }
-.tk-login .btn-link:hover { color: #2e3192; text-decoration: underline; }
+.tk-login .btn-link:hover { color: #6e2ce0; text-decoration: underline; }
 @media (max-width: 575.98px) { .tk-login .card-body { padding: 1.4rem 1.2rem; } .tk-login .card-group > .card:first-child { border-radius: 16px; } }

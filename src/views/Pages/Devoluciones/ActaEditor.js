@@ -60,7 +60,7 @@ export default function ActaEditor({ codigoEvento, doc, duplicar, modelo, marcad
                 <DialogTitle>{nuevo ? "Nueva acta con datos automáticos" : "Editar acta"}</DialogTitle>
                 <DialogContent dividers>
                     <Typography variant="body2" color="text.secondary" mb={1.5}>
-                        Escribe el texto del documento y usa los <b>marcadores</b> donde deba ir un dato del cliente: al descargarlo, el sistema los reemplaza por su nombre, cédula, valores, etc. y arma un PDF con el membrete de T-ickets.
+                        Escribe el texto del documento y usa los <b>marcadores</b> donde deba ir un dato del cliente: al descargarlo, el sistema los reemplaza por su nombre, cédula, valores, etc. y arma un PDF con el membrete de Mushuc Ticket.
                     </Typography>
                     {aviso ? <Alert severity="error" sx={{ mb: 1.5 }} onClose={() => setAviso(null)}>{aviso}</Alert> : null}
 
@@ -82,7 +82,7 @@ export default function ActaEditor({ codigoEvento, doc, duplicar, modelo, marcad
                             <MenuItem value="por_orden">Un acta por cada orden de compra</MenuItem>
                             <MenuItem value="una">Una sola acta con todas (valores sumados)</MenuItem>
                         </TextField>
-                        <FormControlLabel control={<Checkbox size="small" checked={cfg.membrete !== false} onChange={(e) => cambiar("membrete", e.target.checked)} />} label={<Typography variant="body2">Con membrete de T-ickets (cabecera y pie)</Typography>} />
+                        <FormControlLabel control={<Checkbox size="small" checked={cfg.membrete !== false} onChange={(e) => cambiar("membrete", e.target.checked)} />} label={<Typography variant="body2">Con membrete de Mushuc Ticket (cabecera y pie)</Typography>} />
                     </Box>
 
                     <Box display="flex" alignItems="center" justifyContent="space-between" flexWrap="wrap" gap={1} mb={0.5}>

@@ -8,7 +8,7 @@
   --tka-ok: #1fa97a;
   --tka-error: #d93a3a;
   --tka-aviso: #f59e0b;
-  --tka-info: #2e3192;
+  --tka-info: #6e2ce0;
 }
 
 /* ---------- Toast ---------- */
@@ -77,13 +77,13 @@
   border: none;
   padding-top: 26px !important;
 }
-.sweet-alert h2 { color: #1a1e52 !important; font-weight: 800 !important; letter-spacing: -0.01em; }
+.sweet-alert h2 { color: #241146 !important; font-weight: 800 !important; letter-spacing: -0.01em; }
 .sweet-alert p, .sweet-alert .lead { color: #4a5370; }
 .sweet-alert .btn { border-radius: 999px !important; font-weight: 700 !important; padding: 9px 26px !important; letter-spacing: 0.02em; box-shadow: 0 8px 18px rgba(15, 10, 50, 0.18); }
 .sweet-alert .btn-success { background: linear-gradient(135deg, #1fa97a, #168a63) !important; border: none !important; }
 .sweet-alert .btn-danger { background: linear-gradient(135deg, #e04646, #c02f2f) !important; border: none !important; }
-.sweet-alert .btn-primary, .sweet-alert .btn-info { background: linear-gradient(135deg, #f98017, #f46222) !important; border: none !important; }
-.sweet-alert .btn-default, .sweet-alert .btn-secondary { background: #eef0fb !important; color: #311c7c !important; border: none !important; }
+.sweet-alert .btn-primary, .sweet-alert .btn-info { background: linear-gradient(135deg, #ff2e8a, #e8187a) !important; border: none !important; }
+.sweet-alert .btn-default, .sweet-alert .btn-secondary { background: #eef0fb !important; color: #391f6f !important; border: none !important; }
 
 @media (prefers-reduced-motion: reduce) { .toast.top-center { animation: none; } }
 
@@ -95,7 +95,7 @@
 .tk-ticket-loader img { width: 100%; height: 100%; object-fit: contain; border-radius: 50%; animation: tka-latido 1.5s ease-in-out infinite; }
 .tk-ticket-loader::before {
   content: ""; position: absolute; inset: -5px; border-radius: 50%;
-  border: 4px solid rgba(249, 128, 23, 0.18); border-top-color: #f98017; animation: tka-anillo 0.95s linear infinite;
+  border: 4px solid rgba(255, 46, 138, 0.18); border-top-color: #ff2e8a; animation: tka-anillo 0.95s linear infinite;
 }
 @keyframes tka-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
 @keyframes tka-anillo { to { transform: rotate(360deg); } }

@@ -53,7 +53,7 @@ export default function CorreoCliente({ abierto, onClose, ordenId, correo, nombr
             <DialogTitle>Enviar correo al cliente</DialogTitle>
             <DialogContent dividers>
                 <Typography variant="body2" color="text.secondary" mb={2}>
-                    Se envía desde el sistema (infotickets@t-ickets.com) a <b>{correo}</b>. Queda un comentario en la orden con el resultado.
+                    Se envía desde el sistema (correo del sistema) a <b>{correo}</b>. Queda un comentario en la orden con el resultado.
                 </Typography>
                 {plantillas.length > 1 ? (
                     <TextField select fullWidth size="small" label="Mensaje" value={clave} onChange={(e) => elegir(e.target.value)} sx={{ mb: 2 }} disabled={enviando || enviado}>

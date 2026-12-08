@@ -37,10 +37,10 @@ const Muneco = () => (
         <circle cx="32" cy="17" r="11" fill="#fff" stroke="#c9d6ee" strokeWidth="1.5" />
         <rect x="22" y="3.5" width="20" height="4" rx="1.5" fill="#2d2f4a" />
         <rect x="26" y="-5" width="12" height="10" rx="1.5" fill="#2d2f4a" />
-        <rect x="26" y="-1" width="12" height="2.6" fill="#f98017" />
+        <rect x="26" y="-1" width="12" height="2.6" fill="#ff2e8a" />
         <circle cx="28" cy="15.5" r="1.4" fill="#2d2f4a" />
         <circle cx="36" cy="15.5" r="1.4" fill="#2d2f4a" />
-        <path d="M32 18.5 L41 21 L32 22.2 Z" fill="#f98017" />
+        <path d="M32 18.5 L41 21 L32 22.2 Z" fill="#ff2e8a" />
         <path d="M27.5 23.5 Q32 27 36.5 23.5" fill="none" stroke="#2d2f4a" strokeWidth="1.2" strokeLinecap="round" />
         <path d="M21 28 Q32 33 43 28 L43 32 Q32 37 21 32 Z" fill="#e5483f" />
         <circle cx="32" cy="46" r="1.7" fill="#2d2f4a" />

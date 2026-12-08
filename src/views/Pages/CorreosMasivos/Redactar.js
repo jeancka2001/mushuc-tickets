@@ -178,7 +178,7 @@ export default function Redactar({ inicio, onEnviado, notificar }) {
                         <>
                             <Box display="grid" gap={1.5} sx={{ gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
                                 <TextField size="small" label="Imagen de arriba (link de la imagen)" placeholder="https://…/imagen.png" value={partes.imagen} onChange={cambiar("imagen")} />
-                                <TextField size="small" label="Al tocar la imagen abre (opcional)" placeholder="https://tickets.com.ec/#CODIGO" value={partes.imagenLink} onChange={cambiar("imagenLink")} />
+                                <TextField size="small" label="Al tocar la imagen abre (opcional)" placeholder="https://www.mushucticket.com/#CODIGO" value={partes.imagenLink} onChange={cambiar("imagenLink")} />
                                 <TextField size="small" label="Título grande (opcional)" value={partes.titulo} onChange={cambiar("titulo")} />
                                 <Box display="flex" alignItems="center" gap={1}><Typography variant="body2">Color del título</Typography><input type="color" value={partes.colorTitulo} onChange={cambiar("colorTitulo")} /></Box>
                             </Box>
@@ -189,7 +189,7 @@ export default function Redactar({ inicio, onEnviado, notificar }) {
                             {partes.botonActivo ? (
                                 <Box display="grid" gap={1.5} sx={{ gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
                                     <TextField size="small" label="Texto del botón" value={partes.botonTexto} onChange={cambiar("botonTexto")} />
-                                    <TextField size="small" label="Link del botón" placeholder="https://tickets.com.ec/#CODIGO" value={partes.botonLink} onChange={cambiar("botonLink")} error={!!partes.botonLink && !/^(https?:\/\/|mailto:)/i.test(partes.botonLink)} helperText={partes.botonLink && !/^(https?:\/\/|mailto:)/i.test(partes.botonLink) ? "Debe empezar con https://" : ""} />
+                                    <TextField size="small" label="Link del botón" placeholder="https://www.mushucticket.com/#CODIGO" value={partes.botonLink} onChange={cambiar("botonLink")} error={!!partes.botonLink && !/^(https?:\/\/|mailto:)/i.test(partes.botonLink)} helperText={partes.botonLink && !/^(https?:\/\/|mailto:)/i.test(partes.botonLink) ? "Debe empezar con https://" : ""} />
                                     <Box display="flex" alignItems="center" gap={1}><Typography variant="body2">Color del botón</Typography><input type="color" value={partes.botonColor} onChange={cambiar("botonColor")} /></Box>
                                     <Box display="flex" alignItems="center" gap={1}><Typography variant="body2">Color del texto del botón</Typography><input type="color" value={partes.botonTextoColor} onChange={cambiar("botonTextoColor")} /></Box>
                                 </Box>

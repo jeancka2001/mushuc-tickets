@@ -133,7 +133,7 @@ export default function Integracion({ notificar }) {
         <Box>
             {!datos.habilitada ? <Alert severity="warning" sx={{ mb: 2 }}>La API todavía no está habilitada en el servidor: falta la actualización de la base de datos. Lo demás se puede configurar desde ya.</Alert> : null}
             <Alert severity="info" sx={{ mb: 2 }}>
-                La página de La Casa 593 cobra la compra de votos con los medios de pago de Tickets Ecuador (tarjeta, Deuna, Banco Guayaquil/Facilito y transferencia)
+                La página de La Casa 593 cobra la compra de votos con los medios de pago de Mushuc Ticket (tarjeta, Deuna, Banco Guayaquil/Facilito y transferencia)
                 y recibe un aviso firmado cuando cada pago se confirma. Usen primero el <b>token de pruebas</b>: funciona igual, sin dinero real; el link de pago abre un simulador.
             </Alert>
 
@@ -157,7 +157,7 @@ export default function Integracion({ notificar }) {
                 <Tokens datos={datos} modo="produccion" onCrear={crearToken} onRevocar={revocar} />
             </Seccion>
 
-            <Seccion titulo="3. Avisos de pago (webhook)" subtitulo="Cuando un pago se confirma, Tickets Ecuador envía un POST firmado a esta URL. Con ese aviso se acreditan los votos.">
+            <Seccion titulo="3. Avisos de pago (webhook)" subtitulo="Cuando un pago se confirma, Mushuc Ticket envía un POST firmado a esta URL. Con ese aviso se acreditan los votos.">
                 <Grid container spacing={1.5} mb={1}>
                     <Grid item xs={12} md={6}>
                         <TextField fullWidth size="small" label="URL de avisos (producción)" placeholder="https://lacasa593.com/api/pagos/tickets"

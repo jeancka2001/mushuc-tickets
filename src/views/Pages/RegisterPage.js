@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import axios from "axios";
-import logo from "../../assets/img/logo-t-ickets.png";
+import logo from "assets/marca/mushuc-logo.png";
 import { Host } from "utils/constantes";
 // react-bootstrap components
 import {

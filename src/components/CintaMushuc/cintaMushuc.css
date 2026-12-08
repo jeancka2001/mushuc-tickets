@@ -1,0 +1,44 @@
+/* Cinta turquesa de Mushuc Ticket */
+/* El marco recorta lo que sobresale al inclinar la cinta (si no, aparece scroll horizontal en el celular) */
+.cinta-mushuc-marco { position: relative; z-index: 2; overflow: hidden; margin-top: -14px; padding: 8px 0 10px; }
+.cinta-mushuc {
+  position: relative;
+  z-index: 2;
+  overflow: hidden;
+  margin: 0 -12px;
+  padding: 12px 0;
+  background: #00d2d6;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 10px 24px rgba(36, 17, 70, 0.25);
+}
+.cinta-mushuc__pista {
+  display: flex;
+  width: max-content;
+  animation: cinta-mushuc-correr 38s linear infinite;
+}
+.cinta-mushuc__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 26px;
+  padding-right: 26px;
+  color: #241146;
+  font-family: Anton, "Arial Narrow", sans-serif;
+  font-size: 22px;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cinta-mushuc__punto { color: #ff2e8a; font-size: 16px; }
+
+@keyframes cinta-mushuc-correr {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (max-width: 575.98px) {
+  .cinta-mushuc { padding: 9px 0; }
+  .cinta-mushuc__item { font-size: 17px; gap: 18px; padding-right: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinta-mushuc__pista { animation: none; }
+}

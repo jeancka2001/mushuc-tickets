@@ -512,7 +512,7 @@ function ModalDetalle(props) {
         >
             <Modal.Header className=' py-3 text-light  bg-dark  '
                 style={{
-                    backgroundColor: '#311C7C'
+                    backgroundColor: '#391f6f'
                 }}
             >
                 {intervalo ? <h5 className="modal-title text-center py-3 justify-content-center" style={{ fontWeight: "bold" }}>Tiempo restante para la compra <span className="text-danger" >{intervalo} </span></h5> : ''}

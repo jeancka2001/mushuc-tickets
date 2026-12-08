@@ -51,7 +51,7 @@ export const sonidoAviso = () => {
 export const avisoNavegador = (titulo, cuerpo, alAbrir) => {
     try {
         if (typeof Notification === "undefined" || Notification.permission !== "granted" || !document.hidden) return
-        const n = new Notification(titulo, { body: cuerpo, tag: "tickets-chats", icon: "/iso-t-ickets.png" })
+        const n = new Notification(titulo, { body: cuerpo, tag: "tickets-chats", icon: "/mushuc-icono-192.png" })
         n.onclick = () => { window.focus(); if (alAbrir) alAbrir(); n.close() }
     } catch (_e) { /* sin aviso */ }
 }

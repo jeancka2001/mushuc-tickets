@@ -23,11 +23,11 @@ export default function NavbarView({ ...props }) {
 
             <nav className="navbar border-bottom border-dark shadow navbar-expand-lg  navbar-dark    py-1"
                 style={{
-                    backgroundColor: "#311C7C"
+                    backgroundColor: "#391f6f"
                 }}
             >
                 <div className="container-fluid col-lg-8 py-0   ">
-                    <a className="navbar-brand py-1  " aria-label="TICKETS" href="#">
+                    <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
                         <img src={props.icon} className="img-fluid p-0" alt="" style={{
                             height: 70
                         }} />
@@ -94,10 +94,10 @@ export default function NavbarView({ ...props }) {
             </nav>
 
             <div className="offcanvas offcanvas-top" data-bs-backdrop="static" tabIndex="1" id="offcanvasTop" aria-labelledby="offcanvasTopLabel" style={{
-                backgroundColor: "#311C7C"
+                backgroundColor: "#391f6f"
             }}>
                 <div className="offcanvas-header">
-                    <a className="navbar-brand py-1  " aria-label="TICKETS" href="#">
+                    <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
                         <img src={props.icon} className="img-fluid p-0" alt="" style={{
                             height: 50
                         }} />

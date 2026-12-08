@@ -80,7 +80,7 @@ function BingoViewticketApp({ ...props }) {
                 <div className=' d-flex flex-row justify-content-end align-items-center   text-white  px-3 py-3' style={{
                     height: "60px",
                     display: "grid",
-                    backgroundColor: "#2e3192",
+                    backgroundColor: "#6e2ce0",
                     position: "relative"
                 }} >
                     <p className=' d-flex align-items-center fw-bold grid-item' style={{
@@ -89,14 +89,14 @@ function BingoViewticketApp({ ...props }) {
                         marginTop: "auto",
                         marginBottom: "auto"
 
-                    }}>RUC 0923980742001 <img src='/img/ruc.png' style={{ height: "20px" }} className='' /> </p>
+                    }}>RUC 0999999999001 <img src='/img/ruc.png' style={{ height: "20px" }} className='' /> </p>
                     <p className=' d-flex align-items-center px-2 fw-bold grid-item' style={{
                         fontSize: "0.7em",
 
                         marginTop: "auto",
                         marginBottom: "auto"
 
-                    }}>www.tickets.com.ec <img src='/img/web.png' style={{ height: "20px" }} className='' /> </p>
+                    }}>www.mushucticket.com <img src='/img/web.png' style={{ height: "20px" }} className='' /> </p>
                     <p className=' d-flex align-items-center fw-bold grid-item' style={{
                         fontSize: "0.7em",
 
@@ -126,7 +126,7 @@ function BingoViewticketApp({ ...props }) {
                         }}>
 
 
-                            <img src='/img/ticket.png' className=' rounded-circle border-ticket' style={{
+                            <img src='/img/mushuc-circulo.png' className=' rounded-circle border-ticket' style={{
 
                                 height: "120px",
                                 position: "absolute",
@@ -135,7 +135,7 @@ function BingoViewticketApp({ ...props }) {
                             }}
                             />
                             <div className='align-items-center text-white pl-5 pr-1' style={{
-                                backgroundColor: "#2e3192",
+                                backgroundColor: "#6e2ce0",
                                 borderTopRightRadius: "10px",
                                 borderBottomRightRadius: "10px",
                                 paddingTop: 5,
@@ -154,7 +154,7 @@ function BingoViewticketApp({ ...props }) {
                             <div className='d-flex justify-content-center align-items-center px-5 pr-0' style={{
 
                                 backgroundColor: "#fff",
-                                color: "#f75800",
+                                color: "#ff2e8a",
                                 borderTopLeftRadius: "10px",
                                 borderBottomLeftRadius: "10px",
                                 paddingTop: 5,
@@ -162,7 +162,7 @@ function BingoViewticketApp({ ...props }) {
                                 paddingLeft: "15px",
                                 position: "absolute"
 
-                            }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#f75800" }}>0999070572 </h3></div>
+                            }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#ff2e8a" }}>0999999999 </h3></div>
                         </div>
 
                     </div>
@@ -285,7 +285,7 @@ function BingoViewticketApp({ ...props }) {
                     </div>
                     <div className=' d-none px-0 mt-3 col-7 d-flex  justify-content-end text-end ' style={{
                         height: "25px",
-                        backgroundColor: "#f75800",
+                        backgroundColor: "#ff2e8a",
                         borderTopRightRadius: "10px",
                         borderBottomRightRadius: "10px",
 
@@ -352,7 +352,7 @@ function BingoViewticketApp({ ...props }) {
                         </div>
                         <div className='col-6 d-flex flex-column  align-items-end '>
                             <div className='d-flex align-items-start '>
-                                <i> <img style={{ height: "20px" }} src='/img/face.png' /></i><i><img style={{ height: "20px" }} src='/img/instagra.png' /></i><p className=' fw-bold '>@tickets.com.ec</p></div>
+                                <i> <img style={{ height: "20px" }} src='/img/face.png' /></i><i><img style={{ height: "20px" }} src='/img/instagra.png' /></i><p className=' fw-bold '>@mushucticket</p></div>
                             <div className='border border-dark rounded-2 p--2 col-8' style={{
 
                             }} >
@@ -380,7 +380,7 @@ function BingoViewticketApp({ ...props }) {
                         <div className='col-6 px-0'>
                             <div className=' px-0 mt-3 col-9 d-flex  justify-content-center text-end ' style={{
                                 height: "25px",
-                                backgroundColor: "#f75800",
+                                backgroundColor: "#ff2e8a",
                                 borderTopRightRadius: "10px",
                                 borderBottomRightRadius: "10px",
 
@@ -398,7 +398,7 @@ function BingoViewticketApp({ ...props }) {
                         <div className='col-6 px-0 d-flex justify-content-end'>
                             <div className=' px-0 mt-3 col-10 d-flex  text-end ' style={{
                                 height: "25px",
-                                backgroundColor: "#f75800",
+                                backgroundColor: "#ff2e8a",
                                 borderTopLeftRadius: "10px",
                                 borderBottomLeftRadius: "10px",
 

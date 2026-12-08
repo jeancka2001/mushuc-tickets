@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Container } from 'react-bootstrap';
 import { Salircliente } from 'utils/constantes';
@@ -21,7 +22,7 @@ import { AsignarFisicosDeVenta, esPersonal, resumenResultados } from 'utils/Bole
 let { GUAYAQUIL, numero,
   pacifico, pichincha,
   produbanco, atencion } = bancos
-const TRACKING_ID = "G-LJN507B5NX";
+const TRACKING_ID = MARCA.googleAnalytics;
 const Reporte = (props) => {
 
   useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
@@ -853,13 +854,13 @@ const Reporte = (props) => {
                     </span>
                   </div>
                   <div className='text-center pt-4 pb-0'>
-                    <a href='https://t-ickets.net/3FynwiC' className=' nav-link' target="_blank" >
-                      <h5 className='text-danger' href='https://t-ickets.net/3FynwiC' target="_blank" > <strong>REPORTAR EL PAGO AL </strong>
+                    <a href={MARCA.pagos.enlaceReporte} className=' nav-link' target="_blank" >
+                      <h5 className='text-danger' href={MARCA.pagos.enlaceReporte} target="_blank" > <strong>REPORTAR EL PAGO AL </strong>
                       </h5>
                     </a>
                   </div>
                   <div className='   text-center'>
-                    <a href='https://t-ickets.net/3FynwiC' target="_blank">
+                    <a href={MARCA.pagos.enlaceReporte} target="_blank">
                       <img src={numero} className=" img-fluid shadow  border rounded-7" style={{
                         width: 270
                       }}></img>
@@ -872,24 +873,24 @@ const Reporte = (props) => {
                 <div className='d-flex px-0'>
 
                   <h5 className="modal-title pb-3 px-0 text-center " style={{ fontSize: '0.7em' }}>Para completar la compra, deberá transferir el valor total <span className=' border rounded-5 p-1 text-danger'> <strong className='mx-2' style={{ fontSize: '1.5em' }}> ${parseFloat(GetValores().total_con_descuento ?? GetValores().total).toFixed(2)} </strong> </span> <span className=' border rounded-5 p-1 text-danger'> <strong className='mx-2' style={{ fontSize: '1.5em' }}> {intervalo}</strong> </span> Minutos a nombre de:
-                    <strong>TICKETSECUADOR S.A.</strong> RUC No. <strong>0993377293001</strong>, a una de las siguientes cuentas:</h5>
+                    <strong>{MARCA.pagos.titular}</strong> RUC No. <strong>{MARCA.pagos.ruc}</strong>, a una de las siguientes cuentas:</h5>
 
                 </div>
                 <div className='d-fex border rounded-5' style={{ width: '90%' }}>
                   <div className='d-flex flex-column  '>
                     <div className='  m-2'>
-                      <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO DE GUAYAQUIL: 18057352 </h4>
+                      <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO DE GUAYAQUIL: {MARCA.pagos.cuentas.guayaquil} </h4>
                     </div>
 
                     <div className='m-2' >
-                      <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PICHINCHA: 2100298093 </h4>
+                      <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PICHINCHA: {MARCA.pagos.cuentas.pichincha} </h4>
                     </div>
                     <div className='m-2 d-none' >
-                      <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PACIFICO: 8069530 </h4>
+                      <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PACIFICO: {MARCA.pagos.cuentas.pacifico} </h4>
                     </div>
                     <div className='m-2 d-none'>
                       <h4 style={{ fontSize: '0.7em' }}>
-                        CUENTA CORRIENTE BANCO PRODUBANCO: 1058194005
+                        CUENTA CORRIENTE BANCO PRODUBANCO: {MARCA.pagos.cuentas.produbanco}
                       </h4>
 
                     </div>

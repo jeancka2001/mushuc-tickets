@@ -6,9 +6,9 @@ import { estadoAvisos, suscribirPush } from "utils/pushNotificaciones"
    se liga el navegador a su cuenta sin mostrar nada. Si lo cierra, vuelve a salir al enviar otro mensaje. */
 
 const TEXTOS = {
-    preguntar: "Activa las notificaciones para avisarte cuando el equipo de T-ickets te responda.",
+    preguntar: "Activa las notificaciones para avisarte cuando el equipo de Mushuc Ticket te responda.",
     bloqueado: "Las notificaciones están bloqueadas: no podremos avisarte cuando el equipo responda. Actívalas tocando el candado junto a la dirección de la página y recárgala.",
-    instalar: "Para avisarte en este iPhone cuando te respondan, toca Compartir y «Agregar a pantalla de inicio», y abre T-ickets desde ese icono.",
+    instalar: "Para avisarte en este iPhone cuando te respondan, toca Compartir y «Agregar a pantalla de inicio», y abre Mushuc Ticket desde ese icono.",
 }
 
 export default function AvisoRespuestas({ sesion, mensajesCliente }) {

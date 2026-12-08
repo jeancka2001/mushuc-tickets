@@ -20,7 +20,7 @@ import routes from "routesub.js"
 //import routes from "routesinicial
 //import image1 from "assets/img/full-screen-image-1.jpg";
 //import image2 from "assets/img/full-screen-image-2.jpg";
-import image3 from "assets/img/logo-final.png";
+import image3 from "assets/marca/mushuc-logo-blanco.png";
 //import image4 from "assets/img/full-screen-image-4.jpg";
 import ToastViews from "views/Components/TOAST/toast";
 import { useEffect, useMemo } from "react";

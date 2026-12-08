@@ -206,7 +206,7 @@ test("muestra la franja azul de marca con el logo, incluso en la pantalla de err
     // estado "cargando", pero afirmarlo junto con el error evita medir el
     // DOM a mitad de un re-render pendiente).
     await screen.findByText("Este link ya expiro")
-    expect(screen.getByAltText("Tickets")).toBeInTheDocument()
+    expect(screen.getByAltText("Mushuc Ticket")).toBeInTheDocument()
 })
 
 test("los botones de zoom cambian el porcentaje mostrado sobre el mapa de asientos", async () => {

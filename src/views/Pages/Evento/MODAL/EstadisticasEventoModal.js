@@ -13,7 +13,7 @@ import CargandoLogo from "views/Components/Loadable/CargandoLogo"
    - Botón para descargar todo en PDF (gráficos + tabla).
    Solo LEE datos: no cambia nada del evento. Las ventas por fecha salen de /Boleteria/ventas_por_fecha (compras pagadas, sin cortesías). */
 
-const COLORES = ["#2e3192", "#f98017", "#1fa97a", "#c0392b", "#8e44ad", "#16a0c2", "#d4a017", "#5d6d7e", "#e84393", "#4c9a2a"]
+const COLORES = ["#6e2ce0", "#ff2e8a", "#1fa97a", "#c0392b", "#8e44ad", "#16a0c2", "#d4a017", "#5d6d7e", "#e84393", "#4c9a2a"]
 const dinero = (n) => `$ ${Number(n || 0).toFixed(2)}`
 
 const claveGrupo = (fecha, agrupar) => {
@@ -29,8 +29,8 @@ const etiquetaGrupo = (clave, agrupar) => {
 
 const Flechas = ({ activa, dir, onClick, titulo }) => (
     <button type="button" className="btn btn-link p-0 border-0 text-decoration-none" style={{ lineHeight: 1 }} onClick={onClick} title={`Ordenar por ${titulo}`}>
-        <span style={{ color: activa && dir === "asc" ? "#f98017" : "#aab1cf" }}>▲</span>
-        <span style={{ color: activa && dir === "desc" ? "#f98017" : "#aab1cf" }}>▼</span>
+        <span style={{ color: activa && dir === "asc" ? "#ff2e8a" : "#aab1cf" }}>▲</span>
+        <span style={{ color: activa && dir === "desc" ? "#ff2e8a" : "#aab1cf" }}>▼</span>
     </button>
 )
 
@@ -209,7 +209,7 @@ export default function EstadisticasEventoModal({ codigoEvento, nombreEvento, on
 
     return (
         <Modal show onHide={onClose} size="xl" centered scrollable>
-            <Modal.Header closeButton closeVariant="white" style={{ background: "linear-gradient(135deg, #1a1e52, #2e3192)", color: "#fff", borderBottom: "none", padding: "14px 20px" }}>
+            <Modal.Header closeButton closeVariant="white" style={{ background: "linear-gradient(135deg, #241146, #6e2ce0)", color: "#fff", borderBottom: "none", padding: "14px 20px" }}>
                 <Modal.Title style={{ color: "#fff", fontSize: "1.15rem", fontWeight: 800, lineHeight: 1.3 }}>
                     Estadísticas · {nombreEvento}
                 </Modal.Title>
@@ -254,7 +254,7 @@ export default function EstadisticasEventoModal({ codigoEvento, nombreEvento, on
 
                         <div className="row g-3 mb-3">
                             {[["Boletos vendidos", totalBoletos], ["Valor de los boletos", dinero(totalValor)], [`Mejor ${agrupar === "dia" ? "día" : agrupar}`, mejor ? `${etiquetaGrupo(mejor.clave, agrupar)} · ${mejor.boletos}` : "—"], [`Promedio por ${agrupar === "dia" ? "día" : agrupar}`, promedio.toFixed(1)]].map(([t, v]) => (
-                                <div className="col-6 col-md-3" key={t}><div className="card h-100"><div className="card-body py-2"><div className="small text-muted">{t}</div><div className="fs-5 fw-bold" style={{ color: "#1a1e52" }}>{v}</div></div></div></div>
+                                <div className="col-6 col-md-3" key={t}><div className="card h-100"><div className="card-body py-2"><div className="small text-muted">{t}</div><div className="fs-5 fw-bold" style={{ color: "#241146" }}>{v}</div></div></div></div>
                             ))}
                         </div>
 
@@ -264,7 +264,7 @@ export default function EstadisticasEventoModal({ codigoEvento, nombreEvento, on
                                     <h6 className="mb-2">Ventas por fecha</h6>
                                     <Chart chartType="ComboChart" {...comun} data={datosFecha}
                                         chartEvents={[{ eventName: "ready", callback: guardarImagen("fecha") }]}
-                                        options={{ legend: { position: "bottom" }, colors: ["#2e3192", "#f98017"], seriesType: "bars", series: { 1: { type: "line", targetAxisIndex: 1, pointSize: 4 } }, bar: { groupWidth: "65%" }, vAxes: { 0: { title: unidad, minValue: 0 }, 1: { title: "Acumulado", minValue: 0 } }, hAxis: { slantedText: serie.length > 14 }, annotations: { textStyle: { fontSize: 10 } }, chartArea: { width: "82%" } }} />
+                                        options={{ legend: { position: "bottom" }, colors: ["#6e2ce0", "#ff2e8a"], seriesType: "bars", series: { 1: { type: "line", targetAxisIndex: 1, pointSize: 4 } }, bar: { groupWidth: "65%" }, vAxes: { 0: { title: unidad, minValue: 0 }, 1: { title: "Acumulado", minValue: 0 } }, hAxis: { slantedText: serie.length > 14 }, annotations: { textStyle: { fontSize: 10 } }, chartArea: { width: "82%" } }} />
                                 </div></div>
 
                                 <div className="row g-3 mb-3">

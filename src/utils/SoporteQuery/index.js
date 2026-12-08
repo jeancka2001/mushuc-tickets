@@ -2,7 +2,7 @@ import axios from "axios"
 import { getUsuario } from "utils/DatosUsuarioLocalStorag"
 
 /* Tickets de soporte (backend MS-LOGIN-BOLETERIA, controller/Soporte.controller.js).
-   Los crea el bot de WhatsApp de Tickets Ecuador; el panel exige sesion (JWT) y la pagina "soporte". */
+   Los crea el bot de WhatsApp de la plataforma; el panel exige sesion (JWT) y la pagina "soporte". */
 
 const BASE = "https://api.t-ickets.com/ms_login/api/v1/soporte"
 

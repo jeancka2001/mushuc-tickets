@@ -1,3 +1,4 @@
+import { MARCA, linkWhatsapp } from "marca";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
 import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
 import { styleswiper, styleswipers } from "./styleswiper.js";
@@ -75,6 +76,7 @@ import { useGetPubicidadQuery } from "StoreRedux/Slicequery/querySlice.js";
 import PaginasView from "./Eventosindex/index.js";
 import EventosPasados from "./EventosPasados.js";
 import NavbarView from "./Navbarindex/index.js";
+import CintaMushuc from "components/CintaMushuc";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
 import { ListarEventosFinalizados } from "utils/EventosQuery/index.js";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
@@ -110,7 +112,7 @@ const ModalFacilitoView = diferido(() => import("views/Components/MODAL/ModalFac
 const ReporteView = diferido(() => import("views/Components/MODAL/Modalreporpago.js"));
 const Inframene = diferido(() => import("views/Components/IFrame/index.js"));
 const ModalFirma = diferido(() => import("views/Components/MODAL/Modalfirma.js"));
-const TRACKING_ID = "G-LJN507B5NX";
+const TRACKING_ID = MARCA.googleAnalytics;
 const IndexFlas = () => {
   useEffect(() => { ReactGA.initialize(TRACKING_ID); }, []);
   let usedispatch = useDispatch();
@@ -1082,7 +1084,7 @@ const IndexFlas = () => {
 
   const [visible, setVisible] = React.useState(false)
   function abrirNuevoTab() {
-    var win = window.open('https://api.whatsapp.com/send?phone=593999070572&text=Quiero%20informaci%C3%B3n%20', '_blank');
+    var win = window.open(linkWhatsapp('Quiero información'), '_blank');
     win.focus();
   }
 
@@ -1303,6 +1305,8 @@ const IndexFlas = () => {
             </div>
           </div>
         </div> : ""}
+      {/* cinta turquesa de Mushuc Ticket bajo el banner */}
+      {seleccion == "" ? <CintaMushuc /> : ""}
       {/* eventos */}
       {seleccion == "" ?
         <div className="container-fluid buscador-hero-wrap">
@@ -1449,7 +1453,7 @@ const IndexFlas = () => {
                                       <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div className=" ">
-                                        {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (<p className="" style={{ fontSize: '1.0em', }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. TICKETSECUADOR S.A. actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
+                                        {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (<p className="" style={{ fontSize: '1.0em', }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. MUSHUC TICKET actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
                                         )} </div>
                                     </div>
                                   </div>
@@ -1493,7 +1497,7 @@ const IndexFlas = () => {
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div className="">
                                         {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (
-                                          <p className="" style={{ fontSize: '1.0em' }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. TICKETSECUADOR S.A. actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
+                                          <p className="" style={{ fontSize: '1.0em' }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. MUSHUC TICKET actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
                                         )}
                                       </div>
                                     </div>
@@ -1874,7 +1878,7 @@ const IndexFlas = () => {
                 <div className="row mx-auto bg-gradient d-flex justify-content-center px-0 ">
                   <div className="col-12  border-bottom border-3 border-dark-sm mb-3">
                     <h4 className="text-capitalize font-weight-bolds">
-                      <b className=""> Eventos Pasados</b>
+                      <b className="">Eventos <em className="mk-acento">pasados</em></b>
                     </h4>
                   </div>
                   <EventosPasados eventos={final} />

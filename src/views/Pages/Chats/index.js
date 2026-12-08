@@ -29,7 +29,7 @@ const FILTROS = [
     { valor: "cerrados", texto: "Cerrados" },
 ]
 const RAPIDAS = [
-    "Hola, soy del equipo de soporte de T-ickets. ¿En qué te puedo ayudar?",
+    "Hola, soy del equipo de soporte de Mushuc Ticket. ¿En qué te puedo ayudar?",
     "Ya estamos revisando tu caso, te aviso por aquí en un momento.",
     "¿Me confirmas tu número de cédula para revisar tu compra?",
     "¡Listo! Ya quedó solucionado. ¿Necesitas algo más?",
@@ -97,8 +97,8 @@ function NuevoChat({ abierto, onCerrar, onCreado }) {
                             {resultados && !buscando && resultados.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ py: 2, textAlign: "center" }}>No se encontró a nadie con esos datos.</Typography>}
                             {(resultados || []).map((c) => (
                                 <Box key={c.id} onClick={() => setElegido(c)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setElegido(c) }}
-                                    sx={{ display: "flex", gap: 1.25, alignItems: "center", p: 1, borderRadius: 2, cursor: "pointer", "&:hover": { bgcolor: "rgba(46,49,146,0.06)" } }}>
-                                    <Avatar sx={{ bgcolor: "#311c7c", width: 36, height: 36, fontSize: "0.8rem" }}>{iniciales(c.nombre)}</Avatar>
+                                    sx={{ display: "flex", gap: 1.25, alignItems: "center", p: 1, borderRadius: 2, cursor: "pointer", "&:hover": { bgcolor: "rgba(110, 44, 224,0.06)" } }}>
+                                    <Avatar sx={{ bgcolor: "#391f6f", width: 36, height: 36, fontSize: "0.8rem" }}>{iniciales(c.nombre)}</Avatar>
                                     <Box sx={{ minWidth: 0, flex: 1 }}>
                                         <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{c.nombre || "Sin nombre"}</Typography>
                                         <Typography variant="caption" color="text.secondary" noWrap component="div">{[c.cedula, c.email, c.telefono].filter(Boolean).join(" · ")}</Typography>
@@ -111,7 +111,7 @@ function NuevoChat({ abierto, onCerrar, onCreado }) {
                 ) : (
                     <>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1, borderRadius: 2, bgcolor: "#f4f6fb", mb: 1.5 }}>
-                            <Avatar sx={{ bgcolor: "#311c7c", width: 36, height: 36, fontSize: "0.8rem" }}>{iniciales(elegido.nombre)}</Avatar>
+                            <Avatar sx={{ bgcolor: "#391f6f", width: 36, height: 36, fontSize: "0.8rem" }}>{iniciales(elegido.nombre)}</Avatar>
                             <Box sx={{ minWidth: 0, flex: 1 }}>
                                 <Typography variant="body2" noWrap sx={{ fontWeight: 700 }}>{elegido.nombre}</Typography>
                                 <Typography variant="caption" color="text.secondary" noWrap component="div">{[elegido.cedula, elegido.email, elegido.telefono].filter(Boolean).join(" · ")}</Typography>
@@ -301,7 +301,7 @@ export default function Chats() {
                     {FILTROS.map((f) => (
                         <Chip key={f.valor} size="small" clickable color={filtro === f.valor ? "primary" : "default"} variant={filtro === f.valor ? "filled" : "outlined"}
                             label={`${f.texto} · ${conteos[f.valor] ?? 0}`} onClick={() => setFiltro(f.valor)}
-                            sx={f.valor === "sin_responder" && (conteos.sin_responder || 0) > 0 && filtro !== f.valor ? { borderColor: "#f98017", color: "#c25e00", fontWeight: 700 } : undefined} />
+                            sx={f.valor === "sin_responder" && (conteos.sin_responder || 0) > 0 && filtro !== f.valor ? { borderColor: "#ff2e8a", color: "#c25e00", fontWeight: 700 } : undefined} />
                     ))}
                 </Box>
             </Box>
@@ -313,11 +313,11 @@ export default function Chats() {
                     <Box key={c.id} onClick={() => abrirChat(c.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") abrirChat(c.id) }}
                         sx={{
                             display: "flex", gap: 1.25, px: 1.5, py: 1.25, cursor: "pointer", borderBottom: "1px solid", borderColor: "divider",
-                            bgcolor: c.id === chatId ? "rgba(46,49,146,0.08)" : c.esperando_equipo ? "rgba(249,128,23,0.07)" : "transparent",
-                            borderLeft: "4px solid", borderLeftColor: c.esperando_equipo ? "#f98017" : "transparent", "&:hover": { bgcolor: "rgba(46,49,146,0.06)" },
+                            bgcolor: c.id === chatId ? "rgba(110, 44, 224,0.08)" : c.esperando_equipo ? "rgba(255, 46, 138,0.07)" : "transparent",
+                            borderLeft: "4px solid", borderLeftColor: c.esperando_equipo ? "#ff2e8a" : "transparent", "&:hover": { bgcolor: "rgba(110, 44, 224,0.06)" },
                         }}>
                         <Badge color="warning" variant="dot" invisible={!c.esperando_equipo} overlap="circular">
-                            <Avatar sx={{ bgcolor: "#311c7c", width: 40, height: 40, fontSize: "0.9rem", fontWeight: 700 }}>{iniciales(c.nombre)}</Avatar>
+                            <Avatar sx={{ bgcolor: "#391f6f", width: 40, height: 40, fontSize: "0.9rem", fontWeight: 700 }}>{iniciales(c.nombre)}</Avatar>
                         </Badge>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1 }}>
@@ -344,14 +344,14 @@ export default function Chats() {
             {!chatId ? (
                 <Box sx={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: "text.secondary", p: 3, textAlign: "center" }}>
                     <Typography sx={{ fontSize: 46, lineHeight: 1 }}>💬</Typography>
-                    <Typography variant="h6" sx={{ mt: 1, fontWeight: 800, color: "#311c7c" }}>Elige un chat</Typography>
+                    <Typography variant="h6" sx={{ mt: 1, fontWeight: 800, color: "#391f6f" }}>Elige un chat</Typography>
                     <Typography variant="body2">Aquí conversas con el cliente en vivo. Quien responde queda como responsable del chat.</Typography>
                 </Box>
             ) : (
                 <>
                     <Box sx={{ bgcolor: "background.paper", px: 1.5, py: 1.25, borderBottom: "1px solid", borderColor: "divider", display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
                         {movil && <IconButton onClick={volver} aria-label="Volver a la lista" size="small"><ArrowBackIcon /></IconButton>}
-                        <Avatar sx={{ bgcolor: "#311c7c", width: 38, height: 38, fontSize: "0.85rem", fontWeight: 700 }}>{iniciales(conv?.nombre)}</Avatar>
+                        <Avatar sx={{ bgcolor: "#391f6f", width: 38, height: 38, fontSize: "0.85rem", fontWeight: 700 }}>{iniciales(conv?.nombre)}</Avatar>
                         <Box sx={{ minWidth: 0, flex: 1 }}>
                             <Typography sx={{ fontWeight: 800, lineHeight: 1.2 }} noWrap>{conv?.nombre || "Cargando…"}</Typography>
                             <Typography variant="caption" color="text.secondary" noWrap component="div">
@@ -380,9 +380,9 @@ export default function Chats() {
                         ) : (
                             <Box key={`${m.de}-${m.id}`} sx={{
                                 alignSelf: m.de === "equipo" ? "flex-end" : "flex-start", maxWidth: "82%", px: 1.5, pt: 0.75, pb: 0.5, borderRadius: 3, boxShadow: "0 1px 2px rgba(15,18,53,.1)", opacity: m.pendiente ? 0.6 : 1,
-                                ...(m.de === "equipo" ? { color: "#fff", backgroundImage: "linear-gradient(135deg,#2e3192,#311c7c)", borderBottomRightRadius: 6 } : { bgcolor: "#fff", color: "#1c2140", borderBottomLeftRadius: 6 }),
+                                ...(m.de === "equipo" ? { color: "#fff", backgroundImage: "linear-gradient(135deg,#6e2ce0,#391f6f)", borderBottomRightRadius: 6 } : { bgcolor: "#fff", color: "#1c2140", borderBottomLeftRadius: 6 }),
                             }}>
-                                <Typography variant="caption" sx={{ fontWeight: 800, color: m.de === "equipo" ? "#ffd9a8" : "#f98017", display: "block" }}>{m.de === "equipo" ? m.autor : m.autor || "Cliente"}</Typography>
+                                <Typography variant="caption" sx={{ fontWeight: 800, color: m.de === "equipo" ? "#ffd9a8" : "#ff2e8a", display: "block" }}>{m.de === "equipo" ? m.autor : m.autor || "Cliente"}</Typography>
                                 {m.imagen && <Box component="img" src={m.imagen} alt="Imagen" loading="lazy" onClick={() => setAmpliada(m.imagen)} sx={{ display: "block", maxWidth: "100%", maxHeight: 260, borderRadius: 2, my: 0.5, cursor: "zoom-in", objectFit: "cover" }} />}
                                 {m.texto ? <Typography variant="body2" sx={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{m.texto}</Typography> : null}
                                 <Typography variant="caption" sx={{ display: "block", textAlign: "right", opacity: 0.7, fontSize: "0.68rem" }}>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</Typography>
@@ -421,7 +421,7 @@ export default function Chats() {
         <Box sx={{ p: { xs: 1, md: 2 } }}>
             <Box sx={{
                 display: "grid", gridTemplateColumns: lugarVista === "ambos" ? "360px minmax(0, 1fr)" : "minmax(0, 1fr)", height: { xs: "calc(100vh - 120px)", md: "calc(100vh - 130px)" }, minHeight: 480,
-                borderRadius: 4, boxShadow: "0 8px 28px rgba(31,17,86,0.12)", overflow: "hidden", border: "1px solid", borderColor: "divider",
+                borderRadius: 4, boxShadow: "0 8px 28px rgba(36, 17, 70,0.12)", overflow: "hidden", border: "1px solid", borderColor: "divider",
             }}>
                 {lugarVista !== "chat" && panelLista}
                 {lugarVista !== "lista" && panelChat}

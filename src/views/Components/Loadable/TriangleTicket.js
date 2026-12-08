@@ -1,6 +1,6 @@
-import logo from "assets/img/marca-carga.png"
+import logo from "assets/marca/mushuc-circulo.png"
 
-/* Indicador de carga con forma de ticket (el ícono de T-ickets), en lugar del triángulo verde de react-loader-spinner.
+/* Indicador de carga con forma de ticket (el sello de Mushuc Ticket), en lugar del triángulo verde de react-loader-spinner.
    Recibe las mismas propiedades que <Triangle> (height, width, visible, ariaLabel, wrapperStyle, wrapperClass) para poder cambiar solo la línea de import.
    Estilos: assets/css/premium-avisos.css (.tk-ticket-loader). */
 export function Triangle({ height = 80, width, visible = true, ariaLabel = "Cargando", wrapperStyle, wrapperClass }) {

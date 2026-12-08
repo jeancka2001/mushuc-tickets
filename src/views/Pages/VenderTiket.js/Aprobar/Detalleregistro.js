@@ -123,8 +123,8 @@ export default function DetalleCompraView() {
         };
         var doc = new jsPDF(opciones)
         doc.setFontSize(7);
-        doc.text(12, 3, 'T-ICKETS (TICKETSECUADOR S.A.)');
-        doc.text(20, 12, 'RUC 0993377293001');
+        doc.text(12, 3, 'MUSHUC TICKET');
+        doc.text(20, 12, 'RUC 0999999999001');
         doc.text(15, 15, 'Edifico City Officce Oficina 310');
         doc.text(3, 18, 'Fecha:' + result2);
         doc.text(3, 21, '*******************************************************************');
@@ -1898,12 +1898,12 @@ export default function DetalleCompraView() {
                                                 <div className="invoice-from">
                                                     <small>De</small>
                                                     <div className="m-t-5 m-b-5">
-                                                        <strong className="text-inverse">COMNET - SPEED - T-ICKETS  (TICKETSECUADORS.A)</strong>
+                                                        <strong className="text-inverse">MUSHUC TICKET</strong>
                                                         <small>
                                                             <br></br>
                                                             Edificio City Officce Oficina 301 <br></br>
                                                             Indentificación: 092782129001<br></br>
-                                                            Teléfono: 0980850287 / 042599100<br></br>
+                                                            Teléfono: 0999999999 / 022999999<br></br>
                                                         </small>
                                                     </div>
                                                 </div>
@@ -2312,11 +2312,11 @@ export default function DetalleCompraView() {
                                         <div className="d-flex justify-content-center align-items-center pb-2">
                                             <a className=' nav-link  px-0 mx-1  nav-icons  text-black' >
                                                 <i className="bi bi-phone"></i>
-                                                <span className=" " style={{ fontFamily: '', }} > T:0980850287 / 042599100 </span>
+                                                <span className=" " style={{ fontFamily: '', }} > T:0999999999 / 022999999 </span>
                                             </a><div> </div>
                                             <a className=' nav-link  px-0  mx-1 nav-icons  text-black' >
                                                 <i className="bi bi-envelope"></i>
-                                                <span className=" " style={{ fontFamily: '', }} > facturacion@comnet.ec </span>
+                                                <span className=" " style={{ fontFamily: '', }} > facturacion@mushucticket.com </span>
                                             </a>
                                         </div>
 

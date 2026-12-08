@@ -5,12 +5,12 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 
 self.addEventListener("push", (event) => {
   let datos = {};
-  try { datos = event.data ? event.data.json() : {}; } catch (_e) { datos = { title: "T-ickets", body: event.data ? event.data.text() : "" }; }
-  const titulo = datos.title || "T-ickets";
+  try { datos = event.data ? event.data.json() : {}; } catch (_e) { datos = { title: "Mushuc Ticket", body: event.data ? event.data.text() : "" }; }
+  const titulo = datos.title || "Mushuc Ticket";
   event.waitUntil(self.registration.showNotification(titulo, {
     body: datos.body || "",
-    icon: "/iso-t-ickets.png",
-    badge: "/iso-t-ickets.png",
+    icon: "/mushuc-icono-192.png",
+    badge: "/mushuc-icono-192.png",
     tag: datos.tag || undefined,
     data: { url: datos.url || "/" },
   }));

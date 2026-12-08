@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import React, { useEffect, useState } from 'react';
 import { Modal, Container } from 'react-bootstrap';
 import { Salircliente } from 'utils/constantes';
@@ -150,21 +151,21 @@ const Reporte = (props) => {
                             <div className='d-flex px-0'>
 
                                 <h5 className="modal-title pb-3 px-0 text-center " style={{ fontSize: '0.7em' }}>Para completar la compra, deberá transferir el valor total  a nombre de:
-                                    <strong>TICKETSECUADOR S.A.</strong>   RUC No. <strong>0993377293001</strong>, a una de las siguientes cuentas:</h5>
+                                    <strong>{MARCA.pagos.titular}</strong>   RUC No. <strong>{MARCA.pagos.ruc}</strong>, a una de las siguientes cuentas:</h5>
 
                             </div>
                             <div className='d-fex border rounded-5' style={{ width: '90%' }}>
                                 <div className='d-flex flex-column  '>
                                     <div className='  m-2'>
-                                        <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO DE GUAYAQUIL: 18057352 </h4>
+                                        <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO DE GUAYAQUIL: {MARCA.pagos.cuentas.guayaquil} </h4>
                                     </div>
 
                                     <div className='m-2' >
-                                        <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PICHINCHA: 20100106995 </h4>
+                                        <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PICHINCHA: {MARCA.pagos.cuentas.pichincha} </h4>
                                     </div>
                                     {/* <div className='m-2'>
                                         <h4 style={{ fontSize: '0.7em' }}>
-                                            CUENTA CORRIENTE BANCO PRODUBANCO: 1058194005
+                                            CUENTA CORRIENTE BANCO PRODUBANCO: {MARCA.pagos.cuentas.produbanco}
                                         </h4>
 
                                     </div> */}

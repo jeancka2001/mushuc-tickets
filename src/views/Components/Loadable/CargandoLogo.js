@@ -1,6 +1,6 @@
-import logo from "assets/img/marca-carga.png"
+import logo from "assets/marca/mushuc-circulo.png"
 
-/* Pantalla / bloque de carga con el logo de T-ickets (PNG con fondo transparente). Solo aspecto: no hace ninguna llamada.
+/* Pantalla / bloque de carga con el logo de Mushuc Ticket (PNG con fondo transparente). Solo aspecto: no hace ninguna llamada.
    pagina = true -> cubre la pantalla con un velo suave (para cargas de página completa); false -> un bloque centrado dentro del contenido. */
 export default function CargandoLogo({ pagina = false, texto = "Cargando" }) {
     return (

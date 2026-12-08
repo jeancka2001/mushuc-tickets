@@ -198,7 +198,7 @@ function Bingo_tablas(props) {
                                     <div className=' d-flex flex-row justify-content-end align-items-center   text-white  px-3 py-3' style={{
                                         height: "60px",
                                         display: "grid",
-                                        backgroundColor: "#2e3192",
+                                        backgroundColor: "#6e2ce0",
                                         position: "relative"
                                     }} >
                                         <p className=' d-flex align-items-center fw-bold grid-item' style={{
@@ -207,14 +207,14 @@ function Bingo_tablas(props) {
                                             marginTop: "auto",
                                             marginBottom: "auto"
 
-                                        }}>RUC 0923980742001 <img src='/img/ruc.png' style={{ height: "20px" }} className='' /> </p>
+                                        }}>RUC 0999999999001 <img src='/img/ruc.png' style={{ height: "20px" }} className='' /> </p>
                                         <p className=' d-flex align-items-center px-2 fw-bold grid-item' style={{
                                             fontSize: "0.7em",
 
                                             marginTop: "auto",
                                             marginBottom: "auto"
 
-                                        }}>www.tickets.com.ec <img src='/img/web.png' style={{ height: "20px" }} className='' /> </p>
+                                        }}>www.mushucticket.com <img src='/img/web.png' style={{ height: "20px" }} className='' /> </p>
                                         <p className=' d-flex align-items-center fw-bold grid-item' style={{
                                             fontSize: "0.7em",
 
@@ -235,7 +235,7 @@ function Bingo_tablas(props) {
                                             <div className='col-8 col-lg-6  pr-0 ' style={{
                                                 paddingLeft: "10%"
                                             }}>
-                                                <img src='/img/ticket.png' className=' rounded-circle border-ticket' style={{
+                                                <img src='/img/mushuc-circulo.png' className=' rounded-circle border-ticket' style={{
                                                     height: "120px",
                                                     position: "absolute",
                                                     zIndex: "2",
@@ -243,7 +243,7 @@ function Bingo_tablas(props) {
                                                 }}
                                                 />
                                                 <div className='align-items-center text-white pl-5 pr-1' style={{
-                                                    backgroundColor: "#2e3192",
+                                                    backgroundColor: "#6e2ce0",
                                                     borderTopRightRadius: "10px",
                                                     borderBottomRightRadius: "10px",
                                                     paddingTop: 5,
@@ -259,14 +259,14 @@ function Bingo_tablas(props) {
                                             }}>
                                                 <div className='d-flex justify-content-center align-items-center px-5 pr-0' style={{
                                                     backgroundColor: "#fff",
-                                                    color: "#f75800",
+                                                    color: "#ff2e8a",
                                                     borderTopLeftRadius: "10px",
                                                     borderBottomLeftRadius: "10px",
                                                     paddingTop: 5,
                                                     marginRight: "-5px",
                                                     paddingLeft: "15px",
                                                     position: "absolute"
-                                                }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#f75800" }}>0999070572 </h3></div>
+                                                }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#ff2e8a" }}>0999999999 </h3></div>
                                             </div>
                                         </div>
                                     </div>
@@ -278,7 +278,7 @@ function Bingo_tablas(props) {
                                                 <p className=' text-secondary fw-bold text-uppercase' style={{ fontSize: "1em" }}> Fecha: 2024-01-31</p>
                                                 <p className=' text-secondary fw-bold text-uppercase px-4' style={{ fontSize: "1em" }}> Premios: ARRIZOS 5PRO</p>
                                             </div>
-                                            <p className=' text-secondary fw-bold text-uppercase px-4' style={{ fontSize: "1em" }}> Lugar: Transmisión en Vivo-Facebook @tickets.com.ec</p>
+                                            <p className=' text-secondary fw-bold text-uppercase px-4' style={{ fontSize: "1em" }}> Lugar: Transmisión en Vivo-Facebook @mushucticket</p>
                                         </div>
                                         <div className="col-12 px-lg-5    eventos ">
                                             <img id='imagenContainer' src={data.imagenConcierto} style={{

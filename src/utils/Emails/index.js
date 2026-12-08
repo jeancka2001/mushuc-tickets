@@ -22,7 +22,7 @@ export const Emailcontec = async (parms) => {
 }
 /**
      * {
-    "phone": "593984040380@s.whatsapp.net",
+    "phone": "593999999999@s.whatsapp.net",
     "message": "prueba",
     "link": ""
 }

@@ -61,7 +61,7 @@ export default function WhastappWiev() {
             usedispacth(
                 setToastes({
                     show: true,
-                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593999070572',
+                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593999999999',
                     color: 'bg-warning',
                     estado: 'Hubo un error'
                 }))
@@ -155,7 +155,7 @@ export default function WhastappWiev() {
             usedispacth(
                 setToastes({
                     show: true,
-                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593999070572',
+                    message: 'La imagen no se pudo leer Comuníquese con un accesor al número +593999999999',
                     color: 'bg-warning',
                     estado: 'Hubo un error'
                 }))

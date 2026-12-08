@@ -1,3 +1,4 @@
+import { MARCA } from "marca";
 import React, { useEffect, useState } from 'react';
 import { Modal } from "react-bootstrap";
 import { Salircliente } from 'utils/constantes';
@@ -18,7 +19,7 @@ import ReactGA from 'react-ga4';
 let { atencion } = bancos
 const ModalEfectivofACILITO = (props) => {
 
-  const TRACKING_ID = "G-LJN507B5NX";
+  const TRACKING_ID = MARCA.googleAnalytics;
   ReactGA.initialize(TRACKING_ID);
   const { intervalo, detener, detenervelocidad } = props;
   const {

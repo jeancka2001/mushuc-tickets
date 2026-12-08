@@ -8,7 +8,7 @@
 }
 .nv-muneco svg { width: 100%; height: 100%; display: block; overflow: visible; filter: drop-shadow(0 2px 3px rgba(20, 30, 70, .35)); }
 .nv-muneco:hover { animation: nv-saludo .6s ease-in-out; }
-.nv-muneco:focus-visible { outline: 3px solid #f98017; outline-offset: 2px; border-radius: 12px; }
+.nv-muneco:focus-visible { outline: 3px solid #ff2e8a; outline-offset: 2px; border-radius: 12px; }
 .nv-muneco--aplasta { animation: none; transform: scale(1.12, .55); transition: transform .12s ease-in; }
 
 @keyframes nv-aparece { from { transform: scale(0) translateY(20px); opacity: 0; } to { transform: scale(1); opacity: 1; } }

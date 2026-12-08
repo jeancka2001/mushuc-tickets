@@ -251,8 +251,8 @@ export default function DiseñoViwpdf() {
                         >
                             <span style={{
                                 fontSize: 10
-                            }} >  Promotor:carlos Tapias Loor T-SHOWS S.A. Ruc: 092398074200. Direccion Guayaquil Km.8 1/2 Via a Daule MZ 8 Villa 20 Autorización SRI. 000000 Fecha de Solicitud: 000000000 Generado Por: TICKETSECUADOR S.A RUC 0923980742001
-                                Direccion:Guayaquil Edificio CityOficce Piso 3 Oficina 302. Contribuyente Regimen Rimpepoppular
+                            }} >  Promotor: NOMBRE DEL PROMOTOR Ruc: 0999999999001. Dirección: Complejo Mushuc Runa, Panamericana Sur km 12 Autorización SRI. 000000 Fecha de Solicitud: 000000000 Generado Por: MUSHUC TICKET RUC 0999999999001
+                                Dirección: Vía Ambato–Riobamba. Contribuyente Regimen Rimpepoppular
                             </span>
                         </div>
 

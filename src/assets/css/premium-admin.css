@@ -6,11 +6,11 @@
    ===================================================================================================================== */
 
 .wrapper {
-  --tk-navy: #1a1e52;
-  --tk-navy-2: #2e3192;
+  --tk-navy: #241146;
+  --tk-navy-2: #6e2ce0;
   --tk-navy-deep: #0f1235;
-  --tk-orange: #f98017;
-  --tk-orange-soft: rgba(249, 128, 23, 0.16);
+  --tk-orange: #ff2e8a;
+  --tk-orange-soft: rgba(255, 46, 138, 0.16);
   --tk-bg: #f4f6fb;
   --tk-line: #e4e8f3;
   --tk-text: #1c2140;
@@ -38,7 +38,7 @@
 .wrapper .sidebar .logo { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
 .wrapper .sidebar .logo .logo-img img { filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.35)); }
 .wrapper .sidebar .user { border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
-.wrapper .sidebar .user .photo { border: 2px solid var(--tk-orange); box-shadow: 0 0 0 3px rgba(249, 128, 23, 0.18); }
+.wrapper .sidebar .user .photo { border: 2px solid var(--tk-orange); box-shadow: 0 0 0 3px rgba(255, 46, 138, 0.18); }
 .wrapper .sidebar .user .info > a { font-weight: 600; letter-spacing: 0.01em; }
 
 .wrapper .sidebar .nav li > a {
@@ -51,9 +51,9 @@
 .wrapper .sidebar .nav li:hover:not(.active) > a,
 .wrapper .sidebar .nav li .nav-link:hover { background: rgba(255, 255, 255, 0.09); }
 .wrapper .sidebar .nav li.active > a {
-  background: linear-gradient(135deg, rgba(249, 128, 23, 0.95), rgba(244, 98, 34, 0.92)) !important;
+  background: linear-gradient(135deg, rgba(255, 46, 138, 0.95), rgba(232, 24, 122, 0.92)) !important;
   color: #fff !important;
-  box-shadow: 0 8px 18px rgba(249, 128, 23, 0.35);
+  box-shadow: 0 8px 18px rgba(255, 46, 138, 0.35);
 }
 .wrapper .sidebar .nav li.active > a i,
 .wrapper .sidebar .nav li.active > a p,
@@ -97,7 +97,7 @@
   padding-left: 16px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
-.wrapper .main-panel .navbar input:focus { outline: none; border-color: var(--tk-navy-2) !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(46, 49, 146, 0.12); }
+.wrapper .main-panel .navbar input:focus { outline: none; border-color: var(--tk-navy-2) !important; background: #fff !important; box-shadow: 0 0 0 3px rgba(110, 44, 224, 0.12); }
 .wrapper .main-panel .navbar input::placeholder { color: #9aa3c2; }
 .wrapper .main-panel .navbar .btn.btn-default {
   border: 1px solid var(--tk-line) !important;
@@ -141,7 +141,7 @@
 .wrapper .main-panel .form-control,
 .wrapper .main-panel .form-select { border-radius: 10px; border-color: var(--tk-line); transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 .wrapper .main-panel .form-control:focus,
-.wrapper .main-panel .form-select:focus { border-color: var(--tk-navy-2); box-shadow: 0 0 0 3px rgba(46, 49, 146, 0.12); }
+.wrapper .main-panel .form-select:focus { border-color: var(--tk-navy-2); box-shadow: 0 0 0 3px rgba(110, 44, 224, 0.12); }
 .wrapper .main-panel .MuiOutlinedInput-root { border-radius: 10px; background: #fff; }
 .wrapper .main-panel .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--tk-navy-2); border-width: 1.5px; }
 
@@ -159,15 +159,15 @@
   text-transform: uppercase;
   border-bottom: 1px solid var(--tk-line);
 }
-.wrapper .main-panel .MuiTableBody-root .MuiTableRow-root:hover { background-color: rgba(46, 49, 146, 0.05); }
+.wrapper .main-panel .MuiTableBody-root .MuiTableRow-root:hover { background-color: rgba(110, 44, 224, 0.05); }
 .wrapper .main-panel .MuiTableCell-root { border-bottom-color: #eef0f8; }
 .wrapper .main-panel .MuiTablePagination-root { color: var(--tk-muted); }
 .wrapper .main-panel .table > thead > tr > th { background: #f1f3fb; color: var(--tk-navy); font-weight: 700; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; border-bottom: 1px solid var(--tk-line); }
 .wrapper .main-panel .table-striped > tbody > tr:nth-of-type(odd) > * { background-color: #fafbff; }
-.wrapper .main-panel .table-hover > tbody > tr:hover > * { background-color: rgba(46, 49, 146, 0.06); }
+.wrapper .main-panel .table-hover > tbody > tr:hover > * { background-color: rgba(110, 44, 224, 0.06); }
 
 /* ---------- Pestañas ---------- */
-.wrapper .main-panel .MuiTabs-indicator { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--tk-orange), #f46222); }
+.wrapper .main-panel .MuiTabs-indicator { height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--tk-orange), #e8187a); }
 .wrapper .main-panel .MuiTab-root { text-transform: none; font-weight: 700; letter-spacing: 0.01em; color: var(--tk-muted); }
 .wrapper .main-panel .MuiTab-root.Mui-selected { color: var(--tk-navy); }
 .wrapper .main-panel .nav-tabs { border-bottom: 1px solid var(--tk-line); }
@@ -180,7 +180,7 @@
 .wrapper .main-panel .badge { border-radius: 999px; font-weight: 700; letter-spacing: 0.02em; }
 .wrapper .main-panel .MuiAlert-root { border-radius: 12px; }
 .MuiDialog-paper { border-radius: 18px !important; box-shadow: 0 24px 60px rgba(15, 18, 53, 0.28) !important; }
-.MuiDialogTitle-root { color: #1a1e52; font-weight: 800 !important; }
+.MuiDialogTitle-root { color: #241146; font-weight: 800 !important; }
 .modal-content { border: none; border-radius: 18px; box-shadow: 0 24px 60px rgba(15, 18, 53, 0.28); overflow: hidden; }
 .modal-header { border-bottom: 1px solid #e4e8f3; }
 .modal-footer { border-top: 1px solid #e4e8f3; }
@@ -193,10 +193,10 @@
 .wrapper .main-panel .table-responsive::-webkit-scrollbar-thumb,
 .wrapper .main-panel .MuiTableContainer-root::-webkit-scrollbar-thumb { background: #c3c9e0; border-radius: 8px; }
 
-/* ---------- Pantallas de carga: logo de T-ickets (fondo transparente) ---------- */
+/* ---------- Pantallas de carga: logo de Mushuc Ticket (fondo transparente) ---------- */
 @keyframes tk-latido {
-  0%, 100% { transform: scale(1); opacity: 0.92; filter: drop-shadow(0 6px 14px rgba(46, 49, 146, 0.25)); }
-  50% { transform: scale(1.09); opacity: 1; filter: drop-shadow(0 10px 22px rgba(249, 128, 23, 0.38)); }
+  0%, 100% { transform: scale(1); opacity: 0.92; filter: drop-shadow(0 6px 14px rgba(110, 44, 224, 0.25)); }
+  50% { transform: scale(1.09); opacity: 1; filter: drop-shadow(0 10px 22px rgba(255, 46, 138, 0.38)); }
 }
 @keyframes tk-anillo { to { transform: rotate(360deg); } }
 
@@ -207,7 +207,7 @@
 .tk-cargando-logo img { width: 70px; height: 70px; object-fit: contain; border-radius: 50%; background: transparent; animation: tk-latido 1.5s ease-in-out infinite; }
 .tk-cargando-logo::before {
   content: ""; position: absolute; inset: 0; border-radius: 50%;
-  border: 3px solid rgba(46, 49, 146, 0.12); border-top-color: var(--tk-orange, #f98017);
+  border: 3px solid rgba(110, 44, 224, 0.12); border-top-color: var(--tk-orange, #ff2e8a);
   animation: tk-anillo 0.95s linear infinite;
 }
 .tk-cargando-texto { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; color: #6b7599; text-transform: uppercase; }
@@ -219,7 +219,7 @@
   position: relative;
   width: 64px !important;
   height: 64px !important;
-  background: url("../img/marca-carga.png") center / 78% no-repeat;
+  background: url("../marca/mushuc-circulo.png") center / 78% no-repeat;
   animation: tk-latido 1.5s ease-in-out infinite !important;
 }
 .wrapper .MuiCircularProgress-root[style*="width: 40px"] > svg { display: none; }

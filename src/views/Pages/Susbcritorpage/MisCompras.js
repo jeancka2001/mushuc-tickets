@@ -96,7 +96,7 @@ function DetalleCompra({ id, cliente, onCerrar }) {
                         )}
                         {compra.entradas_lista.map((t, k) => (
                             <Box key={t.id} sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1, my: 0.75, borderRadius: 2, bgcolor: "#f4f6fb" }}>
-                                <ConfirmationNumberOutlinedIcon sx={{ color: "#311c7c" }} />
+                                <ConfirmationNumberOutlinedIcon sx={{ color: "#391f6f" }} />
                                 <Box sx={{ minWidth: 0, flex: 1 }}>
                                     <Typography variant="body2" sx={{ fontWeight: 700 }} noWrap>{t.localidad || "Entrada"}{t.asiento ? ` · ${t.asiento}` : ""}</Typography>
                                     <Typography variant="caption" color="text.secondary">Entrada {k + 1}{t.valor ? ` · ${dinero(t.valor)}` : ""}</Typography>
@@ -153,7 +153,7 @@ export default function MisCompras() {
         <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "repeat(2, 1fr)", xl: "repeat(3, 1fr)" }, py: 1 }}>
             {lista.map((c) => (
                 <Box key={c.id} onClick={() => setAbierta(c.id)} role="button" tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setAbierta(c.id) }}
-                    sx={{ p: 2, borderRadius: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: "0 2px 10px rgba(31,17,86,.06)", cursor: "pointer", transition: "box-shadow .15s, transform .15s", "&:hover": { boxShadow: "0 8px 22px rgba(31,17,86,.14)", transform: "translateY(-1px)" } }}>
+                    sx={{ p: 2, borderRadius: 3, bgcolor: "background.paper", border: "1px solid", borderColor: "divider", boxShadow: "0 2px 10px rgba(36, 17, 70,.06)", cursor: "pointer", transition: "box-shadow .15s, transform .15s", "&:hover": { boxShadow: "0 8px 22px rgba(36, 17, 70,.14)", transform: "translateY(-1px)" } }}>
                     <Box sx={{ display: "flex", justifyContent: "space-between", gap: 1, alignItems: "flex-start" }}>
                         <Typography sx={{ fontWeight: 800, lineHeight: 1.25 }}>{c.evento || "Compra"}</Typography>
                         <Chip size="small" label={c.estado.titulo} color={TONO[c.estado.tono] || "default"} sx={{ flex: "0 0 auto" }} />
@@ -163,7 +163,7 @@ export default function MisCompras() {
                     </Typography>
                     <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", mt: 1.25 }}>
                         <Typography variant="caption" color="text.secondary">#{c.id} · {fecha(c.fecha)} · {c.metodo.nombre}</Typography>
-                        <Typography sx={{ fontWeight: 800, color: "#311c7c" }}>{c.cortesia ? "Cortesía" : dinero(c.total)}</Typography>
+                        <Typography sx={{ fontWeight: 800, color: "#391f6f" }}>{c.cortesia ? "Cortesía" : dinero(c.total)}</Typography>
                     </Box>
                 </Box>
             ))}
