@@ -170,6 +170,7 @@ var routes = [
     path: "/qr-viewer",
     layout: "/admin",
     name: "QR Viewer",
+    oculta: true, // Mushuc Ticket: no se muestra en el menu
     icon: "nc-icon nc-image",
     component: QrViewer,
     permiso: ["admin", "super_admin", "suscriptores"],
@@ -178,6 +179,7 @@ var routes = [
     path: "/preregistros",
     layout: "/admin",
     name: "Preregistros",
+    oculta: true, // Mushuc Ticket: no se muestra en el menu
     icon: "nc-icon nc-chart-bar-32",
     component: PreregistrosView,
     permiso: ["admin", "super_admin"],

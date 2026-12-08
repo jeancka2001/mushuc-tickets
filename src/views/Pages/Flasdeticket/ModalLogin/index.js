@@ -245,7 +245,7 @@ const ModalLogin = (props) => {
                     <a className="btn btn-link text-pag  px-4" onClick={regsitronew} href="#"
                       style={{
                         fontWeight: "bold",
-                        color: "#3F40E0"
+                        color: "#c4106a"
                       }}
                     >Crear Cuenta</a>
                   </div>

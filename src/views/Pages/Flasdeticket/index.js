@@ -77,6 +77,7 @@ import PaginasView from "./Eventosindex/index.js";
 import EventosPasados from "./EventosPasados.js";
 import NavbarView from "./Navbarindex/index.js";
 import CintaMushuc from "components/CintaMushuc";
+import { HeroMushuc, MarDecoracion, EncabezadoCartelera, SeccionesMushuc, useRevelar } from "./Mushuc";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
 import { ListarEventosFinalizados } from "utils/EventosQuery/index.js";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
@@ -162,6 +163,8 @@ const IndexFlas = () => {
   const localidadtimer = useRef(null);
   const eventoLinkRef = useRef(null);
   const [eventoslist, setEventos] = useState([])
+  // Animacion de entrada de las secciones Mushuc (se vuelve a enlazar al cambiar de vista o al llegar los eventos)
+  useRevelar(seleccion + "|" + eventoslist.length)
   const [proximosList, setProximosList] = useState([])
   const [publicidad, setpublicidad] = useState([])
   // PERF: los banners del carrusel pesan ~2-3 MB cada uno y antes se bajaban
@@ -1117,6 +1120,9 @@ const IndexFlas = () => {
         </div>
       )}
       {modal.nombre == "formasPago" ? <FormasPagoMopadal /> : ""}
+      {/* hero y cinta de Mushuc Ticket (solo en el inicio) */}
+      {seleccion == "" ? <HeroMushuc /> : ""}
+      {seleccion == "" ? <CintaMushuc /> : ""}
       {/* header */}
       {publicidad != undefined && publicidad.length > 0 && seleccion !== "Tickets" ?
         <div className="container-fluid   px-0" style={{
@@ -1292,7 +1298,7 @@ const IndexFlas = () => {
           </Swiper>
 
         </div> :
-        seleccion !== "Tickets" ? <div className="container-fluid  p-0">
+        seleccion == "Datos" ? <div className="container-fluid  p-0">
           <div className="col-12 mx-auto bg-header-boleteria" style={{ height: '300px', backgroundImage: `url(${header})` }}>
             <div className="container w-100 h-100 px-0">
               <div className="container btn-group-vertical  h-100 text-center px-0">
@@ -1305,8 +1311,10 @@ const IndexFlas = () => {
             </div>
           </div>
         </div> : ""}
-      {/* cinta turquesa de Mushuc Ticket bajo el banner */}
-      {seleccion == "" ? <CintaMushuc /> : ""}
+      {/* cartelera con el fondo de "mar" animado (estilo reserva.mushucticket.com) */}
+      <div className={seleccion == "" ? "mk-mar" : ""}>
+      {seleccion == "" ? <MarDecoracion /> : ""}
+      {seleccion == "" ? <EncabezadoCartelera /> : ""}
       {/* eventos */}
       {seleccion == "" ?
         <div className="container-fluid buscador-hero-wrap">
@@ -2116,6 +2124,9 @@ const IndexFlas = () => {
 
           </div>
         </div> : ''}
+      </div>
+      {/* secciones informativas de Mushuc Ticket */}
+      {seleccion == "" ? <SeccionesMushuc /> : ""}
       {userauthi.login && seleccion == "Tickets" ? <div className="container-fluid p-2"> <Tikes /></div> : ""}
       {userauthi.login && seleccion == "Datos" ? <div className="container p-2"><PerfilPage datosPerson={datosPerson} setDatoToas={setDatoToas} /></div> : ""}
       {/* flotter*/}

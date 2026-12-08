@@ -284,3 +284,12 @@ nav.navbar .btn-outline-nuevo {
 }
 .border-bottom.border-3.border-dark-sm h4 b::after { background-image: none; background: var(--mk-turquesa); }
 .mk-acento { font-family: var(--mk-acento); font-style: italic; font-weight: 400; text-transform: none; color: var(--mk-coral); letter-spacing: 0; }
+
+/* Marca del navbar como en mushucticket.com: logo | BOLETERIA OFICIAL */
+nav.navbar.navbar-dark.shadow .navbar-brand { display: inline-flex; align-items: center; gap: 16px; }
+.mk-nav-marca {
+  padding-left: 16px; border-left: 1px solid rgba(255, 255, 255, 0.35); color: #f4eada;
+  font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase;
+}
+@media (max-width: 991.98px) { .mk-nav-marca { display: none; } }
+nav.navbar.navbar-dark.shadow .navbar-nav { gap: 6px; }

@@ -13,6 +13,12 @@ export default function NavbarView({ ...props }) {
         },1000)
         
     }
+    // Va a una seccion del inicio sin cambiar el "#" de la URL (el hash abre eventos por codigo)
+    const irSeccion = (id) => (e) => {
+        e.preventDefault()
+        props.SetSeleccion("")
+        setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: "smooth", block: "start" }) }, 120)
+    }
   function  abririlogin(){
         setTimeout(function () {
             usedispatch(setModal({ nombre: 'loginpage', estado: null }))
@@ -28,9 +34,10 @@ export default function NavbarView({ ...props }) {
             >
                 <div className="container-fluid col-lg-8 py-0   ">
                     <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
-                        <img src={props.icon} className="img-fluid p-0" alt="" style={{
+                        <img src={props.icon} className="img-fluid p-0" alt="Mushuc Ticket" style={{
                             height: 70
                         }} />
+                        <span className="mk-nav-marca">Boletería oficial</span>
                     </a>
                     <div className=" d-flex flex-column justify-content-end align-items-end text-end">
                         <button className="navbar-toggler" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasTop" aria-controls="staticBackdrop">
@@ -63,6 +70,15 @@ export default function NavbarView({ ...props }) {
                         <ul className=" navbar-nav  mb-2 mb-lg-0 navbar-nav  ml-md-auto  align-items-lg-center">
                             <li className="nav-item">
                                 <a className="nav-link active" aria-current="page" href="#" onClick={() => props.SetSeleccion("")}>Inicio</a>
+                            </li>
+                            <li className="nav-item">
+                                <a className="nav-link" href="#!" onClick={irSeccion("nuevoseventos")}>Eventos</a>
+                            </li>
+                            <li className="nav-item">
+                                <a className="nav-link" href="#!" onClick={irSeccion("como-comprar")}>Cómo comprar</a>
+                            </li>
+                            <li className="nav-item">
+                                <a className="nav-link" href="#!" onClick={irSeccion("preguntas")}>Preguntas</a>
                             </li>
                             {userauthi.login ?
                                 <li className="nav-item active" aria-current="page" onClick={() => props.SetSeleccion("Tickets")} data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
@@ -118,7 +134,13 @@ export default function NavbarView({ ...props }) {
                             }
                             
                             <li className="nav-item active" data-bs-dismiss="offcanvas">
-                                <a className="nav-link active" aria-current="page" href="#nuevoseventos" onClick={() => props.SetSeleccion("")}>Eventos</a>
+                                <a className="nav-link active" href="#!" onClick={irSeccion("nuevoseventos")}>Eventos</a>
+                            </li>
+                            <li className="nav-item active" data-bs-dismiss="offcanvas">
+                                <a className="nav-link active" href="#!" onClick={irSeccion("como-comprar")}>Cómo comprar</a>
+                            </li>
+                            <li className="nav-item active" data-bs-dismiss="offcanvas">
+                                <a className="nav-link active" href="#!" onClick={irSeccion("preguntas")}>Preguntas</a>
                             </li>
                             {userauthi.login ?
                                 <li className="nav-item active " aria-current="page" data-bs-dismiss="offcanvas" onClick={() => props.SetSeleccion("Datos")} data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">

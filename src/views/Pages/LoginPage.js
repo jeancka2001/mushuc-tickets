@@ -1,4 +1,5 @@
 import { MARCA } from "marca";
+import { MarDecoracion } from "views/Pages/Flasdeticket/Mushuc";
 import axios from "axios";
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -106,8 +107,9 @@ function LoginPage({ setUSers }) {
 
       <div style={{
         position: 'absolute',
-        background: 'linear-gradient(140deg, #14173f 0%, #241146 48%, #2a2e84 100%)',
-      }} className="tk-login container-fluid  h-100 d-flex justify-content-center align-items-center">
+      }} className="tk-login mk-mar mk-mar--login container-fluid  h-100 d-flex justify-content-center align-items-center">
+        {/* fondo de "mar" animado de Mushuc Ticket (igual al area de clientes de reserva.mushucticket.com) */}
+        <MarDecoracion />
         <Container className="d-flex justify-content-center">
           <div className="card-group row col-12 col-md-10">
             <div className="card p-4 col-12 px-0 shadow-md">

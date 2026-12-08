@@ -55,7 +55,8 @@ function Sidebar({ routes, image, background, filtradas }) {
   const createLinks = (routes) => {
     return routes.map((prop, key) => {
 
-      if (prop.name == null) {
+      // "oculta": la ruta existe pero no aparece en el menu (QR Viewer y Preregistros en Mushuc Ticket)
+      if (prop.name == null || prop.oculta) {
         return null
       }
       // Con "filtradas" las rutas ya vienen filtradas por Permisos de paginas (layouts/Admin.js)

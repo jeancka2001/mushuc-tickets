@@ -147,3 +147,19 @@ body.modal-open [role="dialog"][aria-label="Avisos de Mushuc Ticket"] { display:
   body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .collapse { grid-column: 1 / -1; }
   body:not(:has(.wrapper)) .modalCarrito .detalles-resumen .list-group-item > .collapse.show { display: block; }
 }
+
+/* ---------- Estilo Mushuc Ticket para los modales publicos (login, compra, pagos) ---------- */
+body:not(:has(.wrapper)) .modal-header {
+  background: #241146 !important; background-image: none !important;
+  border-bottom: 4px solid #00d2d6 !important;
+}
+body:not(:has(.wrapper)) .modal-header .modal-title {
+  font-family: Anton, "Arial Narrow", sans-serif; font-weight: 400; font-size: 1.55rem; letter-spacing: 0.03em; text-transform: uppercase; color: #f4eada;
+}
+body:not(:has(.wrapper)) .modal .btn-primary {
+  background: #ff2e8a !important; background-image: none !important; color: #241146 !important;
+  font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  box-shadow: 4px 4px 0 #00d2d6 !important;
+}
+body:not(:has(.wrapper)) .modal .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #00d2d6 !important; filter: none; }
+body:not(:has(.wrapper)) .modal-content a:not(.btn) { color: #c4106a; }
