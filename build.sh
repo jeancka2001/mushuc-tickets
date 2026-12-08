@@ -7,12 +7,12 @@
 #
 # La imagen queda como djmarret1992/mushuc-ticket-frontend:dev_<commit> (lo mismo que
 # "docker build -t djmarret1992/mushuc-ticket-frontend:dev_$(git rev-parse --short HEAD) .")
+# y tambien como :latest. El tag se toma DESPUES del commit, asi la imagen
+# corresponde exactamente a lo que quedo en GitHub.
 #
 # OJO: este proyecto salio de una copia de TicketsWeb. NO usar la imagen ticke-frontend
 # ni el repo de TicketsEcuador: pisaria la pagina de Tickets Ecuador en produccion.
 # Por eso el script se detiene si el "origin" de git no es un repositorio de Mushuc.
-# y tambien como :latest. El tag se toma DESPUES del commit, asi la imagen
-# corresponde exactamente a lo que quedo en GitHub.
 #
 # Docker Hub: la primera vez haz "docker login" (queda guardado). Si prefieres,
 # exporta DOCKER_USER y DOCKER_PASSWORD antes de correrlo. Nunca escribas la
