@@ -48,8 +48,8 @@ body:has(.mk-hero) { background: #241146; }
 
 /* ---------- Hero ---------- */
 .mk-hero {
-  position: relative; display: grid; min-height: 720px; grid-template-columns: 1.05fr 0.95fr; align-items: center; gap: 6vw; overflow: hidden;
-  padding: 90px clamp(24px, 7vw, 112px) 110px;
+  position: relative; display: grid; min-height: 460px; grid-template-columns: 1.1fr 0.9fr; align-items: center; gap: 5vw; overflow: hidden;
+  padding: 48px clamp(24px, 7vw, 112px) 60px;
   background: radial-gradient(circle at 82% 12%, rgba(110, 44, 224, 0.55), transparent 34%), #241146;
   color: #f4eada; font-family: Inter, "Helvetica Neue", Arial, sans-serif;
 }
@@ -63,36 +63,36 @@ body:has(.mk-hero) { background: #241146; }
   background: linear-gradient(145deg, rgba(255, 46, 138, 0.5), rgba(110, 44, 224, 0.2)); clip-path: polygon(12% 0, 100% 12%, 88% 100%, 0 88%);
 }
 .mk-hero__texto, .mk-hero__escena { position: relative; z-index: 2; }
-.mk-hero h1 { max-width: 780px; color: #f4eada; font-size: clamp(52px, 6.5vw, 104px); }
-.mk-hero__lead { max-width: 620px; margin: 30px 0; color: rgba(255, 255, 255, 0.72); font-size: clamp(17px, 1.4vw, 21px); line-height: 1.65; }
-.mk-hero__acciones { display: flex; align-items: center; gap: 32px; margin-top: 38px; }
+.mk-hero h1 { max-width: 700px; color: #f4eada; font-size: clamp(40px, 4.6vw, 72px); }
+.mk-hero__lead { max-width: 560px; margin: 18px 0; color: rgba(255, 255, 255, 0.72); font-size: clamp(15px, 1.15vw, 18px); line-height: 1.55; }
+.mk-hero__acciones { display: flex; align-items: center; gap: 28px; margin-top: 22px; }
 .mk-hero__prueba {
-  display: flex; align-items: center; gap: 14px; margin: 64px 0 0; color: rgba(255, 255, 255, 0.58);
+  display: flex; align-items: center; gap: 14px; margin: 30px 0 0; color: rgba(255, 255, 255, 0.58);
   font-size: 11px; font-weight: 800; letter-spacing: 0.11em; text-transform: uppercase;
 }
 .mk-hero__prueba i { width: 4px; height: 4px; border-radius: 50%; background: #ffc42e; }
 
-.mk-hero__escena { min-height: 560px; }
-.mk-sol { position: absolute; top: 0; right: 0; width: min(32vw, 460px); aspect-ratio: 1; border-radius: 50%; background: #ffc42e; animation: mk-sol-latir 7s ease-in-out infinite; }
+.mk-hero__escena { min-height: 380px; }
+.mk-sol { position: absolute; top: 0; right: 0; width: min(23vw, 330px); aspect-ratio: 1; border-radius: 50%; background: #ffc42e; animation: mk-sol-latir 7s ease-in-out infinite; }
 .mk-tarjeta { position: absolute; display: flex; box-shadow: 0 30px 80px rgba(0, 0, 0, 0.25); }
 .mk-tarjeta small { display: block; margin-bottom: 12px; font-size: 12px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .mk-tarjeta--principal {
-  top: 70px; right: 8%; width: min(28vw, 400px); aspect-ratio: 0.8; flex-direction: column; justify-content: flex-start; gap: 34px; padding: 30px;
+  top: 40px; right: 8%; width: min(19vw, 270px); aspect-ratio: 0.8; flex-direction: column; justify-content: flex-start; gap: 20px; padding: 22px;
   transform: rotate(5deg); background: #ff2e8a; color: #241146; animation: mk-flotar 8s ease-in-out infinite;
 }
 .mk-tarjeta__numero { align-self: flex-end; font-size: 13px; font-weight: 800; }
-.mk-tarjeta--principal strong { display: block; font-family: Anton, "Arial Narrow", sans-serif; font-size: clamp(38px, 4vw, 64px); font-weight: 400; letter-spacing: -0.025em; line-height: 0.88; text-transform: uppercase; }
+.mk-tarjeta--principal strong { display: block; font-family: Anton, "Arial Narrow", sans-serif; font-size: clamp(28px, 2.7vw, 44px); font-weight: 400; letter-spacing: -0.025em; line-height: 0.88; text-transform: uppercase; }
 .mk-tejido {
   width: 84px; height: 46px; margin-top: 22px;
   background: repeating-linear-gradient(90deg, #391f6f 0 9px, transparent 9px 16px), repeating-linear-gradient(0deg, #391f6f 0 9px, transparent 9px 16px);
 }
 .mk-tarjeta--nota {
-  right: 48%; bottom: 24px; width: 230px; flex-direction: column; padding: 24px; transform: rotate(-7deg);
+  right: 46%; bottom: 10px; width: 190px; flex-direction: column; padding: 18px; transform: rotate(-7deg);
   background: #00d2d6; color: #391f6f; animation: mk-flotar-2 9s ease-in-out infinite;
 }
-.mk-tarjeta--nota strong { font-size: 24px; line-height: 1.1; }
+.mk-tarjeta--nota strong { font-size: 20px; line-height: 1.1; }
 .mk-orbita { position: absolute; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 50%; }
-.mk-orbita--1 { right: -8%; bottom: 10%; width: 220px; aspect-ratio: 1; }
+.mk-orbita--1 { right: -8%; bottom: 10%; width: 160px; aspect-ratio: 1; }
 .mk-orbita--2 { top: 18%; left: 0; width: 110px; aspect-ratio: 1; }
 
 @keyframes mk-flotar { 0%, 100% { transform: rotate(5deg) translateY(0); } 50% { transform: rotate(4deg) translateY(-12px); } }
@@ -211,10 +211,10 @@ body:has(.mk-hero) { background: #241146; }
 
 /* ---------- Tablet y celular ---------- */
 @media (max-width: 980px) {
-  .mk-hero { min-height: auto; grid-template-columns: 1fr; padding-top: 70px; }
-  .mk-hero__escena { min-height: 480px; }
-  .mk-sol { right: 5%; width: 380px; }
-  .mk-tarjeta--principal { width: 300px; }
+  .mk-hero { min-height: auto; grid-template-columns: 1fr; gap: 24px; padding-top: 40px; }
+  .mk-hero__escena { min-height: 320px; }
+  .mk-sol { right: 5%; width: 260px; }
+  .mk-tarjeta--principal { width: 220px; }
   .mk-tarjeta--nota { right: auto; left: 4%; }
   .mk-pasos__encabezado, .mk-preguntas, .mk-incluye { grid-template-columns: 1fr; }
   .mk-pasos__encabezado { gap: 24px; }
@@ -224,15 +224,17 @@ body:has(.mk-hero) { background: #241146; }
   .mk-preguntas { gap: 40px; }
 }
 @media (max-width: 620px) {
-  .mk-hero { padding: 54px 22px 70px; }
-  .mk-hero h1 { font-size: clamp(46px, 14vw, 70px); }
+  .mk-hero { padding: 32px 22px 40px; }
+  .mk-hero h1 { font-size: clamp(36px, 10.5vw, 52px); }
   .mk-hero__acciones { align-items: flex-start; flex-direction: column; gap: 16px; }
-  .mk-hero__prueba { flex-wrap: wrap; margin-top: 40px; }
-  .mk-hero__escena { min-height: 400px; }
-  .mk-sol { width: 300px; }
-  .mk-tarjeta--principal { top: 40px; right: 6%; width: 240px; padding: 22px; }
-  .mk-tarjeta--principal strong { font-size: 40px; }
-  .mk-tarjeta--nota { bottom: 0; width: 190px; padding: 18px; }
+  .mk-hero__prueba { flex-wrap: wrap; margin-top: 22px; }
+  /* En el celular la escena (sol y tarjetas) se oculta para que los eventos aparezcan antes */
+  .mk-hero__escena { display: none; }
+  .mk-sol { width: 200px; }
+  .mk-tarjeta--principal { top: 20px; right: 6%; width: 170px; padding: 16px; gap: 12px; }
+  .mk-tarjeta--principal strong { font-size: 28px; }
+  .mk-tarjeta--nota { bottom: 0; width: 150px; padding: 14px; }
+  .mk-tarjeta--nota strong { font-size: 17px; }
   .mk-tarjeta--nota strong { font-size: 19px; }
   .mk-seccion { padding: 80px 22px; }
   .mk-pasos__lista { grid-template-columns: 1fr; margin-top: 50px; }
