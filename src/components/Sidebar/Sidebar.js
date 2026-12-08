@@ -87,7 +87,10 @@ function Sidebar({ routes, image, background, filtradas }) {
             >
               <i className={prop.icon}></i>
               <p>
-                {prop.name} <b className="caret"></b>
+                {prop.name}
+                {/* Chats esta dentro de un grupo: el contador de chats esperando se ve tambien con el grupo cerrado */}
+                {!state[prop.state] && prop.views.some((v) => v.path === "/Chats") ? <InsigniaChats /> : null}
+                <b className="caret"></b>
               </p>
             </Nav.Link>
             <Collapse in={state[prop.state]}>

@@ -66,30 +66,14 @@ var routes = [
 
   },
   {
-    path: "/Noticias",
-    name: "Noticias",
-    layout: "/admin",
-    component: NoticiasJs,
-    icon: " nc-icon nc-notification-70", permiso: ["admin",],
-  },
-  {
     // Bot de WhatsApp de La Casa 593: compras de votos, clientes y altas. Solo administradores.
     path: "/Casa593",
     name: "Casa 593",
+    oculta: true, // Mushuc Ticket: no se muestra en el menu
     layout: "/admin",
     component: Casa593View,
     icon: "nc-icon nc-chart-bar-32",
     permiso: ["admin", "super_admin"],
-  },
-  {
-    // Diseno e impresion de boletos. Por defecto solo el rol admin; se puede dar a otros roles o
-    // usuarios en Ajustes > Permisos de paginas (utils/permisosPaginas.js).
-    path: "/Tickets-Impresion",
-    name: "Tickets",
-    layout: "/admin",
-    component: TicketsImpresionView,
-    icon: "nc-icon nc-tag-content",
-    permiso: ["admin"],
   },
   {
     path: "/Tickets-Impresion/:codigoEvento",
@@ -104,27 +88,9 @@ var routes = [
     permiso: ["admin"],
   },
   {
-    // Rifa / sorteo en vivo: configuracion por evento y lista de lo que ha salido. La pagina publica es /sorteo/<codigo>.
-    path: "/Rifa-Sorteo",
-    name: "Rifa / Sorteo",
-    layout: "/admin",
-    component: SorteoListaView,
-    icon: "nc-icon nc-controller-modern",
-    permiso: ["admin"],
-  },
-  {
     path: "/Rifa-Sorteo/:codigoEvento",
     layout: "/admin",
     component: SorteoDetalleView,
-    permiso: ["admin"],
-  },
-  {
-    // Devoluciones: habilita la pagina publica /devolucion/<codigo> de un evento (p. ej. cancelado) y gestiona las solicitudes.
-    path: "/Devoluciones",
-    name: "Devoluciones",
-    layout: "/admin",
-    component: DevolucionesListaView,
-    icon: "nc-icon nc-money-coins",
     permiso: ["admin"],
   },
   {
@@ -134,31 +100,89 @@ var routes = [
     permiso: ["admin"],
   },
   {
-    // Soporte: tickets que los clientes crean desde el bot de WhatsApp ("Pagos y problemas").
-    path: "/Soporte",
-    name: "Soporte",
-    layout: "/admin",
-    component: SoporteView,
-    icon: "nc-icon nc-support-17",
-    permiso: ["admin", "super_admin"],
-  },
-  {
-    // Chat en vivo con los clientes de la pagina (misma pagina de permisos que Soporte)
-    path: "/Chats",
-    name: "Chats",
-    layout: "/admin",
-    component: ChatsView,
+    // Mushuc Ticket: Soporte, Chats, Correos masivos y Noticias van juntos en un grupo desplegable
+    // (cada pagina conserva su propio permiso; el grupo solo aparece si se ve alguna)
+    collapse: true,
+    path: "/Atencion",
+    name: "Atención al cliente",
+    state: "openAtencion",
     icon: "nc-icon nc-chat-round",
     permiso: ["admin", "super_admin"],
+    views: [
+      {
+        // Soporte: tickets que los clientes crean desde el bot de WhatsApp ("Pagos y problemas").
+        path: "/Soporte",
+        name: "Soporte",
+        layout: "/admin",
+        component: SoporteView,
+        icon: "nc-icon nc-support-17",
+        permiso: ["admin", "super_admin"],
+      },
+      {
+        // Chat en vivo con los clientes de la pagina (misma pagina de permisos que Soporte)
+        path: "/Chats",
+        name: "Chats",
+        layout: "/admin",
+        component: ChatsView,
+        icon: "nc-icon nc-chat-round",
+        permiso: ["admin", "super_admin"],
+      },
+      {
+        // Correos masivos: enviar un aviso a los clientes de un evento (compraron / no compraron), a todos o a una lista de correos.
+        path: "/Correos-Masivos",
+        name: "Correos masivos",
+        layout: "/admin",
+        component: CorreosMasivosView,
+        icon: "nc-icon nc-email-85",
+        permiso: ["admin"],
+      },
+      {
+        path: "/Noticias",
+        name: "Noticias",
+        layout: "/admin",
+        component: NoticiasJs,
+        icon: " nc-icon nc-notification-70", permiso: ["admin",],
+      },
+    ],
   },
   {
-    // Correos masivos: enviar un aviso a los clientes de un evento (compraron / no compraron), a todos o a una lista de correos.
-    path: "/Correos-Masivos",
-    name: "Correos masivos",
-    layout: "/admin",
-    component: CorreosMasivosView,
-    icon: "nc-icon nc-email-85",
+    // Mushuc Ticket: Tickets (impresion), Rifa / Sorteo y Devoluciones en un grupo desplegable
+    collapse: true,
+    path: "/Herramientas",
+    name: "Herramientas",
+    state: "openHerramientas",
+    icon: "nc-icon nc-tag-content",
     permiso: ["admin"],
+    views: [
+      {
+        // Diseno e impresion de boletos. Por defecto solo el rol admin; se puede dar a otros roles o
+        // usuarios en Ajustes > Permisos de paginas (utils/permisosPaginas.js).
+        path: "/Tickets-Impresion",
+        name: "Tickets",
+        layout: "/admin",
+        component: TicketsImpresionView,
+        icon: "nc-icon nc-tag-content",
+        permiso: ["admin"],
+      },
+      {
+        // Rifa / sorteo en vivo: configuracion por evento y lista de lo que ha salido. La pagina publica es /sorteo/<codigo>.
+        path: "/Rifa-Sorteo",
+        name: "Rifa / Sorteo",
+        layout: "/admin",
+        component: SorteoListaView,
+        icon: "nc-icon nc-controller-modern",
+        permiso: ["admin"],
+      },
+      {
+        // Devoluciones: habilita la pagina publica /devolucion/<codigo> de un evento (p. ej. cancelado) y gestiona las solicitudes.
+        path: "/Devoluciones",
+        name: "Devoluciones",
+        layout: "/admin",
+        component: DevolucionesListaView,
+        icon: "nc-icon nc-money-coins",
+        permiso: ["admin"],
+      },
+    ],
   },
   {
     path: "/Evento/:id",
