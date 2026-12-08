@@ -161,7 +161,7 @@ const Reporte = (props) => {
                                     </div>
 
                                     <div className='m-2' >
-                                        <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PICHINCHA: {MARCA.pagos.cuentas.pichincha} </h4>
+                                        <h4 style={{ fontSize: '0.7em' }}> CUENTA CORRIENTE BANCO PICHINCHA: {MARCA.pagos.pichinchaDeposito} </h4>
                                     </div>
                                     {/* <div className='m-2'>
                                         <h4 style={{ fontSize: '0.7em' }}>

@@ -53,14 +53,18 @@ export const MARCA = {
     // Datos para transferencias/depositos que se MUESTRAN al cliente (de ejemplo).
     // OJO: la conciliacion del admin (ModalConsilia) sigue con las cuentas que valida el backend.
     pagos: {
-        titular: "MUSHUC TICKET",
-        ruc: "0999999999001",
+        // Por ahora se usan las MISMAS cuentas de Tickets Ecuador (mismo back y misma validacion de depositos),
+        // por eso el titular y el RUC son los de la empresa duena de esas cuentas.
+        titular: "TICKETSECUADOR S.A.",
+        ruc: "0993377293001",
         cuentas: {
-            guayaquil: "0000000000",
-            pichincha: "0000000000",
-            pacifico: "0000000000",
-            produbanco: "0000000000",
+            guayaquil: "18057352",
+            pichincha: "2100298093",
+            pacifico: "8069530",
+            produbanco: "1058194005",
         },
+        // La ventana de deposito de VenderTicket mostraba otra cuenta Pichincha; se respeta tal cual estaba
+        pichinchaDeposito: "20100106995",
         enlaceReporte: "https://api.whatsapp.com/send?phone=593999999999&text=Quiero%20reportar%20mi%20pago",
     },
 
