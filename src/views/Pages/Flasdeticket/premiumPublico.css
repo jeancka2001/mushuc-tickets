@@ -293,3 +293,10 @@ nav.navbar.navbar-dark.shadow .navbar-brand { display: inline-flex; align-items:
 }
 @media (max-width: 991.98px) { .mk-nav-marca { display: none; } }
 nav.navbar.navbar-dark.shadow .navbar-nav { gap: 6px; }
+
+/* Con sesion iniciada el menu tiene 8 opciones (Tickets, Datos y Salir de mas): "Boleteria oficial" se oculta en pantallas
+   medianas para que no se monte encima de "Inicio", y ningun enlace se parte en dos lineas. */
+nav.navbar.navbar-dark.shadow .navbar-nav .nav-link { white-space: nowrap; }
+@media (max-width: 1599.98px) {
+  nav.navbar.navbar-dark.shadow:has(.navbar-nav > li:nth-child(8)) .mk-nav-marca { display: none; }
+}

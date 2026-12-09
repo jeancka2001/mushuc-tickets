@@ -181,3 +181,13 @@
 .tkc-faq-icono { font-size: 20px; flex: 0 0 auto; }
 .tkc-faq-titulo { flex: 1 1 auto; font-size: 13.5px; font-weight: 700; }
 .tkc-faq svg { color: #9aa3c7; flex: 0 0 auto; }
+
+/* Mushuc Ticket: el globo "¿Necesitas ayuda?" y la vista previa perdian el fondo blanco por una regla global
+   (button[type="button"]:not(.MuiButtonBase-root) { background: transparent }) que es mas especifica que la clase sola.
+   Con button.x[type="button"] el fondo vuelve y el texto se lee encima de las imagenes de los eventos. */
+button.tkc-globo[type="button"],
+button.tkc-previa[type="button"] {
+  background: #ffffff; color: #241146; border: 2px solid #241146; box-shadow: 3px 3px 0 #00d2d6, 0 10px 24px rgba(10, 4, 30, 0.28);
+}
+button.tkc-previa[type="button"] { border-left: 5px solid #ff2e8a; }
+button.tkc-globo[type="button"]:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #00d2d6, 0 12px 26px rgba(10, 4, 30, 0.3); }

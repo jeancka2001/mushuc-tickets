@@ -163,3 +163,91 @@ body:not(:has(.wrapper)) .modal .btn-primary {
 }
 body:not(:has(.wrapper)) .modal .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #00d2d6 !important; filter: none; }
 body:not(:has(.wrapper)) .modal-content a:not(.btn) { color: #c4106a; }
+
+/* =====================================================================================================================
+   Mushuc Ticket: el flujo de compra (mapa y localidades, cantidad, formas de pago, resumen y pago) con el diseno de la portada:
+   papel crema de fondo, titulos en Anton, pastillas con borde morado y sombra turquesa desplazada, botones coral.
+   Solo aspecto: no toca el mapa SVG, ids, asientos ni la logica.
+   ===================================================================================================================== */
+body:not(:has(.wrapper)) .modal-content { border-radius: 18px; background: #fbf7ef; }
+body:not(:has(.wrapper)) .modal-body { background: #fbf7ef; color: #241146; }
+body:not(:has(.wrapper)) .modal-footer { background: #fbf7ef; border-top: 1px solid rgba(36, 17, 70, 0.12); }
+
+/* Cabeceras: titulos en Anton aunque no usen .modal-title (p. ej. "Seleccione la forma de pago") */
+body:not(:has(.wrapper)) .modal-header h4,
+body:not(:has(.wrapper)) .modal-header h5 {
+  margin: 0; font-family: Anton, "Arial Narrow", sans-serif; font-weight: 400 !important; font-size: 1.35rem;
+  letter-spacing: 0.03em; text-transform: uppercase; color: #f4eada;
+}
+/* El contador de tiempo como pastilla coral en todas las ventanas (antes solo en el carrito) */
+body:not(:has(.wrapper)) .modal-header .text-danger {
+  display: inline-block; margin-left: 6px; padding: 1px 12px; border-radius: 999px;
+  background: #ff2e8a; color: #241146 !important; font-variant-numeric: tabular-nums; box-shadow: 3px 3px 0 #00d2d6;
+}
+body:not(:has(.wrapper)) .modal-header button.close[type="button"],
+body:not(:has(.wrapper)) .modal-header button.close { color: #f4eada; background: transparent; border: 0; font-size: 1.6rem; line-height: 1; opacity: 0.9; }
+body:not(:has(.wrapper)) .modal-header button.close:hover { color: #ff2e8a; opacity: 1; }
+
+/* Botones de la cabecera de la localidad: Continuar coral, Retroceder contorno crema */
+body:not(:has(.wrapper)) .modal-header .btn-danger {
+  background: #ff2e8a !important; border: 2px solid #ff2e8a !important; color: #241146 !important; border-radius: 999px;
+  font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: 3px 3px 0 #00d2d6;
+}
+body:not(:has(.wrapper)) .modal-header .btn-danger:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #00d2d6; }
+body:not(:has(.wrapper)) .modal-header .btn-outline-light {
+  border: 2px solid rgba(244, 234, 218, 0.6); color: #f4eada; border-radius: 999px; font-weight: 800; background: transparent;
+}
+body:not(:has(.wrapper)) .modal-header .btn-outline-light:hover { background: #f4eada; color: #241146; }
+
+/* Titulos dentro del cuerpo */
+body:not(:has(.wrapper)) .modal-body h3,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h3,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h4,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h5 {
+  font-family: Anton, "Arial Narrow", sans-serif; font-weight: 400; letter-spacing: 0.03em; text-transform: uppercase; color: #241146;
+}
+
+/* Carrito: fondo papel y cada localidad como pastilla con borde morado y sombra turquesa al pasar */
+body:not(:has(.wrapper)) .modalCarrito .modal-body { background: #fbf7ef; }
+body:not(:has(.wrapper)) .modalCarrito .precios {
+  background: #fff; border: 2px solid #241146; border-radius: 14px; box-shadow: 3px 3px 0 rgba(36, 17, 70, 0.18); color: #241146; font-weight: 700;
+}
+body:not(:has(.wrapper)) .modalCarrito .precios:hover { border-color: #ff2e8a; transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #00d2d6; }
+body:not(:has(.wrapper)) .modalCarrito .bg-secondary.flex-table {
+  background: #241146 !important; background-image: none !important; color: #f4eada !important;
+  border-bottom: 3px solid #00d2d6; border-radius: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem;
+}
+
+/* Botones + y - de la cantidad */
+body:not(:has(.wrapper)) .modal .suma.btn-success { background: #ff2e8a !important; border: 2px solid #241146 !important; color: #241146 !important; box-shadow: 2px 2px 0 #00d2d6; }
+body:not(:has(.wrapper)) .modal .resta.btn-danger { background: #241146 !important; border: 2px solid #241146 !important; color: #f4eada !important; }
+
+/* Pie de las ventanas: el boton verde "Continuar" pasa a la pastilla coral de la marca */
+body:not(:has(.wrapper)) .modal .modal-footer .btn-success {
+  background: #ff2e8a !important; border: 2px solid #ff2e8a !important; color: #241146 !important; border-radius: 999px;
+  padding: 10px 30px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 4px 4px 0 #00d2d6;
+}
+body:not(:has(.wrapper)) .modal .modal-footer .btn-success:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #00d2d6; }
+
+/* Formas de pago: radios coral y textos en morado */
+body:not(:has(.wrapper)) .modal .form-check-input { border: 2px solid #391f6f; }
+body:not(:has(.wrapper)) .modal .form-check-input:checked { background-color: #ff2e8a; border-color: #ff2e8a; box-shadow: 0 0 0 3px rgba(0, 210, 214, 0.35); }
+body:not(:has(.wrapper)) .modal .form-check-label { color: #241146; font-weight: 600; cursor: pointer; }
+
+/* Tablas del resumen: cabecera morada con linea turquesa y total destacado */
+body:not(:has(.wrapper)) .modal .table > thead > tr > th {
+  background: #241146 !important; color: #f4eada !important; border-bottom: 3px solid #00d2d6 !important; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase;
+}
+body:not(:has(.wrapper)) .modal .table { --bs-table-bg: transparent; }
+body:not(:has(.wrapper)) .modal .total-text {
+  display: inline-block; padding: 2px 12px; border-radius: 8px; background: #ffc42e; color: #241146;
+  font-family: Anton, "Arial Narrow", sans-serif; font-weight: 400; font-size: 1.35rem; letter-spacing: 0.02em;
+}
+body:not(:has(.wrapper)) .modal .form-control,
+body:not(:has(.wrapper)) .modal .form-select { background-color: #fff; border: 1.5px solid rgba(36, 17, 70, 0.22); }
+body:not(:has(.wrapper)) .modal .form-control:focus,
+body:not(:has(.wrapper)) .modal .form-select:focus { border-color: #ff2e8a; box-shadow: 0 0 0 3px rgba(255, 46, 138, 0.18); }
+/* En el telefono la cabecera del carrito (4 columnas fijas) no tiene espacio para el espaciado de letras */
+@media (max-width: 575.98px) {
+  body:not(:has(.wrapper)) .modalCarrito .bg-secondary.flex-table { letter-spacing: 0; font-size: 0.68rem; }
+}
