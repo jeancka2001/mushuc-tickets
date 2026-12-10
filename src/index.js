@@ -53,6 +53,7 @@ const DevolucionPage = Loadable(lazy(() => import("views/Pages/Devolucion/index"
 const DevolucionDocumentosPage = Loadable(lazy(() => import("views/Pages/Devolucion/Documentos")))
 const DevolucionComprobantePage = Loadable(lazy(() => import("views/Pages/Devolucion/Comprobante")))
 const AsignarAsientoPage = Loadable(lazy(() => import("views/Pages/AsignarAsiento/index")))
+const BoletoPage = Loadable(lazy(() => import("views/Pages/Boleto/index")))
 const root = ReactDOM.createRoot(document.getElementById("root"));
 // PERF: Handsontable (~700 KB) ya no se registra aca para toda la app; solo lo
 // usan las tablas del admin -> ver views/Forms/handsontableSetup.js
@@ -111,6 +112,8 @@ root.render(
           element={<Compras />}
         />
         <Route path="/asignar-asiento/:cedula/:token" element={<AsignarAsientoPage />} />
+        {/* Boleto digital (enlace "Ver Entrada" del correo de compra; los datos pueden traer "/", por eso el comodin) */}
+        <Route path="/boleto/*" element={<BoletoPage />} />
         <Route path="/devolucion" element={<DevolucionPage />} />
         <Route path="/devolucion/documentos/:token" element={<DevolucionDocumentosPage />} />
         <Route path="/devolucion/comprobante/:token" element={<DevolucionComprobantePage />} />
