@@ -501,7 +501,8 @@ var routes = [
       {
         path: "/notificacion",
         layout: "/admin",
-        name: "Usuarios",
+        name: "Notificaciones Email",
+        oculta: true, // Mushuc Ticket: era la misma pantalla que "Gestión Personal" (usuarios); no se repite en el menu
         mini: "*",
         component: UsersView,
         permiso: ["admin", "super_admin"]
