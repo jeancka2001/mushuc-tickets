@@ -378,7 +378,7 @@ const EventoStandView = () => {
     return (<div>
         {alert}
         {esAdminMover && (
-            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} items={items} localidades={global.filter((g) => g.typo !== "correlativo")}
+            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} codigoEvento={id} items={items} localidades={global.filter((g) => g.typo !== "correlativo")}
                 onClose={() => setMoverAbierto(false)} onMovido={() => Evento()} />
         )}
         <div className="tab-pane active" id="localidades">

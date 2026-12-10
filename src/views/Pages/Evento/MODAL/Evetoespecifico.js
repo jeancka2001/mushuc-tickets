@@ -2114,7 +2114,7 @@ console.log("descargando", id);
                                             )}
                                         </div>
                                         {esAdminMover && (
-                                            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} items={sillasReales} localidades={global.filter((g) => g.typo !== "correlativo")}
+                                            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} codigoEvento={id} items={sillasReales} localidades={global.filter((g) => g.typo !== "correlativo")}
                                                 onClose={() => setMoverAbierto(false)} onMovido={() => Evento(activeTab)} />
                                         )}
                                         {/* Localidades Nav Tabs */}
