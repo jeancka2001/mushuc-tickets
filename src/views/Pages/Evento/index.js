@@ -32,6 +32,9 @@ const EventosViews = () => {
   const [showOrdenar, setShowOrdenar] = useState(false)
   //const [eventoslist, setEventos] = useState([])
   const [alert, setAlert] = React.useState(null)
+  // "Cargando" solo mientras se piden los eventos: antes dependia de que la lista tuviera algo,
+  // y una ticketera sin eventos (Mushuc recien empezando) se quedaba cargando para siempre.
+  const [cargandoEventos, setCargandoEventos] = useState(true)
   const perfilUsuario = String(useradmin?.perfil || '').trim().toLowerCase()
   const canCreateEvento = perfilUsuario === 'admin' || perfilUsuario === 'super_admin'
 
@@ -150,6 +153,8 @@ const EventosViews = () => {
       }
     } catch (error) {
       logWithCallback(error)
+    } finally {
+      setCargandoEventos(false)
     }
   }
   async function Elimna(e) {
@@ -256,7 +261,7 @@ const EventosViews = () => {
             density: 'compact', // Configuración inicial de densidad
           }}
           data={data}
-          state={{ isLoading: (eventoslista.length == 0) }}
+          state={{ isLoading: cargandoEventos && eventoslista.length == 0 }}
           muiCircularProgressProps={{
             color: 'secondary',
             thickness: 5,
