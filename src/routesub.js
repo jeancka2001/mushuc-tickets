@@ -392,7 +392,6 @@ var routes = [
         path: "/Ventas-Sin-Registro",
         layout: "/admin",
         name: "Ventas sin registro",
-        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: VentasSinRegistroView,
         permiso: ["admin", "super_admin"]
@@ -502,7 +501,7 @@ var routes = [
       {
         path: "/notificacion",
         layout: "/admin",
-        name: "Notificaciones Email",
+        name: "Usuarios",
         mini: "*",
         component: UsersView,
         permiso: ["admin", "super_admin"]
@@ -592,7 +591,7 @@ var routes = [
         path: "/Metodos-Pago",
         layout: "/admin",
         name: "Métodos de Pago",
-        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
+        soloDueno: true, // credenciales compartidas: solo el admin de Tickets (el dueno), tambien desde Mushuc
         mini: "*",
         component: ConfiguracionPagosView,
         permiso: ["admin", "super_admin"]
@@ -602,7 +601,6 @@ var routes = [
         path: "/Permisos-Paginas",
         layout: "/admin",
         name: "Permisos de páginas",
-        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: PermisosPaginasView,
         permiso: ["admin"]

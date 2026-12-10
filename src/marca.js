@@ -74,6 +74,10 @@ export const MARCA = {
     logoCirculo,
     iconoPublico: "/mushuc-icono-192.png",   // servido desde /public (favicon, notificaciones, PDFs)
     selloPublico: "/img/mushuc-circulo.png",
+
+    // Reporte de Looker Studio de la pagina Inicio del panel (URL "embed"). Vacio = no se muestra: el de TicketsWeb
+    // trae los datos de Tickets Ecuador, asi que Mushuc necesita uno propio (filtrado a sus eventos).
+    reporteInicio: "",
 };
 
 /* Paleta (igual a mushucticket.com) */

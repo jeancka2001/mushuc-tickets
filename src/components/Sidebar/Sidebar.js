@@ -20,6 +20,10 @@ function InsigniaChats() {
   return n > 0 ? <span className="tk-insignia-chats" title={`${n} chat(s) esperando respuesta`}>{n > 99 ? "99+" : n}</span> : null;
 }
 
+// Admin o super_admin de Tickets Ecuador (los usuarios de Mushuc traen plataforma "mushuc" en su sesion)
+export const esDuenoTickets = (user) => !!user && ["admin", "super_admin"].includes(String(user.perfil || "").trim().toLowerCase())
+  && String(user.plataforma || "tickets").trim().toLowerCase() === "tickets"
+
 function Sidebar({ routes, image, background, filtradas }) {
   let user = clienteInfo()
   let location = useLocation();
@@ -57,6 +61,11 @@ function Sidebar({ routes, image, background, filtradas }) {
 
       // "oculta": la ruta existe pero no aparece en el menu (QR Viewer y Preregistros en Mushuc Ticket)
       if (prop.name == null || prop.oculta) {
+        return null
+      }
+      // "soloDueno": configuracion compartida con Tickets Ecuador (credenciales de pago). Solo la ve el admin de Tickets
+      // que entra a este panel; los usuarios de Mushuc no (el backend tambien se lo cierra).
+      if (prop.soloDueno && !esDuenoTickets(user)) {
         return null
       }
       // Con "filtradas" las rutas ya vienen filtradas por Permisos de paginas (layouts/Admin.js)

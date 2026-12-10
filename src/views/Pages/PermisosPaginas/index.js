@@ -7,7 +7,7 @@ import routes from "routesub";
 import { GetRoles } from "utils/Querypanel";
 import { GetUserList } from "utils/QueryUser/index";
 import {
-    ConfigPaginas, GuardarPaginasPerfil, GuardarPaginasUsuario, PAGINAS, SECCIONES_CASA593, cambiarClave, filtrarRutas, puedoVer,
+    ConfigPaginas, GuardarPaginasPerfil, GuardarPaginasUsuario, PAGINAS_CONFIGURABLES as PAGINAS, SECCIONES_CASA593, cambiarClave, filtrarRutas, puedoVer,
 } from "utils/permisosPaginas";
 
 // Ajustes > Permisos de paginas: que paginas del panel ve cada rol y cada usuario.

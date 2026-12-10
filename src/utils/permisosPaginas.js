@@ -46,6 +46,12 @@ export const PAGINAS = [
     { clave: "permisos", nombre: "Permisos de páginas", seccion: "Ajustes", rutas: ["/Permisos-Paginas"] },
 ]
 
+// Mushuc Ticket: modulos que no existen en esta ticketera (ocultos en el menu y cerrados en el backend) no se ofrecen
+// en la pantalla de Permisos de paginas. PAGINAS queda completo: de el depende como se filtran las rutas.
+// Metodos de pago lo maneja solo el admin de Tickets (el dueno), por su rol.
+const NO_EN_MUSHUC = ["casa593", "qr_viewer", "preregistros", "historial", "tokens_api", "webhook_logs", "metodos_pago"]
+export const PAGINAS_CONFIGURABLES = PAGINAS.filter((p) => !NO_EN_MUSHUC.includes(p.clave))
+
 const CLAVE_POR_RUTA = new Map(PAGINAS.flatMap((p) => p.rutas.map((r) => [r, p.clave])))
 export const claveDeRuta = (path) => CLAVE_POR_RUTA.get(path) || null
 
