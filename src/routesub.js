@@ -314,6 +314,7 @@ var routes = [
          path: "/Whastapp",
          layout: "/admin",
          name: "Whastapp",
+         oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
          mini: "*",
          component: WhatsAppViewmal,
          permiso: ["", ""]
@@ -391,6 +392,7 @@ var routes = [
         path: "/Ventas-Sin-Registro",
         layout: "/admin",
         name: "Ventas sin registro",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: VentasSinRegistroView,
         permiso: ["admin", "super_admin"]
@@ -442,6 +444,7 @@ var routes = [
     collapse: true,
     path: "/finanza",
     name: "Finanzas",
+    oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
     state: "openFinanzas",
     icon: "nc-icon nc-money-coins",
     permiso: [""],
@@ -508,6 +511,7 @@ var routes = [
         path: "/whatsapp",
         layout: "/admin",
         name: "Notificaciones Whatsapp",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
@@ -553,6 +557,7 @@ var routes = [
         path: "/info",
         layout: "/admin",
         name: "historial",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: ListarLogs,
         permiso: ["admin", "super_admin"]
@@ -561,6 +566,7 @@ var routes = [
         path: "/Servidor-Correo",
         layout: "/admin",
         name: "Servidor de Correo",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
@@ -568,6 +574,7 @@ var routes = [
         path: "/Servidor-Correo",
         layout: "/admin",
         name: "Configurar WhatsApp",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
@@ -576,6 +583,7 @@ var routes = [
         path: "/Tokens-API",
         layout: "/admin",
         name: "Tokens API",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: ApiTokensView,
         permiso: ["admin", "super_admin"]
@@ -584,6 +592,7 @@ var routes = [
         path: "/Metodos-Pago",
         layout: "/admin",
         name: "Métodos de Pago",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: ConfiguracionPagosView,
         permiso: ["admin", "super_admin"]
@@ -593,6 +602,7 @@ var routes = [
         path: "/Permisos-Paginas",
         layout: "/admin",
         name: "Permisos de páginas",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: PermisosPaginasView,
         permiso: ["admin"]
@@ -628,6 +638,7 @@ var routes = [
         path: "/Webhook-Logs",
         layout: "/admin",
         name: "Log Webhooks",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: WebhookLogsView,
         permiso: ["admin", "super_admin"]

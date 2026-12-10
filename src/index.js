@@ -1,3 +1,5 @@
+// PRIMERO: todas las llamadas al backend llevan "x-plataforma: mushuc" (ver utils/plataformaHttp.js)
+import "utils/plataformaHttp";
 import React, { lazy, useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
