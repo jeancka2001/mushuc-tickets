@@ -11,6 +11,7 @@ import { actualizarDescription } from "utils/userQuery";
 import { logWithCallback } from "utilsstile.js/style";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
 import BotonProximo, { TEXTO_PROXIMO_DEFECTO } from "views/Components/BotonProximo";
+import { CampoDireccionExacta, limpiarDireccion } from "views/Components/DireccionEvento";
 import BannerEvento, { BANNER_VACIO, bannerDesdeServidor, faltaBanner, prepararBanner } from "views/Components/BannerEvento";
 const Modalupdate = (props) => {
     const { show, Setshow, evento } = props;
@@ -32,6 +33,7 @@ const Modalupdate = (props) => {
             id_evento: "",
             iva: "",
             tarjeta: "",
+            direccion_exacta: "",
 
 
         })
@@ -214,6 +216,8 @@ const Modalupdate = (props) => {
             return
         }
         info.mapaConcierto = neweventos.mapaConcierto || ""
+        // Vacia = quitar la direccion exacta y volver a mostrar el lugar
+        info.direccion_exacta = limpiarDireccion(neweventos.direccion_exacta)
         if (esProximo) {
             if (linkProximoInvalido) {
                 usedispatch(setToastes({ show: true, message: 'El enlace del botón debe empezar con http:// o https://', color: 'bg-warning', estado: 'Enlace no válido' }))
@@ -339,7 +343,8 @@ const Modalupdate = (props) => {
                 mapaConcierto: evento.mapaConcierto ? evento.mapaConcierto : '',
                 id_evento: evento.id,
                 iva: "",
-                tarjeta: ""
+                tarjeta: "",
+                direccion_exacta: evento.direccion_exacta ? evento.direccion_exacta : ""
             })
             
         // [DIAG LOCALIDADES] La lista de localidades de este modal NO se consulta aca: llega
@@ -445,6 +450,8 @@ const Modalupdate = (props) => {
 
                                     </div>
                                 </div>
+                                <CampoDireccionExacta valor={neweventos.direccion_exacta}
+                                    onChange={(v) => setNewEventos((prev) => ({ ...prev, direccion_exacta: v }))} />
                                 <div className="col-12 col-md-6">
                                     <label className="form-label">Descripción </label>
                                     <div className="input-group mb-3">

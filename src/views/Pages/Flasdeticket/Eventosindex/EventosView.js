@@ -1,4 +1,5 @@
 import React from 'react';
+import LugarEvento from 'views/Components/DireccionEvento';
 
 const EventoView = React.memo(({ e, abrir, Dias }) => {
     return (
@@ -47,7 +48,7 @@ const EventoView = React.memo(({ e, abrir, Dias }) => {
                         <h4><span id="tour">{e.descripcionConcierto}</span></h4>
                         <p><b>Fecha:</b> {Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto}</p>
                         <p><b>Hora:</b> {e.horaConcierto}</p>
-                        <p><b>Lugar:</b> {e.lugarConcierto}</p>
+                        <p><b>Lugar:</b> <LugarEvento evento={e} /></p>
                         <button className="btn btn-primary" onClick={() => abrir(e)}>Comprar Entrada</button>
                     </div>
                     <div className="container col-12 col-md-6 rounded-7 px-0">

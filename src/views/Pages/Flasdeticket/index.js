@@ -93,6 +93,7 @@ import { textoDescuento } from "utils/descuentoTexto";
 import { metaVerEvento } from "utils/metaPixel";
 import { ofrecerPush } from "utils/pushNotificaciones";
 import BotonProximo from "views/Components/BotonProximo";
+import LugarEvento from "views/Components/DireccionEvento";
 // PERF: componentes pesados que no hacen falta para pintar la pagina principal
 // (lector QR, pdf-lib, jsPDF/html2canvas, tablas de "Mis tickets", perfil con
 // date-pickers). Se cargan en archivos JS aparte, despues de mostrar la pagina,
@@ -1474,7 +1475,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div className=" ">
                                         {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (<p className="" style={{ fontSize: '1.0em', }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. MUSHUC TICKET actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
@@ -1517,7 +1518,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p className="" style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <p className="" style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div className="">
                                         {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (
@@ -1862,7 +1863,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span>{e.lugarConcierto}</span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                     </div>
                                   </div>
@@ -2010,7 +2011,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div>
                                       </div>

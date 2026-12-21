@@ -11,6 +11,7 @@ import { ListaPreciosEvent } from "utils/EventosQuery";
 import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 import BotonProximo, { TEXTO_PROXIMO_DEFECTO } from "views/Components/BotonProximo";
+import { CampoDireccionExacta, limpiarDireccion } from "views/Components/DireccionEvento";
 import BannerEvento, { BANNER_VACIO, faltaBanner, prepararBanner } from "views/Components/BannerEvento";
 const ModalNewEvento = (props) => {
     const { show, Setshow, modoProximo = false } = props;
@@ -114,6 +115,7 @@ const ModalNewEvento = (props) => {
                     mapaConcierto: mapaProximo,
                     estado: "PROXIMO",
                     LocalodadPrecios: [],
+                    direccion_exacta: limpiarDireccion(neweventos.direccion_exacta),
                     // Boton de la pagina publica: vacio = "Próximamente" gris sin enlace
                     boton_link: botonProximo.link.trim(),
                     boton_texto: botonProximo.texto.trim(),
@@ -165,6 +167,7 @@ const ModalNewEvento = (props) => {
 
                     mapaConcierto: mapa,
                     estado: "ACTIVO",
+                    direccion_exacta: limpiarDireccion(neweventos.direccion_exacta),
                     ...(bannerListo ? { banner: bannerListo } : {}),
                     "LocalodadPrecios": [
                         ...localidadPreci
@@ -232,6 +235,8 @@ const ModalNewEvento = (props) => {
             mapaConcierto: '',
             iva: "",
             comisionBoleto: "",
+            // Opcional: si se llena, la pagina la muestra en vez del lugar
+            direccion_exacta: '',
         })
     // Boton del evento PROXIMO en la pagina publica. Va aparte de neweventos porque el guardado del evento
     // normal exige que todos los campos de neweventos tengan valor, y estos son opcionales.
@@ -490,6 +495,8 @@ const ModalNewEvento = (props) => {
 
                                     </div>
                                 </div>
+                                <CampoDireccionExacta valor={neweventos.direccion_exacta}
+                                    onChange={(v) => setNewEventos((prev) => ({ ...prev, direccion_exacta: v }))} />
                                 {/*<div className="col-12 col-md-6" >
                                     <label className="form-label">
                                         estado legal
