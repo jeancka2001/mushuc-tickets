@@ -2,6 +2,7 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import { abrirPreferenciasCookies, URL_POLITICA_PRIVACIDAD } from 'views/Components/Cookies';
 import { MARCA, linkWhatsapp } from 'marca';
+import logoTicketsEcuador from 'assets/marca/tickets-ecuador-blanco.png';
 import './footerMushuc.css';
 
 /* Pie de pagina de Mushuc Ticket (mismo estilo que mushucticket.com).
@@ -70,6 +71,10 @@ export default function Footer() {
                 Al permanecer en esta página, usted acepta nuestros{' '}
                 <a href="#!" data-toggle="modal" data-target="#terminosModalModal">Términos y condiciones</a>.
             </p>
+            <a className="footer-mushuc__operador" href={MARCA.operador.url} target="_blank" rel="noopener noreferrer">
+                <span>Plataforma de boletería operada por</span>
+                <img src={logoTicketsEcuador} alt={MARCA.operador.nombre} />
+            </a>
             <div className="footer-mushuc__base">
                 <span>© {anio} {MARCA.nombreMayus}</span>
                 <span>{MARCA.evento.toUpperCase()}</span>

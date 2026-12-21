@@ -39,6 +39,15 @@
 
 .footer-mushuc__aviso { margin: 0; padding: 0 0 14px; color: rgba(244, 244, 244, 0.55); font-size: 12px; text-align: center; }
 .footer-mushuc__aviso a { color: #F4F4F4; text-decoration: underline; }
+/* Credito a Tickets Ecuador, que opera la plataforma */
+.footer-mushuc__operador {
+  display: flex; align-items: center; justify-content: center; gap: 12px; width: fit-content; margin: 0 auto 18px; padding: 6px 0;
+  color: rgba(244, 244, 244, 0.7) !important; font-size: 13px; text-decoration: none !important; transition: color 0.15s;
+}
+.footer-mushuc__operador img { height: 40px; width: auto; opacity: 0.9; transition: opacity 0.15s; }
+.footer-mushuc__operador:hover { color: #F4F4F4 !important; }
+.footer-mushuc__operador:hover img { opacity: 1; }
+.footer-mushuc__operador:focus-visible { outline: 2px solid #52FFBF; outline-offset: 4px; }
 .footer-mushuc__base {
   display: flex; justify-content: space-between; gap: 16px; max-width: 1280px; margin: 0 auto; padding: 22px 0 28px;
   border-top: 1px solid rgba(244, 244, 244, 0.14);
@@ -52,4 +61,5 @@
   .footer-mushuc { padding-top: 48px; }
   .footer-mushuc__contenido { grid-template-columns: 1fr; gap: 30px; }
   .footer-mushuc__base { flex-direction: column; align-items: center; text-align: center; }
+  .footer-mushuc__operador { flex-direction: column; gap: 8px; text-align: center; }
 }

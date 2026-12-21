@@ -86,6 +86,9 @@ export const MARCA = {
     // Reporte de Looker Studio de la pagina Inicio del panel (URL "embed"). Vacio = no se muestra: el de TicketsWeb
     // trae los datos de Tickets Ecuador, asi que Mushuc necesita uno propio (filtrado a sus eventos).
     reporteInicio: "",
+
+    // Empresa que opera la plataforma (credito en el pie de pagina)
+    operador: { nombre: "Tickets Ecuador", url: "https://t-ickets.com" },
 };
 
 /* Paleta del manual de marca (logo 2026): turquesa, gris, negro y naranja (+ un gris claro para fondos).
