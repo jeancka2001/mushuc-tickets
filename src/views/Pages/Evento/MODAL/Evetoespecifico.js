@@ -42,6 +42,7 @@ import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
 import ModalLiberarAsientos from "views/Components/MODAL/ModalLiberarAsientos";
+import ModalVentaMesas from "views/Components/MODAL/ModalVentaMesas";
 import { Obtenerlinkimagen } from "utils/Querypanel";
 import { displayMesaNombre } from "utils/constantes";
 import { set } from "date-fns";
@@ -280,6 +281,14 @@ const EventoEspecifico = () => {
         const ld = localidades.find(l => l.nombre === el.nombre)
         if (!ld) return
         setModalLiberarAsientos({ localidad: el.nombre, idLocalidad: ld.id, idEspacio: ld.id_espacio })
+    }
+
+    // ── Metodo de venta de una localidad de mesas (por silla / solo mesa completa / mixto) ──
+    const [modalVentaMesas, setModalVentaMesas] = useState(null)
+    function abrirVentaMesas(el) {
+        const ld = localidades.find(l => l.nombre === el.nombre)
+        if (!ld) return
+        setModalVentaMesas({ localidad: el.nombre, idLocalidad: ld.id })
     }
 
     function toggleUnidad(nombre) {
@@ -1777,6 +1786,13 @@ console.log("descargando", id);
                     onSuccess={() => Evento()}
                 />
             )}
+            {modalVentaMesas && (
+                <ModalVentaMesas
+                    localidad={modalVentaMesas.localidad}
+                    idLocalidad={modalVentaMesas.idLocalidad}
+                    onClose={() => setModalVentaMesas(null)}
+                />
+            )}
             <div className="container-fluid py-3">
                 {/* Main Tabs */}
                 <div className='col-12'>
@@ -2225,6 +2241,15 @@ console.log("descargando", id);
                                                             onClick={() => abrirLiberarAsientos(el)}
                                                         >
                                                             🔓 Liberar asientos
+                                                        </button>
+                                                    )}
+                                                    {/* Como se venden las mesas a los clientes: por silla, solo completas o mixto */}
+                                                    {el.typo === 'mesa' && (
+                                                        <button
+                                                            className="btn btn-sm btn-outline-primary mb-2 ml-2"
+                                                            onClick={() => abrirVentaMesas(el)}
+                                                        >
+                                                            🪑 Método de venta
                                                         </button>
                                                     )}
 

@@ -24,6 +24,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style";
 import { displayMesaNombre } from "utils/constantes";
+import { cargarVentaMesas, mesaSoloCompleta, ventaMesasEnCache } from "utils/VentaMesasQuery";
 function MesasView({ text, status, list = [] }) {
   // list llega undefined cuando se usa MesasView solo para la etiqueta de la fila
   // (<MesasView text={fila.fila} />). Sin este default, MesaEstado y los
@@ -46,6 +47,9 @@ function MesasView({ text, status, list = [] }) {
   let user = getDatosUsuariosLocalStorag()
   const modalshow = useSelector((state) => state.SuscritorSlice.modal)
   var mapath = useSelector((state) => state.mapaLocalSlice.pathmap)
+  // Metodo de venta de la localidad (admin -> evento -> "Método de venta"): mesas que solo se venden completas
+  const idLocalidadVenta = (nombre && (nombre.id_localidad ?? nombre.idcolor)) || null
+  useEffect(() => { cargarVentaMesas(idLocalidadVenta) }, [idLocalidadVenta])
   function Estado(e) {
     let randon = sessionStorage.getItem("random") || ""
     let estado = list.find(f => f.silla == e)
@@ -546,6 +550,18 @@ function MesasView({ text, status, list = [] }) {
       return
     }
     if (silla.estado.toLowerCase().includes("ocupado") || silla.estado.toLowerCase().includes("none")) {
+      return
+    }
+    // Mesa que solo se vende completa: el cliente no puede tomar una silla suelta (el backend tambien lo verifica)
+    if (clienteInfo() == null && silla.estado.toLowerCase() === "disponible"
+      && mesaSoloCompleta(ventaMesasEnCache(idLocalidadVenta), text)) {
+      $.confirm({
+        title: 'Venta por Mesa Completa',
+        content: `En la localidad <strong>${nombre.localidad}</strong> la mesa <strong>${displayMesaNombre(text)}</strong> solo se vende completa.<br>
+              Toca la mesa (no una silla) para seleccionarla completa.`,
+        type: 'blue',
+        buttons: { aceptar: { text: 'Aceptar', btnClass: 'btn-blue' } }
+      });
       return
     }
     if (silla.estado.toLowerCase().includes("reservado") && (silla.cedula == null)) {
