@@ -222,9 +222,9 @@ nav.navbar .btn-outline-nuevo {
   display: inline-flex; align-items: center; gap: 8px;
   background: var(--mk-coral) !important; color: var(--mk-tinta-profunda) !important; border: 0 !important; border-radius: 999px !important;
   padding: 10px 22px !important; font-family: var(--mk-texto); font-size: 12px; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase;
-  box-shadow: 5px 5px 0 var(--mk-turquesa); transition: transform 0.2s, box-shadow 0.2s;
+  box-shadow: none; transition: transform 0.2s, background-color 0.2s;
 }
-.btn-outline-nuevo:hover { transform: translate(-2px, -2px); box-shadow: 7px 7px 0 var(--mk-turquesa); }
+.btn-outline-nuevo:hover { transform: translateY(-2px); background: #FFA526 !important; }
 .btn-outline-nuevo img { filter: brightness(0) saturate(100%) invert(9%) sepia(36%) saturate(4000%) hue-rotate(254deg); }
 #offcanvasTop { background: var(--mk-tinta-profunda) !important; color: var(--mk-papel); font-family: var(--mk-texto); }
 #offcanvasTop .nav-link { color: var(--mk-papel) !important; font-weight: 700; }
@@ -240,15 +240,15 @@ nav.navbar .btn-outline-nuevo {
 .swiper .btn.btn-lg.btn-light {
   background: var(--mk-coral) !important; background-image: none !important; color: var(--mk-tinta-profunda) !important;
   font-family: var(--mk-texto); font-weight: 900 !important; letter-spacing: 0.08em;
-  box-shadow: 7px 7px 0 var(--mk-turquesa) !important;
+  box-shadow: none !important;
 }
-.swiper .btn.btn-lg.btn-light:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 var(--mk-turquesa) !important; filter: none; }
+.swiper .btn.btn-lg.btn-light:hover { transform: translateY(-2px); background: #FFA526 !important; box-shadow: none !important; filter: none; }
 .swiper .btn .tk-ico-entrada path { stroke: var(--mk-tinta-profunda); }
 @media (max-width: 767.98px) {
   .swiper .descripciones {
     background-image: linear-gradient(0deg, rgba(0, 0, 0, 0.95) 0%, rgba(0, 0, 0, 0.8) 38%, rgba(0, 0, 0, 0.4) 70%, rgba(0, 0, 0, 0) 100%);
   }
-  .swiper .descripciones .btn.btn-lg.btn-light { box-shadow: 5px 5px 0 var(--mk-turquesa) !important; }
+  .swiper .descripciones .btn.btn-lg.btn-light { box-shadow: none !important; }
 }
 
 /* Buscador: queda debajo de la cinta turquesa */
@@ -257,12 +257,12 @@ nav.navbar .btn-outline-nuevo {
   background: var(--mk-tinta-profunda); color: var(--mk-papel); font-family: var(--mk-texto); font-size: 11px; font-weight: 900;
   letter-spacing: 0.14em; text-transform: uppercase; padding: 6px 16px; box-shadow: none;
 }
-.buscador-pill { border: 2px solid var(--mk-tinta-profunda); box-shadow: 6px 6px 0 var(--mk-coral); }
-.buscador-pill:focus-within { border-color: var(--mk-tinta-profunda); box-shadow: 6px 6px 0 var(--mk-turquesa); }
-.buscador-icono-lupa { color: var(--mk-coral); }
+.buscador-pill { border: 2px solid var(--mk-tinta-profunda); box-shadow: none; }
+.buscador-pill:focus-within { border-color: var(--mk-turquesa); box-shadow: 0 0 0 3px var(--mk-turquesa); }
+.buscador-icono-lupa { color: var(--mk-tinta); }
 
 /* Ficha del evento */
-#accordion .collapse > .card::before { background-image: linear-gradient(90deg, var(--mk-coral), var(--mk-sol), var(--mk-turquesa)); }
+#accordion .collapse > .card::before { background-image: none; background: var(--mk-turquesa); }
 #accordion .collapse > .card #artista { font-family: var(--mk-titular); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; color: var(--mk-tinta-profunda); }
 #accordion .collapse > .card .bi-calendar-week-fill,
 #accordion .collapse > .card .bi-alarm-fill,
@@ -270,9 +270,9 @@ nav.navbar .btn-outline-nuevo {
 #accordion .collapse > .card .btn.btn-primary.evento {
   background: var(--mk-coral) !important; background-image: none !important; color: var(--mk-tinta-profunda) !important;
   font-family: var(--mk-texto); font-weight: 900 !important; letter-spacing: 0.08em;
-  box-shadow: 7px 7px 0 var(--mk-turquesa) !important;
+  box-shadow: none !important;
 }
-#accordion .collapse > .card .btn.btn-primary.evento:hover { transform: translate(-2px, -2px); box-shadow: 9px 9px 0 var(--mk-turquesa) !important; filter: none; }
+#accordion .collapse > .card .btn.btn-primary.evento:hover { transform: translateY(-2px); background: #FFA526 !important; box-shadow: none !important; filter: none; }
 #accordion .collapse > .card .btn.btn-primary.evento::before { filter: brightness(0) saturate(100%) invert(9%) sepia(36%) saturate(4000%) hue-rotate(254deg); }
 #accordion .img-evento { border-radius: 22px !important; }
 #accordion a.eventos:focus-visible .img-evento { outline-color: var(--mk-turquesa); }

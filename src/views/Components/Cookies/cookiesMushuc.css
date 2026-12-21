@@ -1,11 +1,11 @@
-/* Aviso de cookies con el estilo de Mushuc Ticket: compacto, negro, boton naranja con sombra turquesa.
+/* Aviso de cookies con el estilo de Mushuc Ticket: compacto, negro, boton naranja plano.
    Los botones usan button.x[type="button"] porque una regla global (button[type="button"]:not(.MuiButtonBase-root))
    les quita el fondo y es mas especifica que una clase sola. */
 .mk-cookies {
   position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 1030; max-width: 900px; margin: 0 auto;
   display: flex; align-items: center; gap: 18px; padding: 12px 16px 12px 18px;
-  background: #000000; color: #F4F4F4; border-radius: 14px; border-left: 6px solid #F39200;
-  box-shadow: 5px 5px 0 #52FFBF, 0 14px 34px rgba(0, 0, 0, 0.35);
+  background: #000000; color: #F4F4F4; border-radius: 14px; border-left: 6px solid #52FFBF;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
   font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 13px; line-height: 1.45;
   animation: mk-cookies-entra 0.35s ease-out;
 }
@@ -18,9 +18,9 @@
 .mk-cookies button.mk-cookies__btn[type="button"] {
   padding: 9px 16px; border: 2px solid #F39200; border-radius: 999px; cursor: pointer; white-space: nowrap;
   background: #F39200; color: #000000; font-size: 12px; font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase;
-  box-shadow: 3px 3px 0 #52FFBF; transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: none; transition: transform 0.15s ease, background-color 0.15s ease;
 }
-.mk-cookies button.mk-cookies__btn[type="button"]:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 #52FFBF; }
+.mk-cookies button.mk-cookies__btn[type="button"]:hover { transform: translateY(-1px); background: #FFA526; border-color: #FFA526; }
 .mk-cookies button.mk-cookies__btn--sec[type="button"] { background: transparent; color: #F4F4F4; border-color: rgba(244, 244, 244, 0.55); box-shadow: none; }
 .mk-cookies button.mk-cookies__btn--sec[type="button"]:hover { border-color: #F4F4F4; box-shadow: none; }
 .mk-cookies button.mk-cookies__btn[type="button"]:focus-visible { outline: 3px solid #52FFBF; outline-offset: 2px; }
