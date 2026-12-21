@@ -49,6 +49,7 @@ const AdminLayout = Loadable(lazy(() => import("layouts/Admin.js")))
 
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
 const SorteoPage = Loadable(lazy(() => import("views/Pages/SorteoPublico/index")))
+const EncuestaPage = Loadable(lazy(() => import("views/Pages/Encuesta/index")))
 const DevolucionPage = Loadable(lazy(() => import("views/Pages/Devolucion/index")))
 const DevolucionDocumentosPage = Loadable(lazy(() => import("views/Pages/Devolucion/Documentos")))
 const DevolucionComprobantePage = Loadable(lazy(() => import("views/Pages/Devolucion/Comprobante")))
@@ -114,6 +115,7 @@ root.render(
         <Route path="/asignar-asiento/:cedula/:token" element={<AsignarAsientoPage />} />
         {/* Boleto digital (enlace "Ver Entrada" del correo de compra; los datos pueden traer "/", por eso el comodin) */}
         <Route path="/boleto/*" element={<BoletoPage />} />
+        <Route path="/encuesta/:slug" element={<EncuestaPage />} />
         <Route path="/devolucion" element={<DevolucionPage />} />
         <Route path="/devolucion/documentos/:token" element={<DevolucionDocumentosPage />} />
         <Route path="/devolucion/comprobante/:token" element={<DevolucionComprobantePage />} />

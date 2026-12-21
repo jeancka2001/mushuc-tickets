@@ -7,7 +7,7 @@ import "./Nieve.css"
    Admin > Decoración de la página. Es solo visual: el lienzo no recibe clics, se pausa con la pestaña oculta, no se
    muestra en el panel ni con "reducir movimiento" y, si algo falla, simplemente no aparece. */
 
-const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/]
+const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/, /^\/encuesta(\/|$)/]
 const VUELVE_EN_MS = 12000
 
 const aleatorio = (a, b) => a + Math.random() * (b - a)

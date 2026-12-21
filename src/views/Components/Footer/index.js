@@ -45,6 +45,9 @@ export default function Footer() {
                     <a href={`mailto:${MARCA.correoVentas}?Subject=${encodeURIComponent('Comunícate con nosotros - ' + MARCA.nombre)}`}>
                         <i className="bi bi-envelope" aria-hidden="true"></i> {MARCA.correoVentas}
                     </a>
+                    <a href="#!" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent("tk-abrir-soporte")) }}>
+                        <i className="bi bi-life-preserver" aria-hidden="true"></i> Soporte y mis tickets
+                    </a>
                     <a href={`mailto:${MARCA.correoInfo}?Subject=Reclamo`}>
                         <i className="bi bi-chat-square-text" aria-hidden="true"></i> Reclamos
                     </a>

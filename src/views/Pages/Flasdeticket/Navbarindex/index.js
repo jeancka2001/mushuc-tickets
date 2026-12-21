@@ -94,6 +94,9 @@ export default function NavbarView({ ...props }) {
                                 </li> : ""
                             }
 
+                            <li className="nav-item">
+                                <a className="nav-link" href="#!" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent("tk-abrir-soporte")) }}>Soporte</a>
+                            </li>
                             {!userauthi.login ? <li className="  nav-item">
                                 <button className=" btn btn-outline-nuevo rounded-7 text-white" href="#" onClick={() => usedispatch(setModal({ nombre: 'loginpage', estado: null }))}> Mi Cuenta <i>
                                     <img src={props.avatar} className=" img-fluid"
@@ -148,6 +151,9 @@ export default function NavbarView({ ...props }) {
                                 </li> : ""
                             }
 
+                            <li className="nav-item" data-bs-dismiss="offcanvas">
+                                <a className="nav-link active" href="#!" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent("tk-abrir-soporte")) }}>Soporte</a>
+                            </li>
                             {!userauthi.login ? <li className="  nav-item" data-bs-dismiss="offcanvas">
                                 <a className=" btn btn-outline-nuevo  rounded-7 " href="#" onClick={abririlogin}> Mi Cuenta <i>
                                     <img src={props.avatar} className=" img-fluid"

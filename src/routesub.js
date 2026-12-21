@@ -51,6 +51,9 @@ const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPagi
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
 const NotificacionesPushView = Loadable(lazy(() => import("views/Pages/NotificacionesPush")));
 const DecoracionView = Loadable(lazy(() => import("views/Pages/Decoracion")));
+const EncuestasView = Loadable(lazy(() => import("views/Pages/Encuestas")));
+const EncuestaEditorView = Loadable(lazy(() => import("views/Pages/Encuestas/Editor")));
+const EncuestaResultadosView = Loadable(lazy(() => import("views/Pages/Encuestas/Resultados")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -93,6 +96,17 @@ var routes = [
     component: SorteoDetalleView,
     permiso: ["admin"],
   },
+  {
+    // Encuestas: formularios con diseno propio, enlace publico y estadisticas (por defecto solo admin)
+    path: "/Encuestas",
+    name: "Encuestas",
+    layout: "/admin",
+    component: EncuestasView,
+    icon: "nc-icon nc-chart-bar-32",
+    permiso: ["admin"],
+  },
+  { path: "/Encuestas/editar/:id", layout: "/admin", component: EncuestaEditorView, permiso: ["admin"] },
+  { path: "/Encuestas/resultados/:id", layout: "/admin", component: EncuestaResultadosView, permiso: ["admin"] },
   {
     path: "/Devoluciones/:codigoEvento",
     layout: "/admin",

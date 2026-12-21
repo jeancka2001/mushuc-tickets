@@ -1,6 +1,7 @@
 import { MARCA, linkWhatsapp } from "marca";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
-import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
+import { carruselConEventos } from "./carruselEventos";
+import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react";
 import { styleswiper, styleswipers } from "./styleswiper.js";
 import { pasados, carrusel } from "./imagenstatctic.js";
 let { icon, iconhead, valla, logofla, header } = carrusel
@@ -91,6 +92,7 @@ import { InfoDescuentoLink } from "utils/DescuentosEventoQuery";
 import { textoDescuento } from "utils/descuentoTexto";
 import { metaVerEvento } from "utils/metaPixel";
 import { ofrecerPush } from "utils/pushNotificaciones";
+import BotonProximo from "views/Components/BotonProximo";
 // PERF: componentes pesados que no hacen falta para pintar la pagina principal
 // (lector QR, pdf-lib, jsPDF/html2canvas, tablas de "Mis tickets", perfil con
 // date-pickers). Se cargan en archivos JS aparte, despues de mostrar la pagina,
@@ -166,7 +168,7 @@ const IndexFlas = () => {
   // Animacion de entrada de las secciones Mushuc (se vuelve a enlazar al cambiar de vista o al llegar los eventos)
   useRevelar(seleccion + "|" + eventoslist.length)
   const [proximosList, setProximosList] = useState([])
-  const [publicidad, setpublicidad] = useState([])
+  const [publicidadCruda, setpublicidad] = useState([])
   // PERF: los banners del carrusel pesan ~2-3 MB cada uno y antes se bajaban
   // los 8 de golpe al entrar (eran background-image de todos los slides).
   // Ahora solo se pone el fondo al slide visible y a sus vecinos; el resto se
@@ -182,6 +184,8 @@ const IndexFlas = () => {
   const [searchValue, setSearchValue] = useState("")
   const [mostrar, setMostrar] = useState(true)
   const [estafun, setfunc] = useState(false)
+  // Banners automaticos de cada evento: usan el evento vivo y se ocultan solos cuando deja de estar activo
+  const publicidad = useMemo(() => carruselConEventos(publicidadCruda, eventoslist, estafun), [publicidadCruda, eventoslist, estafun])
   const [final, setEventosCancelados] = useState([])
   // Descuento por link publico (?desc=CODIGO), ya validado contra el backend.
   const [descuentoLink, setDescuentoLink] = useState(null)
@@ -1085,6 +1089,18 @@ const IndexFlas = () => {
     }
   }, [eventoslist])
 
+  // Desde el chat (/?evento=CODIGO&abrir=1): al aparecer la tarjeta del evento se abre directo la compra, una sola vez
+  const abrirDesdeChat = useRef(new URLSearchParams(window.location.search).get("abrir") === "1" ? String(new URLSearchParams(window.location.search).get("evento") || "") : "")
+  useEffect(() => {
+    const codigo = abrirDesdeChat.current
+    if (!codigo) return
+    const ev = eventoslist.find((e) => String(e.codigoEvento) === codigo)
+    if (!ev) return
+    abrirDesdeChat.current = ""
+    try { window.history.replaceState(null, "", window.location.pathname) } catch (_e) { }
+    abrir(ev)
+  }, [eventoslist])
+
   const [visible, setVisible] = React.useState(false)
   function abrirNuevoTab() {
     var win = window.open(linkWhatsapp('Quiero información'), '_blank');
@@ -1852,9 +1868,7 @@ const IndexFlas = () => {
                                   </div>
                                   <div className="col-12 pt-3" style={{ bottom: 10 }}>
                                     <div className="text-center">
-                                      <span className="badge bg-secondary px-4 py-2 rounded-6" style={{ fontSize: '1em' }}>
-                                        Próximamente
-                                      </span>
+                                      <BotonProximo evento={e} />
                                     </div>
                                   </div>
                                 </div>

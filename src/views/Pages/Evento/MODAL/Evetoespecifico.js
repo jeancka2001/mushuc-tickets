@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
+import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js"
 import { Accordion, Badge } from "react-bootstrap"
 import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
@@ -373,6 +374,17 @@ const EventoEspecifico = () => {
             }
             if (!precio || !Array.isArray(precio.data) || precio.data.length === 0) {
                 console.warn("[DIAG LOCALIDADES] 'precio.data' vacio/invalido: el modal de edicion recibira LocalodadPrecios vacio y NO listara localidades, aunque la venta si las muestre (la venta las saca del mapa del espacio, no de aca).")
+            }
+
+            // Eventos sin localidades (los PROXIMO se crean sin ninguna): mikroti arma la cabecera a partir de
+            // las localidades y devuelve vacio, asi que la pantalla quedaba en blanco y "Editar" se abria sin
+            // datos (sin id_evento -> no guardaba nada). Se toma el evento directo de la tabla eventos.
+            if (!Array.isArray(cargar) || cargar.length === 0) {
+                const directo = await ObtenerEventoPorCodigo(id)
+                if (directo?.success && directo.data) {
+                    SetEvento({ ...directo.data, LocalodadPrecios: Array.isArray(precio?.data) ? precio.data : [] })
+                }
+                return
             }
 
             if (cargar) {

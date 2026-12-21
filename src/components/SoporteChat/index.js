@@ -17,7 +17,7 @@ import "./soporteChat.css"
    - Sin cuenta: la conversación se liga a su navegador con una clave secreta; en otro equipo se recupera con el código del ticket + celular, cédula o correo.
    - No aparece en el panel de administración ni en el login. */
 
-const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/]
+const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/, /^\/encuesta(\/|$)/]
 const CATEGORIAS = [["pago", "Pago o compra"], ["boletos", "Boletos / entradas"], ["evento", "Un evento"], ["otro", "Otro tema"]]
 const CADA_ABIERTO_MS = 5000
 const CADA_CERRADO_MS = 30000
@@ -323,6 +323,17 @@ export default function SoporteChat() {
         const lanzar = () => window.dispatchEvent(new CustomEvent("tk-abrir-tickets", { detail: { compra: id || 0 } }))
         if (pathname !== "/") { navegar("/"); setTimeout(lanzar, 900) } else lanzar()
     }
+    // "Soporte" del menu y del pie de la pagina: abre la lista de sus tickets (o pide iniciar sesion)
+    useEffect(() => {
+        const alAbrirSoporte = () => {
+            const s = sesionActual()
+            setAbierto(true); setVistaPrevia(null); setGlobo(false); setError("")
+            if (s) { setChats(leerChats(s.cedula)); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista") }
+            else { setVista("asistente"); setPantalla("menu") }
+        }
+        window.addEventListener("tk-abrir-soporte", alAbrirSoporte)
+        return () => window.removeEventListener("tk-abrir-soporte", alAbrirSoporte)
+    }, [])
     // "Preguntar a soporte" desde el detalle de una compra
     useEffect(() => {
         const alPreguntar = (e) => {

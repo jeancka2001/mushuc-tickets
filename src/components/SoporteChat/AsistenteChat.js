@@ -36,7 +36,7 @@ export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor,
     useEffect(() => { if (pantalla === "compras" && !compras) cargarCompras() }, [pantalla, compras, cargarCompras])
     useEffect(() => { setError(""); if (pantalla !== "faq") setFaqSel(null) }, [pantalla])
 
-    const irEvento = (codigo) => { window.location.assign(`/?evento=${encodeURIComponent(codigo)}`) }
+    const irEvento = (codigo) => { window.location.assign(`/?evento=${encodeURIComponent(codigo)}&abrir=1`) }
 
     const accion = (a) => {
         if (a.tipo === "compras") setPantalla("compras")
@@ -92,7 +92,6 @@ export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor,
                                     <strong>{e.nombreConcierto}</strong>
                                     <span>{[fechaCorta(e.fechaConcierto), e.horaConcierto].filter(Boolean).join(" · ")}</span>
                                     <span>{e.lugarConcierto}</span>
-                                    {e.estado === "PROCESO" && <em className="tkc-etq tkc-etq-proc">Próximamente</em>}
                                 </span>
                                 {FLECHA}
                             </button>

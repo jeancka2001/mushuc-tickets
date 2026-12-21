@@ -10,9 +10,10 @@ const headers = () => {
 
 export const EventosAsistente = async () => {
     const pedir = (estado) => axios.get(`${BASE}/${estado}/`, { headers: headers(), timeout: 15000 }).then((r) => (Array.isArray(r.data?.data) ? r.data.data : [])).catch(() => [])
-    const [activos, proximos] = await Promise.all([pedir("ACTIVO"), pedir("PROCESO")])
+    // Solo los eventos ACTIVOS: los que estan en proceso se ven unicamente en el panel
+    const activos = await pedir("ACTIVO")
     const vistos = new Set()
-    return [...activos.map((e) => ({ ...e, estado: "ACTIVO" })), ...proximos.map((e) => ({ ...e, estado: "PROCESO" }))]
+    return activos.map((e) => ({ ...e, estado: "ACTIVO" }))
         .filter((e) => e.codigoEvento && !vistos.has(e.codigoEvento) && vistos.add(e.codigoEvento))
         .slice(0, 30)
 }
