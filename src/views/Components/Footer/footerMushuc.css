@@ -44,7 +44,7 @@
   display: flex; align-items: center; justify-content: center; gap: 12px; width: fit-content; margin: 0 auto 18px; padding: 6px 0;
   color: rgba(244, 244, 244, 0.7) !important; font-size: 13px; text-decoration: none !important; transition: color 0.15s;
 }
-.footer-mushuc__operador img { height: 40px; width: auto; opacity: 0.9; transition: opacity 0.15s; }
+.footer-mushuc__operador img { height: 52px; width: auto; opacity: 0.9; transition: opacity 0.15s; }
 .footer-mushuc__operador:hover { color: #F4F4F4 !important; }
 .footer-mushuc__operador:hover img { opacity: 1; }
 .footer-mushuc__operador:focus-visible { outline: 2px solid #52FFBF; outline-offset: 4px; }

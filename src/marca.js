@@ -88,7 +88,7 @@ export const MARCA = {
     reporteInicio: "",
 
     // Empresa que opera la plataforma (credito en el pie de pagina)
-    operador: { nombre: "Tickets Ecuador", url: "https://t-ickets.com" },
+    operador: { nombre: "Tickets Ecuador", url: "https://tickets.com.ec" },
 
     // Franja de arriba que promociona la venta de stands de la feria (www.mushucticket.com).
     // Se oculta sola desde la fecha "hasta"; para quitarla antes poner activo: false.

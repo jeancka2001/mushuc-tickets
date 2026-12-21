@@ -2,7 +2,7 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import { abrirPreferenciasCookies, URL_POLITICA_PRIVACIDAD } from 'views/Components/Cookies';
 import { MARCA, linkWhatsapp } from 'marca';
-import logoTicketsEcuador from 'assets/marca/tickets-ecuador-blanco.png';
+import logoTicketsEcuador from 'assets/marca/tickets-ecuador-web.png';
 import './footerMushuc.css';
 
 /* Pie de pagina de Mushuc Ticket (mismo estilo que mushucticket.com).

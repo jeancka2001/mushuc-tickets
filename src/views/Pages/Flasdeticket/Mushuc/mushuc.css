@@ -153,6 +153,7 @@ body:has(.mk-hero) { background: #000000; }
 .mk-mar__sol {
   position: absolute; top: -146px; left: 50%; width: 220px; height: 220px; margin-left: -110px; border-radius: 50%;
   background: #52FFBF; animation: mk-sol-latir 7s ease-in-out infinite;
+  z-index: 1; /* encima de los dos triangulos: si no, el ::after lo tapaba y se veia cortado a la derecha */
 }
 .mk-mar__techo::before {
   position: absolute; inset: 0; content: ""; background: #3C3C3C;
