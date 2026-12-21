@@ -35,12 +35,12 @@ export const MARCA = {
     // Google Analytics 4 (el mismo ID que usa hoy www.mushucticket.com)
     googleAnalytics: "G-E7C9NCK4HW",
 
-    // Contacto (de ejemplo)
+    // Contacto (los correos siguen de ejemplo)
     correoVentas: "ventas@mushucticket.com",
     correoInfo: "info@mushucticket.com",
-    whatsapp: "593999999999",              // formato para api.whatsapp.com (sin + ni espacios)
-    whatsappVisible: "+593 99 999 9999",
-    telefono: "0999999999",
+    whatsapp: "593985636721",              // formato para api.whatsapp.com (sin + ni espacios)
+    whatsappVisible: "+593 98 563 6721",
+    telefono: "0985636721",
     telefonoFijo: "022999999",
 
     // Ubicacion (tomada de mushucticket.com)
@@ -71,7 +71,7 @@ export const MARCA = {
         },
         // La ventana de deposito de VenderTicket mostraba otra cuenta Pichincha; se respeta tal cual estaba
         pichinchaDeposito: "20100106995",
-        enlaceReporte: "https://api.whatsapp.com/send?phone=593999999999&text=Quiero%20reportar%20mi%20pago",
+        enlaceReporte: "https://api.whatsapp.com/send?phone=593985636721&text=Quiero%20reportar%20mi%20pago",
     },
 
     // Logos

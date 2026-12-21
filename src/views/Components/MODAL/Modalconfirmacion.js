@@ -161,7 +161,7 @@ const ModalConfima = (prop) => {
                     usedispatch(
                         setToastes({
                             show: true,
-                            message: 'La imagen no se pudo leer Comuníquese con un accesor al número  +593999999999',
+                            message: 'La imagen no se pudo leer Comuníquese con un accesor al número  +593 98 563 6721',
                             color: 'bg-warning',
                             estado: 'Hubo un error'
                         }))
@@ -251,7 +251,7 @@ const ModalConfima = (prop) => {
                                 usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: 'Hubo un error, intente mas tarde' }))
                             })
                         }).catch(salid => {
-                            usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: "Comuníquese con un acceso al número  +593999999999" }))
+                            usedispatch(setToastes({ show: true, message: 'Hubo un error', color: 'bg-danger', estado: "Comuníquese con un acceso al número  +593 98 563 6721" }))
                             logWithCallback(salid)
                             finalizarEnvio()
                         })
