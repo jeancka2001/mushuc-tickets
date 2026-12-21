@@ -89,6 +89,18 @@ export const MARCA = {
 
     // Empresa que opera la plataforma (credito en el pie de pagina)
     operador: { nombre: "Tickets Ecuador", url: "https://t-ickets.com" },
+
+    // Franja de arriba que promociona la venta de stands de la feria (www.mushucticket.com).
+    // Se oculta sola desde la fecha "hasta"; para quitarla antes poner activo: false.
+    promoFeria: {
+        activo: true,
+        hasta: "2027-02-10",
+        url: "https://www.mushucticket.com/",
+        titulo: "Séptima Expo Feria Mushuc Runa",
+        fechas: "05 al 09 de febrero de 2027",
+        mensaje: "La venta de stands ya está abierta",
+        boton: "Comprar stand",
+    },
 };
 
 /* Paleta del manual de marca (logo 2026): turquesa, gris, negro y naranja (+ un gris claro para fondos).

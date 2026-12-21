@@ -77,6 +77,7 @@ import { useGetPubicidadQuery } from "StoreRedux/Slicequery/querySlice.js";
 import PaginasView from "./Eventosindex/index.js";
 import EventosPasados from "./EventosPasados.js";
 import NavbarView from "./Navbarindex/index.js";
+import PromoFeria from "components/PromoFeria";
 import CintaMushuc from "components/CintaMushuc";
 import { HeroMushuc, MarDecoracion, EncabezadoCartelera, SeccionesMushuc, useRevelar } from "./Mushuc";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
@@ -1121,6 +1122,8 @@ const IndexFlas = () => {
         comprar={sololimpiarlocal}
       />
 
+      {/* promocion de la venta de stands de la feria (www.mushucticket.com) */}
+      <PromoFeria />
       <NavbarView
         icon={icon}
         setVisible={setVisible}
