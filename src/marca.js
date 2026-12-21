@@ -27,8 +27,8 @@ export const MARCA = {
     ruc: "0999999999001",
 
     // Web
-    web: "www.mushucticket.com",
-    url: "https://www.mushucticket.com",
+    web: "conciertos.mushucticket.com",
+    url: "https://conciertos.mushucticket.com",
     // PENDIENTE: publicar la politica de privacidad de Mushuc en esta URL (la de Tickets ya no aplica)
     politicaPrivacidad: "https://www.mushucticket.com/politica-privacidad.html",
 
