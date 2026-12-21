@@ -502,9 +502,18 @@ const EventoEspecifico = () => {
             // el filtro de abajo quedaba en [], reventando en filtros[0].id_espacio.
             // Ahora se resuelve por id_espacio (la FK real del evento) y el nombre queda
             // solo como respaldo si el evento no trajera id_espacio.
-            let infoes = espacios.data.filter((e) => String(e.id) === String(datos[0].id_espacio))
+            // FIX LOCALIDADES (2): las filas de precios pueden traer localidades de OTROS espacios con el mismo nombre
+            // (la union es por nombre), asi que datos[0].id_espacio puede ser de otro espacio. Primero se busca el
+            // espacio por el lugar del evento entre los espacios de sus filas, luego solo por el lugar, y al final
+            // por el id de la primera fila.
+            const lugar = String(datos[0].lugarConcierto || "").trim()
+            const idsDeFilas = new Set(datos.map((d) => String(d && d.id_espacio)))
+            const listaEspacios = Array.isArray(espacios?.data) ? espacios.data : []
+            const mismoLugar = listaEspacios.filter((e) => String(e.nombre || "").trim() === lugar)
+            let infoes = mismoLugar.filter((e) => idsDeFilas.has(String(e.id)))
+            if (infoes.length === 0) infoes = mismoLugar
             if (infoes.length === 0) {
-                infoes = espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto)
+                infoes = listaEspacios.filter((e) => String(e.id) === String(datos[0].id_espacio))
             }
             // Valores de espacio ya resueltos, con respaldo a lo que trae el evento.
             const espacioId = infoes[0]?.id ?? datos[0].id_espacio
@@ -512,13 +521,13 @@ const EventoEspecifico = () => {
             console.log("[DIAG LOCALIDADES] lugarConcierto:", JSON.stringify(datos[0].lugarConcierto), "| id_espacio evento:", datos[0].id_espacio, "-> espacios por nombre:", espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto).length, "| espacio usado:", espacioId, JSON.stringify(espacioNombre))
 
             SetPrecios(precio.data)
-            const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + datos[0].id_espacio)
+            const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + espacioId)
 
             const { data: dat } = await AxioBoleteria.get("api/v1/listar_localidades/")
-            let listo = dat.data.filter(e => e.id_espacio == datos[0].id_espacio)
+            let listo = dat.data.filter(e => e.id_espacio == espacioId)
             // [DIAG LOCALIDADES] 'listo' = localidades reales del espacio. Si es 0, el espacio
             // no tiene localidades creadas (o el id_espacio no coincide) -> nada que listar.
-            console.log("[DIAG LOCALIDADES] localidades del espacio id_espacio=", datos[0].id_espacio, "->", listo.length, listo.map(l => l.nombre))
+            console.log("[DIAG LOCALIDADES] localidades del espacio id_espacio=", espacioId, "->", listo.length, listo.map(l => l.nombre))
             setLocalidades(listo)
 
             let filtros = disponibles.data.filter(e => e.id_espacio == espacioId && e.espacio == espacioNombre).map(el => {
