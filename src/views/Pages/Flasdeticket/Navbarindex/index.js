@@ -29,7 +29,7 @@ export default function NavbarView({ ...props }) {
 
             <nav className="navbar border-bottom border-dark shadow navbar-expand-lg  navbar-dark    py-1"
                 style={{
-                    backgroundColor: "#391f6f"
+                    backgroundColor: "#3C3C3C"
                 }}
             >
                 <div className="container-fluid col-lg-8 py-0   ">
@@ -113,7 +113,7 @@ export default function NavbarView({ ...props }) {
             </nav>
 
             <div className="offcanvas offcanvas-top" data-bs-backdrop="static" tabIndex="1" id="offcanvasTop" aria-labelledby="offcanvasTopLabel" style={{
-                backgroundColor: "#391f6f"
+                backgroundColor: "#3C3C3C"
             }}>
                 <div className="offcanvas-header">
                     <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">

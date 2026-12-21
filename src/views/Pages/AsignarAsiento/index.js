@@ -11,7 +11,7 @@ import {
     ConfirmarAsignacionFinal,
     ObtenerConfiguracionLocalidad,
 } from "utils/AsignacionAsientosQuery"
-import icon from "assets/marca/mushuc-logo-blanco.png"
+import icon from "assets/marca/mushuc-logo-oscuro.png"
 import "../../Components/MODAL/localidas.css"
 
 // Misma franja azul de marca que usa el navbar del resto del sitio
@@ -19,7 +19,7 @@ import "../../Components/MODAL/localidas.css"
 // menu (el link+token ya son la credencial), solo el logo centrado.
 function FranjaAzul() {
     return (
-        <nav className="navbar navbar-dark py-2 shadow-sm" style={{ backgroundColor: "#391f6f" }}>
+        <nav className="navbar navbar-dark py-2 shadow-sm" style={{ backgroundColor: "#3C3C3C" }}>
             <div className="container-fluid d-flex justify-content-center">
                 <img src={icon} alt="Mushuc Ticket" className="img-fluid" style={{ height: 55 }} />
             </div>
@@ -315,7 +315,7 @@ const AsignarAsientoPage = () => {
                         )}
 
                         <div className="d-flex justify-content-between align-items-center flex-wrap mb-1">
-                            <h5 className="mb-0" style={{ fontWeight: "bold", color: "#391f6f" }}>
+                            <h5 className="mb-0" style={{ fontWeight: "bold", color: "#3C3C3C" }}>
                                 {localidadActual ? `${localidadActual.localidad_nombre} — ${seleccionadosEnLocalidad}/${localidadActual.cantidad} seleccionados` : ""}
                             </h5>
                             <div>

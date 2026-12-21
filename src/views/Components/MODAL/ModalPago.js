@@ -993,7 +993,7 @@ function ModalPago(props) {
                                             width: 420,
                                             maxWidth: '100%',
                                             borderRadius: 22,
-                                            border: '2px solid #201A5B',
+                                            border: '2px solid #3C3C3C',
                                             background: '#fff',
                                             padding: '16px 22px',
                                         }}>
@@ -1008,20 +1008,20 @@ function ModalPago(props) {
                                                     <div style={{
                                                         fontSize: '1.05em',
                                                         fontWeight: 700,
-                                                        color: '#ff2e8a',
+                                                        color: '#F39200',
                                                         letterSpacing: '-0.3px',
                                                     }}>Pago</div>
                                                     <div style={{
                                                         fontSize: '1.7em',
                                                         fontWeight: 800,
-                                                        color: '#6e2ce0',
+                                                        color: '#3C3C3C',
                                                         letterSpacing: '-0.5px',
                                                     }}>Plux</div>
                                                 </div>
                                                 <div style={{
                                                     fontSize: '0.8em',
                                                     fontWeight: 700,
-                                                    color: '#6e2ce0',
+                                                    color: '#3C3C3C',
                                                     letterSpacing: '0.5px',
                                                     textTransform: 'uppercase',
                                                 }}>Plataforma de pagos</div>

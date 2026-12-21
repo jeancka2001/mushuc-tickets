@@ -157,7 +157,7 @@ function Sidebar({ routes, image, background, filtradas }) {
               className="simple-text logo-normal nav-link"
               href="/admin/inicio"
             >
-              <img src={MARCA.logoBlanco} className="img-fluid" style={{ height: '50px' }} alt="" />
+              <img src={MARCA.logoFondoOscuro} className="img-fluid" style={{ height: '50px' }} alt="" />
             </a>
           </div>
           <div className="user">

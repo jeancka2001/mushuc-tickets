@@ -149,8 +149,8 @@ function LoginPage({ setUSers }) {
             </div>
             <div className="card px-0  shadow-md text-white py-5 d-none d-lg-block "
               style={{
-                width: '100%', backgroundColor: '#241146', backgroundImage:
-                  `url(${MARCA.logoBlanco})`, backgroundSize: '62%',
+                width: '100%', backgroundColor: '#000000', backgroundImage:
+                  `url(${MARCA.logoFondoOscuro})`, backgroundSize: '62%',
                 backgroundPosition: 'center',
                 backgroundRepeat: 'no-repeat'
               }}>

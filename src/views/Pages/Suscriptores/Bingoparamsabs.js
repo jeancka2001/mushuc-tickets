@@ -176,7 +176,7 @@ function BingoViewtiparamsasb() {
                     <div className=' d-flex flex-row justify-content-end align-items-center   text-white  px-3 py-3' style={{
                         height: "60px",
                         display: "grid",
-                        backgroundColor: "#6e2ce0",
+                        backgroundColor: "#3C3C3C",
                         position: "relative"
                     }} >
                         <p className=' d-flex align-items-center fw-bold grid-item' style={{
@@ -231,7 +231,7 @@ function BingoViewtiparamsasb() {
                                 }}
                                 />
                                 <div className='align-items-center text-white pl-5 pr-1' style={{
-                                    backgroundColor: "#6e2ce0",
+                                    backgroundColor: "#3C3C3C",
                                     borderTopRightRadius: "10px",
                                     borderBottomRightRadius: "10px",
                                     paddingTop: 5,
@@ -250,7 +250,7 @@ function BingoViewtiparamsasb() {
                                 <div className='d-flex justify-content-center align-items-center px-5 pr-0' style={{
 
                                     backgroundColor: "#fff",
-                                    color: "#ff2e8a",
+                                    color: "#F39200",
                                     borderTopLeftRadius: "10px",
                                     borderBottomLeftRadius: "10px",
                                     paddingTop: 5,
@@ -258,7 +258,7 @@ function BingoViewtiparamsasb() {
                                     paddingLeft: "15px",
                                     position: "absolute"
 
-                                }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#ff2e8a" }}>0999999999 </h3></div>
+                                }}><img src='/img/whastapp.png' style={{ height: "20px" }} className='' /><h3 style={{ fontSize: "0.8em", color: "#F39200" }}>0999999999 </h3></div>
                             </div>
 
                         </div>

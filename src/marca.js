@@ -6,8 +6,14 @@
    Las URLs del backend (api.t-ickets.com, etc.) NO estan aqui a proposito: el back sigue siendo el mismo.
    ===================================================================================================================== */
 
+/* Logo (manual de marca 2026): cuatro versiones. Las letras de "mushuc" son caladas: dejan ver el fondo.
+   - logoColor: ticket turquesa y TICKET gris, para fondos CLAROS.
+   - logoFondoOscuro: ticket turquesa y TICKET blanco, para fondos OSCUROS (barra, pie, panel...).
+   - logoBlanco / logoNegro: una sola tinta, para fotos o impresion. */
 import logoColor from "assets/marca/mushuc-logo.png";
+import logoFondoOscuro from "assets/marca/mushuc-logo-oscuro.png";
 import logoBlanco from "assets/marca/mushuc-logo-blanco.png";
+import logoNegro from "assets/marca/mushuc-logo-negro.png";
 import logoCirculo from "assets/marca/mushuc-circulo.png";
 
 export const MARCA = {
@@ -70,7 +76,9 @@ export const MARCA = {
 
     // Logos
     logoColor,
+    logoFondoOscuro,
     logoBlanco,
+    logoNegro,
     logoCirculo,
     iconoPublico: "/mushuc-icono-192.png",   // servido desde /public (favicon, notificaciones, PDFs)
     selloPublico: "/img/mushuc-circulo.png",
@@ -80,15 +88,14 @@ export const MARCA = {
     reporteInicio: "",
 };
 
-/* Paleta (igual a mushucticket.com) */
+/* Paleta del manual de marca (logo 2026): turquesa, gris, negro y naranja (+ un gris claro para fondos).
+   El turquesa va en fondos oscuros o como fondo con texto negro: sobre blanco no se lee. El naranja es el acento. */
 export const COLORES = {
-    tintaProfunda: "#241146",
-    tinta: "#391f6f",
-    morado: "#6e2ce0",
-    coral: "#ff2e8a",
-    turquesa: "#00d2d6",
-    sol: "#ffc42e",
-    papel: "#f4eada",
+    turquesa: "#52FFBF",   // R82 G255 B191
+    gris: "#3C3C3C",       // R60 G60 B60
+    negro: "#000000",
+    naranja: "#F39200",    // R243 G146 B0
+    claro: "#F4F4F4",
 };
 
 /* Enlace de WhatsApp con texto opcional */

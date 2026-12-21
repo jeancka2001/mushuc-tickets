@@ -42,13 +42,13 @@ export default function BoletoMushuc() {
     }, [datos]);
 
     const estilo = {
-        "--bol-tinta-profunda": COLORES.tintaProfunda,
-        "--bol-tinta": COLORES.tinta,
-        "--bol-morado": COLORES.morado,
-        "--bol-coral": COLORES.coral,
+        "--bol-tinta-profunda": COLORES.negro,
+        "--bol-tinta": COLORES.gris,
+        "--bol-morado": COLORES.gris,
+        "--bol-coral": COLORES.naranja,
         "--bol-turquesa": COLORES.turquesa,
-        "--bol-sol": COLORES.sol,
-        "--bol-papel": COLORES.papel,
+        "--bol-sol": COLORES.turquesa,
+        "--bol-papel": COLORES.claro,
     };
 
     if (!datos) {
@@ -146,7 +146,7 @@ export default function BoletoMushuc() {
 function Cabecera({ id }) {
     return (
         <header className="bol-cabecera">
-            <img src={MARCA.logoBlanco} alt={MARCA.nombre} className="bol-logo" />
+            <img src={MARCA.logoFondoOscuro} alt={MARCA.nombre} className="bol-logo" />
             <span className="bol-cabecera-texto">BOLETO DIGITAL{id != null ? ` #${id}` : ""}</span>
         </header>
     );

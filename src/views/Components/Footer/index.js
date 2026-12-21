@@ -20,7 +20,7 @@ export default function Footer() {
         <footer className="footer-fluid footer-mushuc">
             <div className="footer-mushuc__contenido">
                 <div className="footer-mushuc__marca">
-                    <img src={MARCA.logoBlanco} alt={MARCA.nombre} className="footer-mushuc__logo" />
+                    <img src={MARCA.logoFondoOscuro} alt={MARCA.nombre} className="footer-mushuc__logo" />
                     <p className="footer-mushuc__lema">{MARCA.lema}</p>
                     <div className="footer-mushuc__redes">
                         {redes.map(r => (

@@ -5,13 +5,13 @@ const SIN_DESCARGA = ["Arial", "Georgia"]
 
 // Mushuc Ticket: el diseno por defecto y el primer tema llevan sus colores (marca.js COLORES)
 export const DISENO_BASE = {
-    fondoColor: "#391f6f", fondoImagen: "", oscurecer: 35, colorPrimario: "#ff2e8a", colorTarjeta: "#ffffff", colorTexto: "#241146",
+    fondoColor: "#3C3C3C", fondoImagen: "", oscurecer: 35, colorPrimario: "#F39200", colorTarjeta: "#ffffff", colorTexto: "#000000",
     fuente: "Poppins", modo: "todas", encabezado: "", logo: "", redondeo: 16,
 }
 
 // Puntos de partida: al elegir uno se cambian colores y fuente (la imagen de fondo se conserva)
 export const TEMAS = [
-    { nombre: "Mushuc", cambios: { fondoColor: "#391f6f", colorPrimario: "#ff2e8a", colorTarjeta: "#ffffff", colorTexto: "#241146", fuente: "Poppins", redondeo: 16 } },
+    { nombre: "Mushuc", cambios: { fondoColor: "#3C3C3C", colorPrimario: "#F39200", colorTarjeta: "#ffffff", colorTexto: "#000000", fuente: "Poppins", redondeo: 16 } },
     { nombre: "Noche", cambios: { fondoColor: "#0d1021", colorPrimario: "#7c5cff", colorTarjeta: "#1a1f3a", colorTexto: "#f1f3ff", fuente: "Montserrat", redondeo: 14 } },
     { nombre: "Fiesta", cambios: { fondoColor: "#e11d74", colorPrimario: "#ffd23f", colorTarjeta: "#fff7fb", colorTexto: "#3a0a28", fuente: "Pacifico", redondeo: 24 } },
     { nombre: "Navidad", cambios: { fondoColor: "#0f4c3a", colorPrimario: "#d62828", colorTarjeta: "#fffdf7", colorTexto: "#17332a", fuente: "Lora", redondeo: 18 } },

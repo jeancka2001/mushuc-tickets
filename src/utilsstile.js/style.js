@@ -1,5 +1,5 @@
 export const index = {
-    backgroundColor: "#391f6f"
+    backgroundColor: "#3C3C3C"
 }
 export function logWithCallback(message, typo = "log") {
     console.log("logw",message, typo)

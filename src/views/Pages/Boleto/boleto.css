@@ -12,7 +12,7 @@
     background: #fff;
     border-radius: 16px;
     overflow: hidden;
-    box-shadow: 0 10px 30px rgba(36, 17, 70, 0.15);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
 }
 .bol-cabecera {
     background: var(--bol-tinta-profunda);
@@ -46,8 +46,8 @@
     margin: 12px 0;
     padding: 10px 12px;
     border-radius: 10px;
-    background: #ffe3ef;
-    color: #8a0f45;
+    background: #FFF1DC;
+    color: #8A4B00;
     border-left: 4px solid var(--bol-coral);
     font-weight: 600;
 }
@@ -64,7 +64,7 @@
 .bol-dato dt { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--bol-morado); }
 .bol-dato dd { margin: 2px 0 0; font-size: 15px; word-break: break-word; }
 .bol-info, .bol-prohibido { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; }
-.bol-info { background: #efe7fb; }
+.bol-info { background: #E9FFF7; }
 .bol-prohibido { background: #fdecef; }
 .bol-info h2, .bol-prohibido h2 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--bol-tinta); }
 .bol-info ul, .bol-prohibido ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
@@ -89,7 +89,7 @@
     align-items: center;
     gap: 6px;
     padding: 16px;
-    border-top: 1px solid #eee6f8;
+    border-top: 1px solid #EDEDED;
 }
 .bol-logo-pie { height: 46px; width: auto; }
 .bol-pie a { color: var(--bol-morado); font-weight: 600; text-decoration: none; }
