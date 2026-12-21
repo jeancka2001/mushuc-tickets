@@ -185,10 +185,13 @@ const ModalNewEvento = (props) => {
                 if (evento.success) {
                     
                     ListaPrecios()
-                    usedispatch(setToastes({ show: true, message: bannerListo && evento.bannerCreado === false
+                    // Solo se confirma el banner si el servidor dice bannerCreado: true. Un servidor sin el banner
+                    // automatico no manda ese dato y antes se mostraba "banner guardado" sin que existiera.
+                    const bannerFallo = !!bannerListo && evento.bannerCreado !== true
+                    usedispatch(setToastes({ show: true, message: bannerFallo
                         ? 'Evento guardado, pero el banner no se creó: revisa Noticias o edítalo desde el evento'
                         : bannerListo ? 'Evento y banner guardados correctamente' : 'Evento guardado correctamente',
-                        color: bannerListo && evento.bannerCreado === false ? 'bg-warning' : 'bg-success', estado: 'Guardado' }))
+                        color: bannerFallo ? 'bg-warning' : 'bg-success', estado: 'Guardado' }))
                     setBanner(BANNER_VACIO)
                     setinput(false)
                     Setshow(false)
