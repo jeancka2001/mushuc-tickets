@@ -230,7 +230,7 @@
 }
 
 /* =====================================================================================================================
-   Capa Mushuc Ticket: el panel toma el estilo de la pagina principal (negro, coral, turquesa, Anton/Inter).
+   Capa Mushuc Ticket: el panel toma el estilo de la pagina principal (negro, coral, turquesa, Unbounded/Inter).
    Solo colores, tipografia y detalles; no cambia tamanos ni posiciones.
    ===================================================================================================================== */
 .wrapper {
@@ -264,13 +264,13 @@
 }
 .wrapper .sidebar .nav li.active > a[data-toggle="collapse"] { box-shadow: inset 3px 0 0 var(--mk-turquesa); }
 
-/* Barra superior: titulo en Anton y una franja turquesa/naranja como la cinta de la portada */
+/* Barra superior: titulo en Unbounded y una franja turquesa/naranja como la cinta de la portada */
 .wrapper .main-panel .navbar { border-bottom: 0; box-shadow: 0 3px 0 var(--mk-turquesa), 0 6px 0 var(--mk-coral), 0 10px 22px rgba(0, 0, 0, 0.08); }
 .wrapper .main-panel .navbar .navbar-brand {
-  font-family: "Anton", "Impact", sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.05em;
-  font-size: 1.25rem;
+  font-family: Unbounded, "Arial Black", sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  font-size: 1.05rem;
   color: var(--mk-tinta) !important;
 }
 
@@ -278,9 +278,9 @@
 .wrapper .main-panel .card .card-title,
 .wrapper .main-panel h2,
 .wrapper .main-panel h3 {
-  font-family: "Anton", "Impact", sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-family: Unbounded, "Arial Black", sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--mk-tinta);
 }
 .wrapper .main-panel .card { border-top: 4px solid var(--mk-morado); }
@@ -315,4 +315,4 @@
 .wrapper .main-panel .table > thead > tr > th { border-bottom: 2px solid var(--mk-turquesa); }
 
 /* Ventanas emergentes del panel: cabecera morada como en la pagina publica */
-.MuiDialogTitle-root { color: var(--mk-tinta, #000000); font-family: "Anton", "Impact", sans-serif; font-weight: 400 !important; letter-spacing: 0.03em; }
+.MuiDialogTitle-root { color: var(--mk-tinta, #000000); font-family: Unbounded, "Arial Black", sans-serif; font-weight: 700 !important; letter-spacing: -0.02em; }

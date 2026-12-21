@@ -2,6 +2,8 @@
    Pagina publica con el diseno de mushucticket.com (hero, secciones, preguntas, llamado final)
    y el fondo de "mar" de reserva.mushucticket.com, aqui animado.
    Paleta y tipografias en src/marca.js / premiumPublico.css (--mk-*).
+   Lenguaje del logo: titulares en Unbounded (ancha y redonda como "mushuc TICKET"), la palabra destacada va en la
+   banda turquesa con perforaciones del logo (un boleto) y las cejas llevan el chevron andino blanco y naranja.
    Roles de color: negro = fondo; #F4F4F4 = texto y la franja clara del medio; naranja = SOLO acciones (botones);
    turquesa = identidad (logo, palabra destacada, cinta, un panel ilustrado); gris #3C3C3C = textos secundarios
    sobre claro y detalles. Turquesa y naranja nunca juntos en la misma pieza: chocan entre si.
@@ -12,16 +14,26 @@ body:has(.mk-hero) { background: #000000; }
 
 /* ---------- Piezas comunes ---------- */
 .mk-hero h1, .mk-seccion h2, .mk-incluye h2, .mk-final h2, .mk-cartelera__encabezado h2 {
-  margin: 0; font-family: Anton, "Arial Narrow", sans-serif; font-weight: 400; letter-spacing: -0.02em; line-height: 0.94; text-transform: uppercase;
+  margin: 0; font-family: Unbounded, "Arial Black", sans-serif; font-weight: 800; letter-spacing: -0.035em; line-height: 1.12; text-transform: none;
 }
-.mk-hero h1 em, .mk-seccion h2 em, .mk-final h2 em, .mk-cartelera__encabezado h2 em {
-  display: inline; color: #52FFBF; font-family: "DM Serif Display", Georgia, serif; font-style: italic; letter-spacing: -0.035em; text-transform: none;
+/* Palabra destacada = la banda turquesa del logo: un boleto con perforaciones a los lados.
+   --mk-hueco es el color del fondo de la seccion (lo que se ve por las perforaciones). */
+.mk-hero h1 em, .mk-seccion h2 em, .mk-final h2 em, .mk-cartelera__encabezado h2 em, .mk-acento {
+  --mk-hueco: #000000;
+  /* inline-block: la banda es una sola pieza; si no entra en la linea baja entera y el texto se acomoda dentro */
+  display: inline-block; padding: 0.02em 0.3em 0.06em; color: #000000; font-style: normal; letter-spacing: -0.035em; text-transform: none;
+  background:
+    radial-gradient(circle at 0 50%, var(--mk-hueco) 0 0.075em, transparent 0.085em) 0 0 / 0.17em 0.32em repeat-y,
+    radial-gradient(circle at 100% 50%, var(--mk-hueco) 0 0.075em, transparent 0.085em) 100% 0 / 0.17em 0.32em repeat-y,
+    #52FFBF;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .mk-ceja {
   display: flex; align-items: center; gap: 12px; margin: 0 0 24px;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.16em; text-transform: uppercase;
 }
-.mk-ceja i { display: inline-block; width: 34px; height: 3px; background: #52FFBF; }
+/* Chevron andino del logo (las "V" blanca y naranja dentro de la T) */
+.mk-ceja i { display: inline-block; flex: 0 0 auto; width: 26px; height: 24px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M10 3l9 9-9 9' fill='none' stroke='%23F4F4F4' stroke-width='3.2'/%3E%3Cpath d='M3 7l5 5-5 5' fill='none' stroke='%23F39200' stroke-width='3.2'/%3E%3C/svg%3E") center / contain no-repeat; }
 .mk-etiqueta {
   display: flex; align-items: center; gap: 14px; margin: 0 0 40px;
   font-family: Inter, "Helvetica Neue", Arial, sans-serif; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
@@ -69,7 +81,7 @@ body:has(.mk-hero) { background: #000000; }
   background: #141414; clip-path: polygon(12% 0, 100% 12%, 88% 100%, 0 88%);
 }
 .mk-hero__texto, .mk-hero__escena { position: relative; z-index: 2; }
-.mk-hero h1 { max-width: 700px; color: #F4F4F4; font-size: clamp(40px, 4.6vw, 72px); }
+.mk-hero h1 { max-width: 760px; color: #F4F4F4; font-size: clamp(30px, 3.3vw, 52px); }
 .mk-hero__lead { max-width: 560px; margin: 18px 0; color: rgba(255, 255, 255, 0.72); font-size: clamp(15px, 1.15vw, 18px); line-height: 1.55; }
 .mk-hero__acciones { display: flex; align-items: center; gap: 28px; margin-top: 22px; }
 .mk-hero__prueba {
@@ -85,9 +97,12 @@ body:has(.mk-hero) { background: #000000; }
 .mk-tarjeta--principal {
   top: 40px; right: 8%; width: min(19vw, 270px); aspect-ratio: 0.8; flex-direction: column; justify-content: flex-start; gap: 20px; padding: 22px;
   transform: rotate(5deg); background: #F4F4F4; color: #000000; animation: mk-flotar 8s ease-in-out infinite;
+  /* Perforaciones a los lados, como el boleto del logo */
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px) 0 0 / 51% 30px repeat-y, radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px) 100% 0 / 51% 30px repeat-y;
+  mask: radial-gradient(circle at 0 50%, transparent 7px, #000 7.5px) 0 0 / 51% 30px repeat-y, radial-gradient(circle at 100% 50%, transparent 7px, #000 7.5px) 100% 0 / 51% 30px repeat-y;
 }
 .mk-tarjeta__numero { align-self: flex-end; font-size: 13px; font-weight: 800; }
-.mk-tarjeta--principal strong { display: block; font-family: Anton, "Arial Narrow", sans-serif; font-size: clamp(28px, 2.7vw, 44px); font-weight: 400; letter-spacing: -0.025em; line-height: 0.88; text-transform: uppercase; }
+.mk-tarjeta--principal strong { display: block; font-family: Unbounded, "Arial Black", sans-serif; font-size: clamp(19px, 1.75vw, 28px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
 .mk-tejido {
   width: 84px; height: 46px; margin-top: 22px;
   background: repeating-linear-gradient(90deg, #3C3C3C 0 9px, transparent 9px 16px), repeating-linear-gradient(0deg, #3C3C3C 0 9px, transparent 9px 16px);
@@ -96,7 +111,7 @@ body:has(.mk-hero) { background: #000000; }
   right: 46%; bottom: 10px; width: 190px; flex-direction: column; padding: 18px; transform: rotate(-7deg);
   background: #3C3C3C; color: #F4F4F4; animation: mk-flotar-2 9s ease-in-out infinite;
 }
-.mk-tarjeta--nota strong { font-size: 20px; line-height: 1.1; color: #52FFBF; }
+.mk-tarjeta--nota strong { font-family: Unbounded, "Arial Black", sans-serif; font-size: 17px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: #52FFBF; }
 .mk-orbita { position: absolute; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 50%; }
 .mk-orbita--1 { right: -8%; bottom: 10%; width: 160px; aspect-ratio: 1; }
 .mk-orbita--2 { top: 18%; left: 0; width: 110px; aspect-ratio: 1; }
@@ -150,26 +165,25 @@ body:has(.mk-hero) { background: #000000; }
 
 .mk-cartelera__encabezado { padding: 0 clamp(24px, 7vw, 112px) 8px; color: #F4F4F4; text-align: center; font-family: Inter, sans-serif; }
 .mk-cartelera__encabezado .mk-etiqueta { justify-content: center; margin-bottom: 22px; }
-.mk-cartelera__encabezado h2 { color: #F4F4F4; font-size: clamp(46px, 6vw, 92px); }
-.mk-cartelera__encabezado h2 em { color: #52FFBF; }
+.mk-cartelera__encabezado h2 { color: #F4F4F4; font-size: clamp(34px, 4.4vw, 66px); }
 .mk-mar .buscador-hero-wrap { margin-top: 26px; }
 .mk-mar .buscador-titulo { background: #52FFBF; color: #000000; }
 .mk-mar #nuevoseventos h4 b { color: #F4F4F4; }
 .mk-mar .border-bottom.border-3.border-dark-sm { border-color: rgba(244, 244, 244, 0.22) !important; }
 .mk-mar .border-bottom.border-3.border-dark-sm h4 b { color: #F4F4F4; }
-.mk-mar .border-bottom.border-3.border-dark-sm h4 b .mk-acento { color: #52FFBF; }
+.mk-mar .border-bottom.border-3.border-dark-sm h4 b .mk-acento { color: #000000; }
 .mk-mar #accordion .img-evento { box-shadow: none !important; }
 /* El bg-gradient de bootstrap dejaba un brillo blanco sobre "Eventos pasados" */
 .mk-mar .bg-gradient { background-image: none !important; }
 
 /* ---------- Secciones ---------- */
 .mk-seccion { padding: 120px clamp(24px, 7vw, 112px); font-family: Inter, "Helvetica Neue", Arial, sans-serif; }
-.mk-seccion h2 { font-size: clamp(43px, 5.4vw, 82px); }
+.mk-seccion h2 { font-size: clamp(30px, 3.7vw, 56px); }
 
 /* Franja clara del medio: rompe el negro y da el ritmo oscuro / claro / oscuro */
 .mk-pasos { background: #F4F4F4; color: #000000; }
 .mk-pasos h2 { color: #000000; }
-.mk-pasos h2 em { color: #000000; }
+.mk-pasos h2 em { --mk-hueco: #F4F4F4; }
 .mk-pasos .mk-etiqueta span { background: #000000; color: #52FFBF; }
 .mk-pasos__encabezado { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 10vw; }
 .mk-pasos__encabezado p { margin: 0 0 5px; color: #3C3C3C; font-size: 17px; line-height: 1.7; }
@@ -177,21 +191,21 @@ body:has(.mk-hero) { background: #000000; }
 .mk-pasos__lista li { padding: 28px 28px 28px 0; border-right: 1px solid rgba(0, 0, 0, 0.14); }
 .mk-pasos__lista li + li { padding-left: 28px; }
 .mk-pasos__lista li:last-child { border-right: 0; }
-.mk-pasos__lista span { display: block; margin-bottom: 70px; color: #3C3C3C; font-family: Anton, "Arial Narrow", sans-serif; font-size: 18px; }
+.mk-pasos__lista span { display: block; margin-bottom: 70px; color: #3C3C3C; font-family: Unbounded, "Arial Black", sans-serif; font-size: 18px; font-weight: 800; }
 .mk-pasos__lista h3 { margin: 0 0 12px; color: #000000; font-size: 19px; font-weight: 800; }
 .mk-pasos__lista p { margin: 0; color: #3C3C3C; font-size: 14px; line-height: 1.65; }
 
 .mk-incluye { display: grid; grid-template-columns: 1fr 1fr; padding: 0 clamp(24px, 7vw, 112px) 120px; background: #F4F4F4; font-family: Inter, sans-serif; }
 .mk-incluye__tarjeta { padding: clamp(38px, 6vw, 86px); background: #000000; color: #F4F4F4; }
 .mk-incluye__tarjeta .mk-ceja { color: #52FFBF; }
-.mk-incluye__tarjeta .mk-ceja i { background: #52FFBF; }
-.mk-incluye h2 { max-width: 600px; color: #F4F4F4; font-size: clamp(40px, 5vw, 76px); }
+
+.mk-incluye h2 { max-width: 600px; color: #F4F4F4; font-size: clamp(28px, 3.3vw, 50px); }
 .mk-incluye ul { margin: 60px 0 0; padding: 0; border-top: 1px solid rgba(244, 244, 244, 0.2); list-style: none; }
 .mk-incluye li { padding: 20px 0; border-bottom: 1px solid rgba(244, 244, 244, 0.2); font-weight: 700; }
 .mk-incluye li b { display: inline-block; width: 50px; color: #52FFBF; font-size: 12px; }
 .mk-incluye__arte { position: relative; display: grid; min-height: 560px; place-items: center; overflow: hidden; background: #52FFBF; color: #000000; }
 .mk-incluye__arte::before { position: absolute; width: 440px; height: 440px; content: ""; border: 2px solid #000000; border-radius: 50%; }
-.mk-incluye__arte p { position: absolute; right: 30px; bottom: 22px; margin: 0; font-family: Anton, "Arial Narrow", sans-serif; font-size: 38px; letter-spacing: -0.02em; line-height: 0.9; text-align: right; text-transform: uppercase; }
+.mk-incluye__arte p { position: absolute; right: 30px; bottom: 22px; margin: 0; font-family: Unbounded, "Arial Black", sans-serif; font-size: 28px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; text-align: right; }
 .mk-puesto { position: relative; z-index: 1; display: flex; width: 58%; height: 240px; align-items: flex-end; justify-content: space-around; border: 7px solid #000000; border-top: 0; }
 .mk-puesto::before {
   position: absolute; top: -110px; left: -7px; width: calc(100% + 14px); height: 110px; content: "";
@@ -221,9 +235,10 @@ body:has(.mk-hero) { background: #000000; }
 }
 .mk-final > * { position: relative; z-index: 1; }
 .mk-final .mk-ceja { justify-content: center; margin-bottom: 28px; }
-.mk-final .mk-ceja i { background: #000000; }
-.mk-final h2 { color: #000000; font-size: clamp(55px, 8vw, 126px); }
-.mk-final h2 em { display: block; color: #000000; }
+.mk-final .mk-ceja i { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 24'%3E%3Cpath d='M10 3l9 9-9 9' fill='none' stroke='%23000000' stroke-width='3.2'/%3E%3Cpath d='M3 7l5 5-5 5' fill='none' stroke='%23000000' stroke-width='3.2'/%3E%3C/svg%3E"); }
+.mk-final h2 { color: #000000; font-size: clamp(34px, 5vw, 80px); }
+/* Sobre el naranja la banda va en negro (turquesa y naranja juntos chocan) */
+.mk-final h2 em { --mk-hueco: #F39200; color: #F39200; background-color: #000000; }
 .mk-final .mk-boton { margin-top: 44px; }
 .mk-final__patron { position: absolute !important; inset: -50px; z-index: 0 !important; opacity: 0.08; background: repeating-linear-gradient(45deg, #000000 0 4px, transparent 4px 44px); animation: mk-patron 20s linear infinite; }
 @keyframes mk-patron { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(62px, 0, 0); } }
@@ -244,14 +259,14 @@ body:has(.mk-hero) { background: #000000; }
 }
 @media (max-width: 620px) {
   .mk-hero { padding: 32px 22px 40px; }
-  .mk-hero h1 { font-size: clamp(36px, 10.5vw, 52px); }
+  .mk-hero h1 { font-size: clamp(26px, 7.4vw, 36px); }
   .mk-hero__acciones { align-items: flex-start; flex-direction: column; gap: 16px; }
   .mk-hero__prueba { flex-wrap: wrap; margin-top: 22px; }
   /* En el celular la escena (sol y tarjetas) se oculta para que los eventos aparezcan antes */
   .mk-hero__escena { display: none; }
   .mk-sol { width: 200px; }
   .mk-tarjeta--principal { top: 20px; right: 6%; width: 170px; padding: 16px; gap: 12px; }
-  .mk-tarjeta--principal strong { font-size: 28px; }
+  .mk-tarjeta--principal strong { font-size: 19px; }
   .mk-tarjeta--nota { bottom: 0; width: 150px; padding: 14px; }
   .mk-tarjeta--nota strong { font-size: 17px; }
   .mk-tarjeta--nota strong { font-size: 19px; }

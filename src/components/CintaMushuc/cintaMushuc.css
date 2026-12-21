@@ -21,11 +21,11 @@
   gap: 26px;
   padding-right: 26px;
   color: #000000;
-  font-family: Anton, "Arial Narrow", sans-serif;
-  font-size: 22px;
-  letter-spacing: 0.06em;
+  font-family: Unbounded, "Arial Black", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 .cinta-mushuc__punto { color: #000000; font-size: 16px; }
@@ -36,7 +36,7 @@
 }
 @media (max-width: 575.98px) {
   .cinta-mushuc { padding: 9px 0; }
-  .cinta-mushuc__item { font-size: 17px; gap: 18px; padding-right: 18px; }
+  .cinta-mushuc__item { font-size: 15px; gap: 18px; padding-right: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cinta-mushuc__pista { animation: none; }

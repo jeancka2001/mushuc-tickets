@@ -185,7 +185,7 @@ nav.navbar.navbar-dark.shadow .navbar-brand:hover img { transform: scale(1.04); 
 
 /* =====================================================================================================================
    ESTILO MUSHUC TICKET (igual a mushucticket.com): negro, rosa coral, turquesa, sol y papel crema.
-   Titulares en Anton, acentos en DM Serif Display italica y texto en Inter. Botones en pildora con sombra turquesa desplazada.
+   Titulares en Unbounded (como las letras del logo), palabra destacada en la banda turquesa del logo y texto en Inter. Botones en pildora con sombra turquesa desplazada.
    Solo aspecto: no toca estructura ni la logica de compra.
    ===================================================================================================================== */
 :root {
@@ -196,8 +196,8 @@ nav.navbar.navbar-dark.shadow .navbar-brand:hover img { transform: scale(1.04); 
   --mk-turquesa: #52FFBF;
   --mk-sol: #52FFBF;
   --mk-papel: #F4F4F4;
-  --mk-titular: Anton, "Arial Narrow", sans-serif;
-  --mk-acento: "DM Serif Display", Georgia, serif;
+  --mk-titular: Unbounded, "Arial Black", sans-serif;
+  --mk-acento: Unbounded, "Arial Black", sans-serif;
   --mk-texto: Inter, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -234,7 +234,7 @@ nav.navbar .btn-outline-nuevo {
 .swiper .descripciones {
   background-image: linear-gradient(100deg, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.7) 62%, rgba(0, 0, 0, 0) 100%);
 }
-.swiper .descripciones h4 { font-family: var(--mk-titular); font-weight: 400 !important; letter-spacing: 0.03em; text-transform: uppercase; }
+.swiper .descripciones h4 { font-family: var(--mk-titular); font-weight: 800 !important; letter-spacing: -0.02em; }
 .swiper .descripciones h5,
 .swiper .descripciones > div > span { font-family: var(--mk-texto); }
 .swiper .btn.btn-lg.btn-light {
@@ -263,7 +263,7 @@ nav.navbar .btn-outline-nuevo {
 
 /* Ficha del evento */
 #accordion .collapse > .card::before { background-image: none; background: var(--mk-turquesa); }
-#accordion .collapse > .card #artista { font-family: var(--mk-titular); font-weight: 400; text-transform: uppercase; letter-spacing: 0.02em; color: var(--mk-tinta-profunda); }
+#accordion .collapse > .card #artista { font-family: var(--mk-titular); font-weight: 800; letter-spacing: -0.025em; color: var(--mk-tinta-profunda); }
 #accordion .collapse > .card .bi-calendar-week-fill,
 #accordion .collapse > .card .bi-alarm-fill,
 #accordion .collapse > .card .bi-geo-alt-fill { background: rgba(82, 255, 191, 0.16); color: var(--mk-tinta); }
@@ -280,10 +280,10 @@ nav.navbar .btn-outline-nuevo {
 /* Titulos de seccion ("Eventos pasados") */
 .border-bottom.border-3.border-dark-sm { border-color: rgba(60, 60, 60, 0.15) !important; }
 .border-bottom.border-3.border-dark-sm h4 b {
-  font-family: var(--mk-titular); font-weight: 400; font-size: 1.7em; text-transform: uppercase; letter-spacing: 0.01em; color: var(--mk-tinta-profunda);
+  font-family: var(--mk-titular); font-weight: 800; font-size: 1.3em; letter-spacing: -0.03em; color: var(--mk-tinta-profunda);
 }
 .border-bottom.border-3.border-dark-sm h4 b::after { background-image: none; background: var(--mk-turquesa); }
-.mk-acento { font-family: var(--mk-acento); font-style: italic; font-weight: 400; text-transform: none; color: var(--mk-coral); letter-spacing: 0; }
+/* .mk-acento toma la banda turquesa del logo (estilo en Mushuc/mushuc.css) */
 
 /* Marca del navbar como en mushucticket.com: logo | BOLETERIA OFICIAL */
 nav.navbar.navbar-dark.shadow .navbar-brand { display: inline-flex; align-items: center; gap: 16px; }
