@@ -3,27 +3,21 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { ListarPagosPlataforma, GuardarPagoPlataforma } from "utils/ConfiguracionPagosQuery";
 import { logWithCallback } from "utilsstile.js/style";
-import { Alert, Box, Button, Card, CardContent, Chip, Switch, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, Card, CardContent, Collapse, Switch, TextField, Typography } from "@mui/material";
+import ComisionesEventoMetodo from "./ComisionesEventoMetodo";
+import { aPorcentaje, aFraccion } from "./porcentaje";
 
-/* % y encendido de cada metodo para una ticketera que no es Tickets Ecuador (hoy: Mushuc Ticket). Cambiar algo aca
-   no toca a Tickets, y cambiar algo en las tarjetas de Tickets no toca a esta. Las credenciales son las mismas. */
+export { aPorcentaje, aFraccion };
 
-// fraccion (0.04) <-> texto en % ("4")
-export const aPorcentaje = (fraccion) => {
-    const n = Number(fraccion);
-    return Number.isFinite(n) ? String(Math.round(n * 100000) / 1000) : "";
-};
-export const aFraccion = (texto) => {
-    const limpio = String(texto ?? "").trim().replace(",", ".");
-    if (limpio === "") return null;
-    const n = Number(limpio);
-    return Number.isFinite(n) && n >= 0 && n <= 100 ? Math.round(n * 1000) / 100000 : null;
-};
+/* Comision y encendido de cada metodo de pago de una ticketera que no es Tickets Ecuador (hoy: Mushuc Ticket).
+   Son SOLO de esa ticketera: no se hereda ni se muestra nada de la configuracion de Tickets. Lo edita el admin de la
+   ticketera y tambien el de Tickets Ecuador (desde su pestana). Las pasarelas son el servicio de pagos de Tickets. */
 
 function FilaMetodo({ fila, plataforma, nombre, onGuardado }) {
     const dispatch = useDispatch();
     const [porcentaje, setPorcentaje] = useState(aPorcentaje(fila.comision_porcentaje));
     const [ocupado, setOcupado] = useState(false);
+    const [verEventos, setVerEventos] = useState(false);
 
     const avisar = (ok, message) => dispatch(setToastes({
         show: true, message, color: ok ? "bg-success" : "bg-danger", estado: ok ? "Listo" : "Error",
@@ -38,7 +32,7 @@ function FilaMetodo({ fila, plataforma, nombre, onGuardado }) {
         } catch (err) {
             logWithCallback(err);
             avisar(false, err?.response?.status === 401 || err?.response?.status === 403
-                ? "Solo el administrador de Tickets Ecuador puede cambiar esto (o tu sesión expiró)."
+                ? "No tienes permiso para cambiar esto (o tu sesión expiró)."
                 : "No se pudo guardar (error de conexión).");
         } finally {
             setOcupado(false);
@@ -57,31 +51,26 @@ function FilaMetodo({ fila, plataforma, nombre, onGuardado }) {
     const cambio = aFraccion(porcentaje) !== Number(fila.comision_porcentaje);
 
     return (
-        <Box display="flex" flexWrap="wrap" alignItems="center" gap={1.5} py={1.25}
-            sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
-            <Box sx={{ minWidth: 150, flex: "1 1 150px" }}>
-                <Typography fontWeight={600}>{fila.metodo}</Typography>
-                <Typography variant="caption" color="text.secondary">
-                    Tickets Ecuador: {aPorcentaje(fila.comision_tickets)} % · {fila.activo_tickets ? "activo" : "apagado"}
-                </Typography>
-            </Box>
-            <Box display="flex" alignItems="center" gap={0.5}>
-                <Switch checked={!!fila.activo} disabled={ocupado} onChange={(e) => guardar({ activo: e.target.checked })}
-                    inputProps={{ "aria-label": `${fila.metodo} activo en ${nombre}` }} />
-                <Typography variant="body2" sx={{ minWidth: 72 }}>{fila.activo ? "Activo" : "Apagado"}</Typography>
-            </Box>
-            <TextField size="small" label="Comisión %" value={porcentaje} disabled={ocupado}
-                onChange={(e) => setPorcentaje(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") guardarPorcentaje(); }}
-                inputProps={{ inputMode: "decimal" }} sx={{ width: 120 }} />
-            <Button size="small" variant="contained" disabled={ocupado || !cambio} onClick={guardarPorcentaje}>Guardar</Button>
-            {fila.propio ? (
-                <Button size="small" disabled={ocupado} onClick={() => guardar({ igual_que_tickets: true })}>
-                    Usar lo de Tickets
+        <Box py={1.25} sx={{ borderBottom: "1px solid", borderColor: "divider" }}>
+            <Box display="flex" flexWrap="wrap" alignItems="center" gap={1.5}>
+                <Typography fontWeight={600} sx={{ minWidth: 150, flex: "1 1 150px" }}>{fila.metodo}</Typography>
+                <Box display="flex" alignItems="center" gap={0.5}>
+                    <Switch checked={!!fila.activo} disabled={ocupado} onChange={(e) => guardar({ activo: e.target.checked })}
+                        inputProps={{ "aria-label": `${fila.metodo} activo en ${nombre}` }} />
+                    <Typography variant="body2" sx={{ minWidth: 72 }}>{fila.activo ? "Activo" : "Apagado"}</Typography>
+                </Box>
+                <TextField size="small" label="Comisión %" value={porcentaje} disabled={ocupado}
+                    onChange={(e) => setPorcentaje(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") guardarPorcentaje(); }}
+                    inputProps={{ inputMode: "decimal" }} sx={{ width: 120 }} />
+                <Button size="small" variant="contained" disabled={ocupado || !cambio} onClick={guardarPorcentaje}>Guardar</Button>
+                <Button size="small" onClick={() => setVerEventos((v) => !v)} aria-expanded={verEventos}>
+                    {verEventos ? "Ocultar % por evento" : "% por evento"}
                 </Button>
-            ) : (
-                <Chip size="small" label="Igual que Tickets Ecuador" />
-            )}
+            </Box>
+            <Collapse in={verEventos} timeout="auto" unmountOnExit>
+                <ComisionesEventoMetodo metodo={fila.metodo} plataforma={plataforma} />
+            </Collapse>
         </Box>
     );
 }
@@ -102,7 +91,7 @@ export default function PagosPorTicketera({ plataforma }) {
         } catch (err) {
             logWithCallback(err);
             setError(err?.response?.status === 401 || err?.response?.status === 403
-                ? "Solo el administrador de Tickets Ecuador puede ver esto (o tu sesión expiró)."
+                ? "No tienes permiso para ver esto (o tu sesión expiró: cierra sesión y vuelve a entrar)."
                 : "No se pudo cargar (error de conexión).");
         }
     };
@@ -116,15 +105,17 @@ export default function PagosPorTicketera({ plataforma }) {
     return (
         <Card sx={{ mb: 3 }}>
             <CardContent>
-                <Typography variant="h6">Comisión y encendido en {nombre}</Typography>
+                <Typography variant="h6">Métodos de pago de {nombre}</Typography>
+                <Typography variant="body2" color="text.secondary" mb={0.5}>
+                    La comisión se suma al total que paga el cliente según el método que elija. Un evento puede tener su
+                    propio % (botón "% por evento").
+                </Typography>
                 <Typography variant="body2" color="text.secondary" mb={1}>
-                    Estos valores son solo de {nombre}: cambiarlos no toca a Tickets Ecuador. La comisión se suma al total
-                    que paga el cliente según el método que elija. Las credenciales de cada pasarela son las de Tickets
-                    Ecuador. Un evento puede tener su propio % (sección "Comisión por evento" de cada tarjeta).
+                    Servicio de pagos prestado por Tickets Ecuador.
                 </Typography>
                 {datos.tabla_lista === false && (
                     <Alert severity="warning" sx={{ mb: 1 }}>
-                        {datos.message || "Falta correr la migración 2026-12-22-pagos-por-plataforma.sql"}. Mientras tanto {nombre} usa los valores de Tickets Ecuador.
+                        {datos.message || "Falta correr la migración 2026-12-22-pagos-por-plataforma.sql"}
                     </Alert>
                 )}
                 {datos.data.map((fila) => (

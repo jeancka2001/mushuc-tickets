@@ -606,7 +606,8 @@ var routes = [
         path: "/Metodos-Pago",
         layout: "/admin",
         name: "Métodos de Pago",
-        soloDueno: true, // credenciales compartidas: solo el admin de Tickets (el dueno), tambien desde Mushuc
+        // Metodos de pago de Mushuc: los configura el admin de Mushuc (y el de Tickets). Sin credenciales: son del
+        // servicio de pagos de Tickets Ecuador.
         mini: "*",
         component: ConfiguracionPagosView,
         permiso: ["admin", "super_admin"]

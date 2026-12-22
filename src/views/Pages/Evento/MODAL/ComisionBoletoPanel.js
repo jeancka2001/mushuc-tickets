@@ -4,7 +4,7 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { logWithCallback } from "utilsstile.js/style";
 import {
-  ListarConfiguracionPagos,
+  ListarCatalogoMetodosPago,
   ListarMetodosComisionBoletoEvento,
   GuardarMetodosComisionBoletoEvento,
 } from "utils/ConfiguracionPagosQuery";
@@ -30,7 +30,7 @@ function ComisionBoletoPanel({ codigoEvento }) {
   const cargar = useCallback(() => {
     if (!codigoEvento) return;
     setCargando(true);
-    Promise.all([ListarConfiguracionPagos(), ListarMetodosComisionBoletoEvento(codigoEvento)])
+    Promise.all([ListarCatalogoMetodosPago(), ListarMetodosComisionBoletoEvento(codigoEvento)])
       .then(([configResp, seleccionResp]) => {
         setMetodosCatalogo(Array.isArray(configResp?.data) ? configResp.data : []);
         setSeleccionados(Array.isArray(seleccionResp?.data) ? seleccionResp.data : []);
