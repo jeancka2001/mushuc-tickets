@@ -1,4 +1,5 @@
 import { MARCA } from "marca";
+import AvisoOperadorPago from "views/Components/AvisoOperadorPago"
 import { Container, Modal } from "react-bootstrap";
 import { bancosdetall } from "utils/Imgenesutils";
 import { bancos } from "utils/Imgenesutils";
@@ -188,6 +189,7 @@ export default function ReporteView(prop) {
                                 <h5><strong> Whastapp: </strong> <span>{MARCA.telefono}</span> </h5>
 
                                 <h5><strong> Valor a Dépositar </strong>{"$" + parseFloat(modalshow.estado.total).toFixed(2)}</h5>
+                                <AvisoOperadorPago className="mt-2" />
                             </div>
 
                             <div >

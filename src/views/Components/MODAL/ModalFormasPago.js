@@ -17,6 +17,7 @@ import axios from "../../../../node_modules/axios/index"
 
 import ReactGA from 'react-ga4';
 import { logWithCallback } from "utilsstile.js/style"
+import AvisoOperadorPago from "views/Components/AvisoOperadorPago"
 const TRACKING_ID = MARCA.googleAnalytics;
 export default function FormasPagoMopadal() {
 
@@ -462,6 +463,9 @@ export default function FormasPagoMopadal() {
 
 
                         </div>
+                    </div>
+                    <div className="col-12 mt-2">
+                        <AvisoOperadorPago />
                     </div>
                     <div className=" col-12">
                         <div className="container-fluid table-responsive px-0">

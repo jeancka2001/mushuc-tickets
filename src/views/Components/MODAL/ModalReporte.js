@@ -1,4 +1,5 @@
 import { MARCA } from "marca";
+import AvisoOperadorPago from "views/Components/AvisoOperadorPago"
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Container } from 'react-bootstrap';
 import { Salircliente } from 'utils/constantes';
@@ -876,6 +877,7 @@ const Reporte = (props) => {
                     <strong>{MARCA.pagos.titular}</strong> RUC No. <strong>{MARCA.pagos.ruc}</strong>, a una de las siguientes cuentas:</h5>
 
                 </div>
+                <AvisoOperadorPago className="mb-2" />
                 <div className='d-fex border rounded-5' style={{ width: '90%' }}>
                   <div className='d-flex flex-column  '>
                     <div className='  m-2'>
