@@ -6,8 +6,10 @@ import { cuadroPrecios, filaCuadro, metodosVisibles } from "./cuadroPrecios"
 jest.mock("utils/DisenoBoletoQuery", () => ({ ObtenerEvento: jest.fn(), LocalidadesEvento: jest.fn() }))
 jest.mock("utils/ConfiguracionPagosQuery", () => ({ ListarMetodosPagoActivos: jest.fn() }))
 jest.mock("utils/CuadroPreciosQuery", () => ({ ObtenerCuadroPrecios: jest.fn(), GuardarCuadroPrecios: jest.fn() }))
+jest.mock("./cuadroPreciosExcel", () => ({ descargarCuadroExcel: jest.fn() }))
 
 const q = { ...require("utils/DisenoBoletoQuery"), ...require("utils/ConfiguracionPagosQuery"), ...require("utils/CuadroPreciosQuery") }
+const { descargarCuadroExcel } = require("./cuadroPreciosExcel")
 const CuadroPreciosPanel = require("./CuadroPreciosPanel").default
 
 const evento = { codigoEvento: "EV1", iva: "1.15", comision_extra_nombre: "Fondo de seguridad", comision_extra_tipo: "fijo", comision_extra_valor: "0.50" }
@@ -83,7 +85,7 @@ describe("panel", () => {
         expect(screen.getByText("Hay cambios sin guardar.")).toBeInTheDocument()
         fireEvent.click(boton)
         await screen.findByText("Configuración guardada para este evento.")
-        expect(q.GuardarCuadroPrecios).toHaveBeenCalledWith("EV1", { metodos: ["Efectivo-Local", "Payphone"], tipo_precio: "precio_normal" })
+        expect(q.GuardarCuadroPrecios).toHaveBeenCalledWith("EV1", { metodos: ["Efectivo-Local", "Payphone"], tipo_precio: "precio_normal", vista: "localidad" })
         expect(screen.getByRole("button", { name: "Guardar configuración" })).toBeDisabled()
     })
 
@@ -92,6 +94,57 @@ describe("panel", () => {
         render(<CuadroPreciosPanel codigoEvento="EV1" />)
         const vipTabla = within((await screen.findByText("VIP")).closest("section"))
         expect(vipTabla.getAllByRole("row")).toHaveLength(4) // cabecera + 3 metodos
+    })
+
+    test("por metodo de pago: una tabla por metodo con una fila por localidad, y se guarda la vista", async () => {
+        q.ObtenerCuadroPrecios.mockResolvedValue({ success: true, tabla_lista: true, data: { metodos: ["Payphone", "Transferencia"], tipo_precio: "precio_normal" } })
+        render(<CuadroPreciosPanel codigoEvento="EV1" />)
+        await screen.findByText("General")
+        fireEvent.click(screen.getByLabelText("Por método de pago"))
+        const payphone = within(screen.getByText("Payphone", { selector: ".cuadro-precios__titulo" }).closest("section"))
+        expect(payphone.getByText("Comisión del método: 8 %")).toBeInTheDocument()
+        expect(payphone.getAllByRole("row")).toHaveLength(3) // cabecera + General + VIP
+        expect(payphone.getByText("General")).toBeInTheDocument()
+        expect(payphone.getByText("$ 26.34")).toBeInTheDocument()
+        const transferencia = within(screen.getByText("Transferencia", { selector: ".cuadro-precios__titulo" }).closest("section"))
+        expect(transferencia.getByText(/no cobra el Servicio Em/)).toBeInTheDocument()
+        expect(transferencia.getByText("$ 23.50")).toBeInTheDocument()
+
+        fireEvent.click(screen.getByRole("button", { name: "Guardar configuración" }))
+        await screen.findByText("Configuración guardada para este evento.")
+        expect(q.GuardarCuadroPrecios).toHaveBeenCalledWith("EV1", { metodos: ["Payphone", "Transferencia"], tipo_precio: "precio_normal", vista: "metodo" })
+        expect(screen.getByLabelText("Por método de pago")).toBeChecked()
+    })
+
+    test("abre con la vista guardada", async () => {
+        q.ObtenerCuadroPrecios.mockResolvedValue({ success: true, tabla_lista: true, data: { metodos: ["Payphone"], tipo_precio: "precio_normal", vista: "metodo" } })
+        render(<CuadroPreciosPanel codigoEvento="EV1" />)
+        expect(await screen.findByText("Payphone", { selector: ".cuadro-precios__titulo" })).toBeInTheDocument()
+        expect(screen.getByLabelText("Por método de pago")).toBeChecked()
+    })
+
+    test("Descargar Excel baja lo que se ve, aunque no este guardado", async () => {
+        render(<CuadroPreciosPanel codigoEvento="EV1" />)
+        await screen.findByText("General")
+        fireEvent.change(screen.getByLabelText("Precio de la localidad"), { target: { value: "precio_tarjeta" } })
+        fireEvent.click(screen.getByRole("button", { name: "Descargar Excel" }))
+        await waitFor(() => expect(screen.getByRole("button", { name: "Descargar Excel" })).toBeEnabled())
+        expect(descargarCuadroExcel).toHaveBeenCalledTimes(1)
+        const datos = descargarCuadroExcel.mock.calls[0][0]
+        expect(datos).toMatchObject({ codigoEvento: "EV1", tipoPrecio: "precio_tarjeta", vista: "localidad", evento: { codigoEvento: "EV1" } })
+        expect(datos.cuadro.localidades.map((l) => l.filas.map((f) => f.metodo))).toEqual([["Payphone"], ["Payphone"]])
+        expect(datos.cuadro.localidades[0].filas[0].subtotal).toBe(22)
+
+        fireEvent.click(screen.getByRole("button", { name: "Ninguno" }))
+        expect(screen.getByRole("button", { name: "Descargar Excel" })).toBeDisabled()
+    })
+
+    test("si el Excel falla avisa", async () => {
+        descargarCuadroExcel.mockImplementationOnce(() => { throw new Error("x") })
+        render(<CuadroPreciosPanel codigoEvento="EV1" />)
+        await screen.findByText("General")
+        fireEvent.click(screen.getByRole("button", { name: "Descargar Excel" }))
+        expect(await screen.findByText("No se pudo generar el Excel, intenta de nuevo.")).toBeInTheDocument()
     })
 
     test("sin la migracion avisa y no deja guardar", async () => {
