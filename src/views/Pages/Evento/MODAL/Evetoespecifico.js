@@ -1070,6 +1070,9 @@ console.log("descargando", id);
     const canViewReportes = perfilUsuario === 'admin' || perfilUsuario === 'super_admin'
     const canViewFormaPago = perfilUsuario === 'admin' || perfilUsuario === 'super_admin' 
     const canViewFacturaFinal = true
+    // Mushuc Ticket: la pestana "Reportes" del evento no se muestra (el boton "Reporte" de la pestana Evento sigue).
+    // Para volver a mostrarla, poner true.
+    const verPestanaReportes = false
 
     // Diagnóstico: mostrar en consola qué está pasando con los permisos
     useEffect(() => {
@@ -1806,7 +1809,7 @@ console.log("descargando", id);
                                 Evento
                             </a>
                         </li>
-                        {canViewReportes && <li className="nav-item ">
+                        {canViewReportes && verPestanaReportes && <li className="nav-item ">
                             <a className="nav-link " data-toggle="tab" href="#reportes">
                                 Reportes
                             </a>
@@ -2670,7 +2673,7 @@ console.log("descargando", id);
                     </div>
 
                     {/* Reportes Tab */}
-                    {canViewReportes && <div className="tab-pane " id="reportes">
+                    {canViewReportes && verPestanaReportes && <div className="tab-pane " id="reportes">
                         <div className="ht-theme-main-dark-auto"></div>
                         <div className="row">
                             <div className="col-12 p-2">

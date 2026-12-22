@@ -386,7 +386,8 @@ export const TEMAS = [
         rutas: ["/Evento/:id"],
         pasos: [
             "Abre el evento con **Ver**.",
-            "**Reportes**: las ventas del evento, que puedes exportar.",
+            { texto: "**Reportes**: las ventas del evento, que puedes exportar.", soloEn: "tickets" },
+            { texto: "**Reporte** (botón arriba, en la pestaña Evento): descarga las ventas del evento.", soloEn: "mushuc" },
             "**Factura Final**: el cierre del evento con lo vendido, cortesías, devoluciones y las **comisiones de vendedores**.",
             "**Contactos**: los datos de los compradores para exportar.",
             "**Estadísticas**: ventas por fecha (por día, semana o mes), en boletos o en dólares, con filtro por localidad.",
