@@ -103,6 +103,14 @@
     cursor: pointer;
 }
 .bol-boton:hover { background: var(--bol-tinta); }
+.bol-boton:disabled { opacity: 0.6; cursor: default; }
+/* Descargar PDF (principal) e Imprimir (secundario) */
+.bol-acciones { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.bol-acciones .bol-boton { flex: 1 1 180px; width: auto; margin-top: 0; }
+.bol-acciones .bol-boton:first-child { background: var(--bol-coral); color: #000; }
+.bol-acciones .bol-boton:first-child:hover:not(:disabled) { background: var(--bol-tinta-profunda); color: #fff; }
+.bol-boton--secundario { background: #fff; color: var(--bol-tinta-profunda); box-shadow: inset 0 0 0 2px var(--bol-tinta-profunda); }
+.bol-boton--secundario:hover { background: var(--bol-tinta-profunda); color: #fff; }
 .bol-boton:focus-visible { outline: 3px solid var(--bol-turquesa); outline-offset: 2px; }
 .bol-pie {
     display: flex;

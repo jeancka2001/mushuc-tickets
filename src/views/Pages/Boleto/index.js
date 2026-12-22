@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { MARCA, COLORES } from "marca";
 import { leerDatosBoleto, consultarBoleto, esCanjeado, esCortesia, esGratis, filasDelBoleto } from "utils/BoletoDigital";
+import { descargarBoletoPdf } from "utils/BoletoDigital/pdf";
 import "./boleto.css";
 
 /* Pagina publica del boleto digital de Mushuc: /boleto/<datos> (enlace "Ver Entrada" del correo de compra).
@@ -23,6 +24,9 @@ export default function BoletoMushuc() {
     const [respuesta, setRespuesta] = useState(null); // { estado, boleto }
     const [cargando, setCargando] = useState(!!datos);
     const [falla, setFalla] = useState(false);
+    const pagina = useRef(null);
+    const [generando, setGenerando] = useState(false);
+    const [errorPdf, setErrorPdf] = useState("");
 
     const cargar = useCallback(() => {
         if (!datos) return undefined;
@@ -70,9 +74,21 @@ export default function BoletoMushuc() {
     const valorQr = boleto?.pdfunico ? String(boleto.pdfunico) : "";
     const filas = filasDelBoleto(datos, boleto);
 
+    // PDF del boleto (una hoja A4 con el QR) para guardarlo o imprimirlo
+    const descargarPdf = async () => {
+        setGenerando(true); setErrorPdf("");
+        try {
+            await descargarBoletoPdf(pagina.current, datos.id);
+        } catch (_e) {
+            setErrorPdf("No se pudo generar el PDF. Usa el botón Imprimir y elige «Guardar como PDF».");
+        } finally {
+            setGenerando(false);
+        }
+    };
+
     return (
         <div className="bol-fondo" style={estilo}>
-            <main className="bol-pagina">
+            <main className="bol-pagina" ref={pagina}>
                 <Cabecera id={datos.id} />
 
                 {datos.imagenConcierto ? (
@@ -135,9 +151,15 @@ export default function BoletoMushuc() {
                         <ul>{PROHIBIDO.map((p) => <li key={p}>{p}</li>)}</ul>
                     </div>
 
-                    <button type="button" className="bol-boton bol-no-imprimir" onClick={() => window.print()}>
-                        Descargar / Imprimir
-                    </button>
+                    <div className="bol-acciones bol-no-imprimir">
+                        <button type="button" className="bol-boton" onClick={descargarPdf} disabled={generando || !valorQr}>
+                            {generando ? "Generando PDF…" : "Descargar PDF"}
+                        </button>
+                        <button type="button" className="bol-boton bol-boton--secundario" onClick={() => window.print()}>
+                            Imprimir
+                        </button>
+                    </div>
+                    {errorPdf ? <p className="bol-aviso bol-no-imprimir" role="alert">{errorPdf}</p> : null}
                 </section>
 
                 <Pie />
