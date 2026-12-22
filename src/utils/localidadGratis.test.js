@@ -71,3 +71,17 @@ describe("GetValores con localidades gratis", () => {
         expect(valoresCarritoGratis(null).total).toBe(0)
     })
 })
+
+describe("maximo de boletos gratis por persona en el carrito", () => {
+    const { cantidadEnCarrito, superaMaximoGratis, mensajeMaximoGratis } = require("./localidadGratis")
+    const precio = { localidad: "GENERAL _", gratis: 1, max_gratis_por_persona: 2 }
+    it("cuenta lo que ya esta en el carrito y no deja pasar del maximo", () => {
+        expect(cantidadEnCarrito([{ localidad: "GENERAL _", cantidad: 1 }, { localidad: "VIP", cantidad: 3 }], "GENERAL _")).toBe(1)
+        expect(superaMaximoGratis(precio, [], 1)).toBe(false)
+        expect(superaMaximoGratis(precio, [{ localidad: "GENERAL _", cantidad: 1 }], 1)).toBe(false)
+        expect(superaMaximoGratis(precio, [{ localidad: "GENERAL _", cantidad: 2 }], 1)).toBe(true)
+        expect(superaMaximoGratis(precio, [], 3)).toBe(true)
+        expect(superaMaximoGratis({ ...precio, gratis: 0 }, [{ localidad: "GENERAL _", cantidad: 9 }], 1)).toBe(false)
+        expect(mensajeMaximoGratis(precio)).toBe("Puedes pedir máximo 2 boletos gratis por persona en GENERAL _.")
+    })
+})

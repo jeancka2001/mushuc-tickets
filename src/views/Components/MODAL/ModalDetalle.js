@@ -17,6 +17,7 @@ import { clienteInfo } from 'utils/DatosUsuarioLocalStorag';
 import { index, logWithCallback } from 'utilsstile.js/style';
 import { Consultar_codigos } from 'utils/index';
 import { errorDeRuc, MENSAJE_RUC_INVALIDO, rucValido } from 'utils/identificacion';
+import { FORMA_PAGO_GRATIS } from 'utils/localidadGratis';
 
 function ModalDetalle(props) {
     const {
@@ -704,7 +705,8 @@ function ModalDetalle(props) {
                             </tbody>
                         </table>
                     </div>
-                    <CodigoDescuento codigoEvento={codigoEvento} onCambio={() => ListaPrecioset(GetValores())} />
+                    {/* Boletos gratis: no hay nada que descontar */}
+                    {GetMetodo() !== FORMA_PAGO_GRATIS && <CodigoDescuento codigoEvento={codigoEvento} onCambio={() => ListaPrecioset(GetValores())} />}
                     <div className="row p-1 d-none float-rigth">
                         <div className="col-6 col-lg-8 text-end d-flex align-items-end flex-column  ">
                             <div>
@@ -856,6 +858,18 @@ function ModalDetalle(props) {
                                         onClick={() => { if (validarEmail(datosPerson.email)) { (userauthi.login) ? handelReporShow() : usedispatch(setModal({ nombre: 'loginpage', estado: "e" })) } }}
                                     >
                                         <i className="fa fa-credit-card "> </i>PAGAR</button> : ""
+                            }
+                            {
+                                /* Localidades gratis: guarda los datos del comprador y abre "Obtener boletos gratis" (ModalPago -> ModalBoletosGratis) */
+                                datosPerson.metodoPago === FORMA_PAGO_GRATIS ?
+                                    <button id="pagarcuenta" className="btn btn-primary"
+                                        onClick={() => {
+                                            if (!validarEmail(datosPerson.email)) return
+                                            if (!userauthi.login) return usedispatch(setModal({ nombre: 'loginpage', estado: "e" }))
+                                            clienteauth ? abrirPago() : handlePago()
+                                        }}
+                                    >
+                                        <i className="fa fa-ticket me-2"> </i>OBTENER BOLETOS GRATIS</button> : ""
                             }
                             {
                                 datosPerson.metodoPago === null ?

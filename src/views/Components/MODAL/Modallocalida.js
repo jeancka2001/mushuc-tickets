@@ -38,6 +38,7 @@ import { bancos } from "utils/Imgenesutils";
 import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { logWithCallback } from "utilsstile.js/style";
+import { superaMaximoGratis, mensajeMaximoGratis } from "utils/localidadGratis";
 import axios from "axios";
 let { atencion } = bancos
 
@@ -206,6 +207,11 @@ const LocalidadmapViews = (props) => {
         const factor = obtenerFactorCorrelativo()
         const modalidadCodigo = obtenerModalidadCorrelativa()
 
+        // Localidad gratis: no deja pasar del maximo por persona (el backend tambien lo revisa al confirmar)
+        if (superaMaximoGratis(mapath.precio, getVerTienda(), factor)) {
+            usedispatch(setToastes({ show: true, message: mensajeMaximoGratis(mapath.precio), color: 'bg-primary', estado: "Límite de boletos gratis" }))
+            return
+        }
         if (sleccionlocalidad.disponibles == 0) {
             usedispatch(setToastes({
                 show: true,
@@ -375,6 +381,11 @@ const LocalidadmapViews = (props) => {
                 color: 'bg-danger',
                 estado: "ID de silla faltante"
             }))
+            return
+        }
+        // Localidad gratis: una silla libre mas no puede pasar del maximo por persona
+        if (String(e.estado || "").toLowerCase() === "disponible" && superaMaximoGratis({ ...mapath.precio, localidad: nombre?.localidad || mapath?.precio?.localidad }, getVerTienda(), 1)) {
+            usedispatch(setToastes({ show: true, message: mensajeMaximoGratis(mapath.precio), color: 'bg-primary', estado: "Límite de boletos gratis" }))
             return
         }
         let variant = document.getElementById(String(seatId))

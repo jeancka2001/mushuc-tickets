@@ -24,3 +24,15 @@ export const maximoGratis = (l) => {
     const n = parseInt(l && l.max_gratis_por_persona, 10);
     return Number.isFinite(n) && n > 0 ? n : MAX_GRATIS_DEFECTO;
 };
+
+// Boletos de una localidad que ya estan en el carrito (el carrito agrupa por nombre de localidad)
+export const cantidadEnCarrito = (items, localidad) => (Array.isArray(items) ? items : [])
+    .filter((it) => it && it.localidad === localidad)
+    .reduce((s, it) => s + (Number(it.cantidad) || 0), 0);
+
+// true si al agregar `agregar` boletos de una localidad gratis se pasa del maximo por persona
+export const superaMaximoGratis = (precio, items, agregar = 1) =>
+    esLocalidadGratis(precio) && cantidadEnCarrito(items, precio.localidad) + (Number(agregar) || 0) > maximoGratis(precio);
+
+export const mensajeMaximoGratis = (precio) =>
+    `Puedes pedir máximo ${maximoGratis(precio)} boletos gratis por persona en ${(precio && precio.localidad) || "esta localidad"}.`;

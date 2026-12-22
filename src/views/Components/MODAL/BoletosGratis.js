@@ -24,7 +24,7 @@ const lineas = (items) => (Array.isArray(items) ? items : []).filter(Boolean).ma
     localidad: it.localidad || (it.localidaEspacio && (it.localidaEspacio.localidad || it.localidaEspacio.nombre)) || "Localidad",
     cantidad: Number(it.cantidad) || 0,
     max: maximoGratis(it.localidaEspacio || it),
-}));
+})).map((l) => ({ ...l, exceso: Math.max(0, l.cantidad - l.max) }));
 
 function ListaGratis({ items }) {
     return (
@@ -49,6 +49,8 @@ export function PasoBoletosGratis({ onContinuar }) {
         onContinuar();
     };
     const maximos = [...new Set(lineas(items).map((l) => l.max))];
+    // Carrito con mas boletos gratis que el maximo por persona: hay que quitar los que sobran en el mapa
+    const excedidas = lineas(items).filter((l) => l.exceso > 0);
     return (
         <Modal show fullscreen="md-down" centered dialogClassName="boletos-gratis-modal">
             <Modal.Header className="py-3">
@@ -60,6 +62,15 @@ export function PasoBoletosGratis({ onContinuar }) {
                     <div className="alert alert-warning mb-0" role="alert">
                         Los boletos gratis se piden aparte. En tu carrito hay localidades gratis y pagadas: quita las pagadas
                         para pedir las gratis, o quita las gratis para comprar las demás.
+                    </div>
+                ) : excedidas.length ? (
+                    <div className="alert alert-warning mb-0" role="alert">
+                        {excedidas.map((l) => (
+                            <p key={l.clave} className="mb-1">
+                                En <b>{l.localidad}</b> tienes {l.cantidad} boletos y el máximo gratis por persona es {l.max}: quita {l.exceso}.
+                            </p>
+                        ))}
+                        <p className="mb-0">Vuelve al mapa para ajustar la cantidad.</p>
                     </div>
                 ) : (
                     <>
@@ -74,7 +85,7 @@ export function PasoBoletosGratis({ onContinuar }) {
             </Modal.Body>
             <Modal.Footer className="d-flex justify-content-between">
                 <button className="btn btn-outline-secondary" onClick={volver}>Volver al mapa</button>
-                {!estado.mezclado && <button className="btn btn-success" onClick={continuar}>Continuar</button>}
+                {!estado.mezclado && !excedidas.length && <button className="btn btn-success" onClick={continuar}>Continuar</button>}
             </Modal.Footer>
         </Modal>
     );

@@ -42,6 +42,15 @@ describe("PasoBoletosGratis", () => {
     })
 })
 
+describe("PasoBoletosGratis con mas boletos que el maximo", () => {
+    it("avisa cuantos quitar y no deja continuar", () => {
+        getVerTienda.mockReturnValue([{ cantidad: 10, localidad: "GENERAL _", localidaEspacio: { gratis: 1, max_gratis_por_persona: 2 } }])
+        render(<PasoBoletosGratis onContinuar={jest.fn()} />)
+        expect(screen.getByRole("alert")).toHaveTextContent("tienes 10 boletos y el máximo gratis por persona es 2: quita 8")
+        expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull()
+    })
+})
+
 describe("ModalBoletosGratis", () => {
     it("obtiene los boletos con PagoRapido, limpia el carrito y muestra el correo", async () => {
         getVerTienda.mockReturnValue([gratis])
