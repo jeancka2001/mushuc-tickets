@@ -12,7 +12,7 @@ const redes = [
     { nombre: 'Instagram', icono: 'bi bi-instagram', url: MARCA.redes.instagram },
     { nombre: 'TikTok', icono: 'bi bi-tiktok', url: MARCA.redes.tiktok },
     { nombre: 'YouTube', icono: 'bi bi-youtube', url: MARCA.redes.youtube },
-];
+].filter(r => r.url && r.url !== '#'); // sin cuenta todavia ("#") = no se muestra
 
 export default function Footer() {
     const datos = useSelector(state => state.SuscritorSlice)
