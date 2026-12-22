@@ -10,6 +10,7 @@ import { sonidoAviso } from "utils/ChatsQuery"
 import AsistenteChat from "./AsistenteChat"
 import AvisoRespuestas from "./AvisoRespuestas"
 import "./soporteChat.css"
+import { compraDelEnlace } from "./enlacesChat"
 
 /* Botón flotante de soporte (como el de WhatsApp) + chat con el equipo, en la página pública.
    - El cliente abre un ticket escribiendo su problema; el equipo le responde desde Admin > Soporte (respuesta "visible para el cliente")
@@ -41,10 +42,16 @@ const dia = (v) => {
 }
 const claveDia = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" }) : "" }
 
-/* Los https:// dentro de un mensaje se vuelven enlaces (los avisos de pago aprobado traen el de Mis compras y el de elegir asientos) */
-const enlazar = (texto) => String(texto || "").split(/(https:\/\/[^\s]+)/g).map((t, i) => (
-    /^https:\/\//.test(t) ? <a key={i} href={t} target="_blank" rel="noopener noreferrer">{t.replace(/^https:\/\//, "")}</a> : t
-))
+/* Los https:// dentro de un mensaje se vuelven enlaces (los avisos de pago aprobado traen el de Mis compras y el de elegir asientos).
+   El de Mis compras de este mismo sitio (/?compra=ID) se abre aqui mismo con abrirCompra: en otra pestaña no hay sesion. */
+const enlazar = (texto, abrirCompra) => String(texto || "").split(/(https:\/\/[^\s]+)/g).map((t, i) => {
+    if (!/^https:\/\//.test(t)) return t
+    const visible = t.replace(/^https:\/\//, "")
+    const compra = abrirCompra ? compraDelEnlace(t) : null
+    return compra
+        ? <a key={i} href={t} onClick={(e) => { e.preventDefault(); abrirCompra(compra) }}>{visible}</a>
+        : <a key={i} href={t} target="_blank" rel="noopener noreferrer">{visible}</a>
+})
 
 const IconoSoporte = () => (
     <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -609,7 +616,7 @@ export default function SoporteChat() {
                                         <div key={`${m.de}-${m.id}`} className={`tkc-burbuja ${m.de === "cliente" ? "tkc-yo" : "tkc-ellos"} ${m.pendiente ? "tkc-pendiente" : ""}`}>
                                             {m.de === "equipo" && <span className="tkc-autor">{m.autor || "Soporte Mushuc Ticket"}</span>}
                                             {m.imagen && <img className="tkc-img" src={m.imagen} alt="Imagen enviada" loading="lazy" onClick={() => setAmpliada(m.imagen)} />}
-                                            {m.texto ? <p>{enlazar(m.texto)}</p> : null}
+                                            {m.texto ? <p>{enlazar(m.texto, verMisCompras)}</p> : null}
                                             <time>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</time>
                                         </div>
                                     ))}
