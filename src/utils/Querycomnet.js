@@ -149,6 +149,12 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         delete datos.descuento
     }
 
+    // Gratis ($0.00, localidades gratis): el backend revisa que todas lo sean y el maximo por persona; sin descuentos
+    if (metodo === "Gratis") {
+        datos.gratis = true
+        delete datos.descuento
+    }
+
     if (requiereAprobacionManual) {
         datos.estado = "Comprobar"
         datos.estado_pago = "Comprobar"

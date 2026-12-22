@@ -9,6 +9,8 @@ import { todossiler } from "./Modalterminos/silder.js";
 let { cargalocalidad, cargarsilla, clearMapa, Cargarsillas, addususcritor, deletesuscrito, filtrarlocali, setModal, borrarseleccion } = todossiler
 import ModalDetalle from "views/Components/MODAL/ModalDetalle";
 import ModalPago from "views/Components/MODAL/ModalPago";
+import { ModalBoletosGratis } from "views/Components/MODAL/BoletosGratis";
+import { FORMA_PAGO_GRATIS, estadoCarritoGratis } from "utils/localidadGratis";
 import ModalEfectivo from "views/Components/MODAL/Modalefectivo";
 import TOAST from "views/Components/TOAST";
 import Footer from "views/Components/Footer";
@@ -525,6 +527,9 @@ const IndexFlas = () => {
               L.precio_normal = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].precio_normal
               L.precio_tarjeta = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].precio_tarjeta
               L.comision_boleto = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].comision_boleto
+              // Localidad gratis (Evento > Precios > Editar): se pide sin pagar
+              L.gratis = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].gratis
+              L.max_gratis_por_persona = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].max_gratis_por_persona
               L.ideprecio = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].ideprecio
               L.espacioid = L.id_espacio
               return L
@@ -2158,7 +2163,10 @@ const IndexFlas = () => {
           listarCarritoDetalle={listarCarritoDetalle}
         /> : ''}
       {
-        modal.nombre == "ModalPago" ? <ModalPago intervalo={intervalo} detenervelocidad={detenervelocidad} para={para} setModalPago={setModalPago} modalPago={modalPago} setDatoToas={setDatoToas} /> : null
+        modal.nombre == "ModalPago" ? ((GetMetodo() === FORMA_PAGO_GRATIS && estadoCarritoGratis(getVerTienda()).todoGratis)
+          // Localidades gratis: sin pasarela, boton "Obtener boletos gratis" (ver BoletosGratis.js)
+          ? <ModalBoletosGratis detenervelocidad={detenervelocidad} />
+          : <ModalPago intervalo={intervalo} detenervelocidad={detenervelocidad} para={para} setModalPago={setModalPago} modalPago={modalPago} setDatoToas={setDatoToas} />) : null
       }
       <ModalReport
         repShop={repShop}

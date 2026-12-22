@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
 import { MARCA, COLORES } from "marca";
-import { leerDatosBoleto, consultarBoleto, esCanjeado, esCortesia, filasDelBoleto } from "utils/BoletoDigital";
+import { leerDatosBoleto, consultarBoleto, esCanjeado, esCortesia, esGratis, filasDelBoleto } from "utils/BoletoDigital";
 import "./boleto.css";
 
 /* Pagina publica del boleto digital de Mushuc: /boleto/<datos> (enlace "Ver Entrada" del correo de compra).
@@ -107,6 +107,9 @@ export default function BoletoMushuc() {
                     ) : null}
                     {esCortesia(boleto) ? (
                         <p className="bol-cortesia" role="status">Boleto de cortesía: no tiene valor comercial y no se puede vender.</p>
+                    ) : null}
+                    {esGratis(boleto) ? (
+                        <p className="bol-gratis" role="status"><span className="bol-gratis__sello">GRATIS</span> Boleto sin costo: no se puede vender.</p>
                     ) : null}
 
                     <dl className="bol-datos">

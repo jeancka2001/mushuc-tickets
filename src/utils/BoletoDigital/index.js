@@ -36,6 +36,8 @@ export async function consultarBoleto(id) {
 
 export const esCanjeado = (boleto) => String(boleto?.canjeBoleto || "").toUpperCase() === "CANJEADO";
 export const esCortesia = (boleto) => String(boleto?.forma_pago || "").toUpperCase() === "CORTESIA";
+// Boleto de una localidad gratis (metodo "Gratis", ver utils/localidadGratis.js)
+export const esGratis = (boleto) => String(boleto?.forma_pago || "").toUpperCase() === "GRATIS";
 
 export const dinero = (v) => {
     const n = Number(String(v ?? "").replace(",", "."));
@@ -53,7 +55,7 @@ export function filasDelBoleto(datos, boleto) {
         ["Ciudad", d.cuidadConcert || d.ciudadConcierto],
         ["Localidad", d.localidad],
         ["Asiento", b.silla || d.sillas],
-        ["Valor pagado", d.valor != null && d.valor !== "" ? dinero(d.valor) : ""],
+        ["Valor pagado", esGratis(b) ? "GRATIS" : d.valor != null && d.valor !== "" ? dinero(d.valor) : ""],
         ["Fecha de compra", d.fechaCompra],
         ["Estado", d.estado],
         ["Forma de pago", b.forma_pago],

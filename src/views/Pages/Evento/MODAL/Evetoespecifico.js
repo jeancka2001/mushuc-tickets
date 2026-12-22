@@ -2209,6 +2209,7 @@ console.log("descargando", id);
                                                                                 <h5>Precio TC/TD : {e.precio_tarjeta}</h5>
                                                                                 <h5>Precio Descuento : {e.precio_descuento}</h5>
                                                                                 <h5>Habilitar Cortesia : {e.habilitar_cortesia}</h5>
+                                                                                {Number(e.gratis) === 1 && <h5 className="text-success">Gratis: sí (máx. {e.max_gratis_por_persona || 2} por persona)</h5>}
                                                                             </div>
                                                                             <div className="d-flex flex-column">
                                                                                 {useradmin.perfil !== 'suscriptores' && (

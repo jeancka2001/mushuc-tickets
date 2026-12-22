@@ -1,4 +1,5 @@
 import { calcularComisionExtra } from "./comisionExtra";
+import { estadoCarritoGratis } from "./localidadGratis";
 import { IVA } from "utilsstile.js/instanciaaxios"
 import {
     CarritoTicket, Metodos, ComisionesPago,
@@ -445,6 +446,38 @@ function obtenerDescuentoActivo() {
     return { porcentaje: 0, aplicaSobre: "final" }
 }
 
+/* Valores de un carrito de localidades gratis: los mismos campos que GetValores, todo en 0 (gratis: true) */
+export function valoresCarritoGratis(tag) {
+    const lista = Array.isArray(tag) ? tag : []
+    return {
+        gratis: true,
+        sumcomision: "0.00",
+        comision_bancaria: "0.00",
+        subtotal: "0.00",
+        description: lista.length ? lista[lista.length - 1].nombreConcierto : "",
+        comision: "0.00",
+        comision_extra: "0.00",
+        comision_extra_nombre: "",
+        envio: getDatosUsuariosLocalStorag() ? getDatosUsuariosLocalStorag().envio : '',
+        iva: "0.00",
+        total: 0,
+        desctc: 0,
+        desc: 0,
+        tallv: 0,
+        tallva: 0,
+        descuento_porcentaje: 0,
+        descuento_tipo: null,
+        descuento_valor_unitario: 0,
+        descuento_monto_por: null,
+        descuento_entradas: 0,
+        total_con_descuento: 0,
+        descuento_aplica_sobre: null,
+        subtotal_sin_descuento: 0,
+        descuento_monto_base: 0,
+        total_sin_descuento: 0,
+        descuento_monto: 0,
+    }
+}
 export function GetValores() {
 
     let tag = JSON.parse(sessionStorage.getItem(CarritoTicket));
@@ -490,6 +523,12 @@ export function GetValores() {
     var descrption = ""
     let total = 0
     var iva = 0
+    // Carrito de localidades gratis: no se cobra nada (ni Servicio Em., IVA, comisiones ni comision adicional)
+    if (tag !== null && estadoCarritoGratis(tag).todoGratis) {
+        const ceros = valoresCarritoGratis(tag)
+        sessionStorage.setItem(Valorcarrito, JSON.stringify(ceros))
+        return ceros
+    }
     if (tag !== null) {
         const eventoSinExtras = EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento)
         let cantidadTotal = tag.reduce((total, concierto) => {

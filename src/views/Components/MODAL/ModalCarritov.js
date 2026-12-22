@@ -6,6 +6,7 @@ import { ListarMetodosPagoActivos } from 'utils/ConfiguracionPagosQuery'
 // modal realmente se abre, en vez de ir en el bundle inicial de la tienda publica.
 const SvgselectView = lazy(() => import("views/Pages/Svgviewa/svgseleccion.js"));
 import { GetMetodo, GetValores, getVerTienda, EliminarByStora, EliminarSillaLocal } from "utils/CarritoLocalStorang"
+import { esLocalidadGratis, textoPrecioLocalidad } from "utils/localidadGratis";
 import { metaIniciarCompra } from "utils/metaPixel"
 import { useDispatch, useSelector } from "react-redux"
 import { cargarmapa, settypo, filtrarlocali } from "StoreRedux/Slice/mapaLocalSlice"
@@ -331,7 +332,7 @@ const ModalCarritoView = (prop) => {
                 let header = document.getElementById("precioscomp")
                 let idheadr = document.getElementById("header")
                 localidadnombre.innerHTML = `${consulta.localidad}`;
-                precioLocalidad.innerHTML = `$${consulta.precio_tarjeta} `;
+                precioLocalidad.innerHTML = `${textoPrecioLocalidad(consulta, consulta.precio_tarjeta)} `;
                 //localidadnombre.style.backgroundColor = `${consulta.color}`
                 tooltip.style.backgroundColor = `${consulta.color}`
                 tooltip.style.borderColor = 'white';
@@ -1053,7 +1054,7 @@ const ModalCarritoView = (prop) => {
                                                         <div id={"precios" + elm.id} className="mx-1  p-2 rounded-4" style={{ height: 20, width: 20, backgroundColor: elm.color }}></div>
                                                         <div className="d-flex flex-row" style={{ alignItems: 'stretch', lineHeight: '1', minWidth: '130px', maxWidth: '170px' }} >
                                                             <span className="" style={{ fontFamily: '', fontSize: '1.11em' }} >{elm.localidad} </span>
-                                                            <span className="pl-1" style={{ fontFamily: '', fontSize: '1.11em' }} >${elm.precio_tarjeta} </span>
+                                                            <span className="pl-1" style={{ fontFamily: '', fontSize: '1.11em', fontWeight: esLocalidadGratis(elm) ? 700 : undefined }} >{textoPrecioLocalidad(elm, elm.precio_tarjeta)} </span>
                                                         </div>
                                                     </div>
                                                 )
