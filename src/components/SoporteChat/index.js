@@ -501,16 +501,16 @@ export default function SoporteChat() {
     return (
         <>
             {!abierto && vistaPrevia && (
-                <button type="button" className="tkc-previa" onClick={abrirAviso} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>
+                <button type="button" className="tkc-previa" onClick={abrirAviso} style={alturaCookies ? { bottom: alturaCookies + 26 } : undefined}>
                     <strong>Soporte Mushuc Ticket</strong>
                     <span>{vistaPrevia.texto.length > 90 ? `${vistaPrevia.texto.slice(0, 89)}…` : vistaPrevia.texto}</span>
                 </button>
             )}
             {!abierto && globo && !claveChats && (
-                <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
+                <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 26 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
             )}
             {!abierto && (
-                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte Mushuc Ticket" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
+                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte Mushuc Ticket" style={alturaCookies ? { bottom: alturaCookies + 12 } : undefined}>
                     <IconoSoporte />
                     {sinLeer > 0 && <span className="tkc-badge" aria-hidden="true">{sinLeer > 9 ? "9+" : sinLeer}</span>}
                 </button>

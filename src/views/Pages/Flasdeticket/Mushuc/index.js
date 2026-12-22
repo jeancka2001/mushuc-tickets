@@ -84,7 +84,6 @@ export function MarDecoracion() {
             <span className="mk-mar__capa mk-mar__capa--cerca" />
             <span className="mk-mar__olas" />
             <span className="mk-mar__olas mk-mar__olas--2" />
-            <div className="mk-mar__techo"><span className="mk-mar__sol" /></div>
         </div>
     )
 }

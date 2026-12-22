@@ -209,7 +209,14 @@ nav.navbar.navbar-dark.shadow {
   box-shadow: none !important;
   font-family: var(--mk-texto);
 }
-nav.navbar.navbar-dark.shadow .navbar-brand img { filter: none; height: 58px !important; }
+/* Menu mas bajo: el banner queda arriba (logo 46 px; 40 px en celular) */
+nav.navbar.navbar-dark.shadow .navbar-brand img { filter: none; height: 46px !important; width: auto; }
+/* Logo del menu desplegable del celular: mismo tamano que el de la barra */
+#offcanvasTop .navbar-brand img.mk-nav-logo { height: 40px; width: auto; }
+@media (max-width: 767.98px) {
+  nav.navbar.navbar-dark.shadow .navbar-brand img { height: 40px !important; }
+  nav.navbar .mk-nav-menu { margin: 0; font-size: 11.5px; line-height: 1.1; }
+}
 nav.navbar.navbar-dark.shadow .nav-link {
   position: relative; color: var(--mk-papel) !important; font-size: 13px; font-weight: 700; letter-spacing: 0.02em; border-radius: 0; background: none !important;
 }

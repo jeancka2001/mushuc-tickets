@@ -122,7 +122,7 @@ body:has(.mk-hero) { background: #000000; }
 
 /* ---------- Mar (cartelera de eventos) ---------- */
 .mk-mar {
-  position: relative; isolation: isolate; overflow: hidden; padding: 120px 0 40px;
+  position: relative; isolation: isolate; overflow: hidden; padding: 34px 0 40px;
   /* Mar de noche: negro plano; la textura la ponen las baldosas y olas turquesa, muy suaves */
   background: #000000;
 }
@@ -166,14 +166,19 @@ body:has(.mk-hero) { background: #000000; }
 
 .mk-cartelera__encabezado { padding: 0 clamp(24px, 7vw, 112px) 8px; color: #F4F4F4; text-align: center; font-family: Inter, sans-serif; }
 .mk-cartelera__encabezado .mk-etiqueta { justify-content: center; margin-bottom: 22px; }
-.mk-cartelera__encabezado h2 { color: #F4F4F4; font-size: clamp(34px, 4.4vw, 66px); }
+.mk-cartelera__encabezado h2 { color: #F4F4F4; font-size: clamp(26px, 3.2vw, 40px); line-height: 1.15; }
 .mk-mar .buscador-hero-wrap { margin-top: 26px; }
 .mk-mar .buscador-titulo { background: #52FFBF; color: #000000; }
 .mk-mar #nuevoseventos h4 b { color: #F4F4F4; }
 .mk-mar .border-bottom.border-3.border-dark-sm { border-color: rgba(244, 244, 244, 0.22) !important; }
 .mk-mar .border-bottom.border-3.border-dark-sm h4 b { color: #F4F4F4; }
 .mk-mar .border-bottom.border-3.border-dark-sm h4 b .mk-acento { color: #000000; }
-.mk-mar #accordion .img-evento { box-shadow: none !important; }
+/* Tarjetas de la cartelera: borde turquesa de la marca con un brillo suave */
+.mk-mar #accordion .img-evento {
+  border: 3px solid #52FFBF; border-radius: 14px !important;
+  box-shadow: 0 0 0 1px rgba(82, 255, 191, 0.25), 0 0 22px rgba(82, 255, 191, 0.28) !important;
+}
+.mk-mar #accordion a.eventos:hover .img-evento { box-shadow: 0 0 0 1px rgba(82, 255, 191, 0.4), 0 0 30px rgba(82, 255, 191, 0.45) !important; }
 /* El bg-gradient de bootstrap dejaba un brillo blanco sobre "Eventos pasados" */
 .mk-mar .bg-gradient { background-image: none !important; }
 
@@ -296,3 +301,72 @@ body:has(.mk-hero) { background: #000000; }
 .mk-mar--login.tk-login::before { display: none; }
 .mk-mar--login .mk-mar__techo { height: 120px; }
 @media (max-width: 620px) { .mk-mar--login .mk-mar__techo { height: 70px; } }
+
+/* ---------- Portada: banner con el arte completo y una barra debajo (nombre + COMPRAR) ----------
+   El banner va justo debajo del menu. Escritorio: arte horizontal 1920x466. Celular: afiche vertical 1080x1350.
+   La barra ya no tapa el arte. */
+.mk-portada { background: #0a0a0a; }
+.mk-banner { background: #0a0a0a; padding-bottom: 28px; --swiper-navigation-color: #F4F4F4; --swiper-navigation-size: 18px; }
+.mk-banner__arte {
+  width: 100%; background-color: #141414;
+  background-position: center; background-repeat: no-repeat; background-size: cover;
+}
+.mk-banner__arte--ancho { aspect-ratio: 1920 / 466; }
+.mk-banner__arte--afiche { display: none; aspect-ratio: 1080 / 1350; }
+.mk-banner__barra {
+  display: flex; align-items: center; gap: 14px; min-height: 64px;
+  padding: 10px clamp(24px, 7vw, 112px); background: #0a0a0a;
+}
+.mk-banner__nombre {
+  flex: 1 1 auto; min-width: 0; margin: 0; color: #F4F4F4;
+  font-family: var(--mk-titular); font-weight: 800; font-size: 15px; line-height: 1.2;
+  letter-spacing: -0.01em; text-transform: uppercase;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+/* ".mk-banner__barra button" le gana a la regla global button[type="button"]:not(.MuiButtonBase-root) { background: transparent } */
+.mk-banner .mk-banner__barra button.mk-banner__comprar {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 20px; border: 0; border-radius: 999px;
+  background: var(--mk-coral); color: var(--mk-tinta-profunda);
+  font-family: var(--mk-texto); font-weight: 900; font-size: 15px; line-height: 1.2; letter-spacing: 0.08em;
+  white-space: nowrap; transition: transform 0.18s ease, background-color 0.18s ease;
+}
+.mk-banner .mk-banner__barra button.mk-banner__comprar:hover { background: #FFA526; color: var(--mk-tinta-profunda); transform: translateY(-2px); }
+.mk-banner .mk-banner__barra button.mk-banner__comprar:active { transform: translateY(1px); }
+.mk-banner .mk-banner__barra button.mk-banner__comprar:focus-visible { outline: 3px solid #52FFBF; outline-offset: 2px; }
+.mk-banner .mk-banner__barra button.mk-banner__comprar .tk-ico-entrada { margin-right: 0; }
+.mk-banner .mk-banner__barra button.mk-banner__comprar .tk-ico-entrada path { stroke: var(--mk-tinta-profunda); }
+
+/* Puntos: visibles y se pueden tocar */
+.mk-banner .swiper-pagination { bottom: 6px; top: auto; }
+.mk-banner span.swiper-pagination-bullet {
+  width: 9px; height: 9px; margin: 0 5px; background: #fff; opacity: 0.45; cursor: pointer;
+  transition: width 0.2s ease, opacity 0.2s ease, background-color 0.2s ease;
+}
+.mk-banner span.swiper-pagination-bullet.swiper-pagination-bullet-active { width: 26px; border-radius: 6px; background: #52FFBF; opacity: 1; }
+
+/* Flechas (solo escritorio): centradas sobre el arte, no sobre la barra */
+.mk-banner .swiper-button-prev,
+.mk-banner .swiper-button-next {
+  top: calc(50% - 46px); width: 44px; height: 44px; margin-top: -22px;
+  border-radius: 50%; background: rgba(10, 10, 10, 0.55); transition: background-color 0.18s ease;
+}
+.mk-banner .swiper-button-prev:hover,
+.mk-banner .swiper-button-next:hover { background: rgba(10, 10, 10, 0.85); }
+.mk-banner .swiper-button-prev::after,
+.mk-banner .swiper-button-next::after { font-weight: 900; }
+
+@media (max-width: 767.98px) {
+  .mk-banner__arte--ancho { display: none; }
+  .mk-banner__arte--afiche { display: block; }
+  .mk-banner__barra { min-height: 0; padding: 10px 14px; }
+  .mk-banner__nombre { font-size: 13.5px; }
+  .mk-banner .mk-banner__barra button.mk-banner__comprar { padding: 9px 16px; font-size: 14px; }
+  .mk-banner .swiper-button-prev,
+  .mk-banner .swiper-button-next { display: none; }
+  #nuevoseventos .container { padding-left: 6px; padding-right: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-banner .mk-banner__barra button.mk-banner__comprar, .mk-banner span.swiper-pagination-bullet { transition: none; }
+  .mk-banner .mk-banner__barra button.mk-banner__comprar:hover { transform: none; }
+}

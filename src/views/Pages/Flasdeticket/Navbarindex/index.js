@@ -34,9 +34,7 @@ export default function NavbarView({ ...props }) {
             >
                 <div className="container-fluid col-lg-8 py-0   ">
                     <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
-                        <img src={props.icon} className="img-fluid p-0" alt="Mushuc Ticket" style={{
-                            height: 70
-                        }} />
+                        <img src={props.icon} className="img-fluid p-0 mk-nav-logo" alt="Mushuc Ticket" />
                         <span className="mk-nav-marca">Boletería oficial</span>
                     </a>
                     <div className=" d-flex flex-column justify-content-end align-items-end text-end">
@@ -50,7 +48,7 @@ export default function NavbarView({ ...props }) {
                             <span className="navbar-toggler-icon"></span>
                             
                         </button>*/}
-                        <p className=" text-white d-block d-sm-block d-md-none">Menú</p>
+                        <p className=" text-white d-block d-sm-block d-md-none mk-nav-menu">Menú</p>
                         {/*<div className="d-none  d-flex flex-column justify-content-end align-items-end text-end"
                             data-bs-toggle="collapse"
                             data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
@@ -59,7 +57,7 @@ export default function NavbarView({ ...props }) {
                         >
 
                             
-                            <p className=" text-white d-block d-sm-block d-md-none">Menú</p>
+                            <p className=" text-white d-block d-sm-block d-md-none mk-nav-menu">Menú</p>
 
                     </div>*/}
                     </div>
@@ -117,9 +115,7 @@ export default function NavbarView({ ...props }) {
             }}>
                 <div className="offcanvas-header">
                     <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
-                        <img src={props.icon} className="img-fluid p-0" alt="" style={{
-                            height: 50
-                        }} />
+                        <img src={props.icon} className="img-fluid p-0 mk-nav-logo" alt="" />
                     </a>
                     <button type="button" className="btn-close text-white" data-bs-dismiss="offcanvas" aria-label="Close">X</button>
                 </div>

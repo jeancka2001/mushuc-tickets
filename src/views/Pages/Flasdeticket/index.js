@@ -2,8 +2,7 @@ import { MARCA, linkWhatsapp } from "marca";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
 import { carruselConEventos } from "./carruselEventos";
 import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react";
-import { styleswiper, styleswipers } from "./styleswiper.js";
-import { pasados, carrusel } from "./imagenstatctic.js";
+import { carrusel } from "./imagenstatctic.js";
 let { icon, iconhead, valla, logofla, header } = carrusel
 import { useSelector, useDispatch } from "react-redux";
 import { todossiler } from "./Modalterminos/silder.js";
@@ -30,7 +29,7 @@ import SweetAlert from "react-bootstrap-sweetalert";
 import LocalidadmapViews from "views/Components/MODAL/Modallocalida";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Skeleton } from "@mui/material";
-import { EffectFade, Navigation, Pagination, Autoplay } from "swiper";
+import { Navigation, Pagination, Autoplay } from "swiper";
 import ResgistroView from "./ModalLogin/registro.js";
 import { Button, Spinner } from "react-bootstrap";
 import { Box, positions } from "@mui/system";
@@ -78,8 +77,7 @@ import PaginasView from "./Eventosindex/index.js";
 import EventosPasados from "./EventosPasados.js";
 import NavbarView from "./Navbarindex/index.js";
 import PromoFeria from "components/PromoFeria";
-import CintaMushuc from "components/CintaMushuc";
-import { HeroMushuc, MarDecoracion, EncabezadoCartelera, SeccionesMushuc, useRevelar } from "./Mushuc";
+import { MarDecoracion, EncabezadoCartelera, SeccionesMushuc, useRevelar } from "./Mushuc";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
 import { ListarEventosFinalizados } from "utils/EventosQuery/index.js";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
@@ -1140,180 +1138,47 @@ const IndexFlas = () => {
         </div>
       )}
       {modal.nombre == "formasPago" ? <FormasPagoMopadal /> : ""}
-      {/* hero y cinta de Mushuc Ticket (solo en el inicio) */}
-      {seleccion == "" ? <HeroMushuc /> : ""}
-      {seleccion == "" ? <CintaMushuc /> : ""}
+      {/* Portada: los banners van justo debajo del menu, con el arte completo; el nombre y COMPRAR en una barra debajo.
+          El titulo de la pagina queda para lectores de pantalla y buscadores. */}
+      {seleccion == "" ? <h1 className="visually-hidden">Mushuc Ticket · Boletería oficial Mushuc Runa</h1> : ""}
       {/* header */}
       {publicidad != undefined && publicidad.length > 0 && seleccion !== "Tickets" ?
-        <div className="container-fluid   px-0" style={{
-          minHeight: '300px'
-        }}>
+        <div className="container-fluid px-0 mk-portada">
           <Swiper
-            className="AnimatedSlides"
-            parallax={true}
-            loop={publicidad.length > 1 ? true : false}
+            className="AnimatedSlides mk-banner"
+            loop={publicidad.length > 1}
             autoHeight={true}
-
-            pagination={true}
+            navigation={publicidad.length > 1}
+            pagination={{ clickable: true }}
             autoplay={{
-              delay: 3500,
-              disableOnInteraction: true,
+              delay: 5000,
+              disableOnInteraction: false,
+              pauseOnMouseEnter: true,
             }}
             onSwiper={(sw) => marcarBannersVecinos(sw.realIndex || 0)}
             onSlideChange={(sw) => marcarBannersVecinos(sw.realIndex)}
-            modules={[Autoplay, EffectFade, Pagination]}>
+            modules={[Autoplay, Navigation, Pagination]}>
             {
-              publicidad.length > 0 ?
-                publicidad.map((element, index) => {
-                  return (
-                    <SwiperSlide key={index}>
-                      {/*className="d-none d-sm-none d-md-block"*/}
-                      <div className="d-none d-sm-none d-md-block" style={{ width: "100%", height: "453px" }}>
-                        <div loading="lazy" style={{
-                          backgroundImage: fondoBanner(element.link_img, index),
-                          ...styleswipers.slideimgcenter
-                        }}></div>
-                        <div loading="lazy" style={{
-                          backgroundImage: fondoBanner(element.link_img, index),
-                          ...styleswipers.slideimg
-                        }} >
-                          <div>
-                          </div>
-                          <div className="descripciones ">
-                            <div className="d-flex  flex-column text-white" >
-                              <div className="py-3 d-none d-sm-block   ">
-                                <div className=" d-none row d-flex  align-items-center p-1">
-                                  <i className="fa fa-volume-off fa-3x  col-2 ">  </i>
-                                  <h5 className="col-10 px-0 pt-2"
-                                    style={{
-                                      fontSize: '0.9em'
-                                    }}
-                                  >EVENTO - <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <div className="d-block d-sm-none" >
-                                <div className="d-flex flex-row justify-content-center text-center">
-                                  <i className="fa fa-volume-off fa-1x"> </i>
-                                  <h5 className=" px-0"
-                                    style={{
-                                      fontSize: '0.9em',
-                                    }}
-                                  >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <h4 className=" font-weight-bold " style={{
-                                ...styleswiper.titulo,
-                                fontSize: "1.15em",
-                                color: "#fff",
-                                WebkitTextStroke: "1px #000",
-                                textShadow: "1px 1px 2px #000"
-                              }}>{element.encabezado}  </h4>
-                              <span className="" style={styleswiper.subtitulo}>
-                                {element.descripcion}
-                              </span>
-                              <div className="pt-2  ">
-                                {
-                                  element.evento == null ?
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      style={styleswiper.button}
-
-
-                                      onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
-                                    >{userauthi.login ? element.evento == null ? "Muy Pronto" : "Comprar" : "Registrate"}</button> :
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      onClick={() => eventocarrusel(element.evento)}
-                                      style={styleswiper.button}
-                                    ><IconoEntrada /> COMPRAR</button>
-                                }
-                              </div>
-                            </div>
-                          </div>
-                          <div className=" contador  ">
-                            <div className="regeresion" >
-                              <h5 className="tiempo" id="regeresion"></h5>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/*//d-block d-sm-block d-md-none*/}
-                      <div className="d-block d-sm-block d-md-none" style={{ width: "100%", height: "auto" }}>
-                        <div className="slide-image" style={{
-                          position: "relative",
-                          width: "100%",
-                          height: "auto",
-                        }}>
-                          {element.evento ? <div style={{
-                            backgroundImage: fondoBanner(element.redirect, index),
-                            ...styleswiper.slideimg
-                          }} >
-                          </div> : < div style={{
-                            backgroundImage: fondoBanner(element.redirect, index),
-                            ...styleswiper.slideimg
-                          }} >
-                          </div>}
-                          <div style={styleswiper.fondo}>
-                          </div>
-                          <div className="descripciones">
-                            <div className="d-flex  flex-column text-white" >
-                              <div className="py-3 d-none d-sm-block   ">
-                                <div className=" d-none row d-flex  align-items-center p-1">
-                                  <i className="fa fa-volume-off fa-3x  col-2 ">  </i>
-                                  <h5 className="col-10 px-0 pt-2"
-                                    style={{
-                                      fontSize: '0.9em'
-                                    }}
-                                  >EVENTO - <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <div className="d-block d-sm-none" >
-                                <div className="d-flex flex-row d-none justify-content-center text-center">
-                                  <i className="fa fa-volume-off fa-1x"> </i>
-                                  <h5 className=" px-0"
-                                    style={{
-                                      fontSize: '0.9em',
-                                    }}
-                                  >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <h4 className=" font-weight-bold" style={{
-                                ...styleswiper.titulo,
-                                fontSize: "1.15em",
-                                color: "#fff",
-                                WebkitTextStroke: "1px #000",
-                                textShadow: "1px 1px 2px #000"
-                              }}>{element.encabezado}  </h4>
-                              <span className="d-none" style={styleswiper.subtitulo}>
-                                {element.descripcion}
-                              </span>
-                              <div className="pt-2 ">
-                                {
-                                  element.evento == null ?
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      style={styleswiper.button}
-
-
-                                      onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
-                                    >{userauthi.login ? element.evento == null ? "Muy Pronto" : "Comprar" : "Registrate"}</button> :
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      onClick={() => eventocarrusel(element.evento)}
-                                      style={styleswiper.button}
-                                    ><IconoEntrada /> COMPRAR</button>
-
-                                }
-                              </div>
-                            </div>
-                          </div>
-                          <div className=" contadordos  "                >
-                            <div className="regeresion">
-                              <h5 className="tiempo" id="regeresiondos"></h5>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </SwiperSlide>
-                  )
-                }) : ''
+              publicidad.map((element, index) => (
+                <SwiperSlide key={index}>
+                  {/* arte: horizontal en escritorio, afiche vertical en celular */}
+                  <div className="mk-banner__arte mk-banner__arte--ancho" role="img" aria-label={element.encabezado || "Banner"}
+                    style={{ backgroundImage: fondoBanner(element.link_img, index) }} />
+                  <div className="mk-banner__arte mk-banner__arte--afiche" role="img" aria-label={element.encabezado || "Banner"}
+                    style={{ backgroundImage: fondoBanner(element.redirect, index) }} />
+                  <div className="mk-banner__barra">
+                    <h2 className="mk-banner__nombre">{element.encabezado}</h2>
+                    {element.evento == null ?
+                      <button type="button" className="btn mk-banner__comprar"
+                        onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
+                      >{userauthi.login ? "Muy Pronto" : "Registrate"}</button> :
+                      <button type="button" className="btn mk-banner__comprar"
+                        onClick={() => eventocarrusel(element.evento)}
+                      ><IconoEntrada /> COMPRAR</button>
+                    }
+                  </div>
+                </SwiperSlide>
+              ))
             }
           </Swiper>
 
@@ -1336,7 +1201,8 @@ const IndexFlas = () => {
       {seleccion == "" ? <MarDecoracion /> : ""}
       {seleccion == "" ? <EncabezadoCartelera /> : ""}
       {/* eventos */}
-      {seleccion == "" ?
+      {/* el buscador solo aparece cuando la cartelera es larga (con pocos eventos sobra) */}
+      {seleccion == "" && eventoslist.length > 6 ?
         <div className="container-fluid buscador-hero-wrap">
           <div className="row px-3 d-flex justify-content-center  align-items-center " >
 
@@ -2103,44 +1969,7 @@ const IndexFlas = () => {
 
             </div>
           </div>
-          <div className="container p-3 d-none d-md-none  d-xl-block">
-            <div className="row d-flex justify-content-center " >
-              <div className="col-12 col-lg-9 px-0 pb-3   ">
 
-                <div className="row mx-auto bg-gradient d-flex justify-content-center px-0 ">
-                  <div className="col-12  border-bottom border-3 border-dark mb-3">
-                    <h4 className="text-capitalize font-weight-bolds">
-                      <b className="  "> Eventos Pasados</b>
-                    </h4>
-                  </div>
-
-                  <div className="row d-none d-flex justify-content-center " >
-                    {
-                      [...pasados].map((element, index) => {
-                        return (
-                          <div className="col-12 col-sm-6 col-md-4 px-1" key={index} >
-                            <img
-                              className="  rounded-7   "
-                              style={{
-                                height: '150px', width: '100%',
-                                backgroundImage: "url('" + element + "')",
-                                backgroundSize: 'cover',
-                                backgroundRepeat: "no-repeat",
-                              }}
-                            >
-                            </img>
-                          </div>
-                        )
-                      })
-
-                    }
-
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
         </div> : ''}
       </div>
       {/* secciones informativas de Mushuc Ticket */}

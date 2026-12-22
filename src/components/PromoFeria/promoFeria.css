@@ -7,10 +7,10 @@
 .promo-feria__enlace {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 10px;
     max-width: 1180px;
     margin: 0 auto;
-    padding: 10px 64px 10px 24px;
+    padding: 6px 50px 6px 16px;
     color: inherit;
     text-decoration: none;
 }
@@ -18,31 +18,37 @@
 .promo-feria__enlace:focus { color: inherit; text-decoration: none; }
 .promo-feria__enlace:focus-visible { outline: 3px solid #FFCF6D; outline-offset: -3px; }
 .promo-feria__logo {
-    flex: 0 0 auto;
-    width: 52px;
-    height: 52px;
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
     transition: transform .25s ease;
 }
 .promo-feria__enlace:hover .promo-feria__logo { transform: rotate(-8deg) scale(1.06); }
 .promo-feria__texto {
     display: flex;
-    flex-direction: column;
-    gap: 2px;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
     min-width: 0;
     flex: 1 1 auto;
     line-height: 1.25;
 }
 .promo-feria__titulo {
-    font-size: 1.15rem;
+    font-size: 14px;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     font-weight: 800;
     letter-spacing: -0.01em;
     color: #F0E6D0;
 }
 .promo-feria__detalle {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    white-space: nowrap;
     column-gap: 14px;
-    font-size: 0.95rem;
+    font-size: 13px;
 }
 .promo-feria__fechas { color: #FFCF6D; font-weight: 700; }
 .promo-feria__mensaje { color: #F0E6D0; }
@@ -51,8 +57,9 @@
     background: #FF6300;
     color: #14181C;
     font-weight: 800;
-    font-size: 0.95rem;
-    padding: 10px 22px;
+    font-size: 13px;
+    line-height: 1.3;
+    padding: 5px 14px;
     border-radius: 999px;
     white-space: nowrap;
     transition: transform .15s ease, background-color .15s ease;
@@ -78,13 +85,12 @@
 .promo-feria__cerrar:focus-visible { outline: 3px solid #FFCF6D; }
 
 @media (max-width: 767px) {
-    .promo-feria__enlace { gap: 12px; padding: 10px 48px 10px 12px; flex-wrap: wrap; }
-    .promo-feria__logo { width: 44px; height: 44px; }
-    .promo-feria__titulo { font-size: 1rem; }
-    .promo-feria__detalle { font-size: 0.85rem; }
-    .promo-feria__texto { flex: 1 1 calc(100% - 56px); }
-    .promo-feria__boton { margin-left: 56px; padding: 8px 18px; font-size: 0.9rem; }
-    .promo-feria__cerrar { top: 10px; transform: none; right: 6px; }
+    /* Celular: una sola linea con el titulo y el boton */
+    .promo-feria__enlace { padding: 6px 42px 6px 12px; }
+    .promo-feria__logo, .promo-feria__detalle { display: none; }
+    .promo-feria__titulo { font-size: 12.5px; }
+    .promo-feria__boton { padding: 5px 11px; font-size: 12.5px; }
+    .promo-feria__cerrar { right: 4px; }
 }
 @media (prefers-reduced-motion: reduce) {
     .promo-feria__logo, .promo-feria__boton { transition: none; }
