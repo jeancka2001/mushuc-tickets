@@ -28,6 +28,18 @@ export function leerDatosBoleto(crudo) {
     return null;
 }
 
+/* El panel de Mushuc (Mis boletos, Suscriptores, Aprobar, Emitir) pide el enlace del boleto a ticket_pdf_link, que
+   devuelve el boleto de Tickets Ecuador (.../ticket_pdf/<datos>). Con los mismos <datos> se abre el boleto de Mushuc
+   en este mismo sitio (/boleto/<datos>). Si el enlace no trae datos que se puedan leer, se deja el de Tickets. */
+export function enlaceBoletoMushuc(link, origen = typeof window !== "undefined" ? window.location.origin : "") {
+    const texto = String(link || "");
+    const partes = texto.split("/ticket_pdf/");
+    if (partes.length !== 2 || !origen) return link;
+    const datos = partes[1].split(/[?#]/)[0];
+    if (!leerDatosBoleto(datos)) return link;
+    return `${String(origen).replace(/\/+$/, "")}/boleto/${datos}`;
+}
+
 /* { estado, boleto } del backend; lanza si no responde */
 export async function consultarBoleto(id) {
     const { data } = await axios.get(URL_BOLETO_API + encodeURIComponent(String(id)));

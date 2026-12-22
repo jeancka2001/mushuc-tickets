@@ -7,6 +7,7 @@ import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
 import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada, vigilarPagoCompra } from "./metaPixel";
 import { ofrecerPush } from "./pushNotificaciones";
+import { enlaceBoletoMushuc } from "./BoletoDigital";
 /** reportar Pago */
 export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
@@ -381,6 +382,8 @@ export const generaTiketspdf = async (parms) => {
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
         })
+        // Mushuc: el enlace abre el boleto de Mushuc (/boleto/<datos>), no el de Tickets
+        if (data && data.link) data.link = enlaceBoletoMushuc(data.link)
         return data
     } catch (error) {
         return error
