@@ -1150,10 +1150,10 @@ const IndexFlas = () => {
             autoHeight={true}
             navigation={publicidad.length > 1}
             pagination={{ clickable: true }}
+            // cada 8 segundos; sigue pasando aunque el mouse este encima o se toque una flecha o un punto
             autoplay={{
-              delay: 5000,
+              delay: 8000,
               disableOnInteraction: false,
-              pauseOnMouseEnter: true,
             }}
             onSwiper={(sw) => marcarBannersVecinos(sw.realIndex || 0)}
             onSlideChange={(sw) => marcarBannersVecinos(sw.realIndex)}
