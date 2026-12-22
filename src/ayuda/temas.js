@@ -317,6 +317,26 @@ export const TEMAS = [
         relacionados: ["comisiones-del-evento", "metodos-de-pago"],
     },
     {
+        id: "cuadro-de-precios",
+        seccion: "Eventos",
+        titulo: "Cómo ver el cuadro de precios de un evento",
+        resumen: "Subtotal, IVA, comisiones con su % y total de cada localidad, por método de pago.",
+        rutas: ["/Evento/:id"],
+        quien: "Administrador",
+        pasos: [
+            "Abre el evento y ve a la pestaña **Cuadro de precios**.",
+            "Verás una tabla por localidad con lo que paga el cliente por **un boleto** con cada método de pago: **Subtotal**, **IVA**, **Servicio Em.**, la **comisión adicional** (si el evento tiene), la **comisión del método** y el **Total**, cada valor con su %.",
+            "En **Precio de la localidad** elige qué precio ver: normal, tarjeta, discapacidad o con descuento.",
+            "En **Métodos de pago a mostrar** marca los métodos que quieres ver (**Todos** o **Ninguno** para ir rápido).",
+            "Pulsa **Guardar configuración**: queda guardada para ese evento y todos los administradores lo verán igual.",
+        ],
+        notas: [
+            "Los valores no se guardan: se calculan siempre con la configuración actual (precios, IVA, comisiones del evento y el % de cada método). Si cambias algo de eso, el cuadro cambia solo.",
+            "Los % del IVA, Servicio Em. y comisión adicional son sobre el subtotal; la comisión del método es sobre subtotal + IVA. No incluye descuentos ni cortesías.",
+        ],
+        relacionados: ["comisiones-del-evento", "metodos-de-pago", "precios-y-localidades"],
+    },
+    {
         id: "canales-de-venta",
         seccion: "Eventos",
         titulo: "Cómo elegir dónde se vende cada localidad y quién vende sin comisiones",

@@ -1,0 +1,8 @@
+/* Cuadro de precios: el panel pone display:block a la ultima celda de las tablas dentro de .card (columna de acciones).
+   Aqui la ultima columna es el Total y debe seguir siendo una celda de la tabla. */
+.card .cuadro-precios .table tbody td:last-child,
+.card .cuadro-precios .table thead th:last-child,
+.cuadro-precios .table tbody td:last-child,
+.cuadro-precios .table thead th:last-child {
+  display: table-cell;
+}

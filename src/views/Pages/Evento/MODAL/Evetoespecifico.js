@@ -13,6 +13,7 @@ import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
 import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import ComisionesEventoPanel from "./ComisionesEventoPanel"
+import CuadroPreciosPanel from "./CuadroPreciosPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
@@ -63,6 +64,8 @@ const EventoEspecifico = () => {
     const [comentarios, SetCometarios] = useState([])
     // Pestana "Localidades y asientos": se monta al abrirla (lee todos los asientos del evento)
     const [verLocalidadesAsientos, setVerLocalidadesAsientos] = useState(false)
+    // Pestana "Cuadro de precios" (solo admin): se monta al abrirla
+    const [verCuadroPrecios, setVerCuadroPrecios] = useState(false)
     const [activeTab, setActiveTab] = useState("PRECIOS");
     // Mover cortesias de silla (solo admin): sillas reales del espacio con su id_registraCompra verdadero
     const esAdminMover = ["admin", "super_admin"].includes(String(useradmin?.perfil || "").trim().toLowerCase())
@@ -1970,6 +1973,11 @@ console.log("descargando", id);
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#comision-boleto">Comisiones</a>
                                     </li>
+                                    {canViewFormaPago && (
+                                        <li className="nav-item">
+                                            <a className="nav-link" data-toggle="tab" href="#cuadro-precios" onClick={() => setVerCuadroPrecios(true)}>Cuadro de precios</a>
+                                        </li>
+                                    )}
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#canales-venta">Canales y venta por personal</a>
                                     </li>
@@ -2537,6 +2545,12 @@ console.log("descargando", id);
                                         <ComisionesEventoPanel codigoEvento={id} />
                                         <ComisionBoletoPanel codigoEvento={id} />
                                     </div>
+                                    {/* Cuadro de precios por localidad y metodo de pago (solo admin) */}
+                                    {canViewFormaPago && (
+                                        <div className="tab-pane fade" id="cuadro-precios">
+                                            {verCuadroPrecios && <CuadroPreciosPanel codigoEvento={id} />}
+                                        </div>
+                                    )}
                                     {/* Canales de venta por localidad y venta por personal sin comisiones */}
                                     <div className="tab-pane fade" id="canales-venta">
                                         <VentaPersonalPanel codigoEvento={id} />
