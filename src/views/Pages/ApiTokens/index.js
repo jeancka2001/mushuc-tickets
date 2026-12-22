@@ -10,11 +10,9 @@ import {
     Accordion, AccordionSummary, AccordionDetails, MenuItem,
 } from "@mui/material";
 
-// Perfil del token. socio_casa593: solo sirve para la API de pagos de La Casa 593 (/api/v1/casa593_web),
-// no abre ninguna otra ruta: es el que se le entrega a un tercero.
+// Perfil del token. Mushuc Ticket: sin el perfil de La Casa 593 (es de Tickets Ecuador).
 const PERFILES_TOKEN = [
     { value: "admin", label: "Admin (integraciones internas)" },
-    { value: "socio_casa593", label: "API pagos La Casa 593 (para entregar)" },
 ];
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import DeleteIcon from "@mui/icons-material/Delete";

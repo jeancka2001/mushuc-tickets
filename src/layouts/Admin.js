@@ -27,6 +27,9 @@ import { useEffect, useMemo } from "react";
 import { cargarMisPaginas, filtrarRutas, leerMisPaginas } from "utils/permisosPaginas";
 import { cerrarMenuMovil } from "utils/menuMovil";
 import NotificacionChats from "components/NotificacionChats";
+import { AyudaProvider } from "ayuda/AyudaContexto";
+import AyudaContextual from "ayuda/AyudaContextual";
+import { RUTAS_AYUDA } from "ayuda/rutasAyuda";
 
 function Admin() {
   let user = clienteInfo()
@@ -46,6 +49,8 @@ function Admin() {
     const primera = planas.find((r) => r.name && r.layout === "/admin" && !String(r.path).includes(":"))
     return primera ? primera.layout + primera.path : null
   }, [rutasVisibles])
+  // Menu y rutas: las de sus permisos + la Ayuda (todos la ven; cada uno solo las guias de sus paginas)
+  const rutasConAyuda = useMemo(() => [...rutasVisibles, ...RUTAS_AYUDA], [rutasVisibles])
   // rutasVisibles ya viene filtrado por permisos
   const getRoutes = (routes) => {
     return routes.map((prop, key) => {
@@ -121,7 +126,7 @@ function Admin() {
       {user ? <NotificacionChats /> : null}
       {user ? <div className="wrapper">
         <Sidebar
-          routes={rutasVisibles}
+          routes={rutasConAyuda}
           filtradas
           image={sidebarImage}
           background={sidebarBackground}
@@ -130,10 +135,13 @@ function Admin() {
         <div className="main-panel">
           <AdminNavbar />
           <div className="content">
+            <AyudaProvider rutas={rutasVisibles}>
+            <AyudaContextual />
             <Routes>
-              {getRoutes(rutasVisibles)}
+              {getRoutes(rutasConAyuda)}
               {primeraPagina ? <Route path="*" element={<Navigate to={primeraPagina} replace />} /> : null}
             </Routes>
+            </AyudaProvider>
           </div>
           {/*<AdminFooter />*/}
           <div
