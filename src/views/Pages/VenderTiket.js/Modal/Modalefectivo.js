@@ -483,6 +483,11 @@ const ModalEfectivo = (param) => {
                                             <td className='text-end' >Comisión por Boleto:</td>
                                             <td className='text-center'>${GetValores().comision}</td>
                                         </tr>
+                                        {parseFloat(GetValores().comision_extra) > 0 && <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end' >{GetValores().comision_extra_nombre}:</td>
+                                            <td className='text-center'>${GetValores().comision_extra}</td>
+                                        </tr>}
                                         <tr>
                                             <th scope="row"></th>
                                             <td className='text-end' >Total:</td>

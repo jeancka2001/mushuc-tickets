@@ -80,3 +80,20 @@ export const GuardarMetodosComisionBoletoEvento = async (codigoEvento, metodos) 
     })
     return data
 }
+
+/* Comisiones del evento: Servicio Em. por Boleto (localidad | fijo | porcentaje) y comision adicional con
+ * nombre (fijo $ por boleto | porcentaje del subtotal). Ver backend function/comisionesEvento.js. */
+export const ObtenerComisionesEvento = async (codigoEvento) => {
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/comisiones_evento", {
+        headers: getHeadersWithUserContext(),
+        params: { codigoEvento }
+    })
+    return data
+}
+
+export const GuardarComisionesEvento = async (config) => {
+    const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/comisiones_evento", config, {
+        headers: getHeadersWithUserContext()
+    })
+    return data
+}

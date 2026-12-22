@@ -111,7 +111,10 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
             "subtotal": parseFloat(GetValores().subtotal),
             "comision_bancaria": parseFloat(GetValores().comision_bancaria),
             "description": GetValores().description,
-            "iva": GetValores().iva
+            "iva": GetValores().iva,
+            // Comision adicional del evento (ya sumada en total); el backend la guarda en registraCompra.comision_extra
+            "comision_extra": parseFloat(GetValores().comision_extra || 0),
+            "comision_extra_nombre": GetValores().comision_extra_nombre || ""
         },
         "random": randon,
         "codigo_boletos": [...tiktefisic],

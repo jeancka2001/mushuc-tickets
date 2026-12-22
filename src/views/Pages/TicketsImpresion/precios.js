@@ -4,8 +4,11 @@
 //   + comision        comision por boleto de la localidad (si el metodo de pago la cobra)
 //   + iva             base x % de IVA del evento ("1.15" -> 15 %)
 //   + comision_banco  (base + iva) x % del metodo de pago (configurado en Ajustes > Metodos de pago / por evento)
+//   + comision_extra  comision adicional del evento: $ fijo por boleto o % de la base (utils/comisionExtra.js)
 //   = total           un descuento "sobre el final" se resta aqui
 // Las cortesias van en $0.
+
+import { calcularComisionExtra } from "utils/comisionExtra"
 
 export const TIPOS_PRECIO = [
     { clave: "precio_normal", texto: "Precio normal de la localidad" },
@@ -29,6 +32,7 @@ export const CONFIG_PRECIO_INICIAL = {
     comisionBoleto: true,
     iva: true,
     comisionBancaria: true,
+    comisionExtra: true,        // comision adicional del evento (si el evento la tiene)
     descuentoId: "",            // descuento del evento para los boletos libres ("" = ninguno)
     textoCortesia: "CORTESÍA",
     cortesiaComoTexto: true,    // en cortesias {precio} dice "CORTESÍA" en vez de "$ 0.00"
@@ -55,14 +59,14 @@ export function calcularPrecio({ localidad, evento, config = CONFIG_PRECIO_INICI
     const detalleBase = { metodo: metodo ? metodo.metodo : null, tipo_precio: c.tipoPrecio, descuento_nombre: pct > 0 ? descuento.nombre || null : null }
 
     if (cortesia) {
-        return { ...detalleBase, base: 0, comision: 0, iva: 0, comision_bancaria: 0, descuento: 0, descuento_pct: 0, total: 0, cortesia: true }
+        return { ...detalleBase, base: 0, comision: 0, iva: 0, comision_bancaria: 0, comision_extra: 0, descuento: 0, descuento_pct: 0, total: 0, cortesia: true }
     }
 
     if (c.tipoPrecio === "manual_total") {
         let total = num(c.manual)
         let rebaja = 0
         if (pct > 0) { rebaja = total * pct / 100; total -= rebaja }
-        return { ...detalleBase, base: r2(total + rebaja), comision: 0, iva: 0, comision_bancaria: 0, descuento: r2(rebaja), descuento_pct: pct, total: r2(total) }
+        return { ...detalleBase, base: r2(total + rebaja), comision: 0, iva: 0, comision_bancaria: 0, comision_extra: 0, descuento: r2(rebaja), descuento_pct: pct, total: r2(total) }
     }
 
     let base = c.tipoPrecio === "manual_base" ? num(c.manual) : num(localidad?.[c.tipoPrecio]) || num(localidad?.precio_normal)
@@ -73,11 +77,14 @@ export function calcularPrecio({ localidad, evento, config = CONFIG_PRECIO_INICI
     const comision = cobraComisionBoleto ? num(localidad?.comision_boleto) : 0
     const iva = c.iva ? base * porcentajeIva(evento) : 0
     const comisionBancaria = c.comisionBancaria && metodo ? (base + iva) * num(metodo.comision_porcentaje) : 0
-    let total = base + comision + iva + comisionBancaria
+    // Comision adicional del evento para UN boleto (mismos boletos que pagan el Servicio Em.)
+    const extra = c.comisionExtra ? calcularComisionExtra(evento, { subtotal: base, boletos: 1 }) : { monto: 0, nombre: "" }
+    let total = base + comision + iva + comisionBancaria + extra.monto
     if (pct > 0 && !sobreBase) { rebaja = total * pct / 100; total -= rebaja }
     return {
         ...detalleBase,
         base: r2(base), comision: r2(comision), iva: r2(iva), comision_bancaria: r2(comisionBancaria),
+        comision_extra: r2(extra.monto), comision_extra_nombre: extra.nombre || null,
         descuento: r2(rebaja), descuento_pct: pct, total: r2(total),
     }
 }

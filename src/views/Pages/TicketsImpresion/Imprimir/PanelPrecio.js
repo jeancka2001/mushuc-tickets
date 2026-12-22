@@ -4,6 +4,7 @@ import {
 } from "@mui/material";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore";
 import { precioTexto } from "../diseno";
+import { configComisionExtra } from "utils/comisionExtra";
 import { CONFIG_PRECIO_INICIAL, NOMBRES_METODO, TIPOS_PRECIO, calcularPrecio, porcentajeIva } from "../precios";
 
 // Que precio sale en los boletos: tipo de precio, metodo de pago (comision bancaria y si cobra
@@ -47,6 +48,7 @@ function Desglose({ p, cortesia, textoCortesia }) {
             {p.comision ? fila("Comisión por boleto", precioTexto(p.comision)) : null}
             {p.iva ? fila("IVA", precioTexto(p.iva)) : null}
             {p.comision_bancaria ? fila(`Comisión ${p.metodo ? nombreMetodo(p.metodo) : ""}`, precioTexto(p.comision_bancaria)) : null}
+            {p.comision_extra ? fila(p.comision_extra_nombre || "Comisión adicional", precioTexto(p.comision_extra)) : null}
             {p.descuento ? fila(`Descuento ${p.descuento_pct}%`, `- ${precioTexto(p.descuento)}`) : null}
             {fila("Total en el boleto", precioTexto(p.total), true)}
         </Box>
@@ -105,6 +107,8 @@ export default function PanelPrecio({ config, cambiar, localidad, evento, metodo
                                             label={<Typography variant="body2">Sumar comisión por boleto{metodo && metodo.aplica_comision_boleto === false ? " (este método no la cobra)" : ""}</Typography>} />
                                         <FormControlLabel control={<Checkbox size="small" checked={!!config.comisionBancaria} disabled={!metodo} onChange={(e) => cambiar({ comisionBancaria: e.target.checked })} />}
                                             label={<Typography variant="body2">Sumar comisión del método de pago</Typography>} />
+                                        {configComisionExtra(evento) && <FormControlLabel control={<Checkbox size="small" checked={config.comisionExtra !== false} onChange={(e) => cambiar({ comisionExtra: e.target.checked })} />}
+                                            label={<Typography variant="body2">Sumar {configComisionExtra(evento).nombre}</Typography>} />}
                                     </Box>
                                 </>
                             ) : null}

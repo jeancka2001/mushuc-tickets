@@ -12,6 +12,7 @@ import Modalupdate from "./ModalupdateEvento"
 import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
 import ComisionBoletoPanel from "./ComisionBoletoPanel"
+import ComisionesEventoPanel from "./ComisionesEventoPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
@@ -1967,7 +1968,7 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#descuentos">Descuentos</a>
                                     </li>
                                     <li className="nav-item">
-                                        <a className="nav-link" data-toggle="tab" href="#comision-boleto">Comisión boletería</a>
+                                        <a className="nav-link" data-toggle="tab" href="#comision-boleto">Comisiones</a>
                                     </li>
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#canales-venta">Canales y venta por personal</a>
@@ -2533,6 +2534,7 @@ console.log("descargando", id);
                                     </div>
                                     {/* Comision de boleteria por metodo de pago */}
                                     <div className="tab-pane fade" id="comision-boleto">
+                                        <ComisionesEventoPanel codigoEvento={id} />
                                         <ComisionBoletoPanel codigoEvento={id} />
                                     </div>
                                     {/* Canales de venta por localidad y venta por personal sin comisiones */}

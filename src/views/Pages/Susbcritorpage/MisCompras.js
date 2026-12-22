@@ -72,6 +72,7 @@ function DetalleCompra({ id, cliente, onCerrar }) {
                         {compra.comision_servicio > 0 && <Fila etiqueta="Servicio por boleto" valor={dinero(compra.comision_servicio)} />}
                         {compra.iva > 0 && <Fila etiqueta="IVA" valor={dinero(compra.iva)} />}
                         {compra.comision_bancaria > 0 && <Fila etiqueta="Comisión del método de pago" valor={dinero(compra.comision_bancaria)} />}
+                        {compra.comision_extra > 0 && <Fila etiqueta={compra.comision_extra_nombre || "Comisión adicional"} valor={dinero(compra.comision_extra)} />}
                         {compra.descuento && <Fila etiqueta={`Descuento (${compra.descuento.nombre}${compra.descuento.porcentaje ? ` −${compra.descuento.porcentaje}%` : ""})`} valor={`−${dinero(compra.descuento.monto)}`} />}
                         <Fila etiqueta="Total" valor={compra.cortesia ? "Cortesía $0.00" : dinero(compra.total)} fuerte />
 

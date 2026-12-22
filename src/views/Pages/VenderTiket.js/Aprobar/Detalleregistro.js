@@ -2216,6 +2216,11 @@ export default function DetalleCompraView() {
                                                     <td className='text-end' >Comisión Bancaria:</td>
                                                     <td width="15%" className='text-center'>$ {parseFloat(nombres.comision_bancaria || 0).toFixed(2)}</td>
                                                 </tr>
+                                                {parseFloat(nombres.comision_extra) > 0 && <tr>
+                                                    <th scope="row"></th>
+                                                    <td className='text-end' >{nombres.comision_extra_nombre || "Comisión adicional"}:</td>
+                                                    <td width="15%" className='text-center'>$ {parseFloat(nombres.comision_extra).toFixed(2)}</td>
+                                                </tr>}
                                                 {nombres.descuento_monto != null && parseFloat(nombres.descuento_monto) > 0 && (
                                                     <tr>
                                                         <th scope="row"></th>
