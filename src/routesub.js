@@ -36,6 +36,8 @@ const PreregistrosView = Loadable(lazy(() => import("views/Pages/Preregistros"))
 const ApiTokensView = Loadable(lazy(() => import("views/Pages/ApiTokens")));
 const ConfiguracionPagosView = Loadable(lazy(() => import("views/Pages/ConfiguracionPagos")));
 const WebhookLogsView = Loadable(lazy(() => import("views/Pages/WebhookLogs")));
+// Mushuc Ticket: La Casa 593 comentada (es de Tickets Ecuador). El codigo sigue en views/Pages/Casa593.
+// const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
 const TicketsImpresionView = Loadable(lazy(() => import("views/Pages/TicketsImpresion")));
 const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Editor")));
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
@@ -67,7 +69,18 @@ var routes = [
     permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"]
 
   },
-  // Mushuc Ticket: sin La Casa 593 (es un modulo de Tickets Ecuador; el backend tambien lo cierra)
+  // Mushuc Ticket: La Casa 593 comentada, no aparece en la plataforma (es de Tickets Ecuador; el backend tambien la cierra).
+  // Para volver a usarla, descomentar esto y Casa593View arriba.
+  // {
+  //   // Bot de WhatsApp de La Casa 593: compras de votos, clientes y altas. Solo administradores.
+  //   path: "/Casa593",
+  //   name: "Casa 593",
+  //   oculta: true,
+  //   layout: "/admin",
+  //   component: Casa593View,
+  //   icon: "nc-icon nc-chart-bar-32",
+  //   permiso: ["admin", "super_admin"],
+  // },
   {
     path: "/Tickets-Impresion/:codigoEvento",
     layout: "/admin",

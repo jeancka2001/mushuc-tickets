@@ -10,6 +10,8 @@ import { GetEventosDisponiblesUsuario } from "utils/QueryUser/index";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { useDispatch } from "react-redux";
 import { logWithCallback } from "utilsstile.js/style";
+// Mushuc Ticket: la pestaña de La Casa 593 esta comentada (es de Tickets Ecuador). El codigo sigue en ComprobantesCasa593.js.
+// import GaleriaCasa593 from "./ComprobantesCasa593";
 
 /* ---------------------------------------------------------------------------
  * Auditoria de comprobantes de pago -- pantalla SOLO ADMIN (ver permiso en
@@ -38,7 +40,13 @@ const COLOR_ESTADO = {
 };
 const badgeEstado = (estado) => COLOR_ESTADO[String(estado || "").toLowerCase()] || "bg-secondary";
 
-// Mushuc Ticket: solo los comprobantes de sus compras (sin la pestaña de La Casa 593, que es de Tickets Ecuador)
+// Mushuc Ticket: solo los comprobantes de sus compras. La pestaña de La Casa 593 queda comentada:
+//   const [origen, setOrigen] = useState("tickets");
+//   <div className="btn-group mb-3" role="group" aria-label="Origen de los comprobantes">
+//     {boton("tickets", "Tickets")}
+//     {boton("casa593", "Casa 593")}
+//   </div>
+//   {origen === "casa593" ? <GaleriaCasa593 /> : <ComprobantesTickets />}
 export default function ComprobantesPago() {
   return (
     <div className="container-fluid">
