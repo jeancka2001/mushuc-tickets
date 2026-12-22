@@ -12,6 +12,7 @@ import { logWithCallback } from "utilsstile.js/style";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
 import BotonProximo, { TEXTO_PROXIMO_DEFECTO } from "views/Components/BotonProximo";
 import { CampoDireccionExacta, limpiarDireccion } from "views/Components/DireccionEvento";
+import AvisoEspacioEnUso from "views/Components/AvisoEspacioEnUso";
 import BannerEvento, { BANNER_VACIO, bannerDesdeServidor, faltaBanner, prepararBanner } from "views/Components/BannerEvento";
 const Modalupdate = (props) => {
     const { show, Setshow, evento } = props;
@@ -437,6 +438,11 @@ const Modalupdate = (props) => {
 
                                     </div>
                                 </div>
+                                {show && !esProximo && neweventos.lugarConcierto && (
+                                    <div className="col-12">
+                                        <AvisoEspacioEnUso lugar={neweventos.lugarConcierto} codigoEvento={evento?.codigoEvento || ""} />
+                                    </div>
+                                )}
                                 <div className="col-12 col-md-6">
                                     <label className="form-label">Ciudad </label>
                                     <div className="input-group mb-3">

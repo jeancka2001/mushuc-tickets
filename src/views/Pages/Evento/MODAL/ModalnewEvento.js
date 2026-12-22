@@ -12,6 +12,7 @@ import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
 import BotonProximo, { TEXTO_PROXIMO_DEFECTO } from "views/Components/BotonProximo";
 import { CampoDireccionExacta, limpiarDireccion } from "views/Components/DireccionEvento";
+import AvisoEspacioEnUso from "views/Components/AvisoEspacioEnUso";
 import BannerEvento, { BANNER_VACIO, faltaBanner, prepararBanner } from "views/Components/BannerEvento";
 const ModalNewEvento = (props) => {
     const { show, Setshow, modoProximo = false } = props;
@@ -482,6 +483,11 @@ const ModalNewEvento = (props) => {
 
                                     </div>
                                 </div>
+                                {!modoProximo && neweventos.lugarConcierto && (
+                                    <div className="col-12">
+                                        <AvisoEspacioEnUso lugar={neweventos.lugarConcierto} />
+                                    </div>
+                                )}
                                 <div className="col-12 col-md-6">
                                     <label className="form-label">Ciudad </label>
                                     <div className="input-group mb-3">
