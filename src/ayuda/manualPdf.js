@@ -234,6 +234,12 @@ export function crearManualPdf(temas, marca, opciones = {}) {
         doc.text("Manual del panel", M + 4, 80)
         fuente(13, false, [255, 255, 255])
         doc.text(doc.splitTextToSize("Guías paso a paso de todo lo que se puede hacer en el panel de administración.", ANCHO - 8), M + 4, 94)
+        if (marca.servicio) {
+            doc.setFillColor(...acento)
+            doc.rect(M + 4, 126, 14, 1.2, "F")
+            fuente(12, true, [255, 255, 255])
+            doc.text(limpiar(marca.servicio), M + 4, 136)
+        }
         y = 172
         parrafo(opciones.alcance || "Incluye las guías de todas las páginas del panel. Algunas páginas solo las ven ciertos usuarios, según su rol y los permisos que les dé un administrador.", { tam: 11.5, x: M + 4, ancho: ANCHO - 8 })
         y += 4
@@ -281,10 +287,10 @@ export function crearManualPdf(temas, marca, opciones = {}) {
         doc.setFillColor(...fondo)
         doc.rect(M, A4.alto - M - 2, ANCHO, 0.5, "F")
         fuente(8.5, false, GRIS)
-        doc.text(`Manual del panel · ${limpiar(marca.nombre)}`, M, A4.alto - M + 3)
+        doc.text(`Manual del panel · ${limpiar(marca.nombre)}${marca.servicio ? ` · ${limpiar(marca.servicio)}` : ""}`, M, A4.alto - M + 3)
         doc.text(`Página ${p} de ${total}`, M + ANCHO, A4.alto - M + 3, { align: "right" })
     }
-    doc.setProperties({ title: `Manual del panel - ${marca.nombre}`, subject: "Guías paso a paso del panel", author: marca.nombre })
+    doc.setProperties({ title: `Manual del panel - ${marca.nombre}`, subject: `Guías paso a paso del panel${marca.servicio ? ` · ${marca.servicio}` : ""}`, author: marca.nombre })
     return doc
 }
 

@@ -103,6 +103,15 @@
   margin: 0 0 8px;
   color: #fff;
 }
+.ayuda .ayuda-cabecera p.ayuda-cabecera__servicio {
+  display: inline-block;
+  margin: 0 0 10px;
+  padding-top: 6px;
+  border-top: 2px solid var(--ay-acento);
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+}
 .ayuda .ayuda-cabecera p.ayuda-cabecera__texto {
   margin: 0 0 18px;
   font-size: 16px;

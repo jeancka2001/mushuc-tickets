@@ -215,6 +215,14 @@ describe("manual en PDF", () => {
         expect(nombreManual(marca)).toMatch(/^manual-panel-[a-z-]+\.pdf$/)
     })
 
+    test("la marca que es un servicio de otra lo dice en la portada y en el pie", () => {
+        const deServicio = { ...marca, servicio: "Un servicio de Prueba" }
+        const temas = temasDeLaMarca(marca).slice(0, 3)
+        const pdf = crearManualPdf(temas, deServicio, { comprimir: false }).output()
+        expect(pdf.split("Un servicio de Prueba").length - 1).toBeGreaterThanOrEqual(3) // portada + pie de cada pagina
+        expect(crearManualPdf(temas, { ...marca, servicio: null }, { comprimir: false }).output()).not.toContain("Un servicio de")
+    })
+
     test("una sola guia: sin portada", () => {
         const tema = temasDeLaMarca(marca).find((t) => t.id === "crear-evento")
         const doc = crearManualPdf([tema], marca, { comprimir: false })

@@ -65,6 +65,7 @@ export default function AyudaView() {
         <div className="ayuda" style={ESTILO_MARCA}>
             <header className="ayuda-cabecera">
                 <h1 className="ayuda-cabecera__titulo">Ayuda del panel de {AYUDA_MARCA.nombre}</h1>
+                {AYUDA_MARCA.servicio && <p className="ayuda-cabecera__servicio">{AYUDA_MARCA.servicio}</p>}
                 <p className="ayuda-cabecera__texto">Guías paso a paso de todo lo que puedes hacer en el panel. Solo ves las de las páginas que tienes.</p>
                 <div className="ayuda-cabecera__fila">
                 <input
