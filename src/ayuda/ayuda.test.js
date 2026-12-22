@@ -1,6 +1,6 @@
 import React from "react"
 import "@testing-library/jest-dom"
-import { render, screen, fireEvent } from "@testing-library/react"
+import { render, screen, fireEvent, act } from "@testing-library/react"
 import routes from "routesub.js"
 import { TEMAS, SECCIONES } from "./temas"
 import { AYUDA_MARCA } from "./marcaAyuda"
@@ -198,5 +198,50 @@ describe("pantallas", () => {
         mockParams = { tema: "correos-masivos" }
         render(conAyuda(<AyudaView />))
         expect(screen.getByText(/no corresponde a tu usuario/)).toBeInTheDocument()
+    })
+})
+
+describe("manual en PDF", () => {
+    const { crearManualPdf, limpiar, nombreManual, nombreGuia } = require("./manualPdf")
+    const marca = { ...AYUDA_MARCA }
+
+    test("manual completo: portada, indice y todas las guias", () => {
+        const temas = temasDeLaMarca(marca)
+        const doc = crearManualPdf(temas, marca, { fecha: new Date(2026, 11, 22), comprimir: false })
+        expect(doc.getNumberOfPages()).toBeGreaterThan(10)
+        const pdf = doc.output()
+        expect(pdf).toContain("Manual del panel")
+        expect(pdf).toContain("Contenido")
+        expect(nombreManual(marca)).toMatch(/^manual-panel-[a-z-]+\.pdf$/)
+    })
+
+    test("una sola guia: sin portada", () => {
+        const tema = temasDeLaMarca(marca).find((t) => t.id === "crear-evento")
+        const doc = crearManualPdf([tema], marca, { comprimir: false })
+        expect(doc.getNumberOfPages()).toBe(1)
+        expect(doc.output()).not.toContain("Contenido")
+        expect(nombreGuia(tema, marca)).toMatch(/^guia-crear-evento-/)
+    })
+
+    test("quita lo que la fuente del PDF no tiene", () => {
+        expect(limpiar("Ajustes → Pagos 🔓 Liberar ⚠ Repetido ◀ ▶ Cerrar ✕")).toBe("Ajustes > Pagos Liberar Repetido < > Cerrar x")
+    })
+
+    test("el boton de la ayuda descarga el manual con las guias del usuario", () => {
+        const modulo = require("./manualPdf")
+        const guardar = jest.fn()
+        const crear = jest.spyOn(modulo, "crearManualPdf").mockImplementation(() => ({ save: guardar }))
+        jest.useFakeTimers()
+        mockParams = {}
+        render(<AyudaProvider rutas={[{ path: "/Evento", layout: "/admin", name: "Evento" }]}><AyudaView /></AyudaProvider>)
+        fireEvent.click(screen.getByRole("button", { name: "Descargar manual en PDF" }))
+        expect(screen.getByRole("button", { name: "Generando PDF…" })).toBeDisabled()
+        act(() => { jest.runAllTimers() })
+        expect(guardar).toHaveBeenCalledWith(nombreManual(marca))
+        expect(crear.mock.calls[0][0].map((t) => t.id)).toContain("crear-evento")
+        expect(crear.mock.calls[0][0].map((t) => t.id)).not.toContain("correos-masivos")
+        expect(screen.getByRole("button", { name: "Descargar manual en PDF" })).toBeEnabled()
+        jest.useRealTimers()
+        crear.mockRestore()
     })
 })
