@@ -3,12 +3,13 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import {
     ListarConfiguracionPagos, ActualizarConfiguracionPago, ToggleConfiguracionPago,
-    ListarComisionesEvento, GuardarComisionEvento, EliminarComisionEvento,
+    ListarComisionesEvento, GuardarComisionEvento, EliminarComisionEvento, ListarPagosPlataforma,
 } from "utils/ConfiguracionPagosQuery";
+import PagosPorTicketera from "./PagosPorTicketera";
 import { logWithCallback } from "utilsstile.js/style";
 import {
     Box, Button, Card, CardContent, TextField, Typography, Switch,
-    FormControlLabel, IconButton, Tooltip, Chip, Checkbox, Alert, Collapse,
+    FormControlLabel, IconButton, Tooltip, Chip, Checkbox, Alert, Collapse, Tabs, Tab,
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import VisibilityIcon from "@mui/icons-material/Visibility";
@@ -251,6 +252,22 @@ export default function ConfiguracionPagosView() {
     const [configs, setConfigs] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [sesionExpirada, setSesionExpirada] = useState(false);
+    // Ticketeras con % propio (backend nuevo). null = backend viejo: la pagina se ve como siempre.
+    // fija = se abrio desde el panel de Mushuc: solo se muestra lo de Mushuc (las tarjetas son de Tickets).
+    const [ticketeras, setTicketeras] = useState(null);
+    const [fija, setFija] = useState(null);
+    const [ticketera, setTicketera] = useState("tickets");
+
+    useEffect(() => {
+        ListarPagosPlataforma().then((resp) => {
+            if (!resp?.success) return;
+            setTicketeras(Array.isArray(resp.plataformas) ? resp.plataformas : null);
+            if (resp.fija) {
+                setFija(resp.plataforma);
+                setTicketera(resp.plataforma);
+            }
+        }).catch(() => {});
+    }, []);
 
     const cargar = async () => {
         try {
@@ -318,12 +335,27 @@ export default function ConfiguracionPagosView() {
     return (
         <Box p={2}>
             <Typography variant="h5" mb={1}>Métodos de Pago</Typography>
-            <Typography variant="body2" color="text.secondary" mb={3}>
+            <Typography variant="body2" color="text.secondary" mb={ticketeras ? 1 : 3}>
                 Credenciales, webhook y activación/desactivación de cada pasarela. Los cambios acá tienen efecto
                 real en las compras (se leen desde la base de datos, con un cache corto de 15 segundos).
             </Typography>
 
-            {sesionExpirada ? (
+            {ticketeras && !fija && (
+                <Tabs value={ticketera} onChange={(_e, v) => setTicketera(v)} sx={{ mb: 2 }}>
+                    {ticketeras.map((t) => <Tab key={t.id} value={t.id} label={t.nombre} />)}
+                </Tabs>
+            )}
+
+            {ticketeras && ticketera === "tickets" && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    La comisión % y el botón Activar de estas tarjetas son solo de Tickets Ecuador. Las credenciales y el
+                    webhook los usan las dos ticketeras.
+                </Alert>
+            )}
+
+            {ticketera !== "tickets" ? (
+                <PagosPorTicketera plataforma={ticketera} />
+            ) : sesionExpirada ? (
                 <Alert severity="warning">Tu sesión expiró. Cerrá sesión y volvé a iniciar sesión para ver esta página.</Alert>
             ) : cargando ? (
                 <Typography color="text.secondary">Cargando...</Typography>

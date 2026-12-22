@@ -97,3 +97,21 @@ export const GuardarComisionesEvento = async (config) => {
     })
     return data
 }
+
+/* % y encendido de cada metodo POR TICKETERA (Tickets Ecuador = el de las tarjetas de siempre; Mushuc = lo suyo).
+ * Solo el admin global de Tickets. Desde el panel de Mushuc el backend la deja fija en Mushuc. */
+export const ListarPagosPlataforma = async (plataforma) => {
+    const { data } = await axios.get("https://api.t-ickets.com/ms_login/api/v1/configuracion_pagos_plataforma", {
+        headers: getHeadersWithUserContext(),
+        params: plataforma ? { plataforma } : {}
+    })
+    return data
+}
+
+/* parms: { plataforma, activo?, comision_porcentaje? (fraccion 0.04 = 4 %), igual_que_tickets? } */
+export const GuardarPagoPlataforma = async (metodo, parms) => {
+    const { data } = await axios.put("https://api.t-ickets.com/ms_login/api/v1/configuracion_pagos_plataforma/" + metodo, parms, {
+        headers: getHeadersWithUserContext()
+    })
+    return data
+}
