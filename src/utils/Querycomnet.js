@@ -2,7 +2,7 @@ import { refType } from "@mui/utils";
 import axios from "axios";
 import { GetMetodo, GetValores, getVerTienda, LimpiarDescuentoVenta } from "./CarritoLocalStorang";
 import { Host, token } from "./constantes";
-import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag";
+import { clienteInfo, getDatosUsuariosLocalStorag, getUsuario } from "./DatosUsuarioLocalStorag";
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
 import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada, vigilarPagoCompra } from "./metaPixel";
@@ -186,7 +186,9 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraCompra ", datos, {
             headers: {
                 'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                // Venta del panel: el servidor confirma al vendedor con su sesion (el id_operador solo no basta)
+                ...(clienteInfo() != null ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
             }
         }
         )
@@ -366,7 +368,9 @@ export const ValidarToken = async (parms) => {
             , {
                 headers: {
                     'Content-Type': 'application/json',
-                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                    // Aprobar un pago: el servidor confirma al personal con su sesion
+                    ...(clienteInfo() != null ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
                 }
             })
         return data

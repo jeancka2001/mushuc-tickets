@@ -14,6 +14,7 @@ import DescuentosPanel from "./DescuentosPanel"
 import ComisionBoletoPanel from "./ComisionBoletoPanel"
 import ComisionesEventoPanel from "./ComisionesEventoPanel"
 import CuadroPreciosPanel from "./CuadroPreciosPanel"
+import PlaylistPanel from "./PlaylistPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
@@ -66,6 +67,7 @@ const EventoEspecifico = () => {
     const [verLocalidadesAsientos, setVerLocalidadesAsientos] = useState(false)
     // Pestana "Cuadro de precios" (solo admin): se monta al abrirla
     const [verCuadroPrecios, setVerCuadroPrecios] = useState(false)
+    const [verPlaylist, setVerPlaylist] = useState(false)
     const [activeTab, setActiveTab] = useState("PRECIOS");
     // Mover cortesias de silla (solo admin): sillas reales del espacio con su id_registraCompra verdadero
     const esAdminMover = ["admin", "super_admin"].includes(String(useradmin?.perfil || "").trim().toLowerCase())
@@ -667,14 +669,7 @@ const EventoEspecifico = () => {
         
         // Bloquear edición si la silla tiene cédula (está comprada por un cliente)
         if (cedulas && String(cedulas).trim() !== "") {
-            setToastes({
-                type: 'warning',
-                message: 'No puedes editar esta silla. Está ocupada por un cliente.'
-            });
-            usedispatch(setToastes({
-                type: 'warning',
-                message: 'No puedes editar esta silla. Está ocupada por un cliente.'
-            }));
+            dispatch(setToastes({ show: true, message: 'No puedes editar esta silla. Está ocupada por un cliente.', color: 'bg-warning', estado: 'Silla ocupada' }));
             return;
         }
         
@@ -2054,6 +2049,9 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#localidades-asientos" onClick={() => setVerLocalidadesAsientos(true)}>Localidades y asientos</a>
                                     </li>
                                     <li className="nav-item">
+                                        <a className="nav-link" data-toggle="tab" href="#playlist" onClick={() => setVerPlaylist(true)}>Playlist</a>
+                                    </li>
+                                    <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#info">Info</a>
                                     </li>
                                 </ul>
@@ -2628,6 +2626,10 @@ console.log("descargando", id);
                                     {/* Cambiar tipo / agregar filas, mesas o sillas / localidades nuevas sin perder ventas */}
                                     <div className="tab-pane fade" id="localidades-asientos">
                                         {verLocalidadesAsientos ? <LocalidadesAsientosPanel codigoEvento={id} /> : null}
+                                    </div>
+                                    {/* Playlist de Spotify / Apple Music que se escucha en la tarjeta del evento de la pagina */}
+                                    <div className="tab-pane fade" id="playlist">
+                                        {verPlaylist && <PlaylistPanel codigoEvento={id} />}
                                     </div>
                                     {/* Info */}
                                     <div className="tab-pane fade" id="info">

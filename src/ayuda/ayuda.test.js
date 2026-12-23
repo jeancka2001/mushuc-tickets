@@ -77,7 +77,7 @@ describe("cada ticketera ve su ayuda", () => {
 
     test("Tickets ve sus modulos y el nombre de su marca", () => {
         const temas = temasDeLaMarca(TICKETS)
-        expect(temas.map((t) => t.id)).toContain("casa593")
+        expect(temas.map((t) => t.id)).not.toContain("casa593") // La Casa 593 esta comentada en temas.js
         expect(textoPara("en la página {marca}", TICKETS)).toBe("en la página Tickets Ecuador")
         expect(textoPara({ texto: "solo mushuc", soloEn: "mushuc" }, TICKETS)).toBe("")
     })

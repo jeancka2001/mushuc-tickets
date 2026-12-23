@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motivoDeError } from "utils/motivoError"
 import { Html5Qrcode } from 'html5-qrcode';
 import { Modal } from "react-bootstrap";
 import { GetValores, GetMetodo } from 'utils/CarritoLocalStorang';
@@ -320,7 +321,7 @@ const ModalEfectivo = (param) => {
                 comprar()
                 borrar()
             } else {
-                usedispatch(setToastes({ show: true, message: 'Orden de pago no generado', color: 'bg-danger', estado: "error" }))
+                usedispatch(setToastes({ show: true, message: motivoDeError(ouput, 'No se registró la venta. Intenta de nuevo.'), color: 'bg-danger', estado: "Venta no registrada" }))
                 setSpiner(false)
             }
         }).catch(err => {

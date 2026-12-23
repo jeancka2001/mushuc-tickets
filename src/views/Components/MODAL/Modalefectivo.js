@@ -1,4 +1,5 @@
 import { MARCA } from "marca";
+import { motivoDeError } from "utils/motivoError"
 import React, { useEffect, useState } from 'react';
 import { Modal } from "react-bootstrap";
 import { Salircliente } from 'utils/constantes';
@@ -36,7 +37,6 @@ const ModalEfectivofACILITO = (props) => {
       const mensaje = await ReportarEfectivoCompra()
       const { msg } = mensaje
       if (msg != null) {
-        efectiOpShow(false)
         Salircliente()
         setDatoToas({
           message: 'En breve uno de nuestros colaboradores se comunicará con usted',
@@ -57,8 +57,8 @@ const ModalEfectivofACILITO = (props) => {
       if (!ouput.success) {
         detener()
         usedispatch(setToastes({
-          show: true, message: 'Hubo un error ', color: 'bg-warning', estado:
-            "No se genero la orden intente de nuevo"
+          show: true, message: motivoDeError(ouput, 'No se generó la orden de pago. Intenta de nuevo.'), color: 'bg-warning', estado:
+            "Orden de pago no generada"
         }))
         seTSpiners("d-none")
         hideAlert()

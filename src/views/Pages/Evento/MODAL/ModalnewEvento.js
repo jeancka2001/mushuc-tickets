@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motivoDeError } from "utils/motivoError"
 import { Modal, Alert, Form } from "react-bootstrap"
 import {  GuardarEvento, GuardarEventoProximo } from "utils/Querypanel.js";
 import { ListarLocalidad, ListarLocalidadPorEspacio } from "utils/LocalidadesQuery/index.js";
@@ -90,13 +91,19 @@ const ModalNewEvento = (props) => {
         
     }
 
+    // No se guardo: se dice el motivo y se desbloquea el formulario para corregir e intentar otra vez
+    function avisarNoGuardado(mensaje) {
+        usedispatch(setToastes({ show: true, message: mensaje, color: 'bg-danger', estado: 'El evento no se guardó' }))
+        setinput(false)
+    }
+
     async function gaurdaPrueba() {
         setinput(true)
         try {
             if (modoProximo) {
                 const conci = await Obtenerlinkimagen(neweventos.imagenConcierto, { comprimir: true, maxAncho: 1920 })
                 if (conci == null) {
-                    usedispatch(setToastes({ show: true, message: 'Imagen no se creo', color: 'bg-success', estado: 'Guardado' }))
+                    usedispatch(setToastes({ show: true, message: 'No se pudo subir la imagen del evento. Revisa el archivo e intenta de nuevo.', color: 'bg-danger', estado: 'Hubo un error' }))
                     setinput(false)
                     return
                 }
@@ -141,16 +148,14 @@ const ModalNewEvento = (props) => {
             const conci = await Obtenerlinkimagen(neweventos.imagenConcierto, { comprimir: true, maxAncho: 1920 })
 
             if (conci == null) {
-                
-                usedispatch(setToastes({ show: true, message: 'Imagen no se creo', color: 'bg-success', estado: 'Guardado' }))
-
+                avisarNoGuardado('No se pudo subir la imagen del evento. Revisa el archivo e intenta de nuevo.')
                 return
             }
             setTimeout(async function () {
+              try {
                 const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto, { comprimir: true, maxAncho: 2400, calidad: 0.88 })
                 if (mapa == null) {
-                    
-                    usedispatch(setToastes({ show: true, message: 'Imagen mapa no se creo', color: 'bg-success', estado: 'Guardado' }))
+                    avisarNoGuardado('No se pudo subir la imagen del mapa. Revisa el archivo e intenta de nuevo.')
                     return
                 }
                 // Imagenes del banner (si lo activo): se suben antes de crear el evento; si fallan, no se crea nada a medias
@@ -158,8 +163,7 @@ const ModalNewEvento = (props) => {
                 try {
                     bannerListo = await prepararBanner(banner, neweventos)
                 } catch (errorBanner) {
-                    usedispatch(setToastes({ show: true, message: errorBanner.message, color: 'bg-danger', estado: 'Hubo un error' }))
-                    setinput(false)
+                    avisarNoGuardado(errorBanner.message)
                     return
                 }
                 let defauldata = {
@@ -196,12 +200,19 @@ const ModalNewEvento = (props) => {
                         ? 'Evento guardado, pero el banner no se creó: revisa Noticias o edítalo desde el evento'
                         : bannerListo ? 'Evento y banner guardados correctamente' : 'Evento guardado correctamente',
                         color: bannerFallo ? 'bg-warning' : 'bg-success', estado: 'Guardado' }))
+                    if (evento.localidadesSinGuardar?.length) {
+                        usedispatch(setToastes({ show: true, message: `Evento guardado, pero faltó el precio de: ${evento.localidadesSinGuardar.join(", ")}. Agrégalo en Precios.`, color: 'bg-warning', estado: 'Guardado' }))
+                    }
                     setBanner(BANNER_VACIO)
                     setinput(false)
                     Setshow(false)
+                } else {
+                    avisarNoGuardado(motivoDeError(evento, 'No se guardaron los datos del evento'))
                 }
-
-
+              } catch (errorEvento) {
+                // Va aqui dentro: el catch de afuera no alcanza a lo que corre en el setTimeout
+                avisarNoGuardado(motivoDeError(errorEvento, 'No se pudo conectar para guardar el evento. Intenta de nuevo.'))
+              }
             }, 3000)
 
 

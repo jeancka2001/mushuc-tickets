@@ -14,3 +14,11 @@ export function carruselConEventos(filas, eventos, eventosCargados) {
     return lista;
   }, []);
 }
+
+// Imagen del banner en el telefono. "redirect" guarda la imagen para celular, pero en banners hechos a mano a veces tiene el
+// enlace del boton (ej. un formulario de Google) o nada: ahi el banner salia vacio. En ese caso se usa la imagen de PC.
+export function imagenMovil(fila) {
+  const movil = String((fila && fila.redirect) || "").trim();
+  const esImagen = /\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(movil) || /\/(upload|store)\/img\//i.test(movil);
+  return esImagen ? movil : ((fila && fila.link_img) || "");
+}

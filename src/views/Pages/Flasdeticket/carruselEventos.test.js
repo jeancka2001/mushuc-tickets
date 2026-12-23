@@ -30,3 +30,15 @@ describe("carruselConEventos", () => {
     expect(carruselConEventos(undefined, [], true)).toEqual([]);
   });
 });
+
+describe("imagenMovil", () => {
+  const { imagenMovil } = require("./carruselEventos");
+  const pc = "https://codigomarret.online/upload/img/banner.jpg";
+  test("usa la imagen de celular; si ahi hay un enlace o nada, la de PC", () => {
+    const cel = "https://codigomarret.online/upload/img/celular.jpg";
+    expect(imagenMovil({ link_img: pc, redirect: cel })).toBe(cel);
+    expect(imagenMovil({ link_img: pc, redirect: "https://docs.google.com/forms/d/e/abc/viewform" })).toBe(pc);
+    expect(imagenMovil({ link_img: pc, redirect: "" })).toBe(pc);
+    expect(imagenMovil({ link_img: pc })).toBe(pc);
+  });
+});

@@ -16,6 +16,7 @@ import { Box } from '@mui/material';
 import { Generar_Boleto_nuevos, Listarticketporestado } from "utils/userQuery";
 import { ListarLocalidad } from "utils/LocalidadesQuery/index.js";
 import { ValidarToken } from "utils/Querycomnet";
+import { motivoDeError } from "utils/motivoError";
 import { eliminartiket } from "utils/pagos/Queripagos";
 import { ticketsboletos } from "utils/columnasub";
 import ModalConfima from "views/Components/MODAL/Modalconfirmacion";
@@ -1225,8 +1226,11 @@ export default function DetalleCompraView() {
 
                                 ).catch(err => {
                                 })
+                            } else {
+                                $.alert(motivoDeError(ouput, "No se pudo aprobar el pago, intenta nuevamente"))
                             }
                         }).catch(err => {
+                            $.alert("No se pudo aprobar el pago, intenta nuevamente")
                         })
                     }
                 },
@@ -1426,7 +1430,7 @@ export default function DetalleCompraView() {
                         registraPagos(reporte).then(ouput => {
                             if (ouput.success) {
                                 buscarcliente({
-                                    "cedula": datos.cedula,
+                                    "cedula": nombres.cedula,
                                     "email": ''
                                 }).then(oupt => {
                                     sessionStorage.setItem("Suscritorid", JSON.stringify(oupt.data))

@@ -1,6 +1,6 @@
 import { MARCA, linkWhatsapp } from "marca";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
-import { carruselConEventos } from "./carruselEventos";
+import { carruselConEventos, imagenMovil } from "./carruselEventos";
 import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react";
 import { carrusel } from "./imagenstatctic.js";
 let { icon, iconhead, valla, logofla, header } = carrusel
@@ -95,6 +95,7 @@ import { metaVerEvento } from "utils/metaPixel";
 import { ofrecerPush } from "utils/pushNotificaciones";
 import BotonProximo from "views/Components/BotonProximo";
 import LugarEvento from "views/Components/DireccionEvento";
+import PlaylistEvento from "views/Components/PlaylistEvento";
 // PERF: componentes pesados que no hacen falta para pintar la pagina principal
 // (lector QR, pdf-lib, jsPDF/html2canvas, tablas de "Mis tickets", perfil con
 // date-pickers). Se cargan en archivos JS aparte, despues de mostrar la pagina,
@@ -1170,7 +1171,7 @@ const IndexFlas = () => {
                   <div className="mk-banner__arte mk-banner__arte--ancho" role="img" aria-label={element.encabezado || "Banner"}
                     style={{ backgroundImage: fondoBanner(element.link_img, index) }} />
                   <div className="mk-banner__arte mk-banner__arte--afiche" role="img" aria-label={element.encabezado || "Banner"}
-                    style={{ backgroundImage: fondoBanner(element.redirect, index) }} />
+                    style={{ backgroundImage: fondoBanner(imagenMovil(element), index) }} />
                   <div className="mk-banner__barra">
                     <h2 className="mk-banner__nombre">{element.encabezado}</h2>
                     {element.evento == null ?
@@ -1440,65 +1441,6 @@ const IndexFlas = () => {
                                               ></iframe>
                                             </div>
                                           </div>
-                                          {/* Contenedor para ambas playlists */}
-                                          <div className="playlist-container">
-                                            
-                                            {/* Spotify Playlist */}
-                                            <div className="mb-4">
-                                              <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
-                                                <i className="bi bi-spotify me-2 text-success"></i>
-                                                SPOTIFY PLAYLIST
-                                              </h6>
-                                              <div className="playlist-wrapper rounded-4 overflow-hidden shadow-sm" style={{
-                                                height: '380px',  // Aumenta de 300px a 380px
-                                                position: 'relative'
-                                              }}>
-                                                <iframe
-                                                  src="https://open.spotify.com/embed/playlist/3TaEL0J40yiGfWUervoaC9?utm_source=generator"
-                                                  width="100%"
-                                                  height="380"  // Aumenta de 300 a 380
-                                                  frameBorder="0"
-                                                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                                                  loading="lazy"
-                                                  style={{
-                                                    position: 'absolute',
-                                                    top: 0,
-                                                    left: 0,
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    border: 'none',
-                                                    background: 'transparent'
-                                                  }}
-                                                  title="Spotify Playlist"
-                                                ></iframe>
-                                                
-                                              </div>
-                                              
-                                            </div>
-
-                                          </div>
-                                          <div className="position-absolute start-50 translate-middle-x w-75 mb-3">
-                                            <a
-                                              href="https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1"
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="btn btn-success w-100 d-flex align-items-center justify-content-center py-2 shadow"
-                                              onClick={(event) => {
-                                                // Intenta abrir la app, si falla abre la web
-                                                setTimeout(() => {
-                                                  window.location.href = "https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1";
-                                                }, 250);
-                                                event.preventDefault();
-                                              }}
-                                              style={{
-                                                fontSize: '0.9em',
-                                                fontWeight: '600'
-                                              }}>
-                                              <i className="bi bi-spotify me-2"></i>
-                                              <span>Escuchar en Spotify</span>
-                                            </a>
-                                          </div>
-                                          
                                         </div>
                                       )}
                                     </div>
@@ -1513,65 +1455,10 @@ const IndexFlas = () => {
                                   className="img-fluid rounded-7 shadow-md"
                                   alt=""
                                 />
-
-                                {/* Playlists para el evento UG34CO - AHORA ABAJO DE LA IMAGEN */}
-                                {e.codigoEvento === "UG34CO" && (
-                                  <div className="mt-4">
-                                    {/* Botones para abrir las playlists */}
-                                    {/* Apple Music Playlist */}
-                                    <div className="mb-4">
-                                      <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
-                                        <i className="bi bi-apple me-2"></i>
-                                        APPLE MUSIC PLAYLIST
-                                      </h6>
-                                      <div className="playlist-wrapper rounded-4 overflow-hidden shadow-sm" style={{
-                                        height: '380px',  // Misma altura que Spotify
-                                        position: 'relative'
-                                      }}>
-                                        <iframe
-                                          allow="autoplay *; encrypted-media *;"
-                                          frameBorder="0"
-                                          style={{
-                                            position: 'absolute',
-                                            top: 0,
-                                            left: 0,
-                                            width: '100%',
-                                            height: '100%',
-                                            overflow: 'hidden',
-                                            background: 'transparent',
-                                            border: 'none'
-                                          }}
-                                          sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
-                                          src="https://embed.music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B?app=music&itsct=music_box&itscg=30200"
-                                          title="Apple Music Playlist"
-                                        ></iframe>
-                                      </div>
-                                    </div>
-                                    <div className="position-absolute start-50 translate-middle-x w-75 mb-3">
-                                      <a
-                                        href="https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center py-2 shadow"
-                                        onClick={(event) => {
-                                          // Intenta abrir la app, si falla abre la web
-                                          setTimeout(() => {
-                                            window.location.href = "https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B";
-                                          }, 250);
-                                          event.preventDefault();
-                                        }}
-                                        style={{
-                                          fontSize: '0.9em',
-                                          fontWeight: '600',
-                                          backgroundColor: '#000',
-                                          borderColor: '#000'
-                                        }}>
-                                        <i className="bi bi-apple me-2"></i>
-                                        <span>Escuchar en Apple Music</span>
-                                      </a>
-                                    </div>
-                                  </div>
-                                )}
+                              </div>
+                              {/* Playlist de Spotify / Apple Music (Evento > Playlist). Sin configurar no aparece nada */}
+                              <div className="col-12">
+                                <PlaylistEvento evento={e} />
                               </div>
                             </div>
 
@@ -1751,6 +1638,9 @@ const IndexFlas = () => {
                               <div className="container col-12 col-md-6 rounded-7 px-0">
                                 <img loading="lazy" src={e.mapaConcierto} className="img-fluid rounded-7 shadow-md" alt="" />
                               </div>
+                              <div className="col-12">
+                                <PlaylistEvento evento={e} />
+                              </div>
                             </div>
                           </div>
                         </a>
@@ -1926,6 +1816,9 @@ const IndexFlas = () => {
                               </div>
                               <div className="container col-12 col-md-6 rounded-7  px-0">
                                 <img src={e.mapaConcierto} className="img-fluid rounded-7 shadow-md " alt="" />
+                              </div>
+                              <div className="col-12">
+                                <PlaylistEvento evento={e} />
                               </div>
 
                             </div>

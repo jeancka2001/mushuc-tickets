@@ -1,7 +1,7 @@
 import axios from "axios"
 import { GetMetodo } from "utils/CarritoLocalStorang"
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
-import { getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
+import { getDatosUsuariosLocalStorag, getUsuario } from "utils/DatosUsuarioLocalStorag"
 import { correlativosadd } from "utils/Querypanelsigui"
 
 export const ReservaEvento = async (codigo,nombre, opciones = {}) => {
@@ -43,7 +43,8 @@ export const ReservaEvento = async (codigo,nombre, opciones = {}) => {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraCompra ", datos, {
             headers: {
                 'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                ...(clienteInfo() != null ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
             }
         }
         )

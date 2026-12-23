@@ -13,6 +13,7 @@ import SweetAlert from "react-bootstrap-sweetalert";
 import { registraPagos } from "utils/pagos/Queripagos";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { cambiarMetodo } from "utils/pagos/Queripagos";
+import { motivoDeError } from "utils/motivoError";
 import { OCRApi } from "utils/Querycomnet";
 import { Emailcontec } from "utils/Emails/index";
 import { logWithCallback } from "utilsstile.js/style";
@@ -84,6 +85,10 @@ const ModalConfima = (prop) => {
             "total_pago": $("#valor").val()
         }
         cambiarMetodo(datos).then(ouput => {
+            if (!ouput?.success) {
+                usedispatch(setToastes({ show: true, message: motivoDeError(ouput, 'No se pudo cambiar el método de pago'), color: 'bg-danger', estado: 'Hubo un error' }))
+                return
+            }
             usedispatch(setToastes({ show: true, message: 'Reporte pagado ', color: 'bg-success', estado: 'Se guardo el numero de control' }))
 
         }).catch(err => {
@@ -213,6 +218,8 @@ const ModalConfima = (prop) => {
 
                             registraPagos(reporte).then(ouput => {
                                 if (ouput.success) {
+                                    // Quien aprueba es el servidor: si lo dejo en Comprobar, aqui no se dice "aprobado"
+                                    const pagoAprobado = esOCRFuerte && ouput.estado_pago !== "Comprobar"
                                     vigilarCompraDelComprobante(modal.estado)
                                     finalizarEnvio()
                                     usedispatch(setModal({ nombre: '', estado: '' }))
@@ -220,13 +227,13 @@ const ModalConfima = (prop) => {
                                         show: true,
                                         message: comprobanteDuplicado
                                             ? 'Comprobante repetido detectado. Se registró para revisión manual (Comprobar).'
-                                            : esOCRFuerte
+                                            : pagoAprobado
                                             ? 'Comprobante validado exitosamente. Pago aprobado.'
                                             : 'Comprobante registrado en revisión manual. Espere hasta que sea revisado.',
                                         color: 'bg-success',
                                         estado: comprobanteDuplicado
                                             ? 'Comprobante repetido'
-                                            : (esOCRFuerte ? 'Pago aprobado' : 'Comprobante en revisión')
+                                            : (pagoAprobado ? 'Pago aprobado' : 'Comprobante en revisión')
                                     }))
                                     usedispatch(setModal({ nombre: '', estado: '' }))
                                     setTimeout(function () {
