@@ -18,6 +18,7 @@ import PlaylistPanel from "./PlaylistPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
+import GastosEventoPanel from "./GastosEventoPanel"
 import { agregarSinRegistro, filasSinRegistro } from "utils/facturaSinRegistro"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
@@ -67,6 +68,8 @@ const EventoEspecifico = () => {
     const [verLocalidadesAsientos, setVerLocalidadesAsientos] = useState(false)
     // Pestana "Cuadro de precios" (solo admin): se monta al abrirla
     const [verCuadroPrecios, setVerCuadroPrecios] = useState(false)
+    // Pestana "Gastos" (solo admin): se monta al abrirla
+    const [verGastos, setVerGastos] = useState(false)
     const [verPlaylist, setVerPlaylist] = useState(false)
     const [activeTab, setActiveTab] = useState("PRECIOS");
     // Mover cortesias de silla (solo admin): sillas reales del espacio con su id_registraCompra verdadero
@@ -1880,6 +1883,11 @@ console.log("descargando", id);
                                 Factura Final
                             </a>
                         </li>}
+                        {esAdminMover && <li className="nav-item ">
+                            <a className="nav-link " data-toggle="tab" href="#gastos-evento" onClick={() => setVerGastos(true)}>
+                                Gastos
+                            </a>
+                        </li>}
                     </ul>
                 </div>
                 <div className="tab-content col-sm-12">
@@ -2801,6 +2809,11 @@ console.log("descargando", id);
                                 <ExtendedForms data={report.localidades} />
                             </div>
                         </div>
+                    </div>}
+
+                    {esAdminMover && <div className="tab-pane " id="gastos-evento">
+                        {verGastos && <GastosEventoPanel codigoEvento={id} nombreEvento={evento?.nombreConcierto}
+                            netoFactura={cargandoFactura || comisionesVendedoresTotal == null ? null : totalNetoDespuesComisiones} />}
                     </div>}
 
                     {canViewFacturaFinal && <div className="tab-pane " id="factura-final">

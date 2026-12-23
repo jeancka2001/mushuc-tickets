@@ -430,6 +430,7 @@ export const TEMAS = [
             { texto: "**Reportes**: las ventas del evento, que puedes exportar.", soloEn: "tickets" },
             { texto: "**Reporte** (botón arriba, en la pestaña Evento): descarga las ventas del evento.", soloEn: "mushuc" },
             "**Factura Final**: el cierre del evento con lo vendido, cortesías, devoluciones y las **comisiones de vendedores**.",
+            "**Gastos** (solo administradores): pulsa **Añadir gasto** para registrar boletos, pautas, personal u otros, con su comprobante. Ves el total, lo pendiente de pago y lo que queda después de gastos.",
             "**Contactos**: los datos de los compradores para exportar.",
             "**Estadísticas**: ventas por fecha (por día, semana o mes), en boletos o en dólares, con filtro por localidad.",
         ],
