@@ -104,6 +104,8 @@ const EventoEspecifico = () => {
         facturaCortesias: [],
         facturaCortesiasResumen: null,
         facturaCortesiasCompras: [],
+        facturaGratis: [],
+        facturaGratisCompras: [],
         facturaDevoluciones: [],
         facturaDevolucionesResumen: null,
         facturaDevolucionesCompras: [],
@@ -840,6 +842,13 @@ const EventoEspecifico = () => {
                 facturaCortesiasCompras: Array.isArray(c?.compras) ? c.compras : [],
             })
         })
+        // Boletos de localidades gratis ($0.00) que pidieron los clientes (no se suman a lo cobrado)
+        boleteriaAxios.post("Boleteria/factura_localidades_gratis", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], compras: [] })).then((g) => {
+            parcial({
+                facturaGratis: Array.isArray(g?.data) ? g.data : [],
+                facturaGratisCompras: Array.isArray(g?.compras) ? g.compras : [],
+            })
+        })
         // Devoluciones: compras en estado "Devuelto" (no suman en lo vendido, pero se registran aqui)
         boleteriaAxios.post("Boleteria/factura_localidades_devoluciones", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], resumen: null, compras: [] })).then((d) => {
             parcial({
@@ -1399,6 +1408,11 @@ console.log("descargando", id);
     const totalCortesiasValor = cortesiasEvento.reduce((a, r) => a + Number(r.valor_catalogo || 0), 0)
     const totalCortesiasCompras = Number(report.facturaCortesiasResumen?.compras ?? (report.facturaCortesiasCompras || []).length) || 0
 
+    // Boletos de localidades gratis ($0.00) del evento (aparte de lo vendido)
+    const gratisEvento = Array.isArray(report.facturaGratis) ? report.facturaGratis : []
+    const gratisCompras = Array.isArray(report.facturaGratisCompras) ? report.facturaGratisCompras : []
+    const totalGratisBoletos = gratisEvento.reduce((a, r) => a + Number(r.boletos || 0), 0)
+
     // Devoluciones (compras en estado "Devuelto"): ya se restaron de lo vendido, aqui solo se registran
     const devolucionesEvento = Array.isArray(report.facturaDevoluciones) ? report.facturaDevoluciones : []
     const resumenDevoluciones = report.facturaDevolucionesResumen || {}
@@ -1416,7 +1430,8 @@ console.log("descargando", id);
     const resueltasSinMarcar = Math.max(0, entradasResueltas - totalDevueltosBoletos)
 
     const descargarFacturaFinalPDF = async () => {
-        if (!Array.isArray(facturaDetalleV3Historico) || facturaDetalleV3Historico.length === 0) {
+        // Un evento solo con boletos gratis tambien tiene su PDF (el detalle vendido sale en 0)
+        if (facturaDetalleV3Historico.length === 0 && gratisEvento.length === 0) {
             setAlert(
                 <SweetAlert
                     warning
@@ -1424,7 +1439,7 @@ console.log("descargando", id);
                     onConfirm={() => hideAlert()}
                     onCancel={() => hideAlert()}
                 >
-                    No hay datos en V3 historico para generar el PDF.
+                    No hay ventas ni boletos gratis para generar el PDF.
                 </SweetAlert>
             )
             return
@@ -1636,7 +1651,8 @@ console.log("descargando", id);
         doc.setTextColor(0, 0, 0)
 
         // ── Sección 3: CORTESÍAS ($0.00) -- no se incluyen en los totales de arriba ──
-        if (cortesiasEvento.length > 0) {
+        const hayCortesiasPdf = cortesiasEvento.length > 0
+        if (hayCortesiasPdf) {
             y += 16
             if (y > pageHeight - 50) {
                 doc.addPage()
@@ -1689,6 +1705,56 @@ console.log("descargando", id);
             doc.setFont('helvetica', 'normal')
             doc.setFontSize(8)
             doc.text('El valor de catalogo es lo que habrian costado al precio normal; no se cobro y no suma al total de la venta.', left, y + 12)
+        }
+
+        // ── Sección 4: BOLETOS GRATIS ($0.00) -- no se incluyen en los totales de arriba ──
+        if (gratisEvento.length > 0) {
+            y += hayCortesiasPdf ? 20 : 16
+            if (y > pageHeight - 50) {
+                doc.addPage()
+                y = 12
+            }
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(11)
+            doc.setFillColor(22, 130, 120)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 8, 'F')
+            doc.text('BOLETOS GRATIS ($0.00) - NO INCLUIDOS EN LOS TOTALES', left + 2, y + 5.5)
+            doc.setTextColor(0, 0, 0)
+            y += 10
+            doc.setFillColor(220, 220, 220)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFontSize(8.5)
+            doc.text('Localidad', col1X, y + 5)
+            doc.text('Boletos', col2X, y + 5)
+            doc.text('Pedidos', col3X, y + 5)
+            y += 7
+            doc.setFont('helvetica', 'normal')
+            gratisEvento.forEach((item, idx) => {
+                if (y > pageHeight - 20) {
+                    doc.addPage()
+                    y = 12
+                }
+                if (idx % 2 === 0) {
+                    doc.setFillColor(248, 248, 248)
+                    doc.rect(left, y, right - left, 6, 'F')
+                }
+                doc.setFontSize(8.5)
+                doc.text(String(item.localidad || '').slice(0, 50), col1X, y + 4.5)
+                doc.text(String(item.boletos || 0), col2X, y + 4.5)
+                doc.text(String(item.compras || 0), col3X, y + 4.5)
+                y += 6
+            })
+            y += 2
+            doc.setFillColor(22, 130, 120)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(9.5)
+            doc.text('TOTAL BOLETOS GRATIS', col1X, y + 5)
+            doc.text(String(totalGratisBoletos), col2X, y + 5)
+            doc.text(String(gratisCompras.length), col3X, y + 5)
+            doc.setTextColor(0, 0, 0)
         }
 
         const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
@@ -2958,6 +3024,77 @@ console.log("descargando", id);
                                                                         <td>{c.registrado_por || '—'}</td>
                                                                         <td className="text-center">{c.boletos}</td>
                                                                         <td className="text-center">$ {Number(c.valor_catalogo || 0).toFixed(2)}</td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </details>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {gratisEvento.length > 0 && (
+                            <div className="row">
+                                <div className="col-12 mb-3">
+                                    <div className="card h-100">
+                                        <div className="card-body">
+                                            <h5 className="mb-2">BOLETOS GRATIS ($0.00)</h5>
+                                            <div className="d-flex flex-wrap gap-3 mb-2" style={{ fontSize: '0.9em' }}>
+                                                <span>Boletos entregados: <strong>{totalGratisBoletos}</strong></span>
+                                                <span>Pedidos: <strong>{gratisCompras.length}</strong></span>
+                                                <span className="text-muted">Localidades gratis pedidas en la página. No se cobró ni suma al total vendido.</span>
+                                            </div>
+                                            <div className="table-responsive">
+                                                <table className="table table-bordered table-striped mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Localidad</th>
+                                                            <th className="text-center">Boletos</th>
+                                                            <th className="text-center">Pedidos</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {gratisEvento.map((r) => (
+                                                            <tr key={`grat||${r.localidad}`}>
+                                                                <td>{r.localidad}</td>
+                                                                <td className="text-center">{r.boletos}</td>
+                                                                <td className="text-center">{r.compras}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <th>Total</th>
+                                                            <th className="text-center">{totalGratisBoletos}</th>
+                                                            <th className="text-center">{gratisCompras.length}</th>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                            {gratisCompras.length > 0 && (
+                                                <details className="mt-2">
+                                                    <summary style={{ cursor: 'pointer' }}>Ver quién los pidió ({gratisCompras.length} pedidos)</summary>
+                                                    <div className="table-responsive mt-2">
+                                                        <table className="table table-sm table-bordered mb-0">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Orden</th>
+                                                                    <th>Fecha</th>
+                                                                    <th>Cédula</th>
+                                                                    <th className="text-center">Boletos</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {gratisCompras.map((c) => (
+                                                                    <tr key={`gratc||${c.id}`}>
+                                                                        <td>#{c.id}</td>
+                                                                        <td>{c.fecha ? moment(c.fecha).format('YYYY-MM-DD HH:mm') : ''}</td>
+                                                                        <td>{c.cedula}</td>
+                                                                        <td className="text-center">{c.boletos}</td>
                                                                     </tr>
                                                                 ))}
                                                             </tbody>
