@@ -1,3 +1,5 @@
+import { calcularComisionExtra } from "./comisionExtra";
+import { estadoCarritoGratis } from "./localidadGratis";
 import { IVA } from "utilsstile.js/instanciaaxios"
 import {
     CarritoTicket, Metodos, ComisionesPago,
@@ -444,6 +446,38 @@ function obtenerDescuentoActivo() {
     return { porcentaje: 0, aplicaSobre: "final" }
 }
 
+/* Valores de un carrito de localidades gratis: los mismos campos que GetValores, todo en 0 (gratis: true) */
+export function valoresCarritoGratis(tag) {
+    const lista = Array.isArray(tag) ? tag : []
+    return {
+        gratis: true,
+        sumcomision: "0.00",
+        comision_bancaria: "0.00",
+        subtotal: "0.00",
+        description: lista.length ? lista[lista.length - 1].nombreConcierto : "",
+        comision: "0.00",
+        comision_extra: "0.00",
+        comision_extra_nombre: "",
+        envio: getDatosUsuariosLocalStorag() ? getDatosUsuariosLocalStorag().envio : '',
+        iva: "0.00",
+        total: 0,
+        desctc: 0,
+        desc: 0,
+        tallv: 0,
+        tallva: 0,
+        descuento_porcentaje: 0,
+        descuento_tipo: null,
+        descuento_valor_unitario: 0,
+        descuento_monto_por: null,
+        descuento_entradas: 0,
+        total_con_descuento: 0,
+        descuento_aplica_sobre: null,
+        subtotal_sin_descuento: 0,
+        descuento_monto_base: 0,
+        total_sin_descuento: 0,
+        descuento_monto: 0,
+    }
+}
 export function GetValores() {
 
     let tag = JSON.parse(sessionStorage.getItem(CarritoTicket));
@@ -489,6 +523,12 @@ export function GetValores() {
     var descrption = ""
     let total = 0
     var iva = 0
+    // Carrito de localidades gratis: no se cobra nada (ni Servicio Em., IVA, comisiones ni comision adicional)
+    if (tag !== null && estadoCarritoGratis(tag).todoGratis) {
+        const ceros = valoresCarritoGratis(tag)
+        sessionStorage.setItem(Valorcarrito, JSON.stringify(ceros))
+        return ceros
+    }
     if (tag !== null) {
         const eventoSinExtras = EVENTOS_SIN_EXTRAS.includes(evento.codigoEvento)
         let cantidadTotal = tag.reduce((total, concierto) => {
@@ -548,6 +588,8 @@ export function GetValores() {
         const cobraComisionBoleto = aplicaComisionBoletoParaMetodo(metodo)
         let subtotalSinDescuento = 0
         let subtotalGravableSinDescuento = 0
+        // Boletos que pagan Servicio Em. (los mismos sobre los que se cobra la comision adicional fija)
+        let boletosConServicio = 0
         tag.map((tienda, indiceLinea) => {
             let comisioreal = cobraComisionBoleto ? tienda.localidaEspacio["comision_boleto"] : 0
             const cantidadBoletosEmitidos = parseInt(tienda.cantidad || 0)
@@ -561,6 +603,7 @@ export function GetValores() {
                 subtotalGravableSinDescuento += valorLineaSinDescuento
                 subtotalGravable += valores
                 sumcomision += cantidadBoletosEmitidos * parseFloat(comisioreal)
+                boletosConServicio += cantidadBoletosEmitidos
             }
         })
         comision = parseFloat(sumcomision)
@@ -579,7 +622,9 @@ export function GetValores() {
         const baseComisionBancaria = parseFloat(valor) + parseFloat(iva)
         let comisionBancaria = subtotalGravable > 0 ? baseComisionBancaria * porcentajeBancario : 0
         const subtotalExento = subtotal - subtotalGravable
-        total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial + subtotalExento
+        // Comision adicional del evento (nombre, $ por boleto o % del subtotal): sin IVA ni comision bancaria encima
+        const comisionExtra = eventoSinExtras ? { monto: 0, nombre: "" } : calcularComisionExtra(evento, { subtotal: subtotalGravable, boletos: boletosConServicio })
+        total = parseFloat(valor) + comision + parseFloat(iva) + comisionBancaria + recargoEspecial + subtotalExento + comisionExtra.monto
 
         // OJO: si el descuento es sobre el precio FINAL (default), `total`
         // sigue siendo el BRUTO (sin descuento) a proposito -- es lo que se
@@ -610,7 +655,8 @@ export function GetValores() {
         const gravableSinDescuento = subtotalGravableSinDescuento
         const ivaSinDescuento = parseInt(ivados) == 0 ? (gravableSinDescuento * parseFloat(ivados)) : gravableSinDescuento * parseFloat(ivaConfigurado)
         const comisionBancariaSinDescuento = gravableSinDescuento > 0 ? (gravableSinDescuento + ivaSinDescuento) * porcentajeBancario : 0
-        const totalSinDescuento = gravableSinDescuento + comision + ivaSinDescuento + comisionBancariaSinDescuento + recargoEspecial + (subtotalSinDescuento - gravableSinDescuento)
+        const comisionExtraSinDescuento = eventoSinExtras ? 0 : calcularComisionExtra(evento, { subtotal: gravableSinDescuento, boletos: boletosConServicio }).monto
+        const totalSinDescuento = gravableSinDescuento + comision + ivaSinDescuento + comisionBancariaSinDescuento + recargoEspecial + (subtotalSinDescuento - gravableSinDescuento) + comisionExtraSinDescuento
         const hayDescuento = porcentajeDescuentoLink > 0 || (descuentoEsMonto && montoFijoDescontado > 0)
         const totalSinDescuentoRedondeado = parseFloat(totalSinDescuento.toFixed(2))
 
@@ -620,6 +666,8 @@ export function GetValores() {
             subtotal: parseFloat(subtotal).toFixed(2),
             description: descrption,
             comision: parseFloat(sumcomision).toFixed(2),
+            comision_extra: comisionExtra.monto.toFixed(2),
+            comision_extra_nombre: comisionExtra.nombre,
             envio: getDatosUsuariosLocalStorag() ? getDatosUsuariosLocalStorag().envio : '',
             iva: (iva).toFixed(2),
             total: parseFloat(total.toFixed(2)),

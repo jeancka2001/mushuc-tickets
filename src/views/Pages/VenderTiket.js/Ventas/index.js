@@ -1352,6 +1352,11 @@ console.log("fin")
                                 <td className='text-end' >Servicio Em. por Boleto:</td>
                                 <td className='text-end'>${parseFloat(listaPrecio.comision).toFixed(2)}</td>
                             </tr>
+                            {parseFloat(listaPrecio.comision_extra) > 0 && <tr>
+                                <th scope="row"></th>
+                                <td className='text-end' >{listaPrecio.comision_extra_nombre}:</td>
+                                <td className='text-end'>${parseFloat(listaPrecio.comision_extra).toFixed(2)}</td>
+                            </tr>}
                             <tr className=''>
                                 <th scope="row"></th>
                                 <td className='text-end' >Iva %:</td>

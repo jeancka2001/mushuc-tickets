@@ -35,20 +35,18 @@ const UsersView = () => {
     SetModalEdit(true)
   }
   async function ListarUsuarios() {
+    // Los roles se cargan aparte de la lista de usuarios: en una ticketera nueva
+    // (Mushuc) todavia no hay usuarios y antes la lista "Permiso" quedaba vacia.
     try {
-
-      let Roles = await GetRoles()
-
-
+      const Roles = await GetRoles()
+      const lista = Array.isArray(Roles && Roles.data) ? Roles.data : []
+      setRoles(lista.map((e) => ({ "value": e.roles, "label": e.roles })))
+    } catch (error) {
+      logWithCallback(error)
+    }
+    try {
       const data = await GetUserList()
-      if (data.users.length > 0) {
-        let dato = Roles.data.map((e, i) => {
-          return { "value": e.roles, "label": e.roles }
-        })
-        setRoles(dato)
-        setListauser(data.users)
-
-      }
+      setListauser(Array.isArray(data && data.users) ? data.users : [])
     } catch (error) {
       logWithCallback(error)
 

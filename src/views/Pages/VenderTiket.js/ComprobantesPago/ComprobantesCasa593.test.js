@@ -18,6 +18,8 @@ const q = require("utils/Casa593AdminQuery")
 const tickets = require("utils/pagos/Queripagos")
 const eventos = require("utils/QueryUser/index")
 const { default: ComprobantesPago } = require("./index")
+// Mushuc Ticket: la pestaña de La Casa 593 esta comentada en ./index; la galeria se prueba sola (el codigo sigue ahi)
+const { default: GaleriaCasa593 } = require("./ComprobantesCasa593")
 
 const FILAS = [
     { orden_id: "o-1", estado: "EN_REVISION", comprobante_url: "https://f/1.jpg", numero_comprobante: "123456", monto: 1.6, paquete_nombre: "Pack 10", nombre: "Ana", telefono: "+593111",
@@ -34,22 +36,17 @@ beforeEach(() => {
     q.ComprobantesCasa593.mockResolvedValue({ success: true, total: 2, data: FILAS })
 })
 
-test("por defecto muestra Tickets (como siempre) y el boton Casa 593 cambia a las ordenes de La Casa 593", async () => {
-    const u = userEvent.setup()
+test("Mushuc Ticket: Comprobantes de pago solo muestra los suyos, sin la pestaña de La Casa 593", async () => {
     render(<ComprobantesPago />)
-    expect(screen.getByRole("button", { name: "Tickets" })).toHaveAttribute("aria-pressed", "true")
     await waitFor(() => expect(tickets.ListarComprobantesPago).toHaveBeenCalled())
+    expect(screen.queryByRole("button", { name: "Casa 593" })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Casa 593/)).not.toBeInTheDocument()
     expect(q.ComprobantesCasa593).not.toHaveBeenCalled()
-    await u.click(screen.getByRole("button", { name: "Casa 593" }))
-    expect(await screen.findByText("Ana")).toBeInTheDocument()
-    expect(q.ComprobantesCasa593).toHaveBeenCalledWith(expect.objectContaining({ estado: "" }))
-    expect(screen.getByText("2 comprobantes en el rango seleccionado.")).toBeInTheDocument()
 })
 
 test("cada comprobante muestra su estado, el N° y las marcas de repetido y de cuenta de otra empresa", async () => {
     const u = userEvent.setup()
-    render(<ComprobantesPago />)
-    await u.click(screen.getByRole("button", { name: "Casa 593" }))
+    render(<GaleriaCasa593 />)
     await screen.findByText("Ana")
     // el estado sale como etiqueta de la tarjeta (el mismo texto tambien esta en el filtro de estados)
     const etiquetas = Array.from(document.querySelectorAll(".badge")).map((b) => b.textContent)
@@ -62,8 +59,7 @@ test("cada comprobante muestra su estado, el N° y las marcas de repetido y de c
 
 test("Solo repetidos filtra, y el estado se manda al servidor", async () => {
     const u = userEvent.setup()
-    render(<ComprobantesPago />)
-    await u.click(screen.getByRole("button", { name: "Casa 593" }))
+    render(<GaleriaCasa593 />)
     await screen.findByText("Ana")
     await u.click(screen.getByLabelText("Solo repetidos"))
     expect(screen.queryByText("Leo")).not.toBeInTheDocument()
@@ -75,8 +71,7 @@ test("Solo repetidos filtra, y el estado se manda al servidor", async () => {
 
 test("Ver orden abre esa orden en el panel de La Casa 593", async () => {
     const u = userEvent.setup()
-    render(<ComprobantesPago />)
-    await u.click(screen.getByRole("button", { name: "Casa 593" }))
+    render(<GaleriaCasa593 />)
     await screen.findByText("Ana")
     await u.click(screen.getByRole("button", { name: "Ver orden o-1" }))
     expect(sessionStorage.getItem("casa593_abrir_orden")).toBe("o-1")
@@ -86,8 +81,7 @@ test("Ver orden abre esa orden en el panel de La Casa 593", async () => {
 test("sin acceso a La Casa 593 (403) lo dice en vez de quedarse en blanco", async () => {
     const u = userEvent.setup()
     q.ComprobantesCasa593.mockRejectedValue({ response: { status: 403 } })
-    render(<ComprobantesPago />)
-    await u.click(screen.getByRole("button", { name: "Casa 593" }))
+    render(<GaleriaCasa593 />)
     expect(await screen.findByText(/No tienes acceso a La Casa 593/)).toBeInTheDocument()
     expect(within(document.body).queryByText("Ana")).not.toBeInTheDocument()
 })

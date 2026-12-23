@@ -7,9 +7,8 @@
   overflow: hidden;
   margin: 0 -12px;
   padding: 12px 0;
-  background: #00d2d6;
+  background: #52FFBF;
   transform: rotate(-1.2deg);
-  box-shadow: 0 10px 24px rgba(36, 17, 70, 0.25);
 }
 .cinta-mushuc__pista {
   display: flex;
@@ -21,15 +20,15 @@
   align-items: center;
   gap: 26px;
   padding-right: 26px;
-  color: #241146;
-  font-family: Anton, "Arial Narrow", sans-serif;
-  font-size: 22px;
-  letter-spacing: 0.06em;
+  color: #000000;
+  font-family: Unbounded, "Arial Black", sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   line-height: 1;
-  text-transform: uppercase;
   white-space: nowrap;
 }
-.cinta-mushuc__punto { color: #ff2e8a; font-size: 16px; }
+.cinta-mushuc__punto { color: #000000; font-size: 16px; }
 
 @keyframes cinta-mushuc-correr {
   from { transform: translateX(0); }
@@ -37,7 +36,7 @@
 }
 @media (max-width: 575.98px) {
   .cinta-mushuc { padding: 9px 0; }
-  .cinta-mushuc__item { font-size: 17px; gap: 18px; padding-right: 18px; }
+  .cinta-mushuc__item { font-size: 15px; gap: 18px; padding-right: 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cinta-mushuc__pista { animation: none; }

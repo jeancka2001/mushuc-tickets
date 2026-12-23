@@ -42,15 +42,22 @@ export const PAGINAS = [
     { clave: "webhook_logs", nombre: "Log webhooks", seccion: "Ajustes", rutas: ["/Webhook-Logs"] },
     { clave: "meta_pixel", nombre: "Pixeles de publicidad (Meta / TikTok)", seccion: "Ajustes", rutas: ["/Pixel-Meta"] },
     { clave: "push", nombre: "Notificaciones push", seccion: "Ajustes", rutas: ["/Notificaciones-Push"] },
+    { clave: "encuestas", nombre: "Encuestas (crear y ver resultados)", seccion: "General", rutas: ["/Encuestas", "/Encuestas/editar/:id", "/Encuestas/resultados/:id"] },
     { clave: "decoracion", nombre: "Decoración de la página (nieve)", seccion: "Ajustes", rutas: ["/Decoracion"] },
     { clave: "permisos", nombre: "Permisos de páginas", seccion: "Ajustes", rutas: ["/Permisos-Paginas"] },
 ]
+
+// Mushuc Ticket: modulos que no existen en esta ticketera (ocultos en el menu y cerrados en el backend) no se ofrecen
+// en la pantalla de Permisos de paginas. PAGINAS queda completo: de el depende como se filtran las rutas.
+// Metodos de pago si: Mushuc configura su propia comision y encendido por metodo (y por evento).
+const NO_EN_MUSHUC = ["casa593", "qr_viewer", "preregistros", "historial", "tokens_api", "webhook_logs"]
+export const PAGINAS_CONFIGURABLES = PAGINAS.filter((p) => !NO_EN_MUSHUC.includes(p.clave))
 
 const CLAVE_POR_RUTA = new Map(PAGINAS.flatMap((p) => p.rutas.map((r) => [r, p.clave])))
 export const claveDeRuta = (path) => CLAVE_POR_RUTA.get(path) || null
 
 // Roles por defecto de las paginas que se revisan dentro de su propio componente (igual que el backend)
-const PREDETERMINADAS = { tickets: ["admin"], sorteo: ["admin"], devoluciones: ["admin"], soporte: ["admin", "super_admin"], chats: ["admin", "super_admin"], correos: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"], push: ["admin"], decoracion: ["admin"] }
+const PREDETERMINADAS = { tickets: ["admin"], sorteo: ["admin"], devoluciones: ["admin"], soporte: ["admin", "super_admin"], chats: ["admin", "super_admin"], correos: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"], push: ["admin"], decoracion: ["admin"], encuestas: ["admin"] }
 
 const norm = (p) => String(p || "").trim().toLowerCase()
 // permiso: [""] -> seccion desactivada a proposito (no se muestra a nadie)

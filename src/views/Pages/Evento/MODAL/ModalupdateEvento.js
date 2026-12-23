@@ -4,11 +4,16 @@ import { ListarLocalidad, } from "utils/LocalidadesQuery/index.js";
 import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import moment from "moment";
-import { Obtenerlinkimagen } from "utils/Querypanel";
+import { Obtenerlinkimagen, ObtenerBannerEvento, GuardarBannerEvento, QuitarBannerEvento } from "utils/Querypanel";
 
 import { AxioBoleteria } from "utils/index";
 import { actualizarDescription } from "utils/userQuery";
 import { logWithCallback } from "utilsstile.js/style";
+import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
+import BotonProximo, { TEXTO_PROXIMO_DEFECTO } from "views/Components/BotonProximo";
+import { CampoDireccionExacta, limpiarDireccion } from "views/Components/DireccionEvento";
+import AvisoEspacioEnUso from "views/Components/AvisoEspacioEnUso";
+import BannerEvento, { BANNER_VACIO, bannerDesdeServidor, faltaBanner, prepararBanner } from "views/Components/BannerEvento";
 const Modalupdate = (props) => {
     const { show, Setshow, evento } = props;
     let usedispatch = useDispatch()
@@ -29,6 +34,7 @@ const Modalupdate = (props) => {
             id_evento: "",
             iva: "",
             tarjeta: "",
+            direccion_exacta: "",
 
 
         })
@@ -48,6 +54,54 @@ const Modalupdate = (props) => {
         habilitar: ""
     })
     const [selectLocalidad, setLocalidad] = useState([])
+    // Boton del evento PROXIMO en la pagina publica (enlace, texto, color). Vacio = "Próximamente" gris sin enlace.
+    const esProximo = evento?.estado === "PROXIMO"
+    const [botonProximo, setBotonProximo] = useState({ link: "", texto: "", color: "#0d6efd", usarColor: false })
+    const linkProximoInvalido = botonProximo.link.trim() !== "" && !/^https?:\/\/\S+$/i.test(botonProximo.link.trim())
+    // Banner automatico del carrusel de la pagina: se guarda aparte con su propio boton (no depende de "Actualizar")
+    const [banner, setBanner] = useState(BANNER_VACIO)
+    const [bannerExiste, setBannerExiste] = useState(false)
+    const [bannerGuardando, setBannerGuardando] = useState(false)
+    const avisarBanner = (message, color = "bg-warning", estado = "Advertencia") => usedispatch(setToastes({ show: true, message, color, estado }))
+    async function cargarBanner() {
+        try {
+            const r = await ObtenerBannerEvento(evento.codigoEvento)
+            const existe = !!(r && r.success && r.data)
+            setBannerExiste(existe)
+            setBanner(existe ? bannerDesdeServidor(r.data) : BANNER_VACIO)
+        } catch (_e) {
+            setBannerExiste(false)
+            setBanner(BANNER_VACIO)
+        }
+    }
+    async function guardarBannerEvento() {
+        setBannerGuardando(true)
+        try {
+            const datos = await prepararBanner(banner, evento)
+            const r = datos ? await GuardarBannerEvento(evento.codigoEvento, datos) : null
+            if (r && r.success) {
+                avisarBanner("Banner guardado: ya se ve en la página", "bg-success", "Guardado")
+                await cargarBanner()
+            } else avisarBanner((r && r.message) || "No se guardó el banner")
+        } catch (e) {
+            avisarBanner(e.message || "No se guardó el banner", "bg-danger", "Hubo un error")
+        }
+        setBannerGuardando(false)
+    }
+    async function quitarBannerEvento() {
+        setBannerGuardando(true)
+        try {
+            const r = await QuitarBannerEvento(evento.codigoEvento)
+            if (r && r.success) {
+                avisarBanner("Banner quitado de la página", "bg-success", "Guardado")
+                setBannerExiste(false)
+                setBanner(BANNER_VACIO)
+            } else avisarBanner((r && r.message) || "No se quitó el banner")
+        } catch (_e) {
+            avisarBanner("No se quitó el banner", "bg-danger", "Hubo un error")
+        }
+        setBannerGuardando(false)
+    }
 
     function toggleValueInArray(value) {
         //copia de array de localidades
@@ -153,15 +207,33 @@ const Modalupdate = (props) => {
             "cuidadConcert": neweventos.cuidadConcert,
             "descripcionConcierto": neweventos.descripcionConcierto,
             "imagenConcierto": neweventos.imagenConcierto,
-            "mapaConcierto": neweventos.mapaConcierto
         }
-        if (Object.values(info).some(e => e == "")) {
+        // Antes se exigia tambien el mapa y, si faltaba algo, no pasaba nada (return mudo). Un evento PROXIMO
+        // puede no tener mapa, asi que nunca se podia guardar. Ahora el mapa es opcional y se avisa que falta.
+        const faltan = Object.entries(info).filter(([, v]) => v === "" || v === undefined || v === null).map(([k]) => k)
+        if (faltan.length) {
+            usedispatch(setToastes({ show: true, message: 'Completa los datos del evento antes de actualizar', color: 'bg-warning', estado: 'Datos vacios' }))
+            logWithCallback({ modulo: "ModalupdateEvento.Actualizar", faltan }, "warn")
             return
+        }
+        info.mapaConcierto = neweventos.mapaConcierto || ""
+        // Vacia = quitar la direccion exacta y volver a mostrar el lugar
+        info.direccion_exacta = limpiarDireccion(neweventos.direccion_exacta)
+        if (esProximo) {
+            if (linkProximoInvalido) {
+                usedispatch(setToastes({ show: true, message: 'El enlace del botón debe empezar con http:// o https://', color: 'bg-warning', estado: 'Enlace no válido' }))
+                return
+            }
+            info.boton_link = botonProximo.link.trim()
+            info.boton_texto = botonProximo.texto.trim()
+            info.boton_color = botonProximo.usarColor ? botonProximo.color : ""
         }
         actualizarDescription(info).then(oup => {
             if (oup.success) {
                 Setshow(false)
                 window.location.reload()
+            } else {
+                usedispatch(setToastes({ show: true, message: oup?.message || 'No se pudo actualizar el evento', color: 'bg-danger', estado: 'Error al actualizar' }))
             }
         }).catch(err =>
             logWithCallback(err))
@@ -272,7 +344,8 @@ const Modalupdate = (props) => {
                 mapaConcierto: evento.mapaConcierto ? evento.mapaConcierto : '',
                 id_evento: evento.id,
                 iva: "",
-                tarjeta: ""
+                tarjeta: "",
+                direccion_exacta: evento.direccion_exacta ? evento.direccion_exacta : ""
             })
             
         // [DIAG LOCALIDADES] La lista de localidades de este modal NO se consulta aca: llega
@@ -287,6 +360,18 @@ const Modalupdate = (props) => {
         }
         setLocalidad(Array.isArray(evento?.LocalodadPrecios) ? evento.LocalodadPrecios : [])
 
+        // Boton del evento PROXIMO: se lee de la tabla eventos (la cabecera de mikroti puede no traer estas columnas)
+        const cargarBoton = (ev) => setBotonProximo({
+            link: ev?.boton_link || "",
+            texto: ev?.boton_texto || "",
+            color: ev?.boton_color || "#0d6efd",
+            usarColor: !!ev?.boton_color,
+        })
+        cargarBoton(evento)
+        if (show && evento?.estado === "PROXIMO" && evento?.codigoEvento) {
+            ObtenerEventoPorCodigo(evento.codigoEvento).then((r) => { if (r?.success && r.data) cargarBoton(r.data) })
+        }
+        if (show && evento?.estado !== "PROXIMO" && evento?.codigoEvento) cargarBanner()
     }, [show])
     return (
         <Modal
@@ -353,6 +438,11 @@ const Modalupdate = (props) => {
 
                                     </div>
                                 </div>
+                                {show && !esProximo && neweventos.lugarConcierto && (
+                                    <div className="col-12">
+                                        <AvisoEspacioEnUso lugar={neweventos.lugarConcierto} codigoEvento={evento?.codigoEvento || ""} />
+                                    </div>
+                                )}
                                 <div className="col-12 col-md-6">
                                     <label className="form-label">Ciudad </label>
                                     <div className="input-group mb-3">
@@ -366,6 +456,8 @@ const Modalupdate = (props) => {
 
                                     </div>
                                 </div>
+                                <CampoDireccionExacta valor={neweventos.direccion_exacta}
+                                    onChange={(v) => setNewEventos((prev) => ({ ...prev, direccion_exacta: v }))} />
                                 <div className="col-12 col-md-6">
                                     <label className="form-label">Descripción </label>
                                     <div className="input-group mb-3">
@@ -547,8 +639,63 @@ const Modalupdate = (props) => {
 
                     </div>
                 </div>
+                {esProximo &&
+                    <div className="border rounded p-3 mx-3 mb-3">
+                        <h6 className="mb-1"><b>Botón en la página (evento próximo)</b></h6>
+                        <p className="text-muted small mb-3">Déjalo vacío para mostrarlo como siempre: "{TEXTO_PROXIMO_DEFECTO}" en gris y sin enlace.</p>
+                        <div className="row">
+                            <div className="col-12 mb-3">
+                                <label className="form-label">Enlace al que lleva el botón</label>
+                                <input type="url" className={"form-control" + (linkProximoInvalido ? " is-invalid" : "")}
+                                    value={botonProximo.link}
+                                    onChange={(e) => setBotonProximo({ ...botonProximo, link: e.target.value })}
+                                    placeholder="https://..." />
+                                {linkProximoInvalido && <div className="invalid-feedback">El enlace debe empezar con http:// o https://</div>}
+                            </div>
+                            <div className="col-12 col-md-6 mb-3">
+                                <label className="form-label">Texto del botón</label>
+                                <input type="text" className="form-control" maxLength={60}
+                                    value={botonProximo.texto}
+                                    onChange={(e) => setBotonProximo({ ...botonProximo, texto: e.target.value })}
+                                    placeholder={TEXTO_PROXIMO_DEFECTO} />
+                            </div>
+                            <div className="col-12 col-md-6 mb-3">
+                                <label className="form-label">Color del botón</label>
+                                <div className="d-flex align-items-center">
+                                    <Form.Check type="switch" id="usarColorBotonProximoEditar" className="mr-3"
+                                        label={botonProximo.usarColor ? "Personalizado" : "Gris (por defecto)"}
+                                        checked={botonProximo.usarColor}
+                                        onChange={(e) => setBotonProximo({ ...botonProximo, usarColor: e.target.checked })} />
+                                    {botonProximo.usarColor &&
+                                        <input type="color" className="form-control form-control-color ml-2" style={{ width: 60, padding: 2 }}
+                                            value={botonProximo.color}
+                                            onChange={(e) => setBotonProximo({ ...botonProximo, color: e.target.value })} />}
+                                </div>
+                            </div>
+                            <div className="col-12 text-center">
+                                <small className="text-muted d-block mb-2">Vista previa</small>
+                                <BotonProximo evento={{
+                                    boton_texto: botonProximo.texto,
+                                    boton_color: botonProximo.usarColor ? botonProximo.color : "",
+                                    boton_link: linkProximoInvalido ? "" : botonProximo.link,
+                                }} />
+                            </div>
+                        </div>
+                    </div>}
+                {!esProximo && evento?.codigoEvento &&
+                    <div className="mx-3">
+                        <BannerEvento valor={banner} onChange={setBanner} evento={evento} idBase="bannerEditarEvento" aviso={avisarBanner} deshabilitado={bannerGuardando} />
+                        <div className="d-flex justify-content-end mb-3">
+                            {bannerExiste && !banner.activo &&
+                                <button type="button" className="btn btn-outline-danger mr-2" disabled={bannerGuardando} onClick={quitarBannerEvento}>Quitar banner de la página</button>}
+                            {banner.activo &&
+                                <button type="button" className="btn btn-primary" disabled={bannerGuardando || !!faltaBanner(banner)} onClick={guardarBannerEvento}>
+                                    {bannerGuardando ? "Guardando..." : bannerExiste ? "Actualizar banner" : "Guardar banner"}
+                                </button>}
+                        </div>
+                    </div>}
                 <div className="d-flex modal-footer justify-content-end align-items-end">
-                    <button className="btn btn-success" disabled={false} onClick={(e) => Actualizar(e)}>Actualizar</button>
+                    <button className="btn btn-success" disabled={esProximo && linkProximoInvalido} onClick={(e) => Actualizar(e)}>Actualizar</button>
 
                 </div>
                 <div className="row">

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, Suspense, lazy } from "react"
+import { motivoDeError } from "utils/motivoError"
 import MesaiView from "views/Pages/Mesas/Plantillas/indice"
 import MesasView from "views/Pages/Mesas"
 // PERF: svgoptio.js pesa ~3MB (todos los mapas de venues); se carga solo cuando este modal
@@ -38,6 +39,7 @@ import { bancos } from "utils/Imgenesutils";
 import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { logWithCallback } from "utilsstile.js/style";
+import { superaMaximoGratis, mensajeMaximoGratis } from "utils/localidadGratis";
 import axios from "axios";
 let { atencion } = bancos
 
@@ -148,6 +150,17 @@ const LocalidadmapViews = (props) => {
         }) : ''
         hideAlert()
     }
+    // El servidor no acepto sumar o restar: se desbloquean los botones y se dice por que
+    function rechazoCantidad(respuesta) {
+        setDisable(false)
+        usedispatch(setSpinersli({ spiner: true }))
+        usedispatch(setToastes({
+            show: true,
+            message: motivoDeError(respuesta, "No se pudo cambiar la cantidad. Intenta de nuevo."),
+            color: 'bg-warning',
+            estado: "Cantidad de boletos"
+        }))
+    }
     function restaprecio() {
         let user = getDatosUsuariosLocalStorag()
         const factor = obtenerFactorCorrelativo()
@@ -169,10 +182,12 @@ const LocalidadmapViews = (props) => {
             cantidad_paquetes: 1,
             modalidad_codigo: modalidadCodigo,
         }
+        // Sin boletos de esta localidad en el carrito no hay nada que restar (antes el boton quedaba bloqueado)
+        if (getVerTienda().find(e => e.localidaEspacio["idcolor"] == mapath.precio.idcolor) == undefined) return
         setDisable(true)
 
         usedispatch(setSpinersli({ spiner: false }))
-        getVerTienda().find(e => e.localidaEspacio["idcolor"] == mapath.precio.idcolor) == undefined ? '' :
+
             correlativosadd({
                 "id": mapath.precio.idcolor,
                 "estado": "reservado",
@@ -194,9 +209,9 @@ const LocalidadmapViews = (props) => {
                     }, 0)
                     return
                 }
-                usedispatch(setSpinersli({ spiner: true }))
+                rechazoCantidad(oupt)
             }).catch(err => {
-                setDisable(false)
+                rechazoCantidad(err)
                 logWithCallback(err)
             })
     }
@@ -206,6 +221,11 @@ const LocalidadmapViews = (props) => {
         const factor = obtenerFactorCorrelativo()
         const modalidadCodigo = obtenerModalidadCorrelativa()
 
+        // Localidad gratis: no deja pasar del maximo por persona (el backend tambien lo revisa al confirmar)
+        if (superaMaximoGratis(mapath.precio, getVerTienda(), factor)) {
+            usedispatch(setToastes({ show: true, message: mensajeMaximoGratis(mapath.precio), color: 'bg-primary', estado: "Límite de boletos gratis" }))
+            return
+        }
         if (sleccionlocalidad.disponibles == 0) {
             usedispatch(setToastes({
                 show: true,
@@ -286,12 +306,9 @@ const LocalidadmapViews = (props) => {
 
                     return
                 }
-                usedispatch(setSpinersli({ spiner: true }))
-
-            }
-
-            ).catch(erro => {
-                setDisable(false)
+                rechazoCantidad(oupt)
+            }).catch(erro => {
+                rechazoCantidad(erro)
             })
         }
         else {
@@ -375,6 +392,11 @@ const LocalidadmapViews = (props) => {
                 color: 'bg-danger',
                 estado: "ID de silla faltante"
             }))
+            return
+        }
+        // Localidad gratis: una silla libre mas no puede pasar del maximo por persona
+        if (String(e.estado || "").toLowerCase() === "disponible" && superaMaximoGratis({ ...mapath.precio, localidad: nombre?.localidad || mapath?.precio?.localidad }, getVerTienda(), 1)) {
+            usedispatch(setToastes({ show: true, message: mensajeMaximoGratis(mapath.precio), color: 'bg-primary', estado: "Límite de boletos gratis" }))
             return
         }
         let variant = document.getElementById(String(seatId))

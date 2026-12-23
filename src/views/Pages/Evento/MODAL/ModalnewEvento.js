@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { motivoDeError } from "utils/motivoError"
 import { Modal, Alert, Form } from "react-bootstrap"
 import {  GuardarEvento, GuardarEventoProximo } from "utils/Querypanel.js";
 import { ListarLocalidad, ListarLocalidadPorEspacio } from "utils/LocalidadesQuery/index.js";
@@ -10,6 +11,10 @@ import { ListarEventos } from "utils/Querypanel";
 import { ListaPreciosEvent } from "utils/EventosQuery";
 import { AxioBoleteria } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
+import BotonProximo, { TEXTO_PROXIMO_DEFECTO } from "views/Components/BotonProximo";
+import { CampoDireccionExacta, limpiarDireccion } from "views/Components/DireccionEvento";
+import AvisoEspacioEnUso from "views/Components/AvisoEspacioEnUso";
+import BannerEvento, { BANNER_VACIO, faltaBanner, prepararBanner } from "views/Components/BannerEvento";
 const ModalNewEvento = (props) => {
     const { show, Setshow, modoProximo = false } = props;
     let user = clienteInfo()
@@ -86,13 +91,19 @@ const ModalNewEvento = (props) => {
         
     }
 
+    // No se guardo: se dice el motivo y se desbloquea el formulario para corregir e intentar otra vez
+    function avisarNoGuardado(mensaje) {
+        usedispatch(setToastes({ show: true, message: mensaje, color: 'bg-danger', estado: 'El evento no se guardó' }))
+        setinput(false)
+    }
+
     async function gaurdaPrueba() {
         setinput(true)
         try {
             if (modoProximo) {
                 const conci = await Obtenerlinkimagen(neweventos.imagenConcierto, { comprimir: true, maxAncho: 1920 })
                 if (conci == null) {
-                    usedispatch(setToastes({ show: true, message: 'Imagen no se creo', color: 'bg-success', estado: 'Guardado' }))
+                    usedispatch(setToastes({ show: true, message: 'No se pudo subir la imagen del evento. Revisa el archivo e intenta de nuevo.', color: 'bg-danger', estado: 'Hubo un error' }))
                     setinput(false)
                     return
                 }
@@ -111,12 +122,18 @@ const ModalNewEvento = (props) => {
                     imagenConcierto: conci,
                     mapaConcierto: mapaProximo,
                     estado: "PROXIMO",
-                    LocalodadPrecios: []
+                    LocalodadPrecios: [],
+                    direccion_exacta: limpiarDireccion(neweventos.direccion_exacta),
+                    // Boton de la pagina publica: vacio = "Próximamente" gris sin enlace
+                    boton_link: botonProximo.link.trim(),
+                    boton_texto: botonProximo.texto.trim(),
+                    boton_color: botonProximo.usarColor ? botonProximo.color : "",
                 }
                 const eventoProximo = await GuardarEventoProximo(defauldataProximo)
                 if (eventoProximo.success) {
                     ListaPrecios()
                     usedispatch(setToastes({ show: true, message: 'Evento proximo guardado correctamente', color: 'bg-success', estado: 'Guardado' }))
+                    setBotonProximo({ link: "", texto: "", color: "#0d6efd", usarColor: false })
                     setinput(false)
                     Setshow(false)
                     return
@@ -131,16 +148,22 @@ const ModalNewEvento = (props) => {
             const conci = await Obtenerlinkimagen(neweventos.imagenConcierto, { comprimir: true, maxAncho: 1920 })
 
             if (conci == null) {
-                
-                usedispatch(setToastes({ show: true, message: 'Imagen no se creo', color: 'bg-success', estado: 'Guardado' }))
-
+                avisarNoGuardado('No se pudo subir la imagen del evento. Revisa el archivo e intenta de nuevo.')
                 return
             }
             setTimeout(async function () {
+              try {
                 const mapa = await Obtenerlinkimagen(neweventos.mapaConcierto, { comprimir: true, maxAncho: 2400, calidad: 0.88 })
                 if (mapa == null) {
-                    
-                    usedispatch(setToastes({ show: true, message: 'Imagen mapa no se creo', color: 'bg-success', estado: 'Guardado' }))
+                    avisarNoGuardado('No se pudo subir la imagen del mapa. Revisa el archivo e intenta de nuevo.')
+                    return
+                }
+                // Imagenes del banner (si lo activo): se suben antes de crear el evento; si fallan, no se crea nada a medias
+                let bannerListo = null
+                try {
+                    bannerListo = await prepararBanner(banner, neweventos)
+                } catch (errorBanner) {
+                    avisarNoGuardado(errorBanner.message)
                     return
                 }
                 let defauldata = {
@@ -149,6 +172,8 @@ const ModalNewEvento = (props) => {
 
                     mapaConcierto: mapa,
                     estado: "ACTIVO",
+                    direccion_exacta: limpiarDireccion(neweventos.direccion_exacta),
+                    ...(bannerListo ? { banner: bannerListo } : {}),
                     "LocalodadPrecios": [
                         ...localidadPreci
                     ]
@@ -168,12 +193,26 @@ const ModalNewEvento = (props) => {
                 if (evento.success) {
                     
                     ListaPrecios()
-                    usedispatch(setToastes({ show: true, message: 'Evento guardado correctamente', color: 'bg-success', estado: 'Guardado' }))
+                    // Solo se confirma el banner si el servidor dice bannerCreado: true. Un servidor sin el banner
+                    // automatico no manda ese dato y antes se mostraba "banner guardado" sin que existiera.
+                    const bannerFallo = !!bannerListo && evento.bannerCreado !== true
+                    usedispatch(setToastes({ show: true, message: bannerFallo
+                        ? 'Evento guardado, pero el banner no se creó: revisa Noticias o edítalo desde el evento'
+                        : bannerListo ? 'Evento y banner guardados correctamente' : 'Evento guardado correctamente',
+                        color: bannerFallo ? 'bg-warning' : 'bg-success', estado: 'Guardado' }))
+                    if (evento.localidadesSinGuardar?.length) {
+                        usedispatch(setToastes({ show: true, message: `Evento guardado, pero faltó el precio de: ${evento.localidadesSinGuardar.join(", ")}. Agrégalo en Precios.`, color: 'bg-warning', estado: 'Guardado' }))
+                    }
+                    setBanner(BANNER_VACIO)
                     setinput(false)
                     Setshow(false)
+                } else {
+                    avisarNoGuardado(motivoDeError(evento, 'No se guardaron los datos del evento'))
                 }
-
-
+              } catch (errorEvento) {
+                // Va aqui dentro: el catch de afuera no alcanza a lo que corre en el setTimeout
+                avisarNoGuardado(motivoDeError(errorEvento, 'No se pudo conectar para guardar el evento. Intenta de nuevo.'))
+              }
             }, 3000)
 
 
@@ -208,7 +247,16 @@ const ModalNewEvento = (props) => {
             mapaConcierto: '',
             iva: "",
             comisionBoleto: "",
+            // Opcional: si se llena, la pagina la muestra en vez del lugar
+            direccion_exacta: '',
         })
+    // Boton del evento PROXIMO en la pagina publica. Va aparte de neweventos porque el guardado del evento
+    // normal exige que todos los campos de neweventos tengan valor, y estos son opcionales.
+    const [botonProximo, setBotonProximo] = useState({ link: "", texto: "", color: "#0d6efd", usarColor: false })
+    // Banner automatico del carrusel de la pagina (solo eventos activos; opcional)
+    const [banner, setBanner] = useState(BANNER_VACIO)
+    const avisoBanner = (message) => usedispatch(setToastes({ show: true, message, color: "bg-warning", estado: "Advertencia" }))
+    const linkProximoInvalido = botonProximo.link.trim() !== "" && !/^https?:\/\/\S+$/i.test(botonProximo.link.trim())
     function handelchangeComposeventos(e) {
         let img = new Image()
         if (e.name == "imagenConcierto") {
@@ -446,6 +494,11 @@ const ModalNewEvento = (props) => {
 
                                     </div>
                                 </div>
+                                {!modoProximo && neweventos.lugarConcierto && (
+                                    <div className="col-12">
+                                        <AvisoEspacioEnUso lugar={neweventos.lugarConcierto} />
+                                    </div>
+                                )}
                                 <div className="col-12 col-md-6">
                                     <label className="form-label">Ciudad </label>
                                     <div className="input-group mb-3">
@@ -459,6 +512,8 @@ const ModalNewEvento = (props) => {
 
                                     </div>
                                 </div>
+                                <CampoDireccionExacta valor={neweventos.direccion_exacta}
+                                    onChange={(v) => setNewEventos((prev) => ({ ...prev, direccion_exacta: v }))} />
                                 {/*<div className="col-12 col-md-6" >
                                     <label className="form-label">
                                         estado legal
@@ -580,6 +635,55 @@ const ModalNewEvento = (props) => {
 
                                     </div>
                                 </div>
+                                {modoProximo &&
+                                    <div className="col-12">
+                                        <div className="border rounded p-3 mb-3">
+                                            <h6 className="mb-1"><b>Botón en la página (opcional)</b></h6>
+                                            <p className="text-muted small mb-3">Si lo dejas vacío se muestra como siempre: "{TEXTO_PROXIMO_DEFECTO}" en gris y sin enlace.</p>
+                                            <div className="row">
+                                                <div className="col-12 mb-3">
+                                                    <label className="form-label">Enlace al que lleva el botón</label>
+                                                    <input type="url" className={"form-control" + (linkProximoInvalido ? " is-invalid" : "")}
+                                                        value={botonProximo.link}
+                                                        onChange={(e) => setBotonProximo({ ...botonProximo, link: e.target.value })}
+                                                        placeholder="https://..." />
+                                                    {linkProximoInvalido && <div className="invalid-feedback">El enlace debe empezar con http:// o https://</div>}
+                                                </div>
+                                                <div className="col-12 col-md-6 mb-3">
+                                                    <label className="form-label">Texto del botón</label>
+                                                    <input type="text" className="form-control" maxLength={60}
+                                                        value={botonProximo.texto}
+                                                        onChange={(e) => setBotonProximo({ ...botonProximo, texto: e.target.value })}
+                                                        placeholder={TEXTO_PROXIMO_DEFECTO} />
+                                                </div>
+                                                <div className="col-12 col-md-6 mb-3">
+                                                    <label className="form-label">Color del botón</label>
+                                                    <div className="d-flex align-items-center">
+                                                        <Form.Check type="switch" id="usarColorBotonProximo" className="mr-3"
+                                                            label={botonProximo.usarColor ? "Personalizado" : "Gris (por defecto)"}
+                                                            checked={botonProximo.usarColor}
+                                                            onChange={(e) => setBotonProximo({ ...botonProximo, usarColor: e.target.checked })} />
+                                                        {botonProximo.usarColor &&
+                                                            <input type="color" className="form-control form-control-color ml-2" style={{ width: 60, padding: 2 }}
+                                                                value={botonProximo.color}
+                                                                onChange={(e) => setBotonProximo({ ...botonProximo, color: e.target.value })} />}
+                                                    </div>
+                                                </div>
+                                                <div className="col-12 text-center">
+                                                    <small className="text-muted d-block mb-2">Vista previa</small>
+                                                    <BotonProximo evento={{
+                                                        boton_texto: botonProximo.texto,
+                                                        boton_color: botonProximo.usarColor ? botonProximo.color : "",
+                                                        boton_link: linkProximoInvalido ? "" : botonProximo.link,
+                                                    }} />
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>}
+                                {!modoProximo &&
+                                    <div className="col-12">
+                                        <BannerEvento valor={banner} onChange={setBanner} evento={neweventos} idBase="bannerNuevoEvento" aviso={avisoBanner} deshabilitado={inputdisable} />
+                                    </div>}
                                 { /*  <div className="col-12 col-md-12">
                                     <label className="form-label">selecione una imagen para el carrusel</label>
                                     <div className="input-group mb-3">
@@ -711,7 +815,7 @@ const ModalNewEvento = (props) => {
                         :
                         ""}
                     {modoProximo && !inputdisable ?
-                        <button disabled={!neweventos.nombreConcierto || !neweventos.fechaConcierto || !neweventos.horaConcierto || !neweventos.lugarConcierto || !neweventos.cuidadConcert || !neweventos.descripcionConcierto || !neweventos.imagenConcierto || !neweventos.iva}
+                        <button disabled={linkProximoInvalido || (!modoProximo && !!faltaBanner(banner)) || !neweventos.nombreConcierto || !neweventos.fechaConcierto || !neweventos.horaConcierto || !neweventos.lugarConcierto || !neweventos.cuidadConcert || !neweventos.descripcionConcierto || !neweventos.imagenConcierto || !neweventos.iva}
                             onClick={gaurdaPrueba}
                             className="btn btn-primary close-modal float-rigth">Grabar</button>
                         : ""}

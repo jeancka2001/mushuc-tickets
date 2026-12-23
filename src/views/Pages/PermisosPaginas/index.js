@@ -7,7 +7,7 @@ import routes from "routesub";
 import { GetRoles } from "utils/Querypanel";
 import { GetUserList } from "utils/QueryUser/index";
 import {
-    ConfigPaginas, GuardarPaginasPerfil, GuardarPaginasUsuario, PAGINAS, SECCIONES_CASA593, cambiarClave, filtrarRutas, puedoVer,
+    ConfigPaginas, GuardarPaginasPerfil, GuardarPaginasUsuario, PAGINAS_CONFIGURABLES as PAGINAS, SECCIONES_CASA593, cambiarClave, filtrarRutas, puedoVer,
 } from "utils/permisosPaginas";
 
 // Ajustes > Permisos de paginas: que paginas del panel ve cada rol y cada usuario.
@@ -158,7 +158,7 @@ export default function PermisosPaginas() {
             <Typography variant="body2" color="text.secondary" mb={2}>
                 Elige qué páginas del panel ve cada rol y, si hace falta, cada usuario. Mientras no guardes nada, cada rol ve lo de siempre.
                 Los cambios se aplican la próxima vez que esa persona abra o recargue el panel.
-                En Casa 593 puedes dar solo algunas pestañas (por ejemplo, solo el Resumen): si no marcas ninguna, ve todas.
+                {/* La Casa 593 comentada: En Casa 593 puedes dar solo algunas pestañas (por ejemplo, solo el Resumen): si no marcas ninguna, ve todas. */}
             </Typography>
             {error ? <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert> : null}
 

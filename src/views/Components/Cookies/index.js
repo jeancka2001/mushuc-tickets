@@ -2,6 +2,7 @@ import { MARCA } from "marca";
 import React, { useEffect, useState } from "react"
 import { actualizarConsentimientoMeta } from "utils/metaPixel"
 import { darseDeBajaPush, pushSoportado } from "utils/pushNotificaciones"
+import "./cookiesMushuc.css"
 
 /* Consentimiento de cookies. El valor por defecto (todo lo no esencial denegado)
    se fija en public/index.html antes de cargar GTM; aquí solo se actualiza. */
@@ -44,29 +45,22 @@ export const ConsentimientoCookies = () => {
   }
 
   if (!visible) return null
+  // Mushuc Ticket: aviso compacto con los colores de la marca (estilos en cookiesMushuc.css).
+  // El aria-label se mantiene: SoporteChat lo usa para subir su boton por encima del aviso.
   return (
-    <div role="dialog" aria-live="polite" aria-label="Consentimiento de cookies"
-      style={{
-        position: "fixed", left: 12, right: 12, bottom: 12, zIndex: 1030, maxWidth: 720, margin: "0 auto",
-        background: "#ffffff", color: "#241146", borderRadius: 12, padding: "16px 18px",
-        boxShadow: "0 6px 28px rgba(0,0,0,0.25)", fontSize: "0.9em", lineHeight: 1.45,
-      }}>
-      <p className="mb-2">
-        <b>Usamos cookies.</b> Las cookies necesarias permiten que el sitio funcione (inicio de sesión, carrito de compra y pago).
-        Con tu permiso, también usamos cookies de analítica y publicidad (Google Analytics / Google Tag Manager y el Pixel de Meta) para medir
-        el uso del sitio y mejorar nuestros servicios. Puedes cambiar tu decisión en cualquier momento desde el pie de página.
+    <div role="dialog" aria-live="polite" aria-label="Consentimiento de cookies" className="mk-cookies">
+      <p className="mk-cookies__texto">
+        <b>Usamos cookies</b> necesarias para que el sitio funcione y, si aceptas, de analítica y publicidad (Google y Meta).
+        Puedes cambiarlo en el pie de página.{" "}
+        <a href="#!" data-toggle="modal" data-target="#cookiesModal">Política de cookies</a>
+        {" · "}
+        <a href={URL_POLITICA_PRIVACIDAD} target="_blank" rel="noopener noreferrer">Privacidad</a>
       </p>
-      <p className="mb-3" style={{ fontSize: "0.9em" }}>
-        Más información en nuestra{" "}
-        <a href="#!" data-toggle="modal" data-target="#cookiesModal" style={{ color: "#2d358c", fontWeight: 600 }}>Política de cookies</a>
-        {" "}y{" "}
-        <a href={URL_POLITICA_PRIVACIDAD} target="_blank" rel="noopener noreferrer" style={{ color: "#2d358c", fontWeight: 600 }}>Política de privacidad</a>.
-      </p>
-      <div className="d-flex flex-wrap justify-content-end" style={{ gap: 8 }}>
-        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => guardar(false)}>
+      <div className="mk-cookies__botones">
+        <button type="button" className="mk-cookies__btn mk-cookies__btn--sec" onClick={() => guardar(false)}>
           Solo necesarias
         </button>
-        <button type="button" className="btn btn-sm text-white" style={{ background: "#391f6f" }} onClick={() => guardar(true)}>
+        <button type="button" className="mk-cookies__btn" onClick={() => guardar(true)}>
           Aceptar todas
         </button>
       </div>

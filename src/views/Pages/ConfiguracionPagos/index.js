@@ -3,18 +3,19 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import {
     ListarConfiguracionPagos, ActualizarConfiguracionPago, ToggleConfiguracionPago,
-    ListarComisionesEvento, GuardarComisionEvento, EliminarComisionEvento,
+    ListarPagosPlataforma,
 } from "utils/ConfiguracionPagosQuery";
+import PagosPorTicketera from "./PagosPorTicketera";
+import ComisionesEventoMetodo from "./ComisionesEventoMetodo";
 import { logWithCallback } from "utilsstile.js/style";
 import {
     Box, Button, Card, CardContent, TextField, Typography, Switch,
-    FormControlLabel, IconButton, Tooltip, Chip, Checkbox, Alert, Collapse,
+    FormControlLabel, IconButton, Tooltip, Chip, Checkbox, Alert, Collapse, Tabs, Tab,
 } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import VisibilityIcon from "@mui/icons-material/Visibility";
 import VisibilityOffIcon from "@mui/icons-material/VisibilityOff";
 import ExpandMoreIcon from "@mui/icons-material/ExpandMore"; 
-import DeleteIcon from "@mui/icons-material/Delete";
 
 const ES_SECRETO = (clave) => /secreto|secreta|token|clave|password/i.test(clave);
 
@@ -48,103 +49,6 @@ function CampoCredencial({ clave, valor, onChange }) {
                 ),
             } : undefined}
         />
-    );
-}
-
-// Overrides de comision por evento para un metodo. Vive dentro del Collapse
-// de la tarjeta (unmountOnExit), asi que solo pide datos cuando la tarjeta
-// esta realmente abierta, no las 14 de una en el load de la pagina.
-function ComisionesEvento({ metodo }) {
-    const dispatch = useDispatch();
-    const [items, setItems] = useState([]);
-    const [cargando, setCargando] = useState(true);
-    const [nuevoEvento, setNuevoEvento] = useState("");
-    const [nuevoPorcentaje, setNuevoPorcentaje] = useState("");
-    const [guardando, setGuardando] = useState(false);
-
-    const cargar = async () => {
-        setCargando(true);
-        try {
-            const resp = await ListarComisionesEvento(metodo);
-            setItems(Array.isArray(resp?.data) ? resp.data : []);
-        } catch (err) {
-            logWithCallback(err);
-        } finally {
-            setCargando(false);
-        }
-    };
-
-    useEffect(() => { cargar(); }, [metodo]);
-
-    const agregar = async () => {
-        const codigoEvento = nuevoEvento.trim();
-        const porcentaje = parseFloat(nuevoPorcentaje);
-        if (!codigoEvento || Number.isNaN(porcentaje)) {
-            dispatch(setToastes({ show: true, message: "Completa el código de evento y el %", color: "bg-danger", estado: "Error" }));
-            return;
-        }
-        setGuardando(true);
-        try {
-            const resp = await GuardarComisionEvento({ metodo, codigoEvento, comision_porcentaje: porcentaje });
-            if (resp?.success) {
-                setNuevoEvento("");
-                setNuevoPorcentaje("");
-                await cargar();
-                dispatch(setToastes({ show: true, message: "Comisión por evento guardada", color: "bg-success", estado: "Listo" }));
-            } else {
-                dispatch(setToastes({ show: true, message: resp?.message || "No se pudo guardar", color: "bg-danger", estado: "Error" }));
-            }
-        } catch (err) {
-            logWithCallback(err);
-        } finally {
-            setGuardando(false);
-        }
-    };
-
-    const eliminar = async (codigoEvento) => {
-        try {
-            const resp = await EliminarComisionEvento({ metodo, codigoEvento });
-            if (resp?.success) {
-                await cargar();
-                dispatch(setToastes({ show: true, message: "Override eliminado, vuelve a usar el % global", color: "bg-success", estado: "Listo" }));
-            }
-        } catch (err) {
-            logWithCallback(err);
-        }
-    };
-
-    return (
-        <Box mt={2}>
-            <Typography variant="subtitle2" color="text.secondary" mb={0.5}>
-                Comisión por evento (si un evento no está acá, usa el % global de arriba)
-            </Typography>
-            {cargando ? (
-                <Typography variant="body2" color="text.secondary">Cargando...</Typography>
-            ) : items.length === 0 ? (
-                <Typography variant="body2" color="text.secondary" mb={1}>Sin excepciones por evento.</Typography>
-            ) : (
-                <Box display="flex" flexDirection="column" gap={0.5} mb={1}>
-                    {items.map((it) => (
-                        <Box key={it.codigoEvento} display="flex" alignItems="center" gap={1}>
-                            <Chip size="small" label={it.codigoEvento} />
-                            <Typography variant="body2">{(it.comision_porcentaje * 100).toFixed(2)}%</Typography>
-                            <Tooltip title="Eliminar (vuelve al % global)">
-                                <IconButton size="small" onClick={() => eliminar(it.codigoEvento)}>
-                                    <DeleteIcon fontSize="small" />
-                                </IconButton>
-                            </Tooltip>
-                        </Box>
-                    ))}
-                </Box>
-            )}
-            <Box display="flex" alignItems="center" gap={1}>
-                <TextField size="small" label="Código de evento" value={nuevoEvento} onChange={(e) => setNuevoEvento(e.target.value)} />
-                <TextField size="small" label="% (0.08 = 8%)" value={nuevoPorcentaje} onChange={(e) => setNuevoPorcentaje(e.target.value)} sx={{ width: 160 }} />
-                <Button size="small" variant="outlined" onClick={agregar} disabled={guardando}>
-                    {guardando ? "..." : "Agregar"}
-                </Button>
-            </Box>
-        </Box>
     );
 }
 
@@ -232,7 +136,7 @@ function TarjetaMetodo({ config, onGuardar, onToggle, onCopiar }) {
                             </Tooltip>
                         </Box>
 
-                        <ComisionesEvento metodo={config.metodo} />
+                        <ComisionesEventoMetodo metodo={config.metodo} plataforma="tickets" />
 
                         <Box mt={2}>
                             <Button variant="contained" size="small" onClick={guardar} disabled={guardando}>
@@ -251,6 +155,12 @@ export default function ConfiguracionPagosView() {
     const [configs, setConfigs] = useState([]);
     const [cargando, setCargando] = useState(true);
     const [sesionExpirada, setSesionExpirada] = useState(false);
+    // Ticketeras con % propio (backend nuevo). null = backend viejo: la pagina se ve como siempre.
+    // fija = se abrio desde el panel de Mushuc: solo se muestra lo de Mushuc (las tarjetas con credenciales son de
+    // Tickets Ecuador y ni se piden).
+    const [ticketeras, setTicketeras] = useState(null);
+    const [fija, setFija] = useState(null);
+    const [ticketera, setTicketera] = useState("tickets");
 
     const cargar = async () => {
         try {
@@ -266,7 +176,18 @@ export default function ConfiguracionPagosView() {
     };
 
     useEffect(() => {
-        cargar();
+        ListarPagosPlataforma().then((resp) => {
+            if (!resp?.success) return false;
+            setTicketeras(Array.isArray(resp.plataformas) ? resp.plataformas : null);
+            if (resp.fija) {
+                setFija(resp.plataforma);
+                setTicketera(resp.plataforma);
+            }
+            return !!resp.fija;
+        }).catch(() => false).then((esFija) => {
+            if (esFija) setCargando(false);
+            else cargar();
+        });
     }, []);
 
     const guardarConfig = async (metodo, parms) => {
@@ -318,12 +239,28 @@ export default function ConfiguracionPagosView() {
     return (
         <Box p={2}>
             <Typography variant="h5" mb={1}>Métodos de Pago</Typography>
-            <Typography variant="body2" color="text.secondary" mb={3}>
-                Credenciales, webhook y activación/desactivación de cada pasarela. Los cambios acá tienen efecto
-                real en las compras (se leen desde la base de datos, con un cache corto de 15 segundos).
+            <Typography variant="body2" color="text.secondary" mb={ticketeras ? 1 : 3}>
+                {fija
+                    ? "Comisión y activación de cada método de pago. Los cambios tienen efecto real en las compras."
+                    : "Credenciales, webhook y activación/desactivación de cada pasarela. Los cambios acá tienen efecto real en las compras (se leen desde la base de datos, con un cache corto de 15 segundos)."}
             </Typography>
 
-            {sesionExpirada ? (
+            {ticketeras && !fija && (
+                <Tabs value={ticketera} onChange={(_e, v) => setTicketera(v)} sx={{ mb: 2 }}>
+                    {ticketeras.map((t) => <Tab key={t.id} value={t.id} label={t.nombre} />)}
+                </Tabs>
+            )}
+
+            {ticketeras && ticketera === "tickets" && (
+                <Alert severity="info" sx={{ mb: 2 }}>
+                    La comisión % y el botón Activar de estas tarjetas son solo de Tickets Ecuador. Las credenciales y el
+                    webhook son del servicio de pagos de Tickets Ecuador.
+                </Alert>
+            )}
+
+            {ticketera !== "tickets" ? (
+                <PagosPorTicketera plataforma={ticketera} />
+            ) : sesionExpirada ? (
                 <Alert severity="warning">Tu sesión expiró. Cerrá sesión y volvé a iniciar sesión para ver esta página.</Alert>
             ) : cargando ? (
                 <Typography color="text.secondary">Cargando...</Typography>

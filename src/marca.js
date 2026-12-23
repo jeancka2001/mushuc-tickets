@@ -6,8 +6,14 @@
    Las URLs del backend (api.t-ickets.com, etc.) NO estan aqui a proposito: el back sigue siendo el mismo.
    ===================================================================================================================== */
 
+/* Logo (manual de marca 2026): cuatro versiones. Las letras de "mushuc" son caladas: dejan ver el fondo.
+   - logoColor: ticket turquesa y TICKET gris, para fondos CLAROS.
+   - logoFondoOscuro: ticket turquesa y TICKET blanco, para fondos OSCUROS (barra, pie, panel...).
+   - logoBlanco / logoNegro: una sola tinta, para fotos o impresion. */
 import logoColor from "assets/marca/mushuc-logo.png";
+import logoFondoOscuro from "assets/marca/mushuc-logo-oscuro.png";
 import logoBlanco from "assets/marca/mushuc-logo-blanco.png";
+import logoNegro from "assets/marca/mushuc-logo-negro.png";
 import logoCirculo from "assets/marca/mushuc-circulo.png";
 
 export const MARCA = {
@@ -21,20 +27,20 @@ export const MARCA = {
     ruc: "0999999999001",
 
     // Web
-    web: "www.mushucticket.com",
-    url: "https://www.mushucticket.com",
+    web: "conciertos.mushucticket.com",
+    url: "https://conciertos.mushucticket.com",
     // PENDIENTE: publicar la politica de privacidad de Mushuc en esta URL (la de Tickets ya no aplica)
     politicaPrivacidad: "https://www.mushucticket.com/politica-privacidad.html",
 
     // Google Analytics 4 (el mismo ID que usa hoy www.mushucticket.com)
     googleAnalytics: "G-E7C9NCK4HW",
 
-    // Contacto (de ejemplo)
+    // Contacto (los correos siguen de ejemplo)
     correoVentas: "ventas@mushucticket.com",
     correoInfo: "info@mushucticket.com",
-    whatsapp: "593999999999",              // formato para api.whatsapp.com (sin + ni espacios)
-    whatsappVisible: "+593 99 999 9999",
-    telefono: "0999999999",
+    whatsapp: "593985636721",              // formato para api.whatsapp.com (sin + ni espacios)
+    whatsappVisible: "+593 98 563 6721",
+    telefono: "0985636721",
     telefonoFijo: "022999999",
 
     // Ubicacion (tomada de mushucticket.com)
@@ -65,26 +71,46 @@ export const MARCA = {
         },
         // La ventana de deposito de VenderTicket mostraba otra cuenta Pichincha; se respeta tal cual estaba
         pichinchaDeposito: "20100106995",
-        enlaceReporte: "https://api.whatsapp.com/send?phone=593999999999&text=Quiero%20reportar%20mi%20pago",
+        enlaceReporte: "https://api.whatsapp.com/send?phone=593985636721&text=Quiero%20reportar%20mi%20pago",
     },
 
     // Logos
     logoColor,
+    logoFondoOscuro,
     logoBlanco,
+    logoNegro,
     logoCirculo,
     iconoPublico: "/mushuc-icono-192.png",   // servido desde /public (favicon, notificaciones, PDFs)
     selloPublico: "/img/mushuc-circulo.png",
+
+    // Reporte de Looker Studio de la pagina Inicio del panel (URL "embed"). Vacio = no se muestra: el de TicketsWeb
+    // trae los datos de Tickets Ecuador, asi que Mushuc necesita uno propio (filtrado a sus eventos).
+    reporteInicio: "",
+
+    // Empresa que opera la plataforma (credito en el pie de pagina)
+    operador: { nombre: "Tickets Ecuador", url: "https://tickets.com.ec" },
+
+    // Franja de arriba que promociona la venta de stands de la feria (www.mushucticket.com).
+    // Se oculta sola desde la fecha "hasta"; para quitarla antes poner activo: false.
+    promoFeria: {
+        activo: true,
+        hasta: "2027-02-10",
+        url: "https://www.mushucticket.com/",
+        titulo: "Séptima Expo Feria Mushuc Runa",
+        fechas: "05 al 09 de febrero de 2027",
+        mensaje: "La venta de stands ya está abierta",
+        boton: "Comprar stand",
+    },
 };
 
-/* Paleta (igual a mushucticket.com) */
+/* Paleta del manual de marca (logo 2026): turquesa, gris, negro y naranja (+ un gris claro para fondos).
+   El turquesa va en fondos oscuros o como fondo con texto negro: sobre blanco no se lee. El naranja es el acento. */
 export const COLORES = {
-    tintaProfunda: "#241146",
-    tinta: "#391f6f",
-    morado: "#6e2ce0",
-    coral: "#ff2e8a",
-    turquesa: "#00d2d6",
-    sol: "#ffc42e",
-    papel: "#f4eada",
+    turquesa: "#52FFBF",   // R82 G255 B191
+    gris: "#3C3C3C",       // R60 G60 B60
+    negro: "#000000",
+    naranja: "#F39200",    // R243 G146 B0
+    claro: "#F4F4F4",
 };
 
 /* Enlace de WhatsApp con texto opcional */

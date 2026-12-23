@@ -219,14 +219,14 @@ div.esquema:hover {
 
 .btn-warning {
     color: rgb(247, 247, 247);
-    background-color: #ff5fa6 !important;
-    border-color: #ff5fa6 !important;
+    background-color: #FFAA33 !important;
+    border-color: #FFAA33 !important;
 
 }
 
 .btn-outline-danger {
-    color: #ff5fa6;
-    border-color: #ff5fa6 !important;
+    color: #FFAA33;
+    border-color: #FFAA33 !important;
 }
 
 .btn-primary {

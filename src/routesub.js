@@ -36,7 +36,8 @@ const PreregistrosView = Loadable(lazy(() => import("views/Pages/Preregistros"))
 const ApiTokensView = Loadable(lazy(() => import("views/Pages/ApiTokens")));
 const ConfiguracionPagosView = Loadable(lazy(() => import("views/Pages/ConfiguracionPagos")));
 const WebhookLogsView = Loadable(lazy(() => import("views/Pages/WebhookLogs")));
-const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
+// Mushuc Ticket: La Casa 593 comentada (es de Tickets Ecuador). El codigo sigue en views/Pages/Casa593.
+// const Casa593View = Loadable(lazy(() => import("views/Pages/Casa593")));
 const TicketsImpresionView = Loadable(lazy(() => import("views/Pages/TicketsImpresion")));
 const EditorBoletoView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Editor")));
 const ImprimirBoletosView = Loadable(lazy(() => import("views/Pages/TicketsImpresion/Imprimir")));
@@ -51,6 +52,9 @@ const PermisosPaginasView = Loadable(lazy(() => import("views/Pages/PermisosPagi
 const MetaPixelView = Loadable(lazy(() => import("views/Pages/MetaPixel")));
 const NotificacionesPushView = Loadable(lazy(() => import("views/Pages/NotificacionesPush")));
 const DecoracionView = Loadable(lazy(() => import("views/Pages/Decoracion")));
+const EncuestasView = Loadable(lazy(() => import("views/Pages/Encuestas")));
+const EncuestaEditorView = Loadable(lazy(() => import("views/Pages/Encuestas/Editor")));
+const EncuestaResultadosView = Loadable(lazy(() => import("views/Pages/Encuestas/Resultados")));
 //const WhatsAppViewmal = Loadable(lazy(() => import("pages/Usuarios/Covertura")));
 
 
@@ -65,16 +69,18 @@ var routes = [
     permiso: ["admin", "super_admin", "vendedores", "vendedor_secundario", "suscriptores"]
 
   },
-  {
-    // Bot de WhatsApp de La Casa 593: compras de votos, clientes y altas. Solo administradores.
-    path: "/Casa593",
-    name: "Casa 593",
-    oculta: true, // Mushuc Ticket: no se muestra en el menu
-    layout: "/admin",
-    component: Casa593View,
-    icon: "nc-icon nc-chart-bar-32",
-    permiso: ["admin", "super_admin"],
-  },
+  // Mushuc Ticket: La Casa 593 comentada, no aparece en la plataforma (es de Tickets Ecuador; el backend tambien la cierra).
+  // Para volver a usarla, descomentar esto y Casa593View arriba.
+  // {
+  //   // Bot de WhatsApp de La Casa 593: compras de votos, clientes y altas. Solo administradores.
+  //   path: "/Casa593",
+  //   name: "Casa 593",
+  //   oculta: true,
+  //   layout: "/admin",
+  //   component: Casa593View,
+  //   icon: "nc-icon nc-chart-bar-32",
+  //   permiso: ["admin", "super_admin"],
+  // },
   {
     path: "/Tickets-Impresion/:codigoEvento",
     layout: "/admin",
@@ -93,6 +99,17 @@ var routes = [
     component: SorteoDetalleView,
     permiso: ["admin"],
   },
+  {
+    // Encuestas: formularios con diseno propio, enlace publico y estadisticas (por defecto solo admin)
+    path: "/Encuestas",
+    name: "Encuestas",
+    layout: "/admin",
+    component: EncuestasView,
+    icon: "nc-icon nc-chart-bar-32",
+    permiso: ["admin"],
+  },
+  { path: "/Encuestas/editar/:id", layout: "/admin", component: EncuestaEditorView, permiso: ["admin"] },
+  { path: "/Encuestas/resultados/:id", layout: "/admin", component: EncuestaResultadosView, permiso: ["admin"] },
   {
     path: "/Devoluciones/:codigoEvento",
     layout: "/admin",
@@ -314,6 +331,7 @@ var routes = [
          path: "/Whastapp",
          layout: "/admin",
          name: "Whastapp",
+         oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
          mini: "*",
          component: WhatsAppViewmal,
          permiso: ["", ""]
@@ -442,6 +460,7 @@ var routes = [
     collapse: true,
     path: "/finanza",
     name: "Finanzas",
+    oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
     state: "openFinanzas",
     icon: "nc-icon nc-money-coins",
     permiso: [""],
@@ -500,6 +519,7 @@ var routes = [
         path: "/notificacion",
         layout: "/admin",
         name: "Notificaciones Email",
+        oculta: true, // Mushuc Ticket: era la misma pantalla que "Gestión Personal" (usuarios); no se repite en el menu
         mini: "*",
         component: UsersView,
         permiso: ["admin", "super_admin"]
@@ -508,6 +528,7 @@ var routes = [
         path: "/whatsapp",
         layout: "/admin",
         name: "Notificaciones Whatsapp",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
@@ -553,6 +574,7 @@ var routes = [
         path: "/info",
         layout: "/admin",
         name: "historial",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: ListarLogs,
         permiso: ["admin", "super_admin"]
@@ -561,6 +583,7 @@ var routes = [
         path: "/Servidor-Correo",
         layout: "/admin",
         name: "Servidor de Correo",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
@@ -568,6 +591,7 @@ var routes = [
         path: "/Servidor-Correo",
         layout: "/admin",
         name: "Configurar WhatsApp",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: UsersView,
         permiso: ["", ""]
@@ -576,6 +600,7 @@ var routes = [
         path: "/Tokens-API",
         layout: "/admin",
         name: "Tokens API",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: ApiTokensView,
         permiso: ["admin", "super_admin"]
@@ -584,6 +609,8 @@ var routes = [
         path: "/Metodos-Pago",
         layout: "/admin",
         name: "Métodos de Pago",
+        // Metodos de pago de Mushuc: los configura el admin de Mushuc (y el de Tickets). Sin credenciales: son del
+        // servicio de pagos de Tickets Ecuador.
         mini: "*",
         component: ConfiguracionPagosView,
         permiso: ["admin", "super_admin"]
@@ -628,6 +655,7 @@ var routes = [
         path: "/Webhook-Logs",
         layout: "/admin",
         name: "Log Webhooks",
+        oculta: true, // Mushuc Ticket: modulo de Tickets (el backend tambien lo cierra)
         mini: "*",
         component: WebhookLogsView,
         permiso: ["admin", "super_admin"]

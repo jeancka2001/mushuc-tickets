@@ -8,7 +8,7 @@ import InputGroup from 'react-bootstrap/InputGroup';
 
 import Select from "react-select";
 import { EditUser, CrearUser, GetEventosDisponiblesUsuario, GetUserList } from "utils/QueryUser/index";
-import { ListarConfiguracionPagos } from "utils/ConfiguracionPagosQuery/index";
+import { ListarCatalogoMetodosPago } from "utils/ConfiguracionPagosQuery/index";
 import { getUsuario } from "utils/DatosUsuarioLocalStorag";
 const EditaruserView = (props) => {
   const options = ['Option 1', 'Option 2'];
@@ -275,7 +275,7 @@ const EditaruserView = (props) => {
   // bloquea crear/editar (equivale a "sin restriccion" del lado backend).
   const cargarMetodosPagoCatalogo = async () => {
     try {
-      const resp = await ListarConfiguracionPagos()
+      const resp = await ListarCatalogoMetodosPago()
       setMetodosPagoCatalogo(Array.isArray(resp?.data) ? resp.data : [])
     } catch (error) {
       console.error("[ModalUsuario] error cargando catalogo de metodos de pago:", error)

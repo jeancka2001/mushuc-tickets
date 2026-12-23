@@ -1,4 +1,5 @@
 import { MARCA } from "marca";
+import { motivoDeError } from "utils/motivoError"
 import React, { useEffect, useState } from 'react';
 //import { CrearLinkPagoPayPhone } from 'utils/Query';
 import Pagos from "../../../assets/imagen/pagosmedios.jpeg"
@@ -600,9 +601,9 @@ function ModalPago(props) {
                     })
                     usedispatch(setToastes({
                         show: true,
-                        message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma no género el link  intente más tarde",
+                        message: motivoDeError(ouput, "No se generó el link de pago. Intenta más tarde o elige otro método."),
                         color: 'bg-primary',
-                        estado: "Hubo un error departe de Pagomedio"
+                        estado: "No se pudo generar el pago"
                     }))
 
                     // BUG FIX: esto limpiaba el carrito/seleccion igual que en
@@ -614,6 +615,7 @@ function ModalPago(props) {
                     // ya NO limpia en este mismo caso, esto lo hace consistente.
                     usedispatch(setModal({ nombre: '', estado: "" }))
                     usedispatch(clearMapa())
+                    setSpiner("d-none")
 
                     detenervelocidad()
                 }
@@ -625,9 +627,9 @@ function ModalPago(props) {
                 } else {
                     usedispatch(setToastes({
                         show: true,
-                        message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma no género el link  intente más tarde",
+                        message: motivoDeError(ouput, "No se generó el link de pago. Intenta más tarde o elige otro método."),
                         color: 'bg-danger',
-                        estado: "Hubo un error departe de Pagomedio"
+                        estado: "No se pudo generar el pago"
                     }))
                 }
                 setSpiner("d-none")
@@ -642,9 +644,9 @@ function ModalPago(props) {
             usedispatch(setModal({ nombre: '', estado: "" }))
             usedispatch(setToastes({
                 show: true,
-                message: "Lo sentimos la platadorma de Pagomedia no genero el link",
+                message: "No se generó el link de pago. Intenta más tarde o elige otro método.",
                 color: 'bg-primary',
-                estado: "Hubo un error de Pagomedio"
+                estado: "No se pudo generar el pago"
             }))
 
             setSpiner("d-none")
@@ -712,9 +714,9 @@ function ModalPago(props) {
                     else {
                         usedispatch(setToastes({
                             show: true,
-                            message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
+                            message: motivoDeError(ouput, "Payphone no generó el link de pago. Intenta más tarde o elige otro método."),
                             color: 'bg-primary',
-                            estado: "Hubo un error departe de Pagomedio"
+                            estado: "No se pudo generar el pago"
                         }))
 
                         ReactGA.event({
@@ -738,9 +740,9 @@ function ModalPago(props) {
                     } else {
                         usedispatch(setToastes({
                             show: true,
-                            message: ouput.descuento_invalido ? `${ouput.message}. Se quitó el descuento, revisa el total e intenta de nuevo.` : ouput.montos_invalidos ? ouput.message : "Lo sentimos la plataforma de Payphome no género el link intente más tarde",
+                            message: motivoDeError(ouput, "Payphone no generó el link de pago. Intenta más tarde o elige otro método."),
                             color: 'bg-danger',
-                            estado: "Hubo un error departe de Pagomedio"
+                            estado: "No se pudo generar el pago"
                         }))
                     }
                     setSpiner("d-none")
@@ -755,9 +757,9 @@ function ModalPago(props) {
                 usedispatch(setModal({ nombre: '', estado: "" }))
                 usedispatch(setToastes({
                     show: true,
-                    message: "Lo sentimos la platadorma de Pagomedia no genero el link",
+                    message: "No se generó el link de pago. Intenta más tarde o elige otro método.",
                     color: 'bg-primary',
-                    estado: "Hubo un error de Pagomedio"
+                    estado: "No se pudo generar el pago"
                 }))
                 setSpiner("d-none")
             })
@@ -993,7 +995,7 @@ function ModalPago(props) {
                                             width: 420,
                                             maxWidth: '100%',
                                             borderRadius: 22,
-                                            border: '2px solid #201A5B',
+                                            border: '2px solid #3C3C3C',
                                             background: '#fff',
                                             padding: '16px 22px',
                                         }}>
@@ -1008,20 +1010,20 @@ function ModalPago(props) {
                                                     <div style={{
                                                         fontSize: '1.05em',
                                                         fontWeight: 700,
-                                                        color: '#ff2e8a',
+                                                        color: '#F39200',
                                                         letterSpacing: '-0.3px',
                                                     }}>Pago</div>
                                                     <div style={{
                                                         fontSize: '1.7em',
                                                         fontWeight: 800,
-                                                        color: '#6e2ce0',
+                                                        color: '#3C3C3C',
                                                         letterSpacing: '-0.5px',
                                                     }}>Plux</div>
                                                 </div>
                                                 <div style={{
                                                     fontSize: '0.8em',
                                                     fontWeight: 700,
-                                                    color: '#6e2ce0',
+                                                    color: '#3C3C3C',
                                                     letterSpacing: '0.5px',
                                                     textTransform: 'uppercase',
                                                 }}>Plataforma de pagos</div>

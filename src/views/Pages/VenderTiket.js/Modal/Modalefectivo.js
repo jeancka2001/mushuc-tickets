@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { motivoDeError } from "utils/motivoError"
 import { Html5Qrcode } from 'html5-qrcode';
 import { Modal } from "react-bootstrap";
 import { GetValores, GetMetodo } from 'utils/CarritoLocalStorang';
@@ -320,7 +321,7 @@ const ModalEfectivo = (param) => {
                 comprar()
                 borrar()
             } else {
-                usedispatch(setToastes({ show: true, message: 'Orden de pago no generado', color: 'bg-danger', estado: "error" }))
+                usedispatch(setToastes({ show: true, message: motivoDeError(ouput, 'No se registró la venta. Intenta de nuevo.'), color: 'bg-danger', estado: "Venta no registrada" }))
                 setSpiner(false)
             }
         }).catch(err => {
@@ -483,6 +484,11 @@ const ModalEfectivo = (param) => {
                                             <td className='text-end' >Comisión por Boleto:</td>
                                             <td className='text-center'>${GetValores().comision}</td>
                                         </tr>
+                                        {parseFloat(GetValores().comision_extra) > 0 && <tr>
+                                            <th scope="row"></th>
+                                            <td className='text-end' >{GetValores().comision_extra_nombre}:</td>
+                                            <td className='text-center'>${GetValores().comision_extra}</td>
+                                        </tr>}
                                         <tr>
                                             <th scope="row"></th>
                                             <td className='text-end' >Total:</td>

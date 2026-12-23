@@ -13,6 +13,7 @@ import SweetAlert from "react-bootstrap-sweetalert";
 import { registraPagos } from "utils/pagos/Queripagos";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag";
 import { cambiarMetodo } from "utils/pagos/Queripagos";
+import { motivoDeError } from "utils/motivoError";
 import { OCRApi } from "utils/Querycomnet";
 import { logWithCallback } from "utilsstile.js/style";
 const ModalReportar_pago = (prop) => {
@@ -63,6 +64,10 @@ const ModalReportar_pago = (prop) => {
             "total_pago": $("#valor").val()
         }
         cambiarMetodo(datos).then(ouput => {
+            if (!ouput?.success) {
+                usedispatch(setToastes({ show: true, message: motivoDeError(ouput, 'No se pudo cambiar el método de pago'), color: 'bg-danger', estado: 'Hubo un error' }))
+                return
+            }
             usedispatch(setToastes({ show: true, message: 'Reporte pagado ', color: 'bg-success', estado: 'Se guardo el numero de control' }))
 
         }).catch(err => {
@@ -136,7 +141,7 @@ const ModalReportar_pago = (prop) => {
                     usedispatch(
                         setToastes({
                             show: true,
-                            message: 'La imagen no se pudo leer Comuníquese con un accesor al número  +593999999999',
+                            message: 'La imagen no se pudo leer Comuníquese con un accesor al número  +593 98 563 6721',
                             color: 'bg-warning',
                             estado: 'Hubo un error'
                         }))

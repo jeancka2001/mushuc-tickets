@@ -18,6 +18,10 @@ import { columns } from "utils/ColumnTabla.js";
 import { AxioBoleteria } from "utils/index.js";
 import { logWithCallback } from "utilsstile.js/style.js";
 
+// El panel de Mushuc tambien lista los espacios de Tickets Ecuador para usarlos en sus eventos,
+// pero solo puede editar o eliminar los suyos (el backend igual lo bloquea).
+const esEspacioPropio = (espacio) => String((espacio && espacio.plataforma) || "tickets").toLowerCase() === "mushuc"
+
 const EventosViews = () => {
   const [localidaname, setLocalidad] = useState({ id: '', nombre: '', descripcion: '' })
   const [estado, SetEstado] = useState("")
@@ -265,18 +269,26 @@ const EventosViews = () => {
                     >
                       <Visibility />
                     </IconButton>
-                    <IconButton
-                      color="success"
-                      onClick={() => Editar(row.original, "update")}
-                    >
-                      <Edit />
-                    </IconButton>
-                    <IconButton
-                      color="error"
-                      onClick={() => successAlert(row.original)}
-                    >
-                      <Delete />
-                    </IconButton>
+                    {esEspacioPropio(row.original) ? (
+                      <>
+                        <IconButton
+                          color="success"
+                          onClick={() => Editar(row.original, "update")}
+                        >
+                          <Edit />
+                        </IconButton>
+                        <IconButton
+                          color="error"
+                          onClick={() => successAlert(row.original)}
+                        >
+                          <Delete />
+                        </IconButton>
+                      </>
+                    ) : (
+                      <span className="badge bg-secondary align-self-center" title="Espacio de Tickets Ecuador: se puede usar en tus eventos, pero no editar">
+                        Tickets Ecuador
+                      </span>
+                    )}
 
                   </Box>
                 )}

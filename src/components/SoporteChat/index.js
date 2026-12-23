@@ -10,6 +10,7 @@ import { sonidoAviso } from "utils/ChatsQuery"
 import AsistenteChat from "./AsistenteChat"
 import AvisoRespuestas from "./AvisoRespuestas"
 import "./soporteChat.css"
+import { compraDelEnlace } from "./enlacesChat"
 
 /* Botón flotante de soporte (como el de WhatsApp) + chat con el equipo, en la página pública.
    - El cliente abre un ticket escribiendo su problema; el equipo le responde desde Admin > Soporte (respuesta "visible para el cliente")
@@ -17,7 +18,7 @@ import "./soporteChat.css"
    - Sin cuenta: la conversación se liga a su navegador con una clave secreta; en otro equipo se recupera con el código del ticket + celular, cédula o correo.
    - No aparece en el panel de administración ni en el login. */
 
-const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/]
+const OCULTAR = [/^\/admin(\/|$)/, /^\/auth(\/|$)/, /^\/encuesta(\/|$)/]
 const CATEGORIAS = [["pago", "Pago o compra"], ["boletos", "Boletos / entradas"], ["evento", "Un evento"], ["otro", "Otro tema"]]
 const CADA_ABIERTO_MS = 5000
 const CADA_CERRADO_MS = 30000
@@ -41,10 +42,16 @@ const dia = (v) => {
 }
 const claveDia = (v) => { const d = v ? new Date(v) : null; return d && !Number.isNaN(d.getTime()) ? d.toLocaleDateString("en-CA", { timeZone: "America/Guayaquil" }) : "" }
 
-/* Los https:// dentro de un mensaje se vuelven enlaces (los avisos de pago aprobado traen el de Mis compras y el de elegir asientos) */
-const enlazar = (texto) => String(texto || "").split(/(https:\/\/[^\s]+)/g).map((t, i) => (
-    /^https:\/\//.test(t) ? <a key={i} href={t} target="_blank" rel="noopener noreferrer">{t.replace(/^https:\/\//, "")}</a> : t
-))
+/* Los https:// dentro de un mensaje se vuelven enlaces (los avisos de pago aprobado traen el de Mis compras y el de elegir asientos).
+   El de Mis compras de este mismo sitio (/?compra=ID) se abre aqui mismo con abrirCompra: en otra pestaña no hay sesion. */
+const enlazar = (texto, abrirCompra) => String(texto || "").split(/(https:\/\/[^\s]+)/g).map((t, i) => {
+    if (!/^https:\/\//.test(t)) return t
+    const visible = t.replace(/^https:\/\//, "")
+    const compra = abrirCompra ? compraDelEnlace(t) : null
+    return compra
+        ? <a key={i} href={t} onClick={(e) => { e.preventDefault(); abrirCompra(compra) }}>{visible}</a>
+        : <a key={i} href={t} target="_blank" rel="noopener noreferrer">{visible}</a>
+})
 
 const IconoSoporte = () => (
     <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -323,6 +330,17 @@ export default function SoporteChat() {
         const lanzar = () => window.dispatchEvent(new CustomEvent("tk-abrir-tickets", { detail: { compra: id || 0 } }))
         if (pathname !== "/") { navegar("/"); setTimeout(lanzar, 900) } else lanzar()
     }
+    // "Soporte" del menu y del pie de la pagina: abre la lista de sus tickets (o pide iniciar sesion)
+    useEffect(() => {
+        const alAbrirSoporte = () => {
+            const s = sesionActual()
+            setAbierto(true); setVistaPrevia(null); setGlobo(false); setError("")
+            if (s) { setChats(leerChats(s.cedula)); setChat(null); setTicket(null); setMensajes([]); ultimoId.current = 0; setVista("lista") }
+            else { setVista("asistente"); setPantalla("menu") }
+        }
+        window.addEventListener("tk-abrir-soporte", alAbrirSoporte)
+        return () => window.removeEventListener("tk-abrir-soporte", alAbrirSoporte)
+    }, [])
     // "Preguntar a soporte" desde el detalle de una compra
     useEffect(() => {
         const alPreguntar = (e) => {
@@ -490,16 +508,16 @@ export default function SoporteChat() {
     return (
         <>
             {!abierto && vistaPrevia && (
-                <button type="button" className="tkc-previa" onClick={abrirAviso} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>
+                <button type="button" className="tkc-previa" onClick={abrirAviso} style={alturaCookies ? { bottom: alturaCookies + 26 } : undefined}>
                     <strong>Soporte Mushuc Ticket</strong>
                     <span>{vistaPrevia.texto.length > 90 ? `${vistaPrevia.texto.slice(0, 89)}…` : vistaPrevia.texto}</span>
                 </button>
             )}
             {!abierto && globo && !claveChats && (
-                <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 14 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
+                <button type="button" className="tkc-globo" onClick={abrir} style={alturaCookies ? { bottom: alturaCookies + 26 } : undefined}>¿Necesitas ayuda? Escríbenos 👋</button>
             )}
             {!abierto && (
-                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte Mushuc Ticket" style={alturaCookies ? { bottom: alturaCookies } : undefined}>
+                <button type="button" className="tkc-fab" onClick={abrir} aria-label={sinLeer ? `Abrir chat de soporte, ${sinLeer} chat(s) con respuesta nueva` : "Abrir chat de soporte"} title="Soporte Mushuc Ticket" style={alturaCookies ? { bottom: alturaCookies + 12 } : undefined}>
                     <IconoSoporte />
                     {sinLeer > 0 && <span className="tkc-badge" aria-hidden="true">{sinLeer > 9 ? "9+" : sinLeer}</span>}
                 </button>
@@ -598,7 +616,7 @@ export default function SoporteChat() {
                                         <div key={`${m.de}-${m.id}`} className={`tkc-burbuja ${m.de === "cliente" ? "tkc-yo" : "tkc-ellos"} ${m.pendiente ? "tkc-pendiente" : ""}`}>
                                             {m.de === "equipo" && <span className="tkc-autor">{m.autor || "Soporte Mushuc Ticket"}</span>}
                                             {m.imagen && <img className="tkc-img" src={m.imagen} alt="Imagen enviada" loading="lazy" onClick={() => setAmpliada(m.imagen)} />}
-                                            {m.texto ? <p>{enlazar(m.texto)}</p> : null}
+                                            {m.texto ? <p>{enlazar(m.texto, verMisCompras)}</p> : null}
                                             <time>{m.pendiente ? "Enviando…" : hora(m.creado_en)}</time>
                                         </div>
                                     ))}

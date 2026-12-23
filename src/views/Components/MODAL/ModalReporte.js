@@ -1,4 +1,6 @@
 import { MARCA } from "marca";
+import { motivoDeError } from "utils/motivoError"
+import AvisoOperadorPago from "views/Components/AvisoOperadorPago"
 import React, { useEffect, useRef, useState } from 'react';
 import { Modal, Container } from 'react-bootstrap';
 import { Salircliente } from 'utils/constantes';
@@ -432,8 +434,8 @@ const Reporte = (props) => {
         else {
           usedispatch(setToastes({
             show: true,
-            message: 'Hubo un error al generar la orden intenta de nueavo',
-            color: 'bg-wharning',
+            message: motivoDeError(oupt, 'No se generó la orden de pago. Intenta de nuevo.'),
+            color: 'bg-warning',
             estado: 'Orden de pago no generada '
           }))
           ReactGA.event({
@@ -446,7 +448,12 @@ const Reporte = (props) => {
         logWithCallback(oupt)
 
       }).catch(error => {
-        //seTSpiners("d-none")
+        usedispatch(setToastes({
+          show: true,
+          message: 'No pudimos confirmar tu orden de pago. Revisa tu conexión y mira en la opción tickets si ya aparece antes de intentar de nuevo.',
+          color: 'bg-warning',
+          estado: 'Orden de pago sin confirmar'
+        }))
         logWithCallback(error)
       })
 
@@ -506,8 +513,8 @@ const Reporte = (props) => {
         else {
           usedispatch(setToastes({
             show: true,
-            message: 'Hubo un error al generar la orden intenta de nueavo',
-            color: 'bg-wharning',
+            message: motivoDeError(oupt, 'No se generó la orden de pago. Intenta de nuevo.'),
+            color: 'bg-warning',
             estado: 'Orden de pago no generada '
           }))
           ReactGA.event({
@@ -520,14 +527,13 @@ const Reporte = (props) => {
         logWithCallback(oupt)
 
       }).catch(error => {
-        seTSpiners("d-none")
-        logWithCallback(error)
         usedispatch(setToastes({
           show: true,
-          message: 'Hubo un error ',
-          color: 'bg-wharning',
-          estado: 'Orden de pago no generada '
+          message: 'No pudimos confirmar tu orden de pago. Revisa tu conexión y mira en la opción tickets si ya aparece antes de intentar de nuevo.',
+          color: 'bg-warning',
+          estado: 'Orden de pago sin confirmar'
         }))
+        logWithCallback(error)
         ReactGA.event({
           category: e,
           action: "DepositoError",
@@ -567,8 +573,8 @@ const Reporte = (props) => {
           })
           usedispatch(setToastes({
             show: true,
-            message: 'Hubo un error al generar la orden intenta de nueavo',
-            color: 'bg-wharning',
+            message: motivoDeError(oupt, 'No se generó la orden de pago. Intenta de nuevo.'),
+            color: 'bg-warning',
             estado: 'Orden de pago no generada '
           }))
         }
@@ -576,7 +582,12 @@ const Reporte = (props) => {
         //setrepShow(false)
         logWithCallback(oupt)
       }).catch(error => {
-        seTSpiners("d-none")
+        usedispatch(setToastes({
+          show: true,
+          message: 'No pudimos confirmar tu orden de pago. Revisa tu conexión y mira en la opción tickets si ya aparece antes de intentar de nuevo.',
+          color: 'bg-warning',
+          estado: 'Orden de pago sin confirmar'
+        }))
         logWithCallback(error)
       })
       return
@@ -600,8 +611,8 @@ const Reporte = (props) => {
         else {
           usedispatch(setToastes({
             show: true,
-            message: 'Hubo un error al generar la orden intenta de nueavo',
-            color: 'bg-wharning',
+            message: motivoDeError(oupt, 'No se generó la orden de pago. Intenta de nuevo.'),
+            color: 'bg-warning',
             estado: 'Orden de pago no generada '
           }))
           ReactGA.event({
@@ -612,7 +623,12 @@ const Reporte = (props) => {
         }
         logWithCallback(oupt)
       }).catch(error => {
-        seTSpiners("d-none")
+        usedispatch(setToastes({
+          show: true,
+          message: 'No pudimos confirmar tu orden de pago. Revisa tu conexión y mira en la opción tickets si ya aparece antes de intentar de nuevo.',
+          color: 'bg-warning',
+          estado: 'Orden de pago sin confirmar'
+        }))
         logWithCallback(error)
         ReactGA.event({
           category: e,
@@ -673,8 +689,8 @@ const Reporte = (props) => {
         else {
           usedispatch(setToastes({
             show: true,
-            message: 'Hubo un error al generar la orden intenta de nueavo',
-            color: 'bg-wharning',
+            message: motivoDeError(oupt, 'No se generó la orden de pago. Intenta de nuevo.'),
+            color: 'bg-warning',
             estado: 'Orden de pago no generada '
           }))
           ReactGA.event({
@@ -684,7 +700,12 @@ const Reporte = (props) => {
           })
         }
       }).catch(error => {
-        seTSpiners("d-none")
+        usedispatch(setToastes({
+          show: true,
+          message: 'No pudimos confirmar tu orden de pago. Revisa tu conexión y mira en la opción tickets si ya aparece antes de intentar de nuevo.',
+          color: 'bg-warning',
+          estado: 'Orden de pago sin confirmar'
+        }))
         ReactGA.event({
           category: "Error" + e,
           action: "Deposito",
@@ -876,6 +897,7 @@ const Reporte = (props) => {
                     <strong>{MARCA.pagos.titular}</strong> RUC No. <strong>{MARCA.pagos.ruc}</strong>, a una de las siguientes cuentas:</h5>
 
                 </div>
+                <AvisoOperadorPago className="mb-2" />
                 <div className='d-fex border rounded-5' style={{ width: '90%' }}>
                   <div className='d-flex flex-column  '>
                     <div className='  m-2'>

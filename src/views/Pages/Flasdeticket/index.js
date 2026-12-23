@@ -1,14 +1,16 @@
 import { MARCA, linkWhatsapp } from "marca";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
-import React, { useEffect, useState, useRef, lazy, Suspense } from "react";
-import { styleswiper, styleswipers } from "./styleswiper.js";
-import { pasados, carrusel } from "./imagenstatctic.js";
+import { carruselConEventos, imagenMovil } from "./carruselEventos";
+import React, { useEffect, useMemo, useState, useRef, lazy, Suspense } from "react";
+import { carrusel } from "./imagenstatctic.js";
 let { icon, iconhead, valla, logofla, header } = carrusel
 import { useSelector, useDispatch } from "react-redux";
 import { todossiler } from "./Modalterminos/silder.js";
 let { cargalocalidad, cargarsilla, clearMapa, Cargarsillas, addususcritor, deletesuscrito, filtrarlocali, setModal, borrarseleccion } = todossiler
 import ModalDetalle from "views/Components/MODAL/ModalDetalle";
 import ModalPago from "views/Components/MODAL/ModalPago";
+import { ModalBoletosGratis } from "views/Components/MODAL/BoletosGratis";
+import { FORMA_PAGO_GRATIS, estadoCarritoGratis } from "utils/localidadGratis";
 import ModalEfectivo from "views/Components/MODAL/Modalefectivo";
 import TOAST from "views/Components/TOAST";
 import Footer from "views/Components/Footer";
@@ -29,7 +31,7 @@ import SweetAlert from "react-bootstrap-sweetalert";
 import LocalidadmapViews from "views/Components/MODAL/Modallocalida";
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { Skeleton } from "@mui/material";
-import { EffectFade, Navigation, Pagination, Autoplay } from "swiper";
+import { Navigation, Pagination, Autoplay } from "swiper";
 import ResgistroView from "./ModalLogin/registro.js";
 import { Button, Spinner } from "react-bootstrap";
 import { Box, positions } from "@mui/system";
@@ -76,8 +78,8 @@ import { useGetPubicidadQuery } from "StoreRedux/Slicequery/querySlice.js";
 import PaginasView from "./Eventosindex/index.js";
 import EventosPasados from "./EventosPasados.js";
 import NavbarView from "./Navbarindex/index.js";
-import CintaMushuc from "components/CintaMushuc";
-import { HeroMushuc, MarDecoracion, EncabezadoCartelera, SeccionesMushuc, useRevelar } from "./Mushuc";
+import PromoFeria from "components/PromoFeria";
+import { MarDecoracion, EncabezadoCartelera, SeccionesMushuc, useRevelar } from "./Mushuc";
 import { ListaPreciosEvent } from "utils/EventosQuery/index.js";
 import { ListarEventosFinalizados } from "utils/EventosQuery/index.js";
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js";
@@ -91,6 +93,9 @@ import { InfoDescuentoLink } from "utils/DescuentosEventoQuery";
 import { textoDescuento } from "utils/descuentoTexto";
 import { metaVerEvento } from "utils/metaPixel";
 import { ofrecerPush } from "utils/pushNotificaciones";
+import BotonProximo from "views/Components/BotonProximo";
+import LugarEvento from "views/Components/DireccionEvento";
+import PlaylistEvento from "views/Components/PlaylistEvento";
 // PERF: componentes pesados que no hacen falta para pintar la pagina principal
 // (lector QR, pdf-lib, jsPDF/html2canvas, tablas de "Mis tickets", perfil con
 // date-pickers). Se cargan en archivos JS aparte, despues de mostrar la pagina,
@@ -166,7 +171,7 @@ const IndexFlas = () => {
   // Animacion de entrada de las secciones Mushuc (se vuelve a enlazar al cambiar de vista o al llegar los eventos)
   useRevelar(seleccion + "|" + eventoslist.length)
   const [proximosList, setProximosList] = useState([])
-  const [publicidad, setpublicidad] = useState([])
+  const [publicidadCruda, setpublicidad] = useState([])
   // PERF: los banners del carrusel pesan ~2-3 MB cada uno y antes se bajaban
   // los 8 de golpe al entrar (eran background-image de todos los slides).
   // Ahora solo se pone el fondo al slide visible y a sus vecinos; el resto se
@@ -182,6 +187,8 @@ const IndexFlas = () => {
   const [searchValue, setSearchValue] = useState("")
   const [mostrar, setMostrar] = useState(true)
   const [estafun, setfunc] = useState(false)
+  // Banners automaticos de cada evento: usan el evento vivo y se ocultan solos cuando deja de estar activo
+  const publicidad = useMemo(() => carruselConEventos(publicidadCruda, eventoslist, estafun), [publicidadCruda, eventoslist, estafun])
   const [final, setEventosCancelados] = useState([])
   // Descuento por link publico (?desc=CODIGO), ya validado contra el backend.
   const [descuentoLink, setDescuentoLink] = useState(null)
@@ -521,6 +528,9 @@ const IndexFlas = () => {
               L.precio_normal = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].precio_normal
               L.precio_tarjeta = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].precio_tarjeta
               L.comision_boleto = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].comision_boleto
+              // Localidad gratis (Evento > Precios > Editar): se pide sin pagar
+              L.gratis = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].gratis
+              L.max_gratis_por_persona = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].max_gratis_por_persona
               L.ideprecio = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].ideprecio
               L.espacioid = L.id_espacio
               return L
@@ -1085,6 +1095,18 @@ const IndexFlas = () => {
     }
   }, [eventoslist])
 
+  // Desde el chat (/?evento=CODIGO&abrir=1): al aparecer la tarjeta del evento se abre directo la compra, una sola vez
+  const abrirDesdeChat = useRef(new URLSearchParams(window.location.search).get("abrir") === "1" ? String(new URLSearchParams(window.location.search).get("evento") || "") : "")
+  useEffect(() => {
+    const codigo = abrirDesdeChat.current
+    if (!codigo) return
+    const ev = eventoslist.find((e) => String(e.codigoEvento) === codigo)
+    if (!ev) return
+    abrirDesdeChat.current = ""
+    try { window.history.replaceState(null, "", window.location.pathname) } catch (_e) { }
+    abrir(ev)
+  }, [eventoslist])
+
   const [visible, setVisible] = React.useState(false)
   function abrirNuevoTab() {
     var win = window.open(linkWhatsapp('Quiero información'), '_blank');
@@ -1104,6 +1126,8 @@ const IndexFlas = () => {
         comprar={sololimpiarlocal}
       />
 
+      {/* promocion de la venta de stands de la feria (www.mushucticket.com) */}
+      <PromoFeria />
       <NavbarView
         icon={icon}
         setVisible={setVisible}
@@ -1120,180 +1144,47 @@ const IndexFlas = () => {
         </div>
       )}
       {modal.nombre == "formasPago" ? <FormasPagoMopadal /> : ""}
-      {/* hero y cinta de Mushuc Ticket (solo en el inicio) */}
-      {seleccion == "" ? <HeroMushuc /> : ""}
-      {seleccion == "" ? <CintaMushuc /> : ""}
+      {/* Portada: los banners van justo debajo del menu, con el arte completo; el nombre y COMPRAR en una barra debajo.
+          El titulo de la pagina queda para lectores de pantalla y buscadores. */}
+      {seleccion == "" ? <h1 className="visually-hidden">Mushuc Ticket · Boletería oficial Mushuc Runa</h1> : ""}
       {/* header */}
       {publicidad != undefined && publicidad.length > 0 && seleccion !== "Tickets" ?
-        <div className="container-fluid   px-0" style={{
-          minHeight: '300px'
-        }}>
+        <div className="container-fluid px-0 mk-portada">
           <Swiper
-            className="AnimatedSlides"
-            parallax={true}
-            loop={publicidad.length > 1 ? true : false}
+            className="AnimatedSlides mk-banner"
+            loop={publicidad.length > 1}
             autoHeight={true}
-
-            pagination={true}
+            navigation={publicidad.length > 1}
+            pagination={{ clickable: true }}
+            // cada 8 segundos; sigue pasando aunque el mouse este encima o se toque una flecha o un punto
             autoplay={{
-              delay: 3500,
-              disableOnInteraction: true,
+              delay: 8000,
+              disableOnInteraction: false,
             }}
             onSwiper={(sw) => marcarBannersVecinos(sw.realIndex || 0)}
             onSlideChange={(sw) => marcarBannersVecinos(sw.realIndex)}
-            modules={[Autoplay, EffectFade, Pagination]}>
+            modules={[Autoplay, Navigation, Pagination]}>
             {
-              publicidad.length > 0 ?
-                publicidad.map((element, index) => {
-                  return (
-                    <SwiperSlide key={index}>
-                      {/*className="d-none d-sm-none d-md-block"*/}
-                      <div className="d-none d-sm-none d-md-block" style={{ width: "100%", height: "453px" }}>
-                        <div loading="lazy" style={{
-                          backgroundImage: fondoBanner(element.link_img, index),
-                          ...styleswipers.slideimgcenter
-                        }}></div>
-                        <div loading="lazy" style={{
-                          backgroundImage: fondoBanner(element.link_img, index),
-                          ...styleswipers.slideimg
-                        }} >
-                          <div>
-                          </div>
-                          <div className="descripciones ">
-                            <div className="d-flex  flex-column text-white" >
-                              <div className="py-3 d-none d-sm-block   ">
-                                <div className=" d-none row d-flex  align-items-center p-1">
-                                  <i className="fa fa-volume-off fa-3x  col-2 ">  </i>
-                                  <h5 className="col-10 px-0 pt-2"
-                                    style={{
-                                      fontSize: '0.9em'
-                                    }}
-                                  >EVENTO - <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <div className="d-block d-sm-none" >
-                                <div className="d-flex flex-row justify-content-center text-center">
-                                  <i className="fa fa-volume-off fa-1x"> </i>
-                                  <h5 className=" px-0"
-                                    style={{
-                                      fontSize: '0.9em',
-                                    }}
-                                  >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <h4 className=" font-weight-bold " style={{
-                                ...styleswiper.titulo,
-                                fontSize: "1.15em",
-                                color: "#fff",
-                                WebkitTextStroke: "1px #000",
-                                textShadow: "1px 1px 2px #000"
-                              }}>{element.encabezado}  </h4>
-                              <span className="" style={styleswiper.subtitulo}>
-                                {element.descripcion}
-                              </span>
-                              <div className="pt-2  ">
-                                {
-                                  element.evento == null ?
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      style={styleswiper.button}
-
-
-                                      onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
-                                    >{userauthi.login ? element.evento == null ? "Muy Pronto" : "Comprar" : "Registrate"}</button> :
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      onClick={() => eventocarrusel(element.evento)}
-                                      style={styleswiper.button}
-                                    ><IconoEntrada /> COMPRAR</button>
-                                }
-                              </div>
-                            </div>
-                          </div>
-                          <div className=" contador  ">
-                            <div className="regeresion" >
-                              <h5 className="tiempo" id="regeresion"></h5>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/*//d-block d-sm-block d-md-none*/}
-                      <div className="d-block d-sm-block d-md-none" style={{ width: "100%", height: "auto" }}>
-                        <div className="slide-image" style={{
-                          position: "relative",
-                          width: "100%",
-                          height: "auto",
-                        }}>
-                          {element.evento ? <div style={{
-                            backgroundImage: fondoBanner(element.redirect, index),
-                            ...styleswiper.slideimg
-                          }} >
-                          </div> : < div style={{
-                            backgroundImage: fondoBanner(element.redirect, index),
-                            ...styleswiper.slideimg
-                          }} >
-                          </div>}
-                          <div style={styleswiper.fondo}>
-                          </div>
-                          <div className="descripciones">
-                            <div className="d-flex  flex-column text-white" >
-                              <div className="py-3 d-none d-sm-block   ">
-                                <div className=" d-none row d-flex  align-items-center p-1">
-                                  <i className="fa fa-volume-off fa-3x  col-2 ">  </i>
-                                  <h5 className="col-10 px-0 pt-2"
-                                    style={{
-                                      fontSize: '0.9em'
-                                    }}
-                                  >EVENTO - <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <div className="d-block d-sm-none" >
-                                <div className="d-flex flex-row d-none justify-content-center text-center">
-                                  <i className="fa fa-volume-off fa-1x"> </i>
-                                  <h5 className=" px-0"
-                                    style={{
-                                      fontSize: '0.9em',
-                                    }}
-                                  >EVENTO -  <span className=" text-danger font-weight-bold"> PRESENCIAL </span> </h5>
-                                </div>
-                              </div>
-                              <h4 className=" font-weight-bold" style={{
-                                ...styleswiper.titulo,
-                                fontSize: "1.15em",
-                                color: "#fff",
-                                WebkitTextStroke: "1px #000",
-                                textShadow: "1px 1px 2px #000"
-                              }}>{element.encabezado}  </h4>
-                              <span className="d-none" style={styleswiper.subtitulo}>
-                                {element.descripcion}
-                              </span>
-                              <div className="pt-2 ">
-                                {
-                                  element.evento == null ?
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      style={styleswiper.button}
-
-
-                                      onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
-                                    >{userauthi.login ? element.evento == null ? "Muy Pronto" : "Comprar" : "Registrate"}</button> :
-                                    <button className="btn border rounded-1  btn-lg btn-light "
-                                      onClick={() => eventocarrusel(element.evento)}
-                                      style={styleswiper.button}
-                                    ><IconoEntrada /> COMPRAR</button>
-
-                                }
-                              </div>
-                            </div>
-                          </div>
-                          <div className=" contadordos  "                >
-                            <div className="regeresion">
-                              <h5 className="tiempo" id="regeresiondos"></h5>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </SwiperSlide>
-                  )
-                }) : ''
+              publicidad.map((element, index) => (
+                <SwiperSlide key={index}>
+                  {/* arte: horizontal en escritorio, afiche vertical en celular */}
+                  <div className="mk-banner__arte mk-banner__arte--ancho" role="img" aria-label={element.encabezado || "Banner"}
+                    style={{ backgroundImage: fondoBanner(element.link_img, index) }} />
+                  <div className="mk-banner__arte mk-banner__arte--afiche" role="img" aria-label={element.encabezado || "Banner"}
+                    style={{ backgroundImage: fondoBanner(imagenMovil(element), index) }} />
+                  <div className="mk-banner__barra">
+                    <h2 className="mk-banner__nombre">{element.encabezado}</h2>
+                    {element.evento == null ?
+                      <button type="button" className="btn mk-banner__comprar"
+                        onClick={() => !userauthi.login ? regsitronew() : abrirNuevoTab()}
+                      >{userauthi.login ? "Muy Pronto" : "Registrate"}</button> :
+                      <button type="button" className="btn mk-banner__comprar"
+                        onClick={() => eventocarrusel(element.evento)}
+                      ><IconoEntrada /> COMPRAR</button>
+                    }
+                  </div>
+                </SwiperSlide>
+              ))
             }
           </Swiper>
 
@@ -1316,7 +1207,8 @@ const IndexFlas = () => {
       {seleccion == "" ? <MarDecoracion /> : ""}
       {seleccion == "" ? <EncabezadoCartelera /> : ""}
       {/* eventos */}
-      {seleccion == "" ?
+      {/* el buscador solo aparece cuando la cartelera es larga (con pocos eventos sobra) */}
+      {seleccion == "" && eventoslist.length > 6 ?
         <div className="container-fluid buscador-hero-wrap">
           <div className="row px-3 d-flex justify-content-center  align-items-center " >
 
@@ -1458,7 +1350,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div className=" ">
                                         {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (<p className="" style={{ fontSize: '1.0em', }}>El evento es organizado y producido por WAVEMUSIC ECUADOR S.A.S. MUSHUC TICKET actúa exclusivamente como la tiquetera oficial, encargándose de la venta y distribución de boletos en línea.</p>
@@ -1501,7 +1393,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p className="" style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <p className="" style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div className="">
                                         {["1RX4Q1", "D0FFSD", "TU5YMD", "OGX3DU"].includes(String(e.codigoEvento)) && (
@@ -1549,65 +1441,6 @@ const IndexFlas = () => {
                                               ></iframe>
                                             </div>
                                           </div>
-                                          {/* Contenedor para ambas playlists */}
-                                          <div className="playlist-container">
-                                            
-                                            {/* Spotify Playlist */}
-                                            <div className="mb-4">
-                                              <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
-                                                <i className="bi bi-spotify me-2 text-success"></i>
-                                                SPOTIFY PLAYLIST
-                                              </h6>
-                                              <div className="playlist-wrapper rounded-4 overflow-hidden shadow-sm" style={{
-                                                height: '380px',  // Aumenta de 300px a 380px
-                                                position: 'relative'
-                                              }}>
-                                                <iframe
-                                                  src="https://open.spotify.com/embed/playlist/3TaEL0J40yiGfWUervoaC9?utm_source=generator"
-                                                  width="100%"
-                                                  height="380"  // Aumenta de 300 a 380
-                                                  frameBorder="0"
-                                                  allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-                                                  loading="lazy"
-                                                  style={{
-                                                    position: 'absolute',
-                                                    top: 0,
-                                                    left: 0,
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    border: 'none',
-                                                    background: 'transparent'
-                                                  }}
-                                                  title="Spotify Playlist"
-                                                ></iframe>
-                                                
-                                              </div>
-                                              
-                                            </div>
-
-                                          </div>
-                                          <div className="position-absolute start-50 translate-middle-x w-75 mb-3">
-                                            <a
-                                              href="https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1"
-                                              target="_blank"
-                                              rel="noopener noreferrer"
-                                              className="btn btn-success w-100 d-flex align-items-center justify-content-center py-2 shadow"
-                                              onClick={(event) => {
-                                                // Intenta abrir la app, si falla abre la web
-                                                setTimeout(() => {
-                                                  window.location.href = "https://open.spotify.com/playlist/3TaEL0J40yiGfWUervoaC9?si=TOR_A1K-QQeBmXaDCmjn0g&pi=zEZcZeBDRQGq1";
-                                                }, 250);
-                                                event.preventDefault();
-                                              }}
-                                              style={{
-                                                fontSize: '0.9em',
-                                                fontWeight: '600'
-                                              }}>
-                                              <i className="bi bi-spotify me-2"></i>
-                                              <span>Escuchar en Spotify</span>
-                                            </a>
-                                          </div>
-                                          
                                         </div>
                                       )}
                                     </div>
@@ -1622,65 +1455,10 @@ const IndexFlas = () => {
                                   className="img-fluid rounded-7 shadow-md"
                                   alt=""
                                 />
-
-                                {/* Playlists para el evento UG34CO - AHORA ABAJO DE LA IMAGEN */}
-                                {e.codigoEvento === "UG34CO" && (
-                                  <div className="mt-4">
-                                    {/* Botones para abrir las playlists */}
-                                    {/* Apple Music Playlist */}
-                                    <div className="mb-4">
-                                      <h6 className="text-center mb-3 fw-bold" style={{ fontSize: '1em' }}>
-                                        <i className="bi bi-apple me-2"></i>
-                                        APPLE MUSIC PLAYLIST
-                                      </h6>
-                                      <div className="playlist-wrapper rounded-4 overflow-hidden shadow-sm" style={{
-                                        height: '380px',  // Misma altura que Spotify
-                                        position: 'relative'
-                                      }}>
-                                        <iframe
-                                          allow="autoplay *; encrypted-media *;"
-                                          frameBorder="0"
-                                          style={{
-                                            position: 'absolute',
-                                            top: 0,
-                                            left: 0,
-                                            width: '100%',
-                                            height: '100%',
-                                            overflow: 'hidden',
-                                            background: 'transparent',
-                                            border: 'none'
-                                          }}
-                                          sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-storage-access-by-user-activation allow-top-navigation-by-user-activation"
-                                          src="https://embed.music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B?app=music&itsct=music_box&itscg=30200"
-                                          title="Apple Music Playlist"
-                                        ></iframe>
-                                      </div>
-                                    </div>
-                                    <div className="position-absolute start-50 translate-middle-x w-75 mb-3">
-                                      <a
-                                        href="https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B"
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="btn btn-dark w-100 d-flex align-items-center justify-content-center py-2 shadow"
-                                        onClick={(event) => {
-                                          // Intenta abrir la app, si falla abre la web
-                                          setTimeout(() => {
-                                            window.location.href = "https://music.apple.com/ec/playlist/dayanara-cortavenas-tour/pl.u-06oxpz3s25mR3B";
-                                          }, 250);
-                                          event.preventDefault();
-                                        }}
-                                        style={{
-                                          fontSize: '0.9em',
-                                          fontWeight: '600',
-                                          backgroundColor: '#000',
-                                          borderColor: '#000'
-                                        }}>
-                                        <i className="bi bi-apple me-2"></i>
-                                        <span>Escuchar en Apple Music</span>
-                                      </a>
-                                    </div>
-                                  </div>
-                                )}
+                              </div>
+                              {/* Playlist de Spotify / Apple Music (Evento > Playlist). Sin configurar no aparece nada */}
+                              <div className="col-12">
+                                <PlaylistEvento evento={e} />
                               </div>
                             </div>
 
@@ -1846,21 +1624,22 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span>{e.lugarConcierto}</span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                     </div>
                                   </div>
                                   <div className="col-12 pt-3" style={{ bottom: 10 }}>
                                     <div className="text-center">
-                                      <span className="badge bg-secondary px-4 py-2 rounded-6" style={{ fontSize: '1em' }}>
-                                        Próximamente
-                                      </span>
+                                      <BotonProximo evento={e} />
                                     </div>
                                   </div>
                                 </div>
                               </div>
                               <div className="container col-12 col-md-6 rounded-7 px-0">
                                 <img loading="lazy" src={e.mapaConcierto} className="img-fluid rounded-7 shadow-md" alt="" />
+                              </div>
+                              <div className="col-12">
+                                <PlaylistEvento evento={e} />
                               </div>
                             </div>
                           </div>
@@ -1996,7 +1775,7 @@ const IndexFlas = () => {
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
                                         <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
                                       </div>
-                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento">{e.lugarConcierto}</span></b></p>
+                                      <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
                                       <div>
                                       </div>
@@ -2037,6 +1816,9 @@ const IndexFlas = () => {
                               </div>
                               <div className="container col-12 col-md-6 rounded-7  px-0">
                                 <img src={e.mapaConcierto} className="img-fluid rounded-7 shadow-md " alt="" />
+                              </div>
+                              <div className="col-12">
+                                <PlaylistEvento evento={e} />
                               </div>
 
                             </div>
@@ -2085,44 +1867,7 @@ const IndexFlas = () => {
 
             </div>
           </div>
-          <div className="container p-3 d-none d-md-none  d-xl-block">
-            <div className="row d-flex justify-content-center " >
-              <div className="col-12 col-lg-9 px-0 pb-3   ">
 
-                <div className="row mx-auto bg-gradient d-flex justify-content-center px-0 ">
-                  <div className="col-12  border-bottom border-3 border-dark mb-3">
-                    <h4 className="text-capitalize font-weight-bolds">
-                      <b className="  "> Eventos Pasados</b>
-                    </h4>
-                  </div>
-
-                  <div className="row d-none d-flex justify-content-center " >
-                    {
-                      [...pasados].map((element, index) => {
-                        return (
-                          <div className="col-12 col-sm-6 col-md-4 px-1" key={index} >
-                            <img
-                              className="  rounded-7   "
-                              style={{
-                                height: '150px', width: '100%',
-                                backgroundImage: "url('" + element + "')",
-                                backgroundSize: 'cover',
-                                backgroundRepeat: "no-repeat",
-                              }}
-                            >
-                            </img>
-                          </div>
-                        )
-                      })
-
-                    }
-
-                  </div>
-                </div>
-              </div>
-            </div>
-
-          </div>
         </div> : ''}
       </div>
       {/* secciones informativas de Mushuc Ticket */}
@@ -2311,7 +2056,10 @@ const IndexFlas = () => {
           listarCarritoDetalle={listarCarritoDetalle}
         /> : ''}
       {
-        modal.nombre == "ModalPago" ? <ModalPago intervalo={intervalo} detenervelocidad={detenervelocidad} para={para} setModalPago={setModalPago} modalPago={modalPago} setDatoToas={setDatoToas} /> : null
+        modal.nombre == "ModalPago" ? ((GetMetodo() === FORMA_PAGO_GRATIS && estadoCarritoGratis(getVerTienda()).todoGratis)
+          // Localidades gratis: sin pasarela, boton "Obtener boletos gratis" (ver BoletosGratis.js)
+          ? <ModalBoletosGratis detenervelocidad={detenervelocidad} />
+          : <ModalPago intervalo={intervalo} detenervelocidad={detenervelocidad} para={para} setModalPago={setModalPago} modalPago={modalPago} setDatoToas={setDatoToas} />) : null
       }
       <ModalReport
         repShop={repShop}

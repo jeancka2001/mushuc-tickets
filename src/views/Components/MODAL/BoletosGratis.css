@@ -1,0 +1,41 @@
+/* Boletos gratis (BoletosGratis.js). Los botones llevan su color con selectores largos: el panel y la pagina tienen
+   reglas globales que dejan transparentes los button[type=button]. */
+.boletos-gratis .boletos-gratis__lista {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+.boletos-gratis .boletos-gratis__lista li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #eaecf0;
+  font-size: 1.05em;
+}
+.boletos-gratis .boletos-gratis__precio {
+  font-weight: 800;
+  color: #17603a;
+  letter-spacing: 0.04em;
+}
+.boletos-gratis .boletos-gratis__nota {
+  font-size: 0.92em;
+  color: #475467;
+}
+.boletos-gratis .boletos-gratis__listo {
+  font-size: 1.15em;
+  font-weight: 700;
+  color: #17603a;
+}
+.boletos-gratis-modal .modal-footer button.btn.btn-success {
+  background-color: #198754;
+  border-color: #198754;
+  color: #fff;
+}
+.boletos-gratis-modal .modal-footer button.btn.btn-success:disabled {
+  opacity: 0.65;
+}
+.boletos-gratis-modal .modal-footer button.btn.btn-outline-secondary {
+  border: 1px solid #6c757d;
+  color: #344054;
+}

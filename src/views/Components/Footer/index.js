@@ -2,6 +2,7 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import { abrirPreferenciasCookies, URL_POLITICA_PRIVACIDAD } from 'views/Components/Cookies';
 import { MARCA, linkWhatsapp } from 'marca';
+import logoTicketsEcuador from 'assets/marca/tickets-ecuador-web.png';
 import './footerMushuc.css';
 
 /* Pie de pagina de Mushuc Ticket (mismo estilo que mushucticket.com).
@@ -11,7 +12,7 @@ const redes = [
     { nombre: 'Instagram', icono: 'bi bi-instagram', url: MARCA.redes.instagram },
     { nombre: 'TikTok', icono: 'bi bi-tiktok', url: MARCA.redes.tiktok },
     { nombre: 'YouTube', icono: 'bi bi-youtube', url: MARCA.redes.youtube },
-];
+].filter(r => r.url && r.url !== '#'); // sin cuenta todavia ("#") = no se muestra
 
 export default function Footer() {
     const datos = useSelector(state => state.SuscritorSlice)
@@ -20,7 +21,7 @@ export default function Footer() {
         <footer className="footer-fluid footer-mushuc">
             <div className="footer-mushuc__contenido">
                 <div className="footer-mushuc__marca">
-                    <img src={MARCA.logoBlanco} alt={MARCA.nombre} className="footer-mushuc__logo" />
+                    <img src={MARCA.logoFondoOscuro} alt={MARCA.nombre} className="footer-mushuc__logo" />
                     <p className="footer-mushuc__lema">{MARCA.lema}</p>
                     <div className="footer-mushuc__redes">
                         {redes.map(r => (
@@ -45,6 +46,9 @@ export default function Footer() {
                     <a href={`mailto:${MARCA.correoVentas}?Subject=${encodeURIComponent('Comunícate con nosotros - ' + MARCA.nombre)}`}>
                         <i className="bi bi-envelope" aria-hidden="true"></i> {MARCA.correoVentas}
                     </a>
+                    <a href="#!" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent("tk-abrir-soporte")) }}>
+                        <i className="bi bi-life-preserver" aria-hidden="true"></i> Soporte y mis tickets
+                    </a>
                     <a href={`mailto:${MARCA.correoInfo}?Subject=Reclamo`}>
                         <i className="bi bi-chat-square-text" aria-hidden="true"></i> Reclamos
                     </a>
@@ -67,6 +71,10 @@ export default function Footer() {
                 Al permanecer en esta página, usted acepta nuestros{' '}
                 <a href="#!" data-toggle="modal" data-target="#terminosModalModal">Términos y condiciones</a>.
             </p>
+            <a className="footer-mushuc__operador" href={MARCA.operador.url} target="_blank" rel="noopener noreferrer">
+                <span>Plataforma de boletería operada por</span>
+                <img src={logoTicketsEcuador} alt={MARCA.operador.nombre} />
+            </a>
             <div className="footer-mushuc__base">
                 <span>© {anio} {MARCA.nombreMayus}</span>
                 <span>{MARCA.evento.toUpperCase()}</span>

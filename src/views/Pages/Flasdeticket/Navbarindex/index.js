@@ -29,14 +29,12 @@ export default function NavbarView({ ...props }) {
 
             <nav className="navbar border-bottom border-dark shadow navbar-expand-lg  navbar-dark    py-1"
                 style={{
-                    backgroundColor: "#391f6f"
+                    backgroundColor: "#3C3C3C"
                 }}
             >
                 <div className="container-fluid col-lg-8 py-0   ">
                     <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
-                        <img src={props.icon} className="img-fluid p-0" alt="Mushuc Ticket" style={{
-                            height: 70
-                        }} />
+                        <img src={props.icon} className="img-fluid p-0 mk-nav-logo" alt="Mushuc Ticket" />
                         <span className="mk-nav-marca">Boletería oficial</span>
                     </a>
                     <div className=" d-flex flex-column justify-content-end align-items-end text-end">
@@ -50,7 +48,7 @@ export default function NavbarView({ ...props }) {
                             <span className="navbar-toggler-icon"></span>
                             
                         </button>*/}
-                        <p className=" text-white d-block d-sm-block d-md-none">Menú</p>
+                        <p className=" text-white d-block d-sm-block d-md-none mk-nav-menu">Menú</p>
                         {/*<div className="d-none  d-flex flex-column justify-content-end align-items-end text-end"
                             data-bs-toggle="collapse"
                             data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent" aria-expanded="false"
@@ -59,7 +57,7 @@ export default function NavbarView({ ...props }) {
                         >
 
                             
-                            <p className=" text-white d-block d-sm-block d-md-none">Menú</p>
+                            <p className=" text-white d-block d-sm-block d-md-none mk-nav-menu">Menú</p>
 
                     </div>*/}
                     </div>
@@ -94,6 +92,9 @@ export default function NavbarView({ ...props }) {
                                 </li> : ""
                             }
 
+                            <li className="nav-item">
+                                <a className="nav-link" href="#!" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent("tk-abrir-soporte")) }}>Soporte</a>
+                            </li>
                             {!userauthi.login ? <li className="  nav-item">
                                 <button className=" btn btn-outline-nuevo rounded-7 text-white" href="#" onClick={() => usedispatch(setModal({ nombre: 'loginpage', estado: null }))}> Mi Cuenta <i>
                                     <img src={props.avatar} className=" img-fluid"
@@ -110,13 +111,11 @@ export default function NavbarView({ ...props }) {
             </nav>
 
             <div className="offcanvas offcanvas-top" data-bs-backdrop="static" tabIndex="1" id="offcanvasTop" aria-labelledby="offcanvasTopLabel" style={{
-                backgroundColor: "#391f6f"
+                backgroundColor: "#3C3C3C"
             }}>
                 <div className="offcanvas-header">
                     <a className="navbar-brand py-1  " aria-label="Mushuc Ticket" href="#">
-                        <img src={props.icon} className="img-fluid p-0" alt="" style={{
-                            height: 50
-                        }} />
+                        <img src={props.icon} className="img-fluid p-0 mk-nav-logo" alt="" />
                     </a>
                     <button type="button" className="btn-close text-white" data-bs-dismiss="offcanvas" aria-label="Close">X</button>
                 </div>
@@ -148,6 +147,9 @@ export default function NavbarView({ ...props }) {
                                 </li> : ""
                             }
 
+                            <li className="nav-item" data-bs-dismiss="offcanvas">
+                                <a className="nav-link active" href="#!" onClick={(e) => { e.preventDefault(); window.dispatchEvent(new CustomEvent("tk-abrir-soporte")) }}>Soporte</a>
+                            </li>
                             {!userauthi.login ? <li className="  nav-item" data-bs-dismiss="offcanvas">
                                 <a className=" btn btn-outline-nuevo  rounded-7 " href="#" onClick={abririlogin}> Mi Cuenta <i>
                                     <img src={props.avatar} className=" img-fluid"

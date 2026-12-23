@@ -37,9 +37,11 @@ export const libresDe = (items, idLocalidad) =>
     (items || []).filter((it) => Number(it.id_localidades) === Number(idLocalidad) && esLibre(it)).sort(ordenSillas)
 
 // Cuerpo del pedido: con una silla de inicio, las siguientes del mismo grupo; el servidor revisa todo
-export const armarPedido = ({ idLocalidad, origenes, destinoInicial, aplicar }) => ({
+// codigoEvento: el backend lo exige en el panel de Mushuc para comprobar que la localidad es del evento
+export const armarPedido = ({ idLocalidad, origenes, destinoInicial, aplicar, codigoEvento }) => ({
     id_localidad: Number(idLocalidad),
     origenes: [...origenes].map(Number),
     destino_inicial: Number(destinoInicial),
     aplicar: aplicar === true,
+    ...(codigoEvento ? { codigoEvento: String(codigoEvento) } : {}),
 })

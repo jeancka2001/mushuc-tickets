@@ -11,10 +11,13 @@ import { DatosUsuariocliente, DatosUsuarioLocalStorang, Metodos, ComisionesPago 
 import { clienteInfo, getCedula, getDatosUsuariosLocalStorag } from "utils/DatosUsuarioLocalStorag"
 import { buscarcliente } from "utils/Querypanelsigui"
 import { ListarMetodosPagoActivos } from "utils/ConfiguracionPagosQuery"
+import { PasoBoletosGratis } from "views/Components/MODAL/BoletosGratis"
+import { FORMA_PAGO_GRATIS, estadoCarritoGratis } from "utils/localidadGratis"
 import axios from "../../../../node_modules/axios/index"
 
 import ReactGA from 'react-ga4';
 import { logWithCallback } from "utilsstile.js/style"
+import AvisoOperadorPago from "views/Components/AvisoOperadorPago"
 const TRACKING_ID = MARCA.googleAnalytics;
 export default function FormasPagoMopadal() {
 
@@ -327,6 +330,14 @@ export default function FormasPagoMopadal() {
     }, [gatewaysActivos, select])
     const [hidecomision, sethideComision] = useState("d-none")
 
+    // Localidades gratis: en lugar de elegir la forma de pago (ver BoletosGratis.js). Si el carrito ya no es gratis
+    // y quedo guardado el metodo "Gratis", se quita para que se elija uno de verdad.
+    const carritoGratis = estadoCarritoGratis(getVerTienda())
+    if (modal.nombre == "formasPago" && (carritoGratis.todoGratis || carritoGratis.mezclado)) {
+        return <PasoBoletosGratis onContinuar={() => (userauthi.login) ? usedispatch(setModal({ nombre: "ModalDetalle", estado: "" })) : consultarcorreo()} />
+    }
+    if (GetMetodo() === FORMA_PAGO_GRATIS) sessionStorage.removeItem(Metodos)
+
     return (
         <>
             <Modal
@@ -453,6 +464,9 @@ export default function FormasPagoMopadal() {
 
                         </div>
                     </div>
+                    <div className="col-12 mt-2">
+                        <AvisoOperadorPago />
+                    </div>
                     <div className=" col-12">
                         <div className="container-fluid table-responsive px-0">
                             {<table className="resumen-table table ">
@@ -504,6 +518,11 @@ export default function FormasPagoMopadal() {
                                         <td className='text-end' >Servicio Em. por Boleto:</td>
                                         <td className='text-center'>${parseFloat(listaPrecio.comision).toFixed(2)}</td>
                                     </tr>
+                                    {parseFloat(listaPrecio.comision_extra) > 0 && <tr>
+                                        <th scope="row"></th>
+                                        <td className='text-end' >{listaPrecio.comision_extra_nombre}:</td>
+                                        <td className='text-center'>${parseFloat(listaPrecio.comision_extra).toFixed(2)}</td>
+                                    </tr>}
                                     <tr className=''>
                                         <th scope="row"></th>
                                         <td className='text-end' >Iva %:</td>

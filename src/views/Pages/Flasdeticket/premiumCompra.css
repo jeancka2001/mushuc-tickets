@@ -6,16 +6,16 @@
    ===================================================================================================================== */
 
 /* ---------- Ventana ---------- */
-body:not(:has(.wrapper)) .modal-backdrop.show { background-color: #0f0a32; opacity: 0.62; }
+body:not(:has(.wrapper)) .modal-backdrop.show { background-color: #000000; opacity: 0.62; }
 body:not(:has(.wrapper)) .modal-content {
   border: none;
   border-radius: 22px;
-  box-shadow: 0 30px 70px rgba(15, 10, 50, 0.45);
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
   overflow: hidden;
 }
 body:not(:has(.wrapper)) .modal-header {
-  background-image: linear-gradient(135deg, #4a2a8c 0%, #391f6f 55%, #241146 100%) !important;
-  border-bottom: 3px solid #ff2e8a !important;
+  background-image: linear-gradient(135deg, #4A4A4A 0%, #3C3C3C 55%, #000000 100%) !important;
+  border-bottom: 3px solid #F39200 !important;
   color: #fff;
   padding: 14px 22px;
 }
@@ -26,28 +26,28 @@ body:not(:has(.wrapper)) .modal-header .btn-close {
 }
 body:not(:has(.wrapper)) .modal-header .btn-close { filter: invert(1) grayscale(1) brightness(2); font-size: 1rem; }
 body:not(:has(.wrapper)) .modal-header .close:hover,
-body:not(:has(.wrapper)) .modal-header .btn-close:hover { color: #ff2e8a; opacity: 1; transform: scale(1.12); }
+body:not(:has(.wrapper)) .modal-header .btn-close:hover { color: #F39200; opacity: 1; transform: scale(1.12); }
 body:not(:has(.wrapper)) .modal-footer { border-top: 1px solid #e4e8f3; background: #fff; }
 
 /* ---------- Botones ---------- */
 body:not(:has(.wrapper)) .modal .btn { border-radius: 12px; font-weight: 700; letter-spacing: 0.01em; transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease; }
 body:not(:has(.wrapper)) .modal .btn-primary {
-  background-image: linear-gradient(135deg, #ff2e8a, #e8187a) !important;
-  background-color: #ff2e8a !important;
+  background-image: linear-gradient(135deg, #F39200, #D98200) !important;
+  background-color: #F39200 !important;
   border: none !important;
   border-radius: 999px;
   padding-left: 26px; padding-right: 26px;
   font-weight: 800;
   letter-spacing: 0.03em;
-  box-shadow: 0 10px 22px rgba(255, 46, 138, 0.38);
+  box-shadow: 0 10px 22px rgba(243, 146, 0, 0.38);
 }
-body:not(:has(.wrapper)) .modal .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(255, 46, 138, 0.5); filter: brightness(1.05); }
+body:not(:has(.wrapper)) .modal .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(243, 146, 0, 0.5); filter: brightness(1.05); }
 body:not(:has(.wrapper)) .modal .btn-primary:disabled,
 body:not(:has(.wrapper)) .modal .btn-primary.disabled { opacity: 0.45; box-shadow: none; filter: grayscale(0.3); }
-body:not(:has(.wrapper)) .modal .btn-outline-primary { color: #391f6f; border-color: #391f6f; }
-body:not(:has(.wrapper)) .modal .btn-outline-primary:hover { background: #391f6f; color: #fff; }
+body:not(:has(.wrapper)) .modal .btn-outline-primary { color: #3C3C3C; border-color: #3C3C3C; }
+body:not(:has(.wrapper)) .modal .btn-outline-primary:hover { background: #3C3C3C; color: #fff; }
 body:not(:has(.wrapper)) .modal .btn-success { box-shadow: 0 8px 18px rgba(25, 135, 84, 0.3); border: none; }
-body:not(:has(.wrapper)) .modal .btn:not(:disabled):hover { box-shadow: 0 8px 18px rgba(15, 10, 50, 0.18); }
+body:not(:has(.wrapper)) .modal .btn:not(:disabled):hover { box-shadow: 0 8px 18px rgba(0, 0, 0, 0.18); }
 
 /* ---------- Formularios ---------- */
 body:not(:has(.wrapper)) .modal .form-control,
@@ -55,46 +55,46 @@ body:not(:has(.wrapper)) .modal .form-select {
   border-radius: 12px; border: 1px solid #dfe3f1; background-color: #f7f8fd; color: #1c2140; transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
 }
 body:not(:has(.wrapper)) .modal .form-control:focus,
-body:not(:has(.wrapper)) .modal .form-select:focus { border-color: #6e2ce0; background-color: #fff; box-shadow: 0 0 0 3px rgba(110, 44, 224, 0.14); }
-body:not(:has(.wrapper)) .modal .input-group-text { background: #eef0fb; border-color: #dfe3f1; color: #391f6f; }
+body:not(:has(.wrapper)) .modal .form-select:focus { border-color: #3C3C3C; background-color: #fff; box-shadow: 0 0 0 3px rgba(60, 60, 60, 0.14); }
+body:not(:has(.wrapper)) .modal .input-group-text { background: #eef0fb; border-color: #dfe3f1; color: #3C3C3C; }
 body:not(:has(.wrapper)) .modal .input-group > .form-control:not(:first-child),
 body:not(:has(.wrapper)) .modal .input-group > .input-group-text:last-child { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 body:not(:has(.wrapper)) .modal .input-group > .input-group-prepend + .form-control { border-top-left-radius: 0; border-bottom-left-radius: 0; }
 body:not(:has(.wrapper)) .modal label, body:not(:has(.wrapper)) .modal .form-label { font-weight: 600; color: #3b4468; }
-body:not(:has(.wrapper)) .modal .form-check-input:checked { background-color: #391f6f; border-color: #391f6f; }
+body:not(:has(.wrapper)) .modal .form-check-input:checked { background-color: #3C3C3C; border-color: #3C3C3C; }
 
 /* ---------- Pestañas y tablas dentro de los modales ---------- */
 body:not(:has(.wrapper)) .modal .nav-tabs { border-bottom: 1px solid #e4e8f3; }
 body:not(:has(.wrapper)) .modal .nav-tabs .nav-link { border: none; border-bottom: 3px solid transparent; color: #6b7599; font-weight: 700; }
-body:not(:has(.wrapper)) .modal .nav-tabs .nav-link.active { color: #391f6f; border-bottom-color: #ff2e8a; background: transparent; }
-body:not(:has(.wrapper)) .modal .nav-pills .nav-link { border-radius: 999px; font-weight: 700; color: #391f6f; }
-body:not(:has(.wrapper)) .modal .nav-pills .nav-link.active { background-image: linear-gradient(135deg, #4a2a8c, #391f6f); color: #fff; }
-body:not(:has(.wrapper)) .modal .table > thead > tr > th { background: #f1f3fb; color: #391f6f; font-weight: 700; border-bottom: 1px solid #e4e8f3; }
+body:not(:has(.wrapper)) .modal .nav-tabs .nav-link.active { color: #3C3C3C; border-bottom-color: #F39200; background: transparent; }
+body:not(:has(.wrapper)) .modal .nav-pills .nav-link { border-radius: 999px; font-weight: 700; color: #3C3C3C; }
+body:not(:has(.wrapper)) .modal .nav-pills .nav-link.active { background-image: linear-gradient(135deg, #4A4A4A, #3C3C3C); color: #fff; }
+body:not(:has(.wrapper)) .modal .table > thead > tr > th { background: #f1f3fb; color: #3C3C3C; font-weight: 700; border-bottom: 1px solid #e4e8f3; }
 
 /* ---------- Carrito: mapa y selección de localidades ---------- */
 body:not(:has(.wrapper)) .modalCarrito .modal-body { background: #f5f6fb; }
 body:not(:has(.wrapper)) .modalCarrito .modal-header .text-danger {
-  display: inline-block; background: #ff2e8a; color: #fff !important; padding: 2px 14px; border-radius: 999px; margin-left: 6px;
-  font-variant-numeric: tabular-nums; box-shadow: 0 6px 14px rgba(255, 46, 138, 0.4);
+  display: inline-block; background: #F39200; color: #fff !important; padding: 2px 14px; border-radius: 999px; margin-left: 6px;
+  font-variant-numeric: tabular-nums; box-shadow: 0 6px 14px rgba(243, 146, 0, 0.4);
 }
 body:not(:has(.wrapper)) .modalCarrito .modal-body h3,
 body:not(:has(.wrapper)) .modalCarrito .modal-body h4,
-body:not(:has(.wrapper)) .modalCarrito .modal-body h5 { color: #391f6f; font-weight: 800; letter-spacing: 0.01em; }
+body:not(:has(.wrapper)) .modalCarrito .modal-body h5 { color: #3C3C3C; font-weight: 800; letter-spacing: 0.01em; }
 /* Cada localidad de la leyenda como una pastilla tocable */
 body:not(:has(.wrapper)) .modalCarrito .precios {
   background: #fff; border: 1px solid #e4e8f3; border-radius: 14px; padding: 6px 12px !important; cursor: pointer;
-  box-shadow: 0 2px 6px rgba(36, 17, 70, 0.05); transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05); transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
-body:not(:has(.wrapper)) .modalCarrito .precios:hover { border-color: #ff2e8a; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(36, 17, 70, 0.14); }
+body:not(:has(.wrapper)) .modalCarrito .precios:hover { border-color: #F39200; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.14); }
 body:not(:has(.wrapper)) .modalCarrito .precios > div:first-child { border-radius: 8px !important; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); }
 /* Tabla de lo elegido */
 body:not(:has(.wrapper)) .modalCarrito .bg-secondary.flex-table {
-  background-image: linear-gradient(135deg, #391f6f, #6e2ce0) !important; background-color: #391f6f !important;
+  background-image: linear-gradient(135deg, #3C3C3C, #3C3C3C) !important; background-color: #3C3C3C !important;
   border-radius: 12px; font-weight: 700; letter-spacing: 0.03em;
 }
 body:not(:has(.wrapper)) .modalCarrito .flex-table:not(.bg-secondary) { border-bottom: 1px solid #eef0f8; }
 /* Pie: subtotal y continuar */
-body:not(:has(.wrapper)) .modalCarrito .modal-footer h4 { color: #391f6f; font-weight: 800; }
+body:not(:has(.wrapper)) .modalCarrito .modal-footer h4 { color: #3C3C3C; font-weight: 800; }
 body:not(:has(.wrapper)) .modalCarrito .modal-footer .btn.btn-primary { min-width: 170px; padding-top: 11px; padding-bottom: 11px; font-size: 1.05em; text-transform: uppercase; }
 
 /* ---------- Teléfono: ventanas a pantalla completa, sin bordes redondeados ---------- */
@@ -150,16 +150,104 @@ body.modal-open [role="dialog"][aria-label="Avisos de Mushuc Ticket"] { display:
 
 /* ---------- Estilo Mushuc Ticket para los modales publicos (login, compra, pagos) ---------- */
 body:not(:has(.wrapper)) .modal-header {
-  background: #241146 !important; background-image: none !important;
-  border-bottom: 4px solid #00d2d6 !important;
+  background: #000000 !important; background-image: none !important;
+  border-bottom: 4px solid #52FFBF !important;
 }
 body:not(:has(.wrapper)) .modal-header .modal-title {
-  font-family: Anton, "Arial Narrow", sans-serif; font-weight: 400; font-size: 1.55rem; letter-spacing: 0.03em; text-transform: uppercase; color: #f4eada;
+  font-family: Unbounded, "Arial Black", sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; color: #F4F4F4;
 }
 body:not(:has(.wrapper)) .modal .btn-primary {
-  background: #ff2e8a !important; background-image: none !important; color: #241146 !important;
+  background: #F39200 !important; background-image: none !important; color: #000000 !important;
   font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
-  box-shadow: 4px 4px 0 #00d2d6 !important;
+  box-shadow: 4px 4px 0 #52FFBF !important;
 }
-body:not(:has(.wrapper)) .modal .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #00d2d6 !important; filter: none; }
-body:not(:has(.wrapper)) .modal-content a:not(.btn) { color: #c4106a; }
+body:not(:has(.wrapper)) .modal .btn-primary:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #52FFBF !important; filter: none; }
+body:not(:has(.wrapper)) .modal-content a:not(.btn) { color: #D98200; }
+
+/* =====================================================================================================================
+   Mushuc Ticket: el flujo de compra (mapa y localidades, cantidad, formas de pago, resumen y pago) con el diseno de la portada:
+   papel crema de fondo, titulos en Unbounded, pastillas con borde gris y sombra turquesa desplazada, botones coral.
+   Solo aspecto: no toca el mapa SVG, ids, asientos ni la logica.
+   ===================================================================================================================== */
+body:not(:has(.wrapper)) .modal-content { border-radius: 18px; background: #fbf7ef; }
+body:not(:has(.wrapper)) .modal-body { background: #fbf7ef; color: #000000; }
+body:not(:has(.wrapper)) .modal-footer { background: #fbf7ef; border-top: 1px solid rgba(0, 0, 0, 0.12); }
+
+/* Cabeceras: titulos en Unbounded aunque no usen .modal-title (p. ej. "Seleccione la forma de pago") */
+body:not(:has(.wrapper)) .modal-header h4,
+body:not(:has(.wrapper)) .modal-header h5 {
+  margin: 0; font-family: Unbounded, "Arial Black", sans-serif; font-weight: 800 !important; font-size: 1.1rem;
+  letter-spacing: -0.02em; color: #F4F4F4;
+}
+/* El contador de tiempo como pastilla naranja en todas las ventanas (antes solo en el carrito) */
+body:not(:has(.wrapper)) .modal-header .text-danger {
+  display: inline-block; margin-left: 6px; padding: 1px 12px; border-radius: 999px;
+  background: #F39200; color: #000000 !important; font-variant-numeric: tabular-nums; box-shadow: 3px 3px 0 #52FFBF;
+}
+body:not(:has(.wrapper)) .modal-header button.close[type="button"],
+body:not(:has(.wrapper)) .modal-header button.close { color: #F4F4F4; background: transparent; border: 0; font-size: 1.6rem; line-height: 1; opacity: 0.9; }
+body:not(:has(.wrapper)) .modal-header button.close:hover { color: #F39200; opacity: 1; }
+
+/* Botones de la cabecera de la localidad: Continuar naranja, Retroceder contorno crema */
+body:not(:has(.wrapper)) .modal-header .btn-danger {
+  background: #F39200 !important; border: 2px solid #F39200 !important; color: #000000 !important; border-radius: 999px;
+  font-weight: 900; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: 3px 3px 0 #52FFBF;
+}
+body:not(:has(.wrapper)) .modal-header .btn-danger:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 #52FFBF; }
+body:not(:has(.wrapper)) .modal-header .btn-outline-light {
+  border: 2px solid rgba(244, 244, 244, 0.6); color: #F4F4F4; border-radius: 999px; font-weight: 800; background: transparent;
+}
+body:not(:has(.wrapper)) .modal-header .btn-outline-light:hover { background: #F4F4F4; color: #000000; }
+
+/* Titulos dentro del cuerpo */
+body:not(:has(.wrapper)) .modal-body h3,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h3,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h4,
+body:not(:has(.wrapper)) .modalCarrito .modal-body h5 {
+  font-family: Unbounded, "Arial Black", sans-serif; font-weight: 800; letter-spacing: -0.02em; color: #000000;
+}
+
+/* Carrito: fondo papel y cada localidad como pastilla con borde gris y sombra turquesa al pasar */
+body:not(:has(.wrapper)) .modalCarrito .modal-body { background: #fbf7ef; }
+body:not(:has(.wrapper)) .modalCarrito .precios {
+  background: #fff; border: 2px solid #000000; border-radius: 14px; box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.18); color: #000000; font-weight: 700;
+}
+body:not(:has(.wrapper)) .modalCarrito .precios:hover { border-color: #F39200; transform: translate(-2px, -2px); box-shadow: 5px 5px 0 #52FFBF; }
+body:not(:has(.wrapper)) .modalCarrito .bg-secondary.flex-table {
+  background: #000000 !important; background-image: none !important; color: #F4F4F4 !important;
+  border-bottom: 3px solid #52FFBF; border-radius: 10px; letter-spacing: 0.06em; text-transform: uppercase; font-size: 0.8rem;
+}
+
+/* Botones + y - de la cantidad */
+body:not(:has(.wrapper)) .modal .suma.btn-success { background: #F39200 !important; border: 2px solid #000000 !important; color: #000000 !important; box-shadow: 2px 2px 0 #52FFBF; }
+body:not(:has(.wrapper)) .modal .resta.btn-danger { background: #000000 !important; border: 2px solid #000000 !important; color: #F4F4F4 !important; }
+
+/* Pie de las ventanas: el boton verde "Continuar" pasa a la pastilla naranja de la marca */
+body:not(:has(.wrapper)) .modal .modal-footer .btn-success {
+  background: #F39200 !important; border: 2px solid #F39200 !important; color: #000000 !important; border-radius: 999px;
+  padding: 10px 30px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 4px 4px 0 #52FFBF;
+}
+body:not(:has(.wrapper)) .modal .modal-footer .btn-success:hover { transform: translate(-1px, -1px); box-shadow: 6px 6px 0 #52FFBF; }
+
+/* Formas de pago: radios naranja y textos en gris */
+body:not(:has(.wrapper)) .modal .form-check-input { border: 2px solid #3C3C3C; }
+body:not(:has(.wrapper)) .modal .form-check-input:checked { background-color: #F39200; border-color: #F39200; box-shadow: 0 0 0 3px rgba(82, 255, 191, 0.35); }
+body:not(:has(.wrapper)) .modal .form-check-label { color: #000000; font-weight: 600; cursor: pointer; }
+
+/* Tablas del resumen: cabecera morada con linea turquesa y total destacado */
+body:not(:has(.wrapper)) .modal .table > thead > tr > th {
+  background: #000000 !important; color: #F4F4F4 !important; border-bottom: 3px solid #52FFBF !important; font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase;
+}
+body:not(:has(.wrapper)) .modal .table { --bs-table-bg: transparent; }
+body:not(:has(.wrapper)) .modal .total-text {
+  display: inline-block; padding: 2px 12px; border-radius: 8px; background: #52FFBF; color: #000000;
+  font-family: Unbounded, "Arial Black", sans-serif; font-weight: 800; font-size: 1.1rem; letter-spacing: -0.01em;
+}
+body:not(:has(.wrapper)) .modal .form-control,
+body:not(:has(.wrapper)) .modal .form-select { background-color: #fff; border: 1.5px solid rgba(0, 0, 0, 0.22); }
+body:not(:has(.wrapper)) .modal .form-control:focus,
+body:not(:has(.wrapper)) .modal .form-select:focus { border-color: #F39200; box-shadow: 0 0 0 3px rgba(243, 146, 0, 0.18); }
+/* En el telefono la cabecera del carrito (4 columnas fijas) no tiene espacio para el espaciado de letras */
+@media (max-width: 575.98px) {
+  body:not(:has(.wrapper)) .modalCarrito .bg-secondary.flex-table { letter-spacing: 0; font-size: 0.68rem; }
+}

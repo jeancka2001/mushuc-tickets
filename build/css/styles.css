@@ -272,18 +272,18 @@ a.list-group-item:hover {
   z-index: 100;
   transition: opacity 1s ease-in-out;
 }
-/* Pantalla de arranque: el logo de T-ickets (PNG transparente) latiendo, en vez del icono gris girando */
-#superpuesto { background-color: rgba(244, 246, 251, 0.92) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-#superpuesto .loader { --size: 92px; background: url("/marca-carga.png") center / 74% no-repeat; animation: tk-latido-inicio 1.5s ease-in-out infinite; }
+/* Pantalla de arranque: el logo de Mushuc Ticket (sello redondo) latiendo */
+#superpuesto { background-color: rgba(244, 234, 218, 0.94) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+#superpuesto .loader { --size: 96px; background: url("/mushuc-circulo.png") center / 100% no-repeat; animation: tk-latido-inicio 1.5s ease-in-out infinite; }
 #superpuesto .loader svg { display: none; }
 #superpuesto .loader::after {
-  content: ""; position: absolute; inset: 0; border-radius: 50%;
-  border: 3px solid rgba(46, 49, 146, 0.12); border-top-color: #f98017;
+  content: ""; position: absolute; inset: -6px; border-radius: 50%;
+  border: 3px solid rgba(57, 31, 111, 0.12); border-top-color: #ff2e8a;
   animation: keyframes-rotate 0.95s linear infinite;
 }
 @keyframes tk-latido-inicio {
-  0%, 100% { transform: scale(1); filter: drop-shadow(0 6px 14px rgba(46, 49, 146, 0.25)); }
-  50% { transform: scale(1.08); filter: drop-shadow(0 10px 22px rgba(249, 128, 23, 0.38)); }
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 6px 14px rgba(36, 17, 70, 0.25)); }
+  50% { transform: scale(1.08); filter: drop-shadow(0 10px 22px rgba(255, 46, 138, 0.38)); }
 }
 @media (prefers-reduced-motion: reduce) { #superpuesto .loader, #superpuesto .loader::after { animation: none; } }
 /*termina loader*/

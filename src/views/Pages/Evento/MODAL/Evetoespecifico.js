@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
+import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js"
 import { Accordion, Badge } from "react-bootstrap"
 import MaterialReactTable from 'material-react-table';
 import { MRT_Localization_ES } from 'material-react-table/locales/es';
@@ -11,9 +12,13 @@ import Modalupdate from "./ModalupdateEvento"
 import BoletosFisicosPanel from "./BoletosFisicosPanel"
 import DescuentosPanel from "./DescuentosPanel"
 import ComisionBoletoPanel from "./ComisionBoletoPanel"
+import ComisionesEventoPanel from "./ComisionesEventoPanel"
+import CuadroPreciosPanel from "./CuadroPreciosPanel"
+import PlaylistPanel from "./PlaylistPanel"
 import VentaPersonalPanel from "./VentaPersonalPanel"
 import LocalidadesAsientosPanel from "./LocalidadesAsientosPanel"
 import ComisionesVendedoresEventoPanel from "./ComisionesVendedoresEventoPanel"
+import GastosEventoPanel from "./GastosEventoPanel"
 import { agregarSinRegistro, filasSinRegistro } from "utils/facturaSinRegistro"
 import { useDispatch, useSelector } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
@@ -41,6 +46,7 @@ import ExtendedForms from "views/Forms/ExcelTable";
 import HotTableView from "views/Forms/HotTableView"
 import { logWithCallback } from "utilsstile.js/style";
 import ModalLiberarAsientos from "views/Components/MODAL/ModalLiberarAsientos";
+import ModalVentaMesas from "views/Components/MODAL/ModalVentaMesas";
 import { Obtenerlinkimagen } from "utils/Querypanel";
 import { displayMesaNombre } from "utils/constantes";
 import { set } from "date-fns";
@@ -60,6 +66,11 @@ const EventoEspecifico = () => {
     const [comentarios, SetCometarios] = useState([])
     // Pestana "Localidades y asientos": se monta al abrirla (lee todos los asientos del evento)
     const [verLocalidadesAsientos, setVerLocalidadesAsientos] = useState(false)
+    // Pestana "Cuadro de precios" (solo admin): se monta al abrirla
+    const [verCuadroPrecios, setVerCuadroPrecios] = useState(false)
+    // Pestana "Gastos" (solo admin): se monta al abrirla
+    const [verGastos, setVerGastos] = useState(false)
+    const [verPlaylist, setVerPlaylist] = useState(false)
     const [activeTab, setActiveTab] = useState("PRECIOS");
     // Mover cortesias de silla (solo admin): sillas reales del espacio con su id_registraCompra verdadero
     const esAdminMover = ["admin", "super_admin"].includes(String(useradmin?.perfil || "").trim().toLowerCase())
@@ -98,6 +109,8 @@ const EventoEspecifico = () => {
         facturaCortesias: [],
         facturaCortesiasResumen: null,
         facturaCortesiasCompras: [],
+        facturaGratis: [],
+        facturaGratisCompras: [],
         facturaDevoluciones: [],
         facturaDevolucionesResumen: null,
         facturaDevolucionesCompras: [],
@@ -281,6 +294,14 @@ const EventoEspecifico = () => {
         setModalLiberarAsientos({ localidad: el.nombre, idLocalidad: ld.id, idEspacio: ld.id_espacio })
     }
 
+    // ── Metodo de venta de una localidad de mesas (por silla / solo mesa completa / mixto) ──
+    const [modalVentaMesas, setModalVentaMesas] = useState(null)
+    function abrirVentaMesas(el) {
+        const ld = localidades.find(l => l.nombre === el.nombre)
+        if (!ld) return
+        setModalVentaMesas({ localidad: el.nombre, idLocalidad: ld.id })
+    }
+
     function toggleUnidad(nombre) {
         const existing = mesasSecciones[nombre]
         // Si tiene sección distinta a la actual, rellenar el input y no cambiar nada
@@ -373,6 +394,17 @@ const EventoEspecifico = () => {
             }
             if (!precio || !Array.isArray(precio.data) || precio.data.length === 0) {
                 console.warn("[DIAG LOCALIDADES] 'precio.data' vacio/invalido: el modal de edicion recibira LocalodadPrecios vacio y NO listara localidades, aunque la venta si las muestre (la venta las saca del mapa del espacio, no de aca).")
+            }
+
+            // Eventos sin localidades (los PROXIMO se crean sin ninguna): mikroti arma la cabecera a partir de
+            // las localidades y devuelve vacio, asi que la pantalla quedaba en blanco y "Editar" se abria sin
+            // datos (sin id_evento -> no guardaba nada). Se toma el evento directo de la tabla eventos.
+            if (!Array.isArray(cargar) || cargar.length === 0) {
+                const directo = await ObtenerEventoPorCodigo(id)
+                if (directo?.success && directo.data) {
+                    SetEvento({ ...directo.data, LocalodadPrecios: Array.isArray(precio?.data) ? precio.data : [] })
+                }
+                return
             }
 
             if (cargar) {
@@ -490,9 +522,18 @@ const EventoEspecifico = () => {
             // el filtro de abajo quedaba en [], reventando en filtros[0].id_espacio.
             // Ahora se resuelve por id_espacio (la FK real del evento) y el nombre queda
             // solo como respaldo si el evento no trajera id_espacio.
-            let infoes = espacios.data.filter((e) => String(e.id) === String(datos[0].id_espacio))
+            // FIX LOCALIDADES (2): las filas de precios pueden traer localidades de OTROS espacios con el mismo nombre
+            // (la union es por nombre), asi que datos[0].id_espacio puede ser de otro espacio. Primero se busca el
+            // espacio por el lugar del evento entre los espacios de sus filas, luego solo por el lugar, y al final
+            // por el id de la primera fila.
+            const lugar = String(datos[0].lugarConcierto || "").trim()
+            const idsDeFilas = new Set(datos.map((d) => String(d && d.id_espacio)))
+            const listaEspacios = Array.isArray(espacios?.data) ? espacios.data : []
+            const mismoLugar = listaEspacios.filter((e) => String(e.nombre || "").trim() === lugar)
+            let infoes = mismoLugar.filter((e) => idsDeFilas.has(String(e.id)))
+            if (infoes.length === 0) infoes = mismoLugar
             if (infoes.length === 0) {
-                infoes = espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto)
+                infoes = listaEspacios.filter((e) => String(e.id) === String(datos[0].id_espacio))
             }
             // Valores de espacio ya resueltos, con respaldo a lo que trae el evento.
             const espacioId = infoes[0]?.id ?? datos[0].id_espacio
@@ -500,13 +541,13 @@ const EventoEspecifico = () => {
             console.log("[DIAG LOCALIDADES] lugarConcierto:", JSON.stringify(datos[0].lugarConcierto), "| id_espacio evento:", datos[0].id_espacio, "-> espacios por nombre:", espacios.data.filter((e) => e.nombre == datos[0].lugarConcierto).length, "| espacio usado:", espacioId, JSON.stringify(espacioNombre))
 
             SetPrecios(precio.data)
-            const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + datos[0].id_espacio)
+            const { data: disponibles } = await AxioBoleteria.get("/api/v1/listar_localidades_id_espacio_descripcion/" + espacioId)
 
             const { data: dat } = await AxioBoleteria.get("api/v1/listar_localidades/")
-            let listo = dat.data.filter(e => e.id_espacio == datos[0].id_espacio)
+            let listo = dat.data.filter(e => e.id_espacio == espacioId)
             // [DIAG LOCALIDADES] 'listo' = localidades reales del espacio. Si es 0, el espacio
             // no tiene localidades creadas (o el id_espacio no coincide) -> nada que listar.
-            console.log("[DIAG LOCALIDADES] localidades del espacio id_espacio=", datos[0].id_espacio, "->", listo.length, listo.map(l => l.nombre))
+            console.log("[DIAG LOCALIDADES] localidades del espacio id_espacio=", espacioId, "->", listo.length, listo.map(l => l.nombre))
             setLocalidades(listo)
 
             let filtros = disponibles.data.filter(e => e.id_espacio == espacioId && e.espacio == espacioNombre).map(el => {
@@ -631,14 +672,7 @@ const EventoEspecifico = () => {
         
         // Bloquear edición si la silla tiene cédula (está comprada por un cliente)
         if (cedulas && String(cedulas).trim() !== "") {
-            setToastes({
-                type: 'warning',
-                message: 'No puedes editar esta silla. Está ocupada por un cliente.'
-            });
-            usedispatch(setToastes({
-                type: 'warning',
-                message: 'No puedes editar esta silla. Está ocupada por un cliente.'
-            }));
+            dispatch(setToastes({ show: true, message: 'No puedes editar esta silla. Está ocupada por un cliente.', color: 'bg-warning', estado: 'Silla ocupada' }));
             return;
         }
         
@@ -804,6 +838,13 @@ const EventoEspecifico = () => {
                 facturaCortesias: Array.isArray(c?.data) ? c.data : [],
                 facturaCortesiasResumen: c?.resumen || null,
                 facturaCortesiasCompras: Array.isArray(c?.compras) ? c.compras : [],
+            })
+        })
+        // Boletos de localidades gratis ($0.00) que pidieron los clientes (no se suman a lo cobrado)
+        boleteriaAxios.post("Boleteria/factura_localidades_gratis", { "nombre": id }).then(r => r.data).catch(() => ({ data: [], compras: [] })).then((g) => {
+            parcial({
+                facturaGratis: Array.isArray(g?.data) ? g.data : [],
+                facturaGratisCompras: Array.isArray(g?.compras) ? g.compras : [],
             })
         })
         // Devoluciones: compras en estado "Devuelto" (no suman en lo vendido, pero se registran aqui)
@@ -1036,6 +1077,9 @@ console.log("descargando", id);
     const canViewReportes = perfilUsuario === 'admin' || perfilUsuario === 'super_admin'
     const canViewFormaPago = perfilUsuario === 'admin' || perfilUsuario === 'super_admin' 
     const canViewFacturaFinal = true
+    // Mushuc Ticket: la pestana "Reportes" del evento no se muestra (el boton "Reporte" de la pestana Evento sigue).
+    // Para volver a mostrarla, poner true.
+    const verPestanaReportes = false
 
     // Diagnóstico: mostrar en consola qué está pasando con los permisos
     useEffect(() => {
@@ -1362,6 +1406,11 @@ console.log("descargando", id);
     const totalCortesiasValor = cortesiasEvento.reduce((a, r) => a + Number(r.valor_catalogo || 0), 0)
     const totalCortesiasCompras = Number(report.facturaCortesiasResumen?.compras ?? (report.facturaCortesiasCompras || []).length) || 0
 
+    // Boletos de localidades gratis ($0.00) del evento (aparte de lo vendido)
+    const gratisEvento = Array.isArray(report.facturaGratis) ? report.facturaGratis : []
+    const gratisCompras = Array.isArray(report.facturaGratisCompras) ? report.facturaGratisCompras : []
+    const totalGratisBoletos = gratisEvento.reduce((a, r) => a + Number(r.boletos || 0), 0)
+
     // Devoluciones (compras en estado "Devuelto"): ya se restaron de lo vendido, aqui solo se registran
     const devolucionesEvento = Array.isArray(report.facturaDevoluciones) ? report.facturaDevoluciones : []
     const resumenDevoluciones = report.facturaDevolucionesResumen || {}
@@ -1379,7 +1428,8 @@ console.log("descargando", id);
     const resueltasSinMarcar = Math.max(0, entradasResueltas - totalDevueltosBoletos)
 
     const descargarFacturaFinalPDF = async () => {
-        if (!Array.isArray(facturaDetalleV3Historico) || facturaDetalleV3Historico.length === 0) {
+        // Un evento solo con boletos gratis tambien tiene su PDF (el detalle vendido sale en 0)
+        if (facturaDetalleV3Historico.length === 0 && gratisEvento.length === 0) {
             setAlert(
                 <SweetAlert
                     warning
@@ -1387,7 +1437,7 @@ console.log("descargando", id);
                     onConfirm={() => hideAlert()}
                     onCancel={() => hideAlert()}
                 >
-                    No hay datos en V3 historico para generar el PDF.
+                    No hay ventas ni boletos gratis para generar el PDF.
                 </SweetAlert>
             )
             return
@@ -1599,7 +1649,8 @@ console.log("descargando", id);
         doc.setTextColor(0, 0, 0)
 
         // ── Sección 3: CORTESÍAS ($0.00) -- no se incluyen en los totales de arriba ──
-        if (cortesiasEvento.length > 0) {
+        const hayCortesiasPdf = cortesiasEvento.length > 0
+        if (hayCortesiasPdf) {
             y += 16
             if (y > pageHeight - 50) {
                 doc.addPage()
@@ -1652,6 +1703,56 @@ console.log("descargando", id);
             doc.setFont('helvetica', 'normal')
             doc.setFontSize(8)
             doc.text('El valor de catalogo es lo que habrian costado al precio normal; no se cobro y no suma al total de la venta.', left, y + 12)
+        }
+
+        // ── Sección 4: BOLETOS GRATIS ($0.00) -- no se incluyen en los totales de arriba ──
+        if (gratisEvento.length > 0) {
+            y += hayCortesiasPdf ? 20 : 16
+            if (y > pageHeight - 50) {
+                doc.addPage()
+                y = 12
+            }
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(11)
+            doc.setFillColor(22, 130, 120)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 8, 'F')
+            doc.text('BOLETOS GRATIS ($0.00) - NO INCLUIDOS EN LOS TOTALES', left + 2, y + 5.5)
+            doc.setTextColor(0, 0, 0)
+            y += 10
+            doc.setFillColor(220, 220, 220)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFontSize(8.5)
+            doc.text('Localidad', col1X, y + 5)
+            doc.text('Boletos', col2X, y + 5)
+            doc.text('Pedidos', col3X, y + 5)
+            y += 7
+            doc.setFont('helvetica', 'normal')
+            gratisEvento.forEach((item, idx) => {
+                if (y > pageHeight - 20) {
+                    doc.addPage()
+                    y = 12
+                }
+                if (idx % 2 === 0) {
+                    doc.setFillColor(248, 248, 248)
+                    doc.rect(left, y, right - left, 6, 'F')
+                }
+                doc.setFontSize(8.5)
+                doc.text(String(item.localidad || '').slice(0, 50), col1X, y + 4.5)
+                doc.text(String(item.boletos || 0), col2X, y + 4.5)
+                doc.text(String(item.compras || 0), col3X, y + 4.5)
+                y += 6
+            })
+            y += 2
+            doc.setFillColor(22, 130, 120)
+            doc.setTextColor(255, 255, 255)
+            doc.rect(left, y, right - left, 7, 'F')
+            doc.setFont('helvetica', 'bold')
+            doc.setFontSize(9.5)
+            doc.text('TOTAL BOLETOS GRATIS', col1X, y + 5)
+            doc.text(String(totalGratisBoletos), col2X, y + 5)
+            doc.text(String(gratisCompras.length), col3X, y + 5)
+            doc.setTextColor(0, 0, 0)
         }
 
         const nombre = String(evento?.nombreConcierto || id).replace(/\s+/g, '_')
@@ -1756,6 +1857,13 @@ console.log("descargando", id);
                     onSuccess={() => Evento()}
                 />
             )}
+            {modalVentaMesas && (
+                <ModalVentaMesas
+                    localidad={modalVentaMesas.localidad}
+                    idLocalidad={modalVentaMesas.idLocalidad}
+                    onClose={() => setModalVentaMesas(null)}
+                />
+            )}
             <div className="container-fluid py-3">
                 {/* Main Tabs */}
                 <div className='col-12'>
@@ -1765,7 +1873,7 @@ console.log("descargando", id);
                                 Evento
                             </a>
                         </li>
-                        {canViewReportes && <li className="nav-item ">
+                        {canViewReportes && verPestanaReportes && <li className="nav-item ">
                             <a className="nav-link " data-toggle="tab" href="#reportes">
                                 Reportes
                             </a>
@@ -1773,6 +1881,11 @@ console.log("descargando", id);
                         {canViewFacturaFinal && <li className="nav-item ">
                             <a className="nav-link " data-toggle="tab" href="#factura-final">
                                 Factura Final
+                            </a>
+                        </li>}
+                        {esAdminMover && <li className="nav-item ">
+                            <a className="nav-link " data-toggle="tab" href="#gastos-evento" onClick={() => setVerGastos(true)}>
+                                Gastos
                             </a>
                         </li>}
                     </ul>
@@ -1930,13 +2043,21 @@ console.log("descargando", id);
                                         <a className="nav-link" data-toggle="tab" href="#descuentos">Descuentos</a>
                                     </li>
                                     <li className="nav-item">
-                                        <a className="nav-link" data-toggle="tab" href="#comision-boleto">Comisión boletería</a>
+                                        <a className="nav-link" data-toggle="tab" href="#comision-boleto">Comisiones</a>
                                     </li>
+                                    {canViewFormaPago && (
+                                        <li className="nav-item">
+                                            <a className="nav-link" data-toggle="tab" href="#cuadro-precios" onClick={() => setVerCuadroPrecios(true)}>Cuadro de precios</a>
+                                        </li>
+                                    )}
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#canales-venta">Canales y venta por personal</a>
                                     </li>
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#localidades-asientos" onClick={() => setVerLocalidadesAsientos(true)}>Localidades y asientos</a>
+                                    </li>
+                                    <li className="nav-item">
+                                        <a className="nav-link" data-toggle="tab" href="#playlist" onClick={() => setVerPlaylist(true)}>Playlist</a>
                                     </li>
                                     <li className="nav-item">
                                         <a className="nav-link" data-toggle="tab" href="#info">Info</a>
@@ -2114,7 +2235,7 @@ console.log("descargando", id);
                                             )}
                                         </div>
                                         {esAdminMover && (
-                                            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} items={sillasReales} localidades={global.filter((g) => g.typo !== "correlativo")}
+                                            <MoverCortesias abierto={moverAbierto} inicial={moverInicial} codigoEvento={id} items={sillasReales} localidades={global.filter((g) => g.typo !== "correlativo")}
                                                 onClose={() => setMoverAbierto(false)} onMovido={() => Evento(activeTab)} />
                                         )}
                                         {/* Localidades Nav Tabs */}
@@ -2160,6 +2281,7 @@ console.log("descargando", id);
                                                                                 <h5>Precio TC/TD : {e.precio_tarjeta}</h5>
                                                                                 <h5>Precio Descuento : {e.precio_descuento}</h5>
                                                                                 <h5>Habilitar Cortesia : {e.habilitar_cortesia}</h5>
+                                                                                {Number(e.gratis) === 1 && <h5 className="text-success">Gratis: sí (máx. {e.max_gratis_por_persona || 2} por persona)</h5>}
                                                                             </div>
                                                                             <div className="d-flex flex-column">
                                                                                 {useradmin.perfil !== 'suscriptores' && (
@@ -2204,6 +2326,15 @@ console.log("descargando", id);
                                                             onClick={() => abrirLiberarAsientos(el)}
                                                         >
                                                             🔓 Liberar asientos
+                                                        </button>
+                                                    )}
+                                                    {/* Como se venden las mesas a los clientes: por silla, solo completas o mixto */}
+                                                    {el.typo === 'mesa' && (
+                                                        <button
+                                                            className="btn btn-sm btn-outline-primary mb-2 ml-2"
+                                                            onClick={() => abrirVentaMesas(el)}
+                                                        >
+                                                            🪑 Método de venta
                                                         </button>
                                                     )}
 
@@ -2487,8 +2618,15 @@ console.log("descargando", id);
                                     </div>
                                     {/* Comision de boleteria por metodo de pago */}
                                     <div className="tab-pane fade" id="comision-boleto">
+                                        <ComisionesEventoPanel codigoEvento={id} />
                                         <ComisionBoletoPanel codigoEvento={id} />
                                     </div>
+                                    {/* Cuadro de precios por localidad y metodo de pago (solo admin) */}
+                                    {canViewFormaPago && (
+                                        <div className="tab-pane fade" id="cuadro-precios">
+                                            {verCuadroPrecios && <CuadroPreciosPanel codigoEvento={id} />}
+                                        </div>
+                                    )}
                                     {/* Canales de venta por localidad y venta por personal sin comisiones */}
                                     <div className="tab-pane fade" id="canales-venta">
                                         <VentaPersonalPanel codigoEvento={id} />
@@ -2496,6 +2634,10 @@ console.log("descargando", id);
                                     {/* Cambiar tipo / agregar filas, mesas o sillas / localidades nuevas sin perder ventas */}
                                     <div className="tab-pane fade" id="localidades-asientos">
                                         {verLocalidadesAsientos ? <LocalidadesAsientosPanel codigoEvento={id} /> : null}
+                                    </div>
+                                    {/* Playlist de Spotify / Apple Music que se escucha en la tarjeta del evento de la pagina */}
+                                    <div className="tab-pane fade" id="playlist">
+                                        {verPlaylist && <PlaylistPanel codigoEvento={id} />}
                                     </div>
                                     {/* Info */}
                                     <div className="tab-pane fade" id="info">
@@ -2608,7 +2750,7 @@ console.log("descargando", id);
                     </div>
 
                     {/* Reportes Tab */}
-                    {canViewReportes && <div className="tab-pane " id="reportes">
+                    {canViewReportes && verPestanaReportes && <div className="tab-pane " id="reportes">
                         <div className="ht-theme-main-dark-auto"></div>
                         <div className="row">
                             <div className="col-12 p-2">
@@ -2667,6 +2809,11 @@ console.log("descargando", id);
                                 <ExtendedForms data={report.localidades} />
                             </div>
                         </div>
+                    </div>}
+
+                    {esAdminMover && <div className="tab-pane " id="gastos-evento">
+                        {verGastos && <GastosEventoPanel codigoEvento={id} nombreEvento={evento?.nombreConcierto}
+                            netoFactura={cargandoFactura || comisionesVendedoresTotal == null ? null : totalNetoDespuesComisiones} />}
                     </div>}
 
                     {canViewFacturaFinal && <div className="tab-pane " id="factura-final">
@@ -2892,6 +3039,77 @@ console.log("descargando", id);
                                                                         <td>{c.registrado_por || '—'}</td>
                                                                         <td className="text-center">{c.boletos}</td>
                                                                         <td className="text-center">$ {Number(c.valor_catalogo || 0).toFixed(2)}</td>
+                                                                    </tr>
+                                                                ))}
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </details>
+                                            )}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {gratisEvento.length > 0 && (
+                            <div className="row">
+                                <div className="col-12 mb-3">
+                                    <div className="card h-100">
+                                        <div className="card-body">
+                                            <h5 className="mb-2">BOLETOS GRATIS ($0.00)</h5>
+                                            <div className="d-flex flex-wrap gap-3 mb-2" style={{ fontSize: '0.9em' }}>
+                                                <span>Boletos entregados: <strong>{totalGratisBoletos}</strong></span>
+                                                <span>Pedidos: <strong>{gratisCompras.length}</strong></span>
+                                                <span className="text-muted">Localidades gratis pedidas en la página. No se cobró ni suma al total vendido.</span>
+                                            </div>
+                                            <div className="table-responsive">
+                                                <table className="table table-bordered table-striped mb-0">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Localidad</th>
+                                                            <th className="text-center">Boletos</th>
+                                                            <th className="text-center">Pedidos</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        {gratisEvento.map((r) => (
+                                                            <tr key={`grat||${r.localidad}`}>
+                                                                <td>{r.localidad}</td>
+                                                                <td className="text-center">{r.boletos}</td>
+                                                                <td className="text-center">{r.compras}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                    <tfoot>
+                                                        <tr>
+                                                            <th>Total</th>
+                                                            <th className="text-center">{totalGratisBoletos}</th>
+                                                            <th className="text-center">{gratisCompras.length}</th>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </div>
+                                            {gratisCompras.length > 0 && (
+                                                <details className="mt-2">
+                                                    <summary style={{ cursor: 'pointer' }}>Ver quién los pidió ({gratisCompras.length} pedidos)</summary>
+                                                    <div className="table-responsive mt-2">
+                                                        <table className="table table-sm table-bordered mb-0">
+                                                            <thead>
+                                                                <tr>
+                                                                    <th>Orden</th>
+                                                                    <th>Fecha</th>
+                                                                    <th>Cédula</th>
+                                                                    <th className="text-center">Boletos</th>
+                                                                </tr>
+                                                            </thead>
+                                                            <tbody>
+                                                                {gratisCompras.map((c) => (
+                                                                    <tr key={`gratc||${c.id}`}>
+                                                                        <td>#{c.id}</td>
+                                                                        <td>{c.fecha ? moment(c.fecha).format('YYYY-MM-DD HH:mm') : ''}</td>
+                                                                        <td>{c.cedula}</td>
+                                                                        <td className="text-center">{c.boletos}</td>
                                                                     </tr>
                                                                 ))}
                                                             </tbody>

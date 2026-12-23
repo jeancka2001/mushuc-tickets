@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { MARCA } from "marca";
 // react component used to create charts
 import ChartistGraph from "react-chartist";
 // react components used to create a SVG / Vector map
@@ -157,10 +158,20 @@ function Dashboard() {
         <Row>
           <Col md="12">
             <div className="pb-5">
-              <iframe width="100%" height="1000px" src="https://lookerstudio.google.com/embed/reporting/45952e6d-f392-41cd-9fa3-86c0c6a9d1d3/page/1M"
-                 >
-
-              </iframe>
+              {/* Mushuc Ticket: el reporte de Looker de TicketsWeb muestra datos de Tickets Ecuador. Aca solo va uno
+                  propio de Mushuc si se configura en src/marca.js (MARCA.reporteInicio). */}
+              {MARCA.reporteInicio ? (
+                <iframe title="Reporte" width="100%" height="1000px" src={MARCA.reporteInicio}></iframe>
+              ) : (
+                <Card>
+                  <Card.Body>
+                    <h4 className="mt-0">Bienvenido al panel de {MARCA.nombre}</h4>
+                    <p className="mb-0 text-muted">
+                      Tus ventas y compras están en Informe de ventas y en Ventas Por Aprobar.
+                    </p>
+                  </Card.Body>
+                </Card>
+              )}
               
             </div>
           </Col>

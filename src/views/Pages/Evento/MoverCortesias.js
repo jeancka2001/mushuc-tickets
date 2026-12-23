@@ -10,7 +10,7 @@ import { armarPedido, cortesiasDe, etiquetaSilla, idDeSilla, libresDe } from "./
 
 const TIPO = { fisico: "Boleto físico", digital: "Boleto digital", bloqueo: "Bloqueada" };
 
-function MoverCortesias({ abierto, onClose, items, localidades, inicial, onMovido }) {
+function MoverCortesias({ abierto, onClose, items, localidades, inicial, onMovido, codigoEvento }) {
   const [idLocalidad, setIdLocalidad] = useState("");
   const [busqueda, setBusqueda] = useState("");
   const [sinNombre, setSinNombre] = useState(false);
@@ -43,7 +43,7 @@ function MoverCortesias({ abierto, onClose, items, localidades, inicial, onMovid
     setOcupado(aplicar ? "aplicando" : "revisando");
     setListo("");
     try {
-      const r = await moverCortesias(armarPedido({ idLocalidad, origenes: elegidas, destinoInicial: destino, aplicar }));
+      const r = await moverCortesias(armarPedido({ idLocalidad, origenes: elegidas, destinoInicial: destino, aplicar, codigoEvento }));
       setRevision(r);
       if (r && r.aplicado) {
         setListo(r.message || "Listo, las sillas se movieron.");

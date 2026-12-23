@@ -6,6 +6,9 @@ import { Host } from "utils/constantes";
 import { boleteriaAxios } from "utils/index";
 
 
+// Aprobar pagos y cambiar el metodo o el total: el servidor confirma al personal con su sesion
+const sesionPanel = () => clienteInfo() != null ? { 'Authorization': `Bearer ${getUsuario()}` } : {}
+
 export const registraPagos = async (parms) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : (getDatosUsuariosLocalStorag()?.id || 0)
@@ -21,7 +24,8 @@ export const registraPagos = async (parms) => {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraPagos", parmspro, {
             headers: {
                 'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                ...sesionPanel()
             }
             
         })
@@ -372,7 +376,8 @@ export const cambiarMetodo = async (parms) => {
         let { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/cambiandoMetodoPago", parmspro, {
             headers: {
                 'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                ...sesionPanel()
             }
         })
         return data

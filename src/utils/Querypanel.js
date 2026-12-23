@@ -158,6 +158,21 @@ export const GuardarEvento = async (parms) => {
     return data;
 }
 
+// Banner automatico del evento en el carrusel de la pagina (carrusel_informativo.codigo_evento)
+const URL_BANNER_EVENTO = "https://api.t-ickets.com/ms_login/evento_banner/"
+export const ObtenerBannerEvento = async (codigoEvento) => {
+    const { data } = await axios.get(URL_BANNER_EVENTO + encodeURIComponent(codigoEvento), { headers: getHeadersWithUserContext() })
+    return data
+}
+export const GuardarBannerEvento = async (codigoEvento, banner) => {
+    const { data } = await axios.put(URL_BANNER_EVENTO + encodeURIComponent(codigoEvento), banner, { headers: getHeadersWithUserContext() })
+    return data
+}
+export const QuitarBannerEvento = async (codigoEvento) => {
+    const { data } = await axios.delete(URL_BANNER_EVENTO + encodeURIComponent(codigoEvento), { headers: getHeadersWithUserContext() })
+    return data
+}
+
 export const GuardarEventoProximo = async (parms) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id

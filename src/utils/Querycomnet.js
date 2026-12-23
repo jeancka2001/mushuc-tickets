@@ -2,11 +2,12 @@ import { refType } from "@mui/utils";
 import axios from "axios";
 import { GetMetodo, GetValores, getVerTienda, LimpiarDescuentoVenta } from "./CarritoLocalStorang";
 import { Host, token } from "./constantes";
-import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag";
+import { clienteInfo, getDatosUsuariosLocalStorag, getUsuario } from "./DatosUsuarioLocalStorag";
 import { BuscarTransacion } from "./pagos/Queripagos";
 import { GeneraComprobante, logWithCallback } from "utilsstile.js/style";
 import { datosCompraMeta, metaInfoPago, metaOrdenRegistrada, vigilarPagoCompra } from "./metaPixel";
 import { ofrecerPush } from "./pushNotificaciones";
+import { enlaceBoletoMushuc } from "./BoletoDigital";
 /** reportar Pago */
 export const PagoRapido = async (transaccion, opciones = {}) => {
     let codigoEvento = sessionStorage.getItem('eventoid')
@@ -111,7 +112,10 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
             "subtotal": parseFloat(GetValores().subtotal),
             "comision_bancaria": parseFloat(GetValores().comision_bancaria),
             "description": GetValores().description,
-            "iva": GetValores().iva
+            "iva": GetValores().iva,
+            // Comision adicional del evento (ya sumada en total); el backend la guarda en registraCompra.comision_extra
+            "comision_extra": parseFloat(GetValores().comision_extra || 0),
+            "comision_extra_nombre": GetValores().comision_extra_nombre || ""
         },
         "random": randon,
         "codigo_boletos": [...tiktefisic],
@@ -146,6 +150,12 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         delete datos.descuento
     }
 
+    // Gratis ($0.00, localidades gratis): el backend revisa que todas lo sean y el maximo por persona; sin descuentos
+    if (metodo === "Gratis") {
+        datos.gratis = true
+        delete datos.descuento
+    }
+
     if (requiereAprobacionManual) {
         datos.estado = "Comprobar"
         datos.estado_pago = "Comprobar"
@@ -176,7 +186,9 @@ export const PagoRapido = async (transaccion, opciones = {}) => {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/registraCompra ", datos, {
             headers: {
                 'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                // Venta del panel: el servidor confirma al vendedor con su sesion (el id_operador solo no basta)
+                ...(clienteInfo() != null ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
             }
         }
         )
@@ -356,7 +368,9 @@ export const ValidarToken = async (parms) => {
             , {
                 headers: {
                     'Content-Type': 'application/json',
-                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+                    'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==',
+                    // Aprobar un pago: el servidor confirma al personal con su sesion
+                    ...(clienteInfo() != null ? { 'Authorization': `Bearer ${getUsuario()}` } : {})
                 }
             })
         return data
@@ -372,6 +386,8 @@ export const generaTiketspdf = async (parms) => {
                 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
             }
         })
+        // Mushuc: el enlace abre el boleto de Mushuc (/boleto/<datos>), no el de Tickets
+        if (data && data.link) data.link = enlaceBoletoMushuc(data.link)
         return data
     } catch (error) {
         return error

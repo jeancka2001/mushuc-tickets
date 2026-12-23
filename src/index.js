@@ -1,3 +1,7 @@
+// PRIMERO: todas las llamadas al backend llevan "x-plataforma: mushuc" (ver utils/plataformaHttp.js)
+import "utils/plataformaHttp";
+// Sin mensajes de depuracion en la consola de la pagina publicada (ver utils/consolaSilenciosa.js)
+import "utils/consolaSilenciosa";
 import React, { lazy, useEffect, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { BrowserRouter, Route, Routes, Navigate, useLocation } from "react-router-dom";
@@ -47,10 +51,12 @@ const AdminLayout = Loadable(lazy(() => import("layouts/Admin.js")))
 
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
 const SorteoPage = Loadable(lazy(() => import("views/Pages/SorteoPublico/index")))
+const EncuestaPage = Loadable(lazy(() => import("views/Pages/Encuesta/index")))
 const DevolucionPage = Loadable(lazy(() => import("views/Pages/Devolucion/index")))
 const DevolucionDocumentosPage = Loadable(lazy(() => import("views/Pages/Devolucion/Documentos")))
 const DevolucionComprobantePage = Loadable(lazy(() => import("views/Pages/Devolucion/Comprobante")))
 const AsignarAsientoPage = Loadable(lazy(() => import("views/Pages/AsignarAsiento/index")))
+const BoletoPage = Loadable(lazy(() => import("views/Pages/Boleto/index")))
 const root = ReactDOM.createRoot(document.getElementById("root"));
 // PERF: Handsontable (~700 KB) ya no se registra aca para toda la app; solo lo
 // usan las tablas del admin -> ver views/Forms/handsontableSetup.js
@@ -73,7 +79,7 @@ function RedirigirCodigoOInicio() {
 
 function ExternalRedirect(e) {
 
-  window.location.href = `https://api.whatsapp.com/send?phone=593999999999&text=${e.e}`;
+  window.location.href = `https://api.whatsapp.com/send?phone=593985636721&text=${e.e}`;
   return null; // No renderiza nada
 }
 function ElementoDicho() {
@@ -109,6 +115,9 @@ root.render(
           element={<Compras />}
         />
         <Route path="/asignar-asiento/:cedula/:token" element={<AsignarAsientoPage />} />
+        {/* Boleto digital (enlace "Ver Entrada" del correo de compra; los datos pueden traer "/", por eso el comodin) */}
+        <Route path="/boleto/*" element={<BoletoPage />} />
+        <Route path="/encuesta/:slug" element={<EncuestaPage />} />
         <Route path="/devolucion" element={<DevolucionPage />} />
         <Route path="/devolucion/documentos/:token" element={<DevolucionDocumentosPage />} />
         <Route path="/devolucion/comprobante/:token" element={<DevolucionComprobantePage />} />

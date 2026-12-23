@@ -1,0 +1,92 @@
+/* Cuadro de precios: el panel pone display:block a la ultima celda de las tablas dentro de .card (columna de acciones).
+   Aqui la ultima columna es el Total y debe seguir siendo una celda de la tabla. */
+.card .cuadro-precios .table tbody td:last-child,
+.card .cuadro-precios .table thead th:last-child,
+.cuadro-precios .table tbody td:last-child,
+.cuadro-precios .table thead th:last-child {
+  display: table-cell;
+}
+
+/* Tablas compactas y con color: barra con el titulo (color de la marca), encabezados con el color de cada concepto y
+   el Total resaltado (colores en linea desde cuadroPrecios.js). En pantallas anchas, dos tablas por fila.
+   Selectores largos a proposito: el panel tiene reglas globales de tablas (.wrapper .main-panel .table > thead > tr > th...) */
+.cuadro-precios .cuadro-precios__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+  gap: 1rem 1.25rem;
+}
+.cuadro-precios .cuadro-precios__localidad {
+  border: 1px solid #e4e7ec;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #fff;
+  align-self: start;
+}
+.cuadro-precios .cuadro-precios__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.15rem 0.75rem;
+  padding: 0.4rem 0.65rem;
+  color: #fff;
+}
+.cuadro-precios .cuadro-precios__barra .cuadro-precios__titulo {
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.01em;
+  color: #fff;
+}
+.cuadro-precios .cuadro-precios__barra .cuadro-precios__notas {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+.cuadro-precios .cuadro-precios__localidad .table.cuadro-precios__tabla > :not(caption) > * > * {
+  font-size: 0.78rem;
+  padding: 0.25rem 0.45rem;
+  border-bottom: 1px solid #eaecf0;
+}
+.cuadro-precios .cuadro-precios__localidad .table.cuadro-precios__tabla > tbody > tr:last-child > * {
+  border-bottom: 0;
+}
+.cuadro-precios .cuadro-precios__localidad .table.cuadro-precios__tabla > thead > tr > th {
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: normal;
+  vertical-align: bottom;
+  border-bottom: 0;
+}
+.cuadro-precios .cuadro-precios__localidad .table.cuadro-precios__tabla > thead > tr > th.cuadro-precios__etiqueta {
+  background-color: #f2f4f7;
+  color: #344054;
+  text-align: left;
+}
+.cuadro-precios .cuadro-precios__localidad .table.cuadro-precios__tabla > tbody > tr > td.cuadro-precios__etiqueta {
+  font-weight: 600;
+  color: #1d2939;
+}
+.cuadro-precios .cuadro-precios__localidad .table.cuadro-precios__tabla > tbody > tr > td.cuadro-precios__total {
+  font-size: 0.82rem;
+}
+.cuadro-precios .cuadro-precios__pct {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 400;
+  line-height: 1.1;
+  color: #667085;
+}
+.cuadro-precios .cuadro-precios__vistas .btn {
+  font-size: 0.78rem;
+}
+
+/* El panel deja transparentes los button[type=button]: el de Excel conserva su color */
+.cuadro-precios .cuadro-precios__acciones button.btn.btn-success {
+  background-color: #198754;
+  border: 1px solid #198754;
+  color: #fff;
+}
+.cuadro-precios .cuadro-precios__acciones button.btn.btn-success:hover:not(:disabled) {
+  background-color: #157347;
+  border-color: #146c43;
+}

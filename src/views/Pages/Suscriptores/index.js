@@ -186,7 +186,7 @@ const SuscritorViews = () => {
         page: value
 
       })
-      nuevoeventos(ini, 500, value)
+      nuevoeventos(0, 500, value)
       return
     }
     let principio = (parseInt(value) - 1) * 500

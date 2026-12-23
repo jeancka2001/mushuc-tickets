@@ -84,7 +84,6 @@ export function MarDecoracion() {
             <span className="mk-mar__capa mk-mar__capa--cerca" />
             <span className="mk-mar__olas" />
             <span className="mk-mar__olas mk-mar__olas--2" />
-            <div className="mk-mar__techo"><span className="mk-mar__sol" /></div>
         </div>
     )
 }
@@ -101,7 +100,7 @@ export function EncabezadoCartelera() {
 const PASOS = [
     ["Crea tu cuenta", "Regístrate con tu cédula y tu correo en pocos segundos."],
     ["Elige tu evento", "Escoge la localidad y, si aplica, tus asientos en el mapa."],
-    ["Paga seguro", "Con tarjeta, transferencia o en efectivo, según el evento."],
+    ["Paga seguro", "Con tarjeta de crédito o débito, transferencia, según el evento."],
     ["Recibe tu entrada", "Te llega al correo y la ves en Mi cuenta, lista para el ingreso."],
 ]
 
