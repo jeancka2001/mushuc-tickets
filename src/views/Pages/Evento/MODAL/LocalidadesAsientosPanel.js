@@ -3,6 +3,7 @@ import { Typography } from "@mui/material";
 import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { AplicarDiseno, CrearLocalidadEvento, GuardarOpcionCompra, LocalidadesDelEvento, RevisarDiseno } from "utils/LocalidadesEventoQuery";
+import { letraMesas, numerarSeguidas, siguienteMesaSeguida } from "utils/numeracionMesas";
 
 /* Evento -> "Localidades y asientos". Cambia los asientos de una localidad que ya esta a la venta sin crear otro
    evento ni perder ventas: cambiar de tipo (correlativo, filas, mesas), agregar filas/mesas/sillas o quitar
@@ -71,6 +72,8 @@ export const totalAsientos = (d) => (d.tipo === "correlativo" ? Number(d.cantida
 // ---------- Editor del diseno (correlativo / filas / mesas) ----------
 export function EditorDiseno({ diseno, setDiseno, existentes }) {
     const [agregar, setAgregar] = useState({ filas: 1, sillas: 10, mesas: 1, sillasMesa: 6 });
+    // Mesas nuevas: por fila (B1, B2...) o seguidas con una letra (A11, A12... despues de A10)
+    const [seguida, setSeguida] = useState({ activa: false, letra: "A" });
     const esNuevaFila = (fila) => !(existentes && existentes.has(`F|${String(fila).toUpperCase()}`));
     const esNuevaMesa = (mesa) => !(existentes && existentes.has(`M|${String(mesa).toUpperCase()}`));
     const cambiar = (fn) => setDiseno((d) => { const c = JSON.parse(JSON.stringify(d)); fn(c); return c; });
@@ -134,7 +137,8 @@ export function EditorDiseno({ diseno, setDiseno, existentes }) {
         let n = fila.mesas.reduce((mx, m) => Math.max(mx, numeroFinal(mostrarMesa(m.mesa))), 0);
         for (let i = 0; i < cantidad; i++) {
             let nombre;
-            do { nombre = `${fila.fila}${++n}`; } while (usadas.has(nombre.toUpperCase()));
+            if (seguida.activa) nombre = siguienteMesaSeguida([...usadas], seguida.letra);
+            else do { nombre = `${fila.fila}${++n}`; } while (usadas.has(nombre.toUpperCase()));
             usadas.add(nombre.toUpperCase());
             fila.mesas.push({ mesa: nombre, sillas });
         }
@@ -194,7 +198,27 @@ export function EditorDiseno({ diseno, setDiseno, existentes }) {
                 })}>
                 Agregar fila de mesas
             </button>
-            <small className="text-muted d-block mt-1">{todasLasMesas().length} mesas</small>
+            <div className="d-flex align-items-center gap-2 flex-wrap mt-2">
+                <label className="d-flex align-items-center gap-1 mb-0">
+                    <input type="checkbox" checked={seguida.activa} onChange={(e) => setSeguida((s) => ({ ...s, activa: e.target.checked }))} />
+                    Mesas nuevas con numeración seguida
+                </label>
+                {seguida.activa ? <>
+                    <span>letra</span>
+                    <input className="form-control form-control-sm" style={{ width: 70 }} maxLength={5} value={seguida.letra}
+                        onChange={(e) => setSeguida((s) => ({ ...s, letra: e.target.value.toUpperCase() }))} />
+                    <button type="button" className="btn btn-sm btn-outline-primary"
+                        disabled={!diseno.filas.some((f) => f.mesas.some((m) => esNuevaMesa(m.mesa)))}
+                        onClick={() => cambiar((d) => {
+                            d.filas = numerarSeguidas(d.filas, { letra: seguida.letra, clave: "mesas", renombrar: esNuevaMesa });
+                        })}>Renumerar las mesas nuevas</button>
+                </> : null}
+            </div>
+            <small className="text-muted d-block mt-1">
+                {todasLasMesas().length} mesas.
+                {seguida.activa ? ` Las mesas nuevas se llaman ${letraMesas(seguida.letra)}1, ${letraMesas(seguida.letra)}2… y siguen después de la más alta (fila A: ${letraMesas(seguida.letra)}1–${letraMesas(seguida.letra)}10, fila B: ${letraMesas(seguida.letra)}11–${letraMesas(seguida.letra)}20). La fila no cambia.` : ""}
+                {existentes && existentes.size ? " Las mesas que ya existen conservan su nombre." : ""}
+            </small>
         </div>
     );
 }

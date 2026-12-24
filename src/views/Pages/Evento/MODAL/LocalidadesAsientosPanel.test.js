@@ -113,3 +113,23 @@ test("opciones de compra: agrega una promocion 2x1 a una localidad de mesas", as
     await u.click(screen.getByRole("button", { name: "Agregar" }))
     await waitFor(() => expect(q.GuardarOpcionCompra).toHaveBeenCalledWith("EV1", 8, { nombre: "Promo 2x1", precio: 40, factor: 2, activo: true }))
 })
+
+test("mesas nuevas con numeracion seguida: la fila B sigue en A3, A4 y las que ya existen no cambian", async () => {
+    const { EditorDiseno } = require("./LocalidadesAsientosPanel")
+    let ultimo
+    function Envoltura() {
+        const [d, setD] = React.useState({ tipo: "mesa", factor: 1, filas: [{ fila: "A", mesas: [{ mesa: "A1", sillas: 2, ocupados: 1 }, { mesa: "A2", sillas: 2 }] }] })
+        ultimo = d
+        return <EditorDiseno diseno={d} setDiseno={setD} existentes={new Set(["F|A", "M|A1", "M|A2"])} />
+    }
+    const u = userEvent.setup()
+    render(<Envoltura />)
+    await u.click(screen.getByRole("checkbox", { name: /numeración seguida/ }))
+    const [mesas, sillas] = screen.getAllByRole("spinbutton").slice(-2)
+    await u.clear(mesas); await u.type(mesas, "2")
+    await u.clear(sillas); await u.type(sillas, "4")
+    await u.click(screen.getByRole("button", { name: "Agregar fila de mesas" }))
+    expect(ultimo.filas.map((f) => [f.fila, f.mesas.map((m) => m.mesa)])).toEqual([["A", ["A1", "A2"]], ["B", ["A3", "A4"]]])
+    expect(ultimo.filas[1].mesas[0].sillas).toBe(4)
+    expect(screen.getByText(/Las mesas que ya existen conservan su nombre/)).toBeInTheDocument()
+})

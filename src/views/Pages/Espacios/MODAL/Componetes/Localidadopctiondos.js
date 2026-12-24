@@ -14,6 +14,7 @@ import { object } from "prop-types";
 import { color } from "@mui/system";
 import { boleteriaAxios } from "utils/index";
 import { logWithCallback } from "utilsstile.js/style";
+import { NUMERACION_POR_FILA, NUMERACION_SEGUIDA, numerarSeguidas, resumenNumeracion } from "utils/numeracionMesas";
 
 const TabdosView = (props) => {
     const { datalocalidad, SetDataloca, localidanames } = props
@@ -46,6 +47,14 @@ const TabdosView = (props) => {
     // Sección/bloque opcional: permite agregar mesas que reutilizan nombres ya
     // usados (ej. "A1"..."A6") en otra sección, sin colisionar con las existentes.
     const [seccionMesa, setSeccionMesa] = useState('')
+    // Nombre de las mesas: por fila (A1..A10, B1..B10) o seguida con una letra (A1..A10, A11..A20)
+    const [numeracion, setNumeracion] = useState({ modo: NUMERACION_POR_FILA, letra: 'A', inicio: 1 })
+    const seguida = numeracion.modo === NUMERACION_SEGUIDA
+    const conNumeracion = (filas) => (seguida ? numerarSeguidas(filas, { ...numeracion, clave: 'Mesas' }) : filas)
+    // Renombra las mesas ya creadas (y sus sillas) con la numeracion seguida
+    function aplicarNumeracion() {
+        SetFilaLocalidad(numerarSeguidas(FilasLocalidad, { ...numeracion, clave: 'Mesas' }))
+    }
     const [localidaname, setLocalidad] = useState({
         nombre: '',
         description: '',
@@ -88,6 +97,7 @@ const TabdosView = (props) => {
                 // se conserva el comportamiento original de reemplazo.
                 ListadeMesas[i].Mesas = slugActual ? [...(ListadeMesas[i].Mesas || []), ...sillas] : [...sillas]
             }
+            ListadeMesas = conNumeracion(ListadeMesas)
             SetFilaLocalidad([])
             setTimeout(function () {
                 SetFilaLocalidad(ListadeMesas)
@@ -107,6 +117,7 @@ const TabdosView = (props) => {
                 sillas.push({ mesa: buildMesaNombre(letra + "" + valor, slugActual), sillas: repeticiones, asientos: [] });
             }
             ListadeMesas[index].Mesas = slugActual ? [...(ListadeMesas[index].Mesas || []), ...sillas] : [...sillas]
+            ListadeMesas = conNumeracion(ListadeMesas)
             setTimeout(function () {
                 SetFilaLocalidad(ListadeMesas)
                 setSingleSelect({ value: "", label: "", })
@@ -512,6 +523,44 @@ const TabdosView = (props) => {
                                                     (ej. "A1") en otra sección. Déjalo vacío para el comportamiento
                                                     normal.
                                                 </small>
+                                            </div>
+                                            <div className="col-12 mt-3">
+                                                <label className="form-label"><b>Nombre de las mesas</b></label>
+                                                <Form.Select value={numeracion.modo}
+                                                    onChange={(e) => setNumeracion({ ...numeracion, modo: e.target.value })}>
+                                                    <option value={NUMERACION_POR_FILA}>Por fila: A1, A2… / B1, B2… (cada fila con su letra)</option>
+                                                    <option value={NUMERACION_SEGUIDA}>Seguida: A1…A10, A11…A20 (una letra, el número sigue)</option>
+                                                </Form.Select>
+                                                {seguida ?
+                                                    <div className="row mt-2">
+                                                        <div className="col-6 col-md-4">
+                                                            <label className="form-label">Letra</label>
+                                                            <Form.Control type="text" maxLength={5} value={numeracion.letra}
+                                                                onChange={(e) => setNumeracion({ ...numeracion, letra: e.target.value.toUpperCase() })} />
+                                                        </div>
+                                                        <div className="col-6 col-md-4">
+                                                            <label className="form-label">Primera mesa</label>
+                                                            <Form.Control type="number" min={1} value={numeracion.inicio}
+                                                                onChange={(e) => setNumeracion({ ...numeracion, inicio: e.target.value })} />
+                                                        </div>
+                                                        <div className="col-12 col-md-4">
+                                                            <label className="form-label" style={{ color: 'white' }}><b>.</b></label><br />
+                                                            <button type="button" className="btn btn-outline-primary btn-sm"
+                                                                disabled={!FilasLocalidad.some((f) => (f.Mesas || []).length)}
+                                                                onClick={aplicarNumeracion}>Aplicar a las mesas creadas</button>
+                                                        </div>
+                                                    </div> : ''}
+                                                <small className="text-muted d-block">
+                                                    {seguida
+                                                        ? 'Las filas siguen siendo A, B, C…; solo cambia el nombre de la mesa. Las sillas toman el nombre de su mesa (A11-s-1…).'
+                                                        : 'Cada fila empieza otra vez en 1 con su propia letra.'}
+                                                    {FilasLocalidad.some((f) => (f.Mesas || []).length) ? <><br />Así quedan: {resumenNumeracion(FilasLocalidad)}</> : ''}
+                                                </small>
+                                                {seguida && localidaname.id !== "" ?
+                                                    <small className="text-danger d-block">
+                                                        Esta localidad ya existe: si cambias aquí el nombre de las mesas, cambia el diseño guardado
+                                                        pero no los asientos que ya tiene. Úsalo al crear la localidad.
+                                                    </small> : ''}
                                             </div>
                                         </div>
                                     </Accordion.Body>
