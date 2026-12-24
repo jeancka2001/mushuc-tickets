@@ -28,3 +28,12 @@ export const GuardarOpcionCompra = (codigoEvento, id_localidades, datosOpcion) =
     datos(axios.post(`${BASE}/modalidad`, { codigoEvento, id_localidades, ...datosOpcion }, { headers: headers() }))
 export const CrearLocalidadEvento = (codigoEvento, datosLocalidad) =>
     datos(axios.post(`${BASE}/nueva`, { codigoEvento, ...datosLocalidad }, { headers: headers() }))
+
+// Ventas y asientos de una localidad: compras con sus asientos, renumerar mesas y cambiar los asientos de una compra.
+// El boleto conserva su QR; al aplicar, el backend reenvia el correo de las compras pagadas con los asientos nuevos.
+export const VentasDeLocalidad = (codigoEvento, id_localidades) =>
+    datos(axios.get(`${BASE}/ventas`, { headers: headers(), params: { codigoEvento, id_localidades } }))
+export const RenumerarMesas = (codigoEvento, id_localidades, { letra, inicio }, aplicar) =>
+    datos(axios.post(`${BASE}/ventas/renumerar`, { codigoEvento, id_localidades, letra, inicio: Number(inicio) || 1, aplicar: !!aplicar }, { headers: headers() }))
+export const AsignarAsientosCompra = (codigoEvento, id_localidades, id_registraCompra, asientos) =>
+    datos(axios.post(`${BASE}/ventas/asignar`, { codigoEvento, id_localidades, id_registraCompra, asientos }, { headers: headers() }))

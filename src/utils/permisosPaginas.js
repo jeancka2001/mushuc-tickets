@@ -26,6 +26,8 @@ export const PAGINAS = [
     { clave: "eventos", nombre: "Eventos", seccion: "Gestión de eventos", rutas: ["/Evento", "/Evento/:id"] },
     // Sin ruta propia: es la pestaña "Localidades y asientos" dentro de cada evento (el usuario ademas debe tener el evento asignado)
     { clave: "evento_localidades", nombre: "Eventos: pestaña Localidades y asientos (agregar/quitar asientos)", seccion: "Gestión de eventos", rutas: [] },
+    // Dentro de Localidades y asientos: renumerar mesas y cambiar los asientos de una compra (reenvia el correo). Tambien vendedores
+    { clave: "evento_ventas_asientos", nombre: "Eventos: Ventas y asientos de la localidad (cambiar asientos de una compra, renumerar mesas)", seccion: "Gestión de eventos", rutas: [] },
     { clave: "suscriptores", nombre: "Suscriptores", seccion: "Clientes", rutas: ["/suscritor"] },
     { clave: "vender", nombre: "Vender tickets", seccion: "Ventas", rutas: ["/Vender-Tickets", "/Vender-Tickets/vender/:id"] },
     { clave: "aprobar", nombre: "Ventas por aprobar", seccion: "Ventas", rutas: ["/Aprobar-Ventas", "/Aprobar/:id"] },
@@ -57,7 +59,7 @@ const CLAVE_POR_RUTA = new Map(PAGINAS.flatMap((p) => p.rutas.map((r) => [r, p.c
 export const claveDeRuta = (path) => CLAVE_POR_RUTA.get(path) || null
 
 // Roles por defecto de las paginas que se revisan dentro de su propio componente (igual que el backend)
-const PREDETERMINADAS = { tickets: ["admin"], sorteo: ["admin"], devoluciones: ["admin"], soporte: ["admin", "super_admin"], chats: ["admin", "super_admin"], correos: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"], push: ["admin"], decoracion: ["admin"], encuestas: ["admin"] }
+const PREDETERMINADAS = { tickets: ["admin"], evento_ventas_asientos: ["admin", "super_admin", "vendedores"], sorteo: ["admin"], devoluciones: ["admin"], soporte: ["admin", "super_admin"], chats: ["admin", "super_admin"], correos: ["admin"], permisos: ["admin"], casa593: ["admin", "super_admin"], meta_pixel: ["admin"], push: ["admin"], decoracion: ["admin"], encuestas: ["admin"] }
 
 const norm = (p) => String(p || "").trim().toLowerCase()
 // permiso: [""] -> seccion desactivada a proposito (no se muestra a nadie)

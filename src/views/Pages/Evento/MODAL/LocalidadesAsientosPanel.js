@@ -4,6 +4,8 @@ import { useDispatch } from "react-redux";
 import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { AplicarDiseno, CrearLocalidadEvento, GuardarOpcionCompra, LocalidadesDelEvento, RevisarDiseno } from "utils/LocalidadesEventoQuery";
 import { letraMesas, numerarSeguidas, siguienteMesaSeguida } from "utils/numeracionMesas";
+import { puedoVer } from "utils/permisosPaginas";
+import VentasLocalidadPanel from "./VentasLocalidadPanel";
 
 /* Evento -> "Localidades y asientos". Cambia los asientos de una localidad que ya esta a la venta sin crear otro
    evento ni perder ventas: cambiar de tipo (correlativo, filas, mesas), agregar filas/mesas/sillas o quitar
@@ -333,6 +335,9 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
     const setDiseno = (fn) => { setRevision(null); setEditando((e) => ({ ...e, diseno: typeof fn === "function" ? fn(e.diseno) : fn })); };
     const editar = (loc) => { setRevision(null); setEditando({ loc, diseno: disenoInicial(loc.tipo, loc.diseno) }); };
     const verOpciones = (loc) => { setRevision(null); setEditando({ opciones: true, loc }); };
+    const verVentas = (loc) => { setRevision(null); setEditando({ ventas: true, loc }); };
+    // Quien solo tiene "Ventas y asientos" (vendedores, organizadores) no ve los botones de editar la localidad
+    const soloVentas = !puedoVer("evento_localidades") && !puedoVer("tickets") && puedoVer("evento_ventas_asientos");
     const nueva = () => { setRevision(null); setEditando({ nueva: true, nombre: "", descripcion: "", precio: "", comision: "1", diseno: disenoInicial("correlativo", null) }); };
     const cambiarTipo = (tipo) => setDiseno(disenoInicial(tipo, editando.loc ? editando.loc.diseno : null));
 
@@ -353,7 +358,10 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
         setOcupado(true);
         try {
             const r = await AplicarDiseno(codigoEvento, editando.loc.id_localidades, limpiarDiseno(editando.diseno));
-            if (r?.success) { toast(r.aplicado ? "Localidad actualizada" : "No había cambios"); setEditando(null); setRevision(null); cargar(); }
+            if (r?.success) {
+                toast(r.aplicado ? `Localidad actualizada${r.reenviados ? `: ${r.reenviados} compra(s) reciben otra vez sus boletos con los asientos nuevos` : ""}` : "No había cambios");
+                setEditando(null); setRevision(null); cargar();
+            }
             else { setRevision(r?.conflictos ? r : null); toast(r?.message || "No se pudo aplicar", false); }
         } catch (_e) { toast("No se pudo aplicar", false); } finally { setOcupado(false); }
     };
@@ -383,7 +391,9 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
             <Typography variant="body2" className="text-muted mb-3">
                 Cambia una localidad sin crear otro evento: pasarla de correlativo a filas o mesas (o al revés), agregar filas, mesas o
                 sillas, o quitar asientos libres. Los asientos vendidos, reservados o impresos nunca se borran: al cambiar de tipo se
-                reubican en orden en los primeros asientos y conservan su compra y su QR. Siempre verás el resumen antes de aplicar.
+                pasan a los primeros asientos (los de una misma compra juntos en la misma mesa o fila), conservan su compra y su QR,
+                y sus boletos se reenvían al correo con el asiento nuevo. Siempre verás el resumen antes de aplicar.
+                En «Ventas y asientos» puedes cambiar los asientos de cada compra o numerar las mesas seguidas.
             </Typography>
             {error ? <div className="alert alert-warning py-2">{error}</div> : null}
 
@@ -400,10 +410,13 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                                         <td className="text-end">{l.asientos}</td>
                                         <td className="text-end">{l.ocupados}</td>
                                         <td className="text-end text-nowrap">
-                                            <button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>Editar asientos</button>
-                                            <button className="btn btn-sm btn-outline-secondary ms-1" onClick={() => verOpciones(l)}>
-                                                Opciones de compra{(l.modalidades || []).filter((m) => m.activo).length ? ` (${(l.modalidades || []).filter((m) => m.activo).length})` : ""}
-                                            </button>
+                                            {!soloVentas ? <>
+                                                <button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>Editar asientos</button>
+                                                <button className="btn btn-sm btn-outline-secondary ms-1" onClick={() => verOpciones(l)}>
+                                                    Opciones de compra{(l.modalidades || []).filter((m) => m.activo).length ? ` (${(l.modalidades || []).filter((m) => m.activo).length})` : ""}
+                                                </button>
+                                            </> : null}
+                                            <button className="btn btn-sm btn-outline-success ms-1" onClick={() => verVentas(l)}>Ventas y asientos</button>
                                         </td>
                                     </tr>
                                 ))}
@@ -411,8 +424,10 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                             </tbody>
                         </table>
                     </div>
-                    <button className="btn btn-sm btn-success" onClick={nueva} disabled={!lista.length}>Nueva localidad</button>
+                    {!soloVentas ? <button className="btn btn-sm btn-success" onClick={nueva} disabled={!lista.length}>Nueva localidad</button> : null}
                 </>
+            ) : editando.ventas ? (
+                <VentasLocalidadPanel codigoEvento={codigoEvento} loc={editando.loc} toast={toast} onVolver={() => { setEditando(null); cargar(); }} />
             ) : editando.opciones ? (
                 <div className="border rounded p-3">
                     <div className="d-flex align-items-center mb-2 gap-2">
@@ -456,7 +471,7 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                             {FACTORES.map((f) => <option key={f.valor} value={f.valor}>{f.texto}</option>)}
                         </select>
                         {editando.loc && editando.diseno.tipo !== editando.loc.tipo ? (
-                            <small className="text-warning">Cambio de tipo: los {editando.loc.ocupados} vendidos/reservados se reubican en los primeros asientos.</small>
+                            <small className="text-warning">Cambio de tipo: los {editando.loc.ocupados} vendidos/reservados se reubican en los primeros asientos (los de una misma compra juntos) y las compras pagadas reciben otra vez sus boletos al correo, con el mismo QR.</small>
                         ) : null}
                     </div>
                     {Number(editando.diseno.factor) > 1 ? (
