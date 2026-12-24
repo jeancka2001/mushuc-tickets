@@ -185,7 +185,7 @@ export default function VentasLocalidadPanel({ codigoEvento, loc, onVolver, toas
                                     onChange={(e) => { setRevision(null); setNumeracion((n) => ({ ...n, inicio: e.target.value })); }} />
                                 <button type="button" className="btn btn-sm btn-outline-primary" disabled={guardando} onClick={revisarNumeracion}>Revisar</button>
                                 {revision ? (
-                                    <button type="button" className="btn btn-sm btn-primary" disabled={guardando || !revision.renombradas} onClick={aplicarNumeracion}>
+                                    <button type="button" className="btn btn-sm btn-primary" disabled={guardando || !(revision.renombradas || revision.desactualizados)} onClick={aplicarNumeracion}>
                                         Aplicar y reenviar boletos
                                     </button>
                                 ) : null}
@@ -193,8 +193,10 @@ export default function VentasLocalidadPanel({ codigoEvento, loc, onVolver, toas
                             {revision ? (
                                 <div className="mt-2 small">
                                     {revision.renombradas
-                                        ? <>Cambian {revision.renombradas} de {revision.mesas} mesas ({revision.asientos} asientos); {revision.compras} compra(s) tienen boletos en ellas y se les reenvían.</>
-                                        : <>Las mesas ya tienen esos nombres: no hay nada que cambiar.</>}
+                                        ? <>Cambian {revision.renombradas} de {revision.mesas} mesas ({revision.asientos} asientos). </>
+                                        : <>Las mesas ya tienen esos nombres. </>}
+                                    {revision.desactualizados ? <>{revision.desactualizados} boleto(s) vendidos dicen otro asiento que el suyo: se corrigen. </> : null}
+                                    {revision.compras ? <>{revision.compras} compra(s) reciben otra vez sus boletos.</> : (!revision.renombradas ? <>No hay nada que cambiar.</> : null)}
                                     <div className="text-muted mt-1">
                                         {revision.nombres.filter((x) => x.de !== x.a).slice(0, 40).map((x) => `${mostrarMesa(x.de)} → ${mostrarMesa(x.a)}`).join(" · ")}
                                         {revision.renombradas > 40 ? " …" : ""}
