@@ -1,3 +1,4 @@
+import { fechaPorConfirmar } from "utils/fechaEvento";
 import { useEffect, useState } from "react";
 import { Modal, Alert, Form } from "react-bootstrap"
 import { ListarLocalidad, } from "utils/LocalidadesQuery/index.js";
@@ -57,6 +58,8 @@ const Modalupdate = (props) => {
     // Boton del evento PROXIMO en la pagina publica (enlace, texto, color). Vacio = "Próximamente" gris sin enlace.
     const esProximo = evento?.estado === "PROXIMO"
     const [botonProximo, setBotonProximo] = useState({ link: "", texto: "", color: "#0d6efd", usarColor: false })
+    // Fecha por confirmar (aparte de neweventos: ahi se exige que todo tenga valor)
+    const [porConfirmar, setPorConfirmar] = useState(false)
     const linkProximoInvalido = botonProximo.link.trim() !== "" && !/^https?:\/\/\S+$/i.test(botonProximo.link.trim())
     // Banner automatico del carrusel de la pagina: se guarda aparte con su propio boton (no depende de "Actualizar")
     const [banner, setBanner] = useState(BANNER_VACIO)
@@ -219,6 +222,7 @@ const Modalupdate = (props) => {
         info.mapaConcierto = neweventos.mapaConcierto || ""
         // Vacia = quitar la direccion exacta y volver a mostrar el lugar
         info.direccion_exacta = limpiarDireccion(neweventos.direccion_exacta)
+        info.fecha_por_confirmar = porConfirmar
         if (esProximo) {
             if (linkProximoInvalido) {
                 usedispatch(setToastes({ show: true, message: 'El enlace del botón debe empezar con http:// o https://', color: 'bg-warning', estado: 'Enlace no válido' }))
@@ -347,6 +351,7 @@ const Modalupdate = (props) => {
                 tarjeta: "",
                 direccion_exacta: evento.direccion_exacta ? evento.direccion_exacta : ""
             })
+        setPorConfirmar(fechaPorConfirmar(evento))
             
         // [DIAG LOCALIDADES] La lista de localidades de este modal NO se consulta aca: llega
         // ya masticada en la prop 'evento.LocalodadPrecios', que el padre (Evetoespecifico.js)
@@ -410,6 +415,15 @@ const Modalupdate = (props) => {
                                         <input className="form-control" id="fechaConcierto" name="fechaConcierto"
                                             value={neweventos.fechaConcierto} type="date"
                                             onChange={(e) => handelchangeComposeventos(e.target)} placeholder="Fecha del evento" />
+                                    </div>
+                                    <div className="form-check mb-3">
+                                        <input className="form-check-input" type="checkbox" id="fechaPorConfirmarEditar"
+                                            checked={porConfirmar} onChange={(e) => setPorConfirmar(e.target.checked)} />
+                                        <label className="form-check-label small" htmlFor="fechaPorConfirmarEditar">
+                                            <b>Fecha por confirmar.</b> El evento se vende normal, pero en la página, las apps, los boletos y los correos
+                                            sale "Fecha por confirmar" en vez de la fecha y la hora, y no se da por terminado. La fecha y la hora de aquí
+                                            quedan solo como referencia interna.
+                                        </label>
                                     </div>
                                 </div>
                                 <div className="col-12 col-md-6">

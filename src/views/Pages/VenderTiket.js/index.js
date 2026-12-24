@@ -1,3 +1,4 @@
+import { fechaPorConfirmar, textoFechaEvento } from "utils/fechaEvento";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
 import { useEffect, useState, useRef } from "react";
 import { Row, Card, Col, } from "react-bootstrap";
@@ -148,7 +149,7 @@ export default function StoreTickesViews() {
             const filtro = combined.filter((e) => {
                 const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
                 const fechaActual = new Date();
-                return isAfter(fechaConcierto, fechaActual);
+                return fechaPorConfirmar(e) || isAfter(fechaConcierto, fechaActual);
             })
             setEvento(filtro.sort(sorter))
             const susct = await GetSuscritores()
@@ -654,9 +655,9 @@ export default function StoreTickesViews() {
                                                             <h1 style={{ fontSize: '1.6em' }}><span id="artista" className="fw-bold">{e.nombreConcierto}</span> </h1>
                                                             <div className="col-12 border border-bottom my-3"></div>
 
-                                                            <p style={{ fontSize: '1.2em' }}><b>Fecha:</b><span id="fechaEvento">{e.fechaConcierto}</span></p>
+                                                            <p style={{ fontSize: '1.2em' }}><b>Fecha:</b><span id="fechaEvento">{textoFechaEvento(e)}</span></p>
                                                             <p style={{ fontSize: '1.2em' }}><b>Lugar:</b><span id="lugarEvento"> {e.lugarConcierto} </span></p>
-                                                            <p style={{ fontSize: '1.2em' }}><b>Hora:</b><span id="horaEvento"> {e.horaConcierto}  </span></p>
+                                                            {!fechaPorConfirmar(e) && <p style={{ fontSize: '1.2em' }}><b>Hora:</b><span id="horaEvento"> {e.horaConcierto}  </span></p>}
                                                             {e.codigoEvento == "6E1FO4" || e.codigoEvento == "ZKZX3U" ? <p className="btn btn-primary float-center" onClick={() => registraParticipante(e.codigoEvento, e.nombreConcierto)} >Participa </p> :
                                                                 <p className="btn btn-primary float-center" onClick={() => venderevento(e)} > Vender entrada</p>
                                                             }
@@ -701,9 +702,9 @@ export default function StoreTickesViews() {
                                                 <h1 style={{ fontSize: '1.6em' }}><span id="artista" className="fw-bold">{e.nombreConcierto}</span> </h1>
                                                 <div className="col-12 border border-bottom my-3"></div>
 
-                                                <p style={{ fontSize: '1.2em' }}><b>Fecha:</b><span id="fechaEvento">{e.fechaConcierto}</span></p>
+                                                <p style={{ fontSize: '1.2em' }}><b>Fecha:</b><span id="fechaEvento">{textoFechaEvento(e)}</span></p>
                                                 <p style={{ fontSize: '1.2em' }}><b>Lugar:</b><span id="lugarEvento"> {e.lugarConcierto + " " + e.lugarConcierto} </span></p>
-                                                <p style={{ fontSize: '1.2em' }}><b>Hora:</b><span id="horaEvento"> {e.horaConcierto}  </span></p>
+                                                {!fechaPorConfirmar(e) && <p style={{ fontSize: '1.2em' }}><b>Hora:</b><span id="horaEvento"> {e.horaConcierto}  </span></p>}
                                                 {/* onClick={() => registraParticipante(e.codigoEvento, e.nombreConcierto)} */}
                                                 {e.codigoEvento == "6E1FO4" || e.codigoEvento == "ZKZX3U" ? <p className="btn btn-primary pb-2 float-center"  >Participa </p> :
                                                     <p className="btn btn-primary pb-2 float-center" onClick={() => venderevento(e)} > Vender entrada</p>

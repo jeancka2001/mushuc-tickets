@@ -1,3 +1,4 @@
+import { eventoVigente, horaEvento, textoFechaEvento } from "utils/fechaEvento";
 import { Box, Typography, Chip } from '@mui/material';
 import { Badge } from 'react-bootstrap';
 import moment from "moment";
@@ -140,7 +141,8 @@ export const Columnevento = [
   {
     accessorKey: 'fechaConcierto',
     header: 'Fecha',
-    size: 50
+    size: 50,
+    Cell: ({ cell }) => textoFechaEvento(cell.row.original),
   },
   {
     accessorKey: 'nombreConcierto',
@@ -150,9 +152,9 @@ export const Columnevento = [
     accessorKey: 'estado',
     header: 'Estado',
     Cell: ({ cell, column }) => (
-      <Badge bg={new Date(cell.row.original.fechaConcierto + " 23:59:59") > new Date() ? color[cell.getValue()] : color["EXPIRO"]}  >
+      <Badge bg={eventoVigente(cell.row.original) ? color[cell.getValue()] : color["EXPIRO"]}  >
 
-        {new Date(cell.row.original.fechaConcierto + " 23:59:59") > new Date() ? cell.getValue() : "FINALIZO"}</Badge>
+        {eventoVigente(cell.row.original) ? cell.getValue() : "FINALIZO"}</Badge>
     ),
   },
   {
@@ -162,6 +164,7 @@ export const Columnevento = [
    {
     accessorKey: 'horaConcierto',
     header: 'Hora',
+    Cell: ({ cell }) => horaEvento(cell.row.original),
     size: 50
   }
 ]

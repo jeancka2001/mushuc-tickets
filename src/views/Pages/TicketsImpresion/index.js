@@ -1,3 +1,4 @@
+import { eventoVigente, horaEvento, textoFechaEvento } from "utils/fechaEvento";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -13,7 +14,7 @@ import { ListarDisenosBoleto } from "utils/DisenoBoletoQuery";
 
 // Admin > Tickets: eventos con el diseno de su boleto impreso. Desde aqui se entra al editor.
 const ESTADOS = ["ACTIVO", "PROCESO", "PROXIMO", "CANCELADO", "FINALIZADO"];
-const finalizado = (ev) => !(new Date(`${ev?.fechaConcierto || ""} 23:59:59`) > new Date())
+const finalizado = (ev) => !eventoVigente(ev)
 
 const formatearFecha = (valor) => {
     const fecha = valor ? new Date(valor) : null
@@ -110,7 +111,7 @@ export default function TicketsImpresionView() {
                                                 </Box>
                                             </Box>
                                         </TableCell>
-                                        <TableCell>{ev.fechaConcierto} {ev.horaConcierto ? String(ev.horaConcierto).slice(0, 5) : ""}</TableCell>
+                                        <TableCell>{textoFechaEvento(ev)} {horaEvento(ev) ? String(horaEvento(ev)).slice(0, 5) : ""}</TableCell>
                                         <TableCell>{[ev.lugarConcierto, ev.cuidadConcert].filter(Boolean).join(", ")}</TableCell>
                                         <TableCell>
                                             <Chip size="small" variant="outlined" label={finalizado(ev) ? "FINALIZÓ" : ev.estado} color={finalizado(ev) ? "default" : "primary"} />

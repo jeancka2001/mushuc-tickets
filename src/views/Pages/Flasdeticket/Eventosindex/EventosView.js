@@ -1,3 +1,4 @@
+import { fechaPorConfirmar, textoFechaEvento } from "utils/fechaEvento";
 import React from 'react';
 import LugarEvento from 'views/Components/DireccionEvento';
 
@@ -46,8 +47,8 @@ const EventoView = React.memo(({ e, abrir, Dias }) => {
                         {/* INFORMACIÓN DETALLADA DEL EVENTO */}
                         <h1><span id="artista">{e.nombreConcierto}</span></h1>
                         <h4><span id="tour">{e.descripcionConcierto}</span></h4>
-                        <p><b>Fecha:</b> {Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto}</p>
-                        <p><b>Hora:</b> {e.horaConcierto}</p>
+                        <p><b>Fecha:</b> {textoFechaEvento(e, (x) => `${Dias[new Date(x.fechaConcierto).getDay()]} ${x.fechaConcierto}`)}</p>
+                        {!fechaPorConfirmar(e) && <p><b>Hora:</b> {e.horaConcierto}</p>}
                         <p><b>Lugar:</b> <LugarEvento evento={e} /></p>
                         <button className="btn btn-primary" onClick={() => abrir(e)}>Comprar Entrada</button>
                     </div>

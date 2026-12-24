@@ -1,3 +1,4 @@
+import { TEXTO_FECHA_POR_CONFIRMAR, fechaPorConfirmar } from "utils/fechaEvento";
 import React, { useEffect, useMemo, useRef, useState } from "react"
 import { useParams, useNavigate } from "react-router-dom"
 import { ObtenerEventoPorCodigo } from "utils/EventosQuery/index.js"
@@ -2655,9 +2656,9 @@ console.log("descargando", id);
                                                                 <h1 style={{ fontSize: '1.4em' }}><span id="artista" className="fw-bold">{evento.nombreConcierto}</span></h1>
                                                                 <h4 style={{ fontSize: '1.4em' }}><span id="tour">{evento.descripcionConcierto}</span></h4>
                                                                 <div className="col-12 border border-bottom my-3"></div>
-                                                                <p style={{ fontSize: '1.2em' }}><b>Fecha:</b> <span id="fechaEvento">{evento.fechaConcierto + ' ' + evento.fechaConcierto}</span></p>
+                                                                <p style={{ fontSize: '1.2em' }}><b>Fecha:</b> <span id="fechaEvento">{fechaPorConfirmar(evento) ? `${TEXTO_FECHA_POR_CONFIRMAR} (referencia: ${evento.fechaConcierto})` : evento.fechaConcierto + ' ' + evento.fechaConcierto}</span></p>
                                                                 <p style={{ fontSize: '1.2em' }}><b>Lugar:</b> <span id="lugarEvento">{evento.lugarConcierto}</span></p>
-                                                                <p style={{ fontSize: '1.2em' }}><b>Hora:</b> <span>{evento.horaConcierto}</span></p>
+                                                                <p style={{ fontSize: '1.2em' }}><b>Hora:</b> <span>{fechaPorConfirmar(evento) ? "Por confirmar" : evento.horaConcierto}</span></p>
                                                                 <div>
                                                                     <button className="btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => (useradmin.perfil === 'suscriptores') ? "" : setShow(true)}>Editar</button>
                                                                 </div>
@@ -2673,9 +2674,9 @@ console.log("descargando", id);
                                                             <h1 style={{ fontSize: '1.4em' }}><span id="artista" className="fw-bold">{evento.nombreConcierto}</span></h1>
                                                             <h4 style={{ fontSize: '1.4em' }}><span id="tour">{evento.descripcionConcierto}</span></h4>
                                                             <div className="col-12 border border-bottom my-3"></div>
-                                                            <p style={{ fontSize: '1.2em' }}><b>Fecha:</b> <span id="fechaEvento">{evento.fechaConcierto + ' ' + evento.fechaConcierto}</span></p>
+                                                            <p style={{ fontSize: '1.2em' }}><b>Fecha:</b> <span id="fechaEvento">{fechaPorConfirmar(evento) ? `${TEXTO_FECHA_POR_CONFIRMAR} (referencia: ${evento.fechaConcierto})` : evento.fechaConcierto + ' ' + evento.fechaConcierto}</span></p>
                                                             <p style={{ fontSize: '1.2em' }}><b>Lugar:</b> <span id="lugarEvento">{evento.lugarConcierto}</span></p>
-                                                            <p style={{ fontSize: '1.2em' }}><b>Hora:</b> <span>{evento.horaConcierto}</span></p>
+                                                            <p style={{ fontSize: '1.2em' }}><b>Hora:</b> <span>{fechaPorConfirmar(evento) ? "Por confirmar" : evento.horaConcierto}</span></p>
                                                             <div></div>
                                                             <button className="btn btn-primary fw-bold px-3 py-2 rounded-6" onClick={() => (useradmin.perfil === 'suscriptores') ? "" : setShow(true)}>Editar</button>
                                                         </div>

@@ -1,3 +1,4 @@
+import { horaEvento, textoFechaEvento } from "utils/fechaEvento";
 import { useCallback, useEffect, useState } from "react"
 import { ListarMisCompras, dinero, mensajeCompras } from "utils/ComprasClienteQuery"
 import { EventosAsistente } from "utils/AsistenteQuery"
@@ -90,7 +91,7 @@ export default function AsistenteChat({ sesion, pantalla, setPantalla, onAsesor,
                                 {e.imagenConcierto ? <img src={e.imagenConcierto} alt="" loading="lazy" /> : null}
                                 <span className="tkc-evento-info">
                                     <strong>{e.nombreConcierto}</strong>
-                                    <span>{[fechaCorta(e.fechaConcierto), e.horaConcierto].filter(Boolean).join(" · ")}</span>
+                                    <span>{[textoFechaEvento(e, (x) => fechaCorta(x.fechaConcierto)), horaEvento(e)].filter(Boolean).join(" · ")}</span>
                                     <span>{e.lugarConcierto}</span>
                                 </span>
                                 {FLECHA}

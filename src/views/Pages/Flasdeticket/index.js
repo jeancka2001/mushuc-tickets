@@ -1,3 +1,4 @@
+import { fechaPorConfirmar, textoFechaEvento } from "utils/fechaEvento";
 import { MARCA, linkWhatsapp } from "marca";
 import { filtrarLocalidadesPorCanal } from "utils/VentaPersonalQuery";
 import { carruselConEventos, imagenMovil } from "./carruselEventos";
@@ -771,7 +772,7 @@ const IndexFlas = () => {
         const filtro = datos != null ? datos.filter((e) => {
           const fechaConcierto = parse(e.fechaConcierto + " 23:59:59", 'yyyy-MM-dd HH:mm:ss', new Date());
           const fechaActual = new Date();
-          return isAfter(fechaConcierto, fechaActual);
+          return fechaPorConfirmar(e) || isAfter(fechaConcierto, fechaActual);
         }) : []
         setfunc(true)
         setEventos(filtro)
@@ -1346,9 +1347,9 @@ const IndexFlas = () => {
                                     <h4 style={{ fontSize: '1.4em', }}><span id="tour">{e.descripcionConcierto} </span></h4>
                                     <div className="col-12 border border-bottom my-3"></div>
                                     <div style={{ alignItems: 'stretch', lineHeight: '0', }} >
-                                      <p style={{ fontSize: '1.0em' }}>  <i className="bi bi-calendar-week-fill"></i>   <b>  Fecha:<span id="fechaEvento">{Dias[new Date(e.fechaConcierto).getDay()]}  {e.fechaConcierto} </span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}>  <i className="bi bi-calendar-week-fill"></i>   <b>  Fecha:<span id="fechaEvento">{textoFechaEvento(e, (x) => `${Dias[new Date(x.fechaConcierto).getDay()]} ${x.fechaConcierto}`)} </span></b></p>
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
-                                        <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
+                                        {!fechaPorConfirmar(e) && <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>}
                                       </div>
                                       <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
@@ -1389,9 +1390,9 @@ const IndexFlas = () => {
                                     <h4 style={{ fontSize: '1.4em' }}><span id="tour">{e.descripcionConcierto} </span></h4>
                                     <div className="col-12 border border-bottom my-3"></div>
                                     <div style={{ alignItems: 'stretch', lineHeight: '0' }}>
-                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span id="fechaEvento">{Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto} </span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span id="fechaEvento">{textoFechaEvento(e, (x) => `${Dias[new Date(x.fechaConcierto).getDay()]} ${x.fechaConcierto}`)} </span></b></p>
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
-                                        <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
+                                        {!fechaPorConfirmar(e) && <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>}
                                       </div>
                                       <p className="" style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
@@ -1620,9 +1621,9 @@ const IndexFlas = () => {
                                     <h4 style={{ fontSize: '1.4em' }}><span>{e.descripcionConcierto}</span></h4>
                                     <div className="col-12 border border-bottom my-3"></div>
                                     <div style={{ alignItems: 'stretch', lineHeight: '0' }}>
-                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span>{Dias[new Date(e.fechaConcierto).getDay()]} {e.fechaConcierto}</span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}><i className="bi bi-calendar-week-fill"></i> <b> Fecha:<span>{textoFechaEvento(e, (x) => `${Dias[new Date(x.fechaConcierto).getDay()]} ${x.fechaConcierto}`)}</span></b></p>
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0' }}>
-                                        <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>
+                                        {!fechaPorConfirmar(e) && <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span> {e.horaConcierto}</span></b></p>}
                                       </div>
                                       <p style={{ fontSize: '1.0em' }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>
@@ -1771,9 +1772,9 @@ const IndexFlas = () => {
                                     <h4 style={{ fontSize: '1.4em', }}><span id="tour">{e.descripcionConcierto} </span></h4>
                                     <div className="col-12 border border-bottom my-3"></div>
                                     <div style={{ alignItems: 'stretch', lineHeight: '0', }} >
-                                      <p style={{ fontSize: '1.0em' }}>  <i className="bi bi-calendar-week-fill"></i>   <b>  Fecha :<span id="fechaEvento">{Dias[new Date(e.fechaConcierto).getDay()]}  {e.fechaConcierto} </span></b></p>
+                                      <p style={{ fontSize: '1.0em' }}>  <i className="bi bi-calendar-week-fill"></i>   <b>  Fecha :<span id="fechaEvento">{textoFechaEvento(e, (x) => `${Dias[new Date(x.fechaConcierto).getDay()]} ${x.fechaConcierto}`)} </span></b></p>
                                       <div className="row" style={{ alignItems: 'stretch', lineHeight: '0', }} >
-                                        <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>
+                                        {!fechaPorConfirmar(e) && <p className="col-12 pt-0" style={{ fontSize: '1.0em' }}><i className="bi bi-alarm-fill"></i> <b> Hora:<span id="horaEvento"> {e.horaConcierto}</span></b></p>}
                                       </div>
                                       <p className="" style={{ fontSize: '1.0em', }}><i className="bi bi-geo-alt-fill"></i> <b>Lugar:<span id="lugarEvento"><LugarEvento evento={e} /></span></b></p>
                                       <div className="col-12 border border-bottom mb-3"></div>

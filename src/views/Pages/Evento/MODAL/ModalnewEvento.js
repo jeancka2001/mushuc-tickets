@@ -173,6 +173,7 @@ const ModalNewEvento = (props) => {
                     mapaConcierto: mapa,
                     estado: "ACTIVO",
                     direccion_exacta: limpiarDireccion(neweventos.direccion_exacta),
+                    fecha_por_confirmar: porConfirmar,
                     ...(bannerListo ? { banner: bannerListo } : {}),
                     "LocalodadPrecios": [
                         ...localidadPreci
@@ -253,6 +254,8 @@ const ModalNewEvento = (props) => {
     // Boton del evento PROXIMO en la pagina publica. Va aparte de neweventos porque el guardado del evento
     // normal exige que todos los campos de neweventos tengan valor, y estos son opcionales.
     const [botonProximo, setBotonProximo] = useState({ link: "", texto: "", color: "#0d6efd", usarColor: false })
+    // Fecha por confirmar (aparte de neweventos: ahi se exige que todo tenga valor)
+    const [porConfirmar, setPorConfirmar] = useState(false)
     // Banner automatico del carrusel de la pagina (solo eventos activos; opcional)
     const [banner, setBanner] = useState(BANNER_VACIO)
     const avisoBanner = (message) => usedispatch(setToastes({ show: true, message, color: "bg-warning", estado: "Advertencia" }))
@@ -445,6 +448,17 @@ const ModalNewEvento = (props) => {
                                             value={neweventos.fechaConcierto} type="date"
                                             onChange={(e) => handelchangeComposeventos(e.target)} placeholder="Fecha del evento" />
                                     </div>
+                                    {!modoProximo && (
+                                        <div className="form-check mb-3">
+                                            <input className="form-check-input" type="checkbox" id="fechaPorConfirmarNuevo"
+                                                checked={porConfirmar} onChange={(e) => setPorConfirmar(e.target.checked)} />
+                                            <label className="form-check-label small" htmlFor="fechaPorConfirmarNuevo">
+                                                <b>Fecha por confirmar.</b> El evento se vende normal, pero en la página, las apps, los boletos y los correos
+                                                sale "Fecha por confirmar" en vez de la fecha y la hora, y no se da por terminado. La fecha y la hora de aquí
+                                                quedan solo como referencia interna.
+                                            </label>
+                                        </div>
+                                    )}
                                 </div>
                                 <div className="col-12 col-md-6">
                                     <div className="input-group mb-3">

@@ -1,3 +1,4 @@
+import { eventoVigente } from "utils/fechaEvento";
 import React, { useEffect, useState } from "react";
 import { Card, Col, Row } from "react-bootstrap";
 import ModalNewEvento from "./MODAL/ModalnewEvento";
@@ -43,7 +44,8 @@ const EventosViews = () => {
   // final de su dia (23:59:59), no la hora exacta del concierto. Se separo
   // aca porque ahora tambien decide en que seccion de la pagina cae el
   // evento, no solo el color del badge.
-  const esFinalizado = (evento) => !(new Date((evento?.fechaConcierto || '') + " 23:59:59") > new Date())
+  // Fecha por confirmar: sigue vigente aunque la fecha guardada ya haya pasado
+  const esFinalizado = (evento) => !eventoVigente(evento)
 
   // 3 secciones pedidas: activos/proximos arriba, en proceso en medio,
   // y abajo "otros" (cancelados + los activos/proximos cuya fecha ya paso,

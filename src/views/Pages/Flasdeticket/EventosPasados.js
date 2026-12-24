@@ -1,3 +1,4 @@
+import { fechaPorConfirmar } from "utils/fechaEvento";
 import React, { useMemo } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Autoplay } from "swiper";
@@ -29,7 +30,7 @@ export default function EventosPasados({ eventos }) {
         const ahora = new Date();
         return (Array.isArray(eventos) ? eventos : [])
             .map((e) => ({ e, fin: fechaFinDelDia(e.fechaConcierto) }))
-            .filter(({ e, fin }) => e && e.imagenConcierto && ((fin && fin < ahora) || String(e.estado || "").toUpperCase() === "FINALIZADO"))
+            .filter(({ e, fin }) => e && e.imagenConcierto && ((fin && fin < ahora && !fechaPorConfirmar(e)) || String(e.estado || "").toUpperCase() === "FINALIZADO"))
             .sort((a, b) => (b.fin ? b.fin.getTime() : 0) - (a.fin ? a.fin.getTime() : 0))
             .slice(0, MAX_EVENTOS)
             .map(({ e }) => e);

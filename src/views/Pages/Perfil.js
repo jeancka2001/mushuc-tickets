@@ -1,3 +1,4 @@
+import { eventoVigente, fechaPorConfirmar } from "utils/fechaEvento";
 import React, { useEffect, useState } from "react";
 import { getCliente } from "utils/DatosUsuarioLocalStorag";
 import { DatosUsuariocliente } from "utils/constantes";
@@ -232,7 +233,7 @@ function PerfilPage(props) {
   const evento = async () => {
     try {
       const data = await cargarEventoActivo("ACTIVO")
-      const filtro = data != null ? data.filter((e) => new Date(e.fechaConcierto + " 23:59:59") > new Date()) : []
+      const filtro = data != null ? data.filter((e) => eventoVigente(e)) : []
       const sorter = (a, b) => new Date(a.fechaConcierto) > new Date(b.fechaConcierto) ? 1 : -1;
       if (data != null) {
         setEventos(filtro.sort(sorter))
@@ -384,8 +385,8 @@ function PerfilPage(props) {
                       }}
                       minDateTime={today}
                       renderDay={(day, value, DayComponentProps) => {
-                        const isDate = Eventos.some(event => moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'));
-                        const info = Eventos.find(event => moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'))
+                        const isDate = Eventos.some(event => !fechaPorConfirmar(event) && moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'));
+                        const info = Eventos.find(event => !fechaPorConfirmar(event) && moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'))
                         return (
 
                           <Tooltip key={day.toString()} title={isDate ? info.nombreConcierto : 'sin evento'} placement="top">
@@ -433,8 +434,8 @@ function PerfilPage(props) {
                       }}
                       minDateTime={today}
                       renderDay={(day, value, DayComponentProps) => {
-                        const isDate = Eventos.some(event => moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'));
-                        const info = Eventos.find(event => moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'))
+                        const isDate = Eventos.some(event => !fechaPorConfirmar(event) && moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'));
+                        const info = Eventos.find(event => !fechaPorConfirmar(event) && moment(event.fechaConcierto).format('MM/DD/YYYY') === moment(DayComponentProps.key).format('MM/DD/YYYY'))
 
                         return (
 

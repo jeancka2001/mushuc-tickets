@@ -1,3 +1,4 @@
+import { textoFechaEvento } from "utils/fechaEvento";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -353,7 +354,7 @@ export default function EditorBoleto() {
                 <Box flex={1} minWidth={200}>
                     <Typography variant="h5" lineHeight={1.2}>Boleto: {evento?.nombreConcierto}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                        {[evento?.fechaConcierto, evento?.lugarConcierto, evento?.cuidadConcert].filter(Boolean).join(" · ")} · {codigoEvento}
+                        {[textoFechaEvento(evento), evento?.lugarConcierto, evento?.cuidadConcert].filter(Boolean).join(" · ")} · {codigoEvento}
                     </Typography>
                 </Box>
                 <Chip size="small" color={sucio ? "warning" : "success"} label={sucio ? "Cambios sin guardar" : "Guardado"} />

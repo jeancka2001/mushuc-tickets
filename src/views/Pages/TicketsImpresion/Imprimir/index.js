@@ -1,3 +1,4 @@
+import { textoFechaEvento } from "utils/fechaEvento";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -204,7 +205,7 @@ export default function ImprimirBoletos() {
                 <Box flex={1} minWidth={200}>
                     <Typography variant="h5" lineHeight={1.2}>Imprimir: {evento?.nombreConcierto}</Typography>
                     <Typography variant="body2" color="text.secondary">
-                        {[evento?.fechaConcierto, evento?.lugarConcierto, evento?.cuidadConcert].filter(Boolean).join(" · ")} · {codigoEvento}
+                        {[textoFechaEvento(evento), evento?.lugarConcierto, evento?.cuidadConcert].filter(Boolean).join(" · ")} · {codigoEvento}
                     </Typography>
                 </Box>
                 <Button startIcon={<RefreshIcon />} onClick={() => setRecarga((n) => n + 1)}>Actualizar</Button>

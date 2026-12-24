@@ -1,3 +1,4 @@
+import { TEXTO_FECHA_POR_CONFIRMAR, fechaPorConfirmar } from "utils/fechaEvento";
 import { displayMesaNombre } from "utils/constantes";
 
 // Logica pura del diseno del boleto impreso: campos dinamicos, datos de un boleto,
@@ -61,6 +62,14 @@ export const precioTexto = (valor) => {
 
 // Datos del evento que no cambian de un boleto a otro
 export function datosEvento(evento) {
+    const datos = datosEventoConFecha(evento)
+    // Fecha por confirmar: el boleto impreso no lleva fecha ni hora
+    return fechaPorConfirmar(evento)
+        ? { ...datos, fecha: TEXTO_FECHA_POR_CONFIRMAR, fecha_corta: "Por confirmar", dia_semana: "", dia: "", mes: "", anio: "", hora: "" }
+        : datos
+}
+
+function datosEventoConFecha(evento) {
     const e = evento || {}
     const fecha = leerFecha(e.fechaConcierto)
     const dd = fecha ? String(fecha.getDate()).padStart(2, "0") : ""
