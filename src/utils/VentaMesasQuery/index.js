@@ -105,6 +105,16 @@ export function textoPrecioMesa(localidad, precioSilla) {
     return `${p.desde ? "desde " : ""}$${p.total} / mesa`
 }
 
+/* Aviso de sillas extra para el encabezado del mapa: "Puedes sumar hasta 2 sillas extra por mesa ($50.00 c/u)".
+   localidad.venta_mesas viene en la lista de precios (o la config ya cargada); null si la localidad no admite extra. */
+export function textoSillasExtra(localidad, precioSilla) {
+    const n = sillasExtraDe(localidad && normalizarVentaMesas(localidad.venta_mesas))
+    if (!n) return null
+    const precio = Number(precioSilla)
+    const conPrecio = precioSilla !== "" && precioSilla != null && Number.isFinite(precio) ? ` ($${precio.toFixed(2)} c/u)` : ""
+    return `Puedes sumar hasta ${n} silla${n === 1 ? "" : "s"} extra por mesa${conPrecio}`
+}
+
 // Detalle para el encabezado del mapa: "Mesa completa de 4 personas: $200.00"
 export function detallePrecioMesa(localidad, precioSilla) {
     const p = precioMesaCompleta(localidad, precioSilla)

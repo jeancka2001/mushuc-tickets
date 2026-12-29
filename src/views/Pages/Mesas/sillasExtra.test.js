@@ -87,6 +87,30 @@ test("el vendedor tambien puede sumar sillas extra", async () => {
   await waitFor(() => expect(mockPedidosExtra).toEqual([{ id_silla: 1, cantidad: 1, cedula: "0102" }]))
 })
 
+// Mesa que el cliente ya tiene seleccionada: al tocarla otra vez puede sumarle sillas (sin desmarcarla)
+const mias = sillas.map((s) => ({ ...s, estado: "reservado", cedula: "0102" }))
+
+test("mesa ya seleccionada: se le pueden sumar sillas extra y van al carrito", async () => {
+  render(<MesasView text="A1" status={4} list={mias} />)
+  fireEvent.click(document.getElementById("A1"))
+  const selector = await screen.findByLabelText("Sillas extra:")
+  fireEvent.change(selector, { target: { value: "2" } })
+  fireEvent.click(screen.getByText("Agregar sillas"))
+  await waitFor(() => expect(mockCarrito).toHaveLength(2))
+  expect(mockPedidosExtra).toEqual([{ id_silla: 1, cantidad: 2, cedula: "0102" }])
+  expect(mockCarrito.map((a) => [a.silla, a.valor])).toEqual([["A1-s-5", 50], ["A1-s-6", 50]])
+})
+
+test("mesa ya seleccionada sin elegir cantidad: no se pide nada", async () => {
+  render(<MesasView text="A1" status={4} list={mias} />)
+  fireEvent.click(document.getElementById("A1"))
+  await screen.findByLabelText("Sillas extra:")
+  fireEvent.click(screen.getByText("Agregar sillas"))
+  await waitFor(() => {})
+  expect(mockPedidosExtra).toEqual([])
+  expect(screen.getByText("Sí, desmarcar")).toBeInTheDocument()
+})
+
 test("localidad sin sillas extra: el dialogo no muestra el selector", async () => {
   sessionStorage.setItem("seleccionmapa", JSON.stringify({ id_localidad: 786, localidad: "MESAS BLOQUE A", precio_tarjeta: "50.00", venta_mesas: { modo: "completa", mesas: [] } }))
   mockConfig = { modo: "completa", mesas: [] }

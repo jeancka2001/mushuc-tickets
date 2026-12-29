@@ -40,7 +40,7 @@ import { Triangle } from "views/Components/Loadable/TriangleTicket";
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { logWithCallback } from "utilsstile.js/style";
 import { superaMaximoGratis, mensajeMaximoGratis } from "utils/localidadGratis";
-import { detallePrecioMesa } from "utils/VentaMesasQuery";
+import { detallePrecioMesa, textoSillasExtra } from "utils/VentaMesasQuery";
 import axios from "axios";
 let { atencion } = bancos
 
@@ -891,6 +891,11 @@ const LocalidadmapViews = (props) => {
                                         fontSize: "0.8em"
                                     }}
                                 >{detallePrecioMesa(mapath.precio, mapath.precio.precio_tarjeta) || `$ ${mapath.precio.precio_tarjeta}`} </h6>
+                                {textoSillasExtra(mapath.precio, mapath.precio.precio_tarjeta) ? (
+                                    <div id="aviso-sillas-extra" className="px-1 text-muted" style={{ fontSize: "0.75em" }}>
+                                        {textoSillasExtra(mapath.precio, mapath.precio.precio_tarjeta)}
+                                    </div>
+                                ) : null}
                             </div>
                             <div ref={refMapaLoc} className="col-12 d-flex justify-content-center align-items-center tk-mapa-loc" style={{ maxHeight: "200px", overflow: "hidden", pointerEvents: "none", position: "relative", zIndex: 0 }}>
                                 {modalshow.nombre == "Modallocalida" ? mapath.nombre ? <Suspense fallback={null}>{usarSvgOptio(mapath.nombre) ? <SVGView text={mapath.nombre} /> : <SvgSeleccionView text={mapath.nombre} />}</Suspense> : "" : ''}

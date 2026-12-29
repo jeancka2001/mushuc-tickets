@@ -704,7 +704,39 @@ function MesasView({ text, status, list = [], verComoCliente = false }) {
         </SweetAlert>)
     }
   }
+  // Mesa ya seleccionada: en el mismo dialogo de desmarcar se le pueden sumar sillas extra (si la localidad lo permite)
+  function sumarSillasExtraAMesa() {
+    const info = getDatosUsuariosLocalStorag()
+    const mias = list.filter((s) => s.cedula && info && s.cedula == info.cedula)
+    if (!sillasExtraElegidas.current) {
+      usedispatch(setToastes({ show: true, message: "Elige cuántas sillas extra quieres", color: 'bg-warning', estado: 'Sillas extra' }))
+      return
+    }
+    if (!mias.length) {
+      usedispatch(setToastes({ show: true, message: "Primero selecciona la mesa; luego puedes sumarle sillas extra", color: 'bg-warning', estado: 'Sillas extra' }))
+      return
+    }
+    hideAlert()
+    usedispatch(setSpinersli({ spiner: false }))
+    reservarSillasExtra(info, mias.map((s) => s.idsilla))
+      .catch(() => { })
+      .finally(() => setTimeout(() => usedispatch(setSpinersli({ spiner: true })), 1000))
+  }
+  function agregarExtraMesaSeleccionada() {
+    if (!maxSillasExtra) return null
+    return (
+      <div className="border-top mt-3 pt-2">
+        <div className="fw-bold">¿Quieres sumar sillas a esta mesa?</div>
+        {selectorSillasExtra()}
+        <button type="button" id={"agregar-sillas-extra-" + text} className="btn btn-sm btn-primary mt-2"
+          onClick={() => sumarSillasExtraAMesa()}>
+          Agregar sillas
+        </button>
+      </div>
+    )
+  }
   const succesDesmar = (e) => {
+    sillasExtraElegidas.current = 0
     setAlert(
       <SweetAlert
         warning
@@ -714,11 +746,12 @@ function MesasView({ text, status, list = [], verComoCliente = false }) {
         onCancel={() => hideAlert()}
         confirmBtnBsStyle="success"
         cancelBtnBsStyle="danger"
-        confirmBtnText="Si, Continuar"
+        confirmBtnText={maxSillasExtra ? "Sí, desmarcar" : "Si, Continuar"}
         cancelBtnText="Cancelar"
         closeAnim={{ name: 'hideSweetAlert', duration: 500 }}
         showCancel>
         {"la sillas " + e}
+        {agregarExtraMesaSeleccionada()}
       </SweetAlert>)
   }
   function timeposlimites() {

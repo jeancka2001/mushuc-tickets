@@ -1,4 +1,4 @@
-import { detallePrecioMesa, precioMesaCompleta, textoPrecioMesa } from "./index"
+import { detallePrecioMesa, precioMesaCompleta, textoPrecioMesa, textoSillasExtra } from "./index"
 
 const mesas = (extra = {}) => ({ venta_mesas: { modo: "completa", mesas: [] }, sillas_mesa_min: 4, sillas_mesa_max: 4, ...extra })
 
@@ -22,4 +22,11 @@ test("por silla, mixto, sin datos o sin precio: null (se muestra el precio por s
   expect(textoPrecioMesa(mesas(), "")).toBeNull()
   expect(textoPrecioMesa(mesas(), "abc")).toBeNull()
   expect(textoPrecioMesa(null, "50")).toBeNull()
+})
+
+test("aviso de sillas extra: cuantas por mesa y a que precio", () => {
+  expect(textoSillasExtra(mesas({ venta_mesas: { modo: "completa", mesas: [], sillas_extra: 2 } }), "50")).toBe("Puedes sumar hasta 2 sillas extra por mesa ($50.00 c/u)")
+  expect(textoSillasExtra({ venta_mesas: { modo: "individual", mesas: [], sillas_extra: 1 } }, "")).toBe("Puedes sumar hasta 1 silla extra por mesa")
+  expect(textoSillasExtra(mesas(), "50")).toBeNull()
+  expect(textoSillasExtra(null, "50")).toBeNull()
 })
