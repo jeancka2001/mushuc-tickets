@@ -25,7 +25,7 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style";
 import { displayMesaNombre } from "utils/constantes";
 import { cargarVentaMesas, mesaSoloCompleta, normalizarVentaMesas, sillasExtraDe, ventaMesasEnCache } from "utils/VentaMesasQuery";
-function MesasView({ text, status, list = [] }) {
+function MesasView({ text, status, list = [], verComoCliente = false }) {
   // list llega undefined cuando se usa MesasView solo para la etiqueta de la fila
   // (<MesasView text={fila.fila} />). Sin este default, MesaEstado y los
   // list.find/map/filter de abajo tiran "Cannot read properties of undefined
@@ -63,7 +63,8 @@ function MesasView({ text, status, list = [] }) {
   const ventaMesasConfig = ventaMesasCargada.id === idLocalidadVenta && ventaMesasCargada.config ? ventaMesasCargada.config : configInicial
   // Cliente en una mesa que solo se vende completa: se ve solo la mesa (sin sillas) y se compra entera.
   // El personal (panel / app de venta) sigue viendo y vendiendo las sillas.
-  const soloMesaCliente = !!text && clienteInfo() == null && mesaSoloCompleta(ventaMesasConfig, text)
+  // verComoCliente: el personal activo el interruptor "Ver como cliente" en la pantalla de venta
+  const soloMesaCliente = !!text && (clienteInfo() == null || verComoCliente) && mesaSoloCompleta(ventaMesasConfig, text)
   // Sillas extra que se pueden sumar a la mesa al comprarla (Metodo de venta); cliente y vendedor
   const maxSillasExtra = text ? sillasExtraDe(ventaMesasConfig) : 0
   const sillasExtraElegidas = useRef(0)

@@ -64,3 +64,9 @@ test("el personal (panel / app de venta) sigue viendo las sillas", async () => {
   await waitFor(() => expect(mockLlamadas).toBeGreaterThan(0))
   expect(container.firstChild).not.toHaveClass("mesa-solo-completa")
 })
+
+test("el personal con \"Ver como cliente\" ve la mesa como el cliente (sin sillas)", async () => {
+  mockPersonal = { id: 1 }
+  const { container } = render(<MesasView text="A1" status={4} list={sillas} verComoCliente />)
+  await waitFor(() => expect(container.firstChild).toHaveClass("mesa-solo-completa"))
+})

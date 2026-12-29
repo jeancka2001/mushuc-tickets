@@ -59,6 +59,14 @@ const LocalidadmapViews = (props) => {
     const [alineacionFilas, setAlineacionFilas] = useState({})
     const [ordenSillasFilas, setOrdenSillasFilas] = useState({})
     const [zoomMesas, setZoomMesas] = useState(1)
+    // Personal (pantalla de venta): "Ver como cliente" muestra las mesas que solo se venden completas igual que en la
+    // pagina de clientes (sin sillas) y se venden enteras. Se recuerda mientras dure la sesion del navegador.
+    const esPersonal = clienteInfo() != null
+    const [verComoCliente, setVerComoCliente] = useState(() => sessionStorage.getItem("verComoCliente") === "1")
+    const cambiarVerComoCliente = (valor) => {
+        setVerComoCliente(valor)
+        sessionStorage.setItem("verComoCliente", valor ? "1" : "0")
+    }
     const [zoomFilas, setZoomFilas] = useState(1)
     // Pellizco con dos dedos (celular) para acercar o alejar las sillas/mesas. Guarda la distancia inicial y el zoom de ese momento.
     const pellizco = useRef({ d: 0, z: 1 })
@@ -1039,6 +1047,13 @@ const LocalidadmapViews = (props) => {
                                                 onClick={() => setZoomMesas(z => Math.min(2, +(z + 0.1).toFixed(2)))}
                                                 title="Acercar mesas"
                                             >➕</button>
+                                            {esPersonal && (
+                                                <div className="form-check form-switch ms-3 mb-0" title="Las mesas que solo se venden completas se ven y se venden como en la página de clientes">
+                                                    <input className="form-check-input" type="checkbox" role="switch" id="ver-como-cliente"
+                                                        checked={verComoCliente} onChange={(e) => cambiarVerComoCliente(e.target.checked)} />
+                                                    <label className="form-check-label small" htmlFor="ver-como-cliente">Ver como cliente</label>
+                                                </div>
+                                            )}
                                         </div>
                                         <div className="col-sm-12 text-center tk-zoom-area" style={{ maxHeight: '550px', minHeight: '250px', overflowY: 'auto', overflowX: 'auto', touchAction: 'pan-x pan-y' }} {...gestosZoom(zoomMesas, setZoomMesas)}>
                                             <div style={{ display: 'inline-block', transform: `scale(${zoomMesas})`, transformOrigin: 'top center', transition: 'transform 0.15s' }}>
@@ -1081,7 +1096,7 @@ const LocalidadmapViews = (props) => {
                                                                             )}
                                                                             <div className="d-flex">
                                                                                 {g.mesas.map((mesa, mi) => (
-                                                                                    <div key={mi}><MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} /></div>
+                                                                                    <div key={mi}><MesasView status={mesa.asientos.length} text={mesa.mesa} list={mesa.asientos} verComoCliente={esPersonal && verComoCliente} /></div>
                                                                                 ))}
                                                                             </div>
                                                                         </div>
