@@ -249,3 +249,14 @@ div.none{
 .electro-46 {
     fill: #7979d4;
 }
+
+/* Mesa que solo se vende completa, vista por el cliente: se ve solo la mesa. Las sillas quedan ocultas pero ocupan su
+   lugar (visibility, no display) para que el mapa no se mueva; tampoco se pueden tocar. */
+.mesa-solo-completa .sillas {
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.mesa-solo-completa .Mesa {
+    cursor: pointer;
+}

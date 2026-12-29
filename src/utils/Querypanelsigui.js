@@ -1,6 +1,20 @@
 import axios from "axios"
 import { Host, seleccionmapa } from "./constantes"
-import { clienteInfo, getDatosUsuariosLocalStorag } from "./DatosUsuarioLocalStorag"
+import { clienteInfo, getDatosUsuariosLocalStorag, getUsuario } from "./DatosUsuarioLocalStorag"
+
+/* Reservar sillas: si vende el PERSONAL (panel / venta en efectivo o QR) va su sesion (Bearer), para que el backend
+   sepa que no es un cliente. Sin esto el backend lo trataba como cliente y, en una mesa que solo se vende completa,
+   rechazaba la silla suelta ("La mesa X solo se vende completa") aunque el panel si deja venderla.
+   Un cliente sigue igual (solo la clave basica). Si el token del personal vencio, el backend lo ignora (como antes). */
+export const cabecerasReserva = () => {
+    const cabeceras = {
+        'Content-Type': 'application/json',
+        'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
+    }
+    const token = clienteInfo() != null ? getUsuario() : null
+    if (token && token !== "null" && token !== "undefined") cabeceras['Authorization'] = `Bearer ${token}`
+    return cabeceras
+}
 export const ActualizaEstadoLocalidad = async (id, parms) => {
     let ids = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id
@@ -133,13 +147,10 @@ export const correlativosadd = async (parms) => {
         })
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
             { ...parms, ...parmspro }, {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-            }
+            headers: cabecerasReserva()
         }
         )
-        
+
         console.log(data)
         return data
     } catch (error) {
@@ -263,10 +274,7 @@ export const sumarcorrelativo = async (datos) => {
     try {
         const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/selecionar_localidad_correlativa",
             datos, {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-            }
+            headers: cabecerasReserva()
         }
         )
         return data

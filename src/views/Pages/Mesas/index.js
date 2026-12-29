@@ -49,7 +49,16 @@ function MesasView({ text, status, list = [] }) {
   var mapath = useSelector((state) => state.mapaLocalSlice.pathmap)
   // Metodo de venta de la localidad (admin -> evento -> "Método de venta"): mesas que solo se venden completas
   const idLocalidadVenta = (nombre && (nombre.id_localidad ?? nombre.idcolor)) || null
-  useEffect(() => { cargarVentaMesas(idLocalidadVenta) }, [idLocalidadVenta])
+  // En estado para que la mesa se vuelva a dibujar cuando llega la configuracion (antes solo se leia del cache)
+  const [ventaMesasConfig, setVentaMesasConfig] = useState(() => ventaMesasEnCache(idLocalidadVenta))
+  useEffect(() => {
+    let vigente = true
+    cargarVentaMesas(idLocalidadVenta).then((config) => { if (vigente) setVentaMesasConfig(config) })
+    return () => { vigente = false }
+  }, [idLocalidadVenta])
+  // Cliente en una mesa que solo se vende completa: se ve solo la mesa (sin sillas) y se compra entera.
+  // El personal (panel / app de venta) sigue viendo y vendiendo las sillas.
+  const soloMesaCliente = !!text && clienteInfo() == null && mesaSoloCompleta(ventaMesasConfig, text)
   function Estado(e) {
     let randon = sessionStorage.getItem("random") || ""
     let estado = list.find(f => f.silla == e)
@@ -359,6 +368,17 @@ function MesasView({ text, status, list = [] }) {
     }
     modalshow.nombre == "Modallocalida" ? succesLimit(text) : ''
   }
+  // Mesa que solo se vende completa (sin sillas a la vista): cuantos lugares se compran y cuanto cuesta. Si el
+  // personal ya vendio alguna silla, el cliente compra las que quedan (regla del backend) y aqui se le dice.
+  function textoCompraMesa(mesa) {
+    const libres = list.filter((s) => String(s.estado || "").toLowerCase() === "disponible").length
+    const precioSilla = Number(nombre?.precio_tarjeta ?? nombre?.precio_normal)
+    const total = Number.isFinite(precioSilla) ? ` por $${(precioSilla * libres).toFixed(2)}` : ""
+    if (libres > 0 && libres < list.length) {
+      return <>Mesa {displayMesaNombre(mesa)}: quedan <b>{libres} de {list.length}</b> lugares. Compras los {libres}{total}.</>
+    }
+    return <>Mesa {displayMesaNombre(mesa)} completa: <b>{list.length} lugares</b>{total}.</>
+  }
   const succesLimit = (me) => {
     if (TotalSelecion() >= 10) {
       usedispatch(setToastes({
@@ -381,7 +401,7 @@ function MesasView({ text, status, list = [] }) {
         cancelBtnText="Cancelar"
         closeAnim={{ name: 'hideSweetAlert', duration: 500 }}
         showCancel>
-        En la mesa  {me}
+        {soloMesaCliente ? textoCompraMesa(me) : <>En la mesa  {me}</>}
       </SweetAlert>
     )
 
@@ -554,7 +574,7 @@ function MesasView({ text, status, list = [] }) {
     }
     // Mesa que solo se vende completa: el cliente no puede tomar una silla suelta (el backend tambien lo verifica)
     if (clienteInfo() == null && silla.estado.toLowerCase() === "disponible"
-      && mesaSoloCompleta(ventaMesasEnCache(idLocalidadVenta), text)) {
+      && mesaSoloCompleta(ventaMesasConfig || ventaMesasEnCache(idLocalidadVenta), text)) {
       $.confirm({
         title: 'Venta por Mesa Completa',
         content: `En la localidad <strong>${nombre.localidad}</strong> la mesa <strong>${displayMesaNombre(text)}</strong> solo se vende completa.<br>
@@ -778,7 +798,7 @@ function MesasView({ text, status, list = [] }) {
   }
   const hideAlert = () => setAlert(null)
   return (
-    <div>
+    <div className={soloMesaCliente ? "mesa-solo-completa" : undefined}>
       {(() => {
         switch (status) {
 

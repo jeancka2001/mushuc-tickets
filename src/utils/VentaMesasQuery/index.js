@@ -73,3 +73,32 @@ export function borrarCacheVentaMesas(idLocalidad) {
     if (idLocalidad == null) cache.clear()
     else cache.delete(String(idLocalidad))
 }
+
+/* Precio de la MESA COMPLETA para mostrar al cliente. La lista de precios del evento (ms_login ListaPreciosLocalidades)
+   trae venta_mesas y sillas_mesa_min / sillas_mesa_max en las localidades de mesas que no se venden por silla.
+   Solo el modo "completa" cambia lo que se muestra (en "mixto" hay mesas que se venden por silla). El cobro no cambia:
+   se siguen comprando todas las sillas de la mesa (un boleto por silla), asi que el total es precio por silla x sillas. */
+export function precioMesaCompleta(localidad, precioSilla) {
+    if (!localidad || !localidad.venta_mesas || localidad.venta_mesas.modo !== "completa") return null
+    const min = Math.floor(Number(localidad.sillas_mesa_min) || 0)
+    const max = Math.floor(Number(localidad.sillas_mesa_max) || 0)
+    const precio = Number(precioSilla)
+    if (!(min > 0) || !(max >= min) || precioSilla === "" || precioSilla == null || !Number.isFinite(precio)) return null
+    return { sillas: min, sillasMax: max, total: (precio * min).toFixed(2), desde: max > min }
+}
+
+// "$200.00 / mesa" (o "desde $200.00 / mesa" si hay mesas de distinto tamano); null si la localidad se vende por silla
+export function textoPrecioMesa(localidad, precioSilla) {
+    const p = precioMesaCompleta(localidad, precioSilla)
+    if (!p) return null
+    return `${p.desde ? "desde " : ""}$${p.total} / mesa`
+}
+
+// Detalle para el encabezado del mapa: "Mesa completa de 4 personas: $200.00"
+export function detallePrecioMesa(localidad, precioSilla) {
+    const p = precioMesaCompleta(localidad, precioSilla)
+    if (!p) return null
+    return p.desde
+        ? `Mesa completa de ${p.sillas} a ${p.sillasMax} personas: desde $${p.total}`
+        : `Mesa completa de ${p.sillas} personas: $${p.total}`
+}

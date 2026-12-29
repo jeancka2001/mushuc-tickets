@@ -533,6 +533,10 @@ const IndexFlas = () => {
               L.gratis = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].gratis
               L.max_gratis_por_persona = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].max_gratis_por_persona
               L.ideprecio = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].ideprecio
+              // Mesas que solo se venden completas: se muestra el precio de la mesa (VentaMesasQuery.precioMesaCompleta)
+              L.venta_mesas = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].venta_mesas
+              L.sillas_mesa_min = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].sillas_mesa_min
+              L.sillas_mesa_max = newprecios[newprecios.findIndex(e => e.idcolor == L.id)].sillas_mesa_max
               L.espacioid = L.id_espacio
               return L
             }
