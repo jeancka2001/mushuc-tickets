@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { Modal } from "react-bootstrap"
 import { AxioBoleteria } from "utils/index"
 import { displayMesaNombre } from "utils/constantes"
-import { MODOS_VENTA_MESAS, guardarVentaMesas, normalizarVentaMesas, obtenerVentaMesas } from "utils/VentaMesasQuery"
+import { MAX_SILLAS_EXTRA, MODOS_VENTA_MESAS, guardarVentaMesas, normalizarVentaMesas, obtenerVentaMesas, sillasExtraDe } from "utils/VentaMesasQuery"
 import "./ventaMesas.css"
 
 // Filas y mesas del diseno de la localidad (localidades.mesas_array: { Typo: "mesa", datos: [{ fila, Mesas: [{ mesa, sillas }] }] })
@@ -29,6 +29,7 @@ export default function ModalVentaMesas({ localidad, idLocalidad, onClose }) {
     const [filas, setFilas] = useState([])
     const [modo, setModo] = useState("individual")
     const [marcadas, setMarcadas] = useState(new Set())
+    const [sillasExtra, setSillasExtra] = useState(0) // sillas extra que se pueden sumar a cada mesa al comprarla
     const [guardando, setGuardando] = useState(false)
     const [aviso, setAviso] = useState(null) // { tipo: "ok" | "error", texto }
     const pintando = useRef(null) // null | true (marcar) | false (quitar)
@@ -46,6 +47,7 @@ export default function ModalVentaMesas({ localidad, idLocalidad, onClose }) {
                 setFilas(filasDeDiseno(fila && fila.mesas_array))
                 setModo(config.modo)
                 setMarcadas(new Set(config.mesas))
+                setSillasExtra(sillasExtraDe(config))
             } catch (_e) {
                 if (vivo) setError("No se pudo cargar el diseño de la localidad")
             } finally {
@@ -108,7 +110,7 @@ export default function ModalVentaMesas({ localidad, idLocalidad, onClose }) {
         setGuardando(true)
         setAviso(null)
         try {
-            const config = normalizarVentaMesas({ modo, mesas: [...marcadas] })
+            const config = normalizarVentaMesas({ modo, mesas: [...marcadas], sillas_extra: sillasExtra })
             if (modo === "mixto" && config.modo !== "mixto") {
                 setAviso({ tipo: "error", texto: "Marca al menos una mesa, o elige «Silla individual»." })
                 return
@@ -143,6 +145,18 @@ export default function ModalVentaMesas({ localidad, idLocalidad, onClose }) {
                         </div>
                         <p className="vm-nota">Aplica solo a clientes (página y app de clientes). El personal puede vender sillas sueltas de cualquier mesa.
                             Se guarda en la localidad del espacio, así que vale para todos los eventos que la usan.</p>
+
+                        <div className="vm-extra">
+                            <label htmlFor="vm-sillas-extra" className="vm-extra__titulo">Sillas extra por mesa</label>
+                            <select id="vm-sillas-extra" className="form-select form-select-sm vm-extra__valor" value={sillasExtra}
+                                onChange={(e) => setSillasExtra(Number(e.target.value) || 0)}>
+                                {Array.from({ length: MAX_SILLAS_EXTRA + 1 }, (_, n) => (
+                                    <option key={n} value={n}>{n === 0 ? "Ninguna" : n === 1 ? "Hasta 1 silla" : `Hasta ${n} sillas`}</option>
+                                ))}
+                            </select>
+                            <span className="vm-extra__detalle">Al comprar una mesa, el cliente o el vendedor puede sumarle estas sillas. Cada una se cobra
+                                al precio de una silla y tiene su propio código QR. Si no se compran, se quitan solas.</span>
+                        </div>
 
                         {modo === "mixto" && (
                             <div className="vm-editor">

@@ -127,4 +127,22 @@ describe("ModalVentaMesas", () => {
         fireEvent.click(screen.getByText("Guardar"))
         await waitFor(() => expect(AxioBoleteria.put).toHaveBeenCalledWith("api/v1/guardar_venta_mesas/786", { modo: "completa", mesas: [] }, expect.anything()))
     })
+
+    test("sillas extra por mesa: carga lo guardado y se guarda con cualquier modo", async () => {
+        respuestas({ modo: "individual", mesas: [], sillas_extra: 1 })
+        AxioBoleteria.put.mockResolvedValue({ data: { success: true } })
+        abrir()
+        const selector = await screen.findByLabelText("Sillas extra por mesa")
+        expect(selector).toHaveValue("1")
+        fireEvent.change(selector, { target: { value: "2" } })
+        fireEvent.click(screen.getByText("Guardar"))
+        await waitFor(() => expect(AxioBoleteria.put).toHaveBeenCalledWith("api/v1/guardar_venta_mesas/786",
+            { modo: "individual", mesas: [], sillas_extra: 2 }, expect.anything()))
+    })
+
+    test("normaliza sillas_extra: entero de 0 a 10; con 0 no se manda", () => {
+        expect(normalizarVentaMesas({ modo: "completa", sillas_extra: "3" })).toEqual({ modo: "completa", mesas: [], sillas_extra: 3 })
+        expect(normalizarVentaMesas({ modo: "completa", sillas_extra: 40 })).toEqual({ modo: "completa", mesas: [], sillas_extra: 10 })
+        expect(normalizarVentaMesas({ modo: "completa", sillas_extra: 0 })).toEqual({ modo: "completa", mesas: [] })
+    })
 })

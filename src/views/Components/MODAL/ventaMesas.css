@@ -44,3 +44,9 @@
 @media (max-width: 575.98px) {
   .vm-modos { grid-template-columns: 1fr; }
 }
+
+/* Sillas extra por mesa */
+.vm-extra { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 4px 0 12px; padding: 10px 12px; border: 1px solid #dee2e6; border-radius: 8px; }
+.vm-extra__titulo { font-weight: 600; margin: 0; }
+.vm-extra__valor { width: auto; min-width: 150px; }
+.vm-extra__detalle { flex-basis: 100%; font-size: 0.85rem; color: #6c757d; }

@@ -15,11 +15,22 @@ const INDIVIDUAL = { modo: "individual", mesas: [] }
 
 const nombreMesa = (v) => String(v == null ? "" : v).trim().toUpperCase()
 
+// Sillas extra por mesa (0 = ninguna): al comprar la mesa se le pueden sumar hasta estas sillas, cada una al precio de
+// una silla y con su propio QR. Vale en cualquier modo, para clientes y vendedores (backend: function/sillasExtra.js).
+export const MAX_SILLAS_EXTRA = 10
+export function normalizarSillasExtra(v) {
+    const n = parseInt(v, 10)
+    return Number.isInteger(n) && n > 0 ? Math.min(n, MAX_SILLAS_EXTRA) : 0
+}
+export const sillasExtraDe = (config) => normalizarSillasExtra(config && config.sillas_extra)
+
 export function normalizarVentaMesas(v) {
     if (!v || typeof v !== "object") return { ...INDIVIDUAL }
+    const extra = normalizarSillasExtra(v.sillas_extra)
     const modo = ["individual", "completa", "mixto"].includes(v.modo) ? v.modo : "individual"
     const mesas = modo === "mixto" && Array.isArray(v.mesas) ? [...new Set(v.mesas.map(nombreMesa).filter(Boolean))] : []
-    return modo === "mixto" && !mesas.length ? { ...INDIVIDUAL } : { modo, mesas }
+    const config = modo === "mixto" && !mesas.length ? { ...INDIVIDUAL } : { modo, mesas }
+    return extra ? { ...config, sillas_extra: extra } : config
 }
 
 export function mesaSoloCompleta(config, mesa) {

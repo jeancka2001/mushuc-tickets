@@ -129,6 +129,19 @@ export const enviasilla = async (info) => {
 
     }
 }
+/* Sillas extra de una mesa ya reservada: { id_silla (cualquier silla de la mesa), cantidad, cedula }.
+   Devuelve { success, message, data: { sillas: [{ id, silla }], maximo, extra } }; las sillas quedan reservadas para la
+   cedula y se suman al carrito como sillas normales. El personal manda su sesion (cabecerasReserva). */
+export const agregarSillasExtra = async ({ id_silla, cantidad, cedula }) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/agregar_sillas_extra",
+            { id_silla: Number(id_silla), cantidad: Number(cantidad), cedula: String(cedula || "") },
+            { headers: cabecerasReserva() })
+        return data
+    } catch (error) {
+        return { success: false, message: error?.response?.data?.message || "No se pudieron agregar las sillas extra" }
+    }
+}
 export const correlativosadd = async (parms) => {
     let id = clienteInfo() != null ? clienteInfo().id : 0
     let idop = clienteInfo() != null ? 0 : getDatosUsuariosLocalStorag().id

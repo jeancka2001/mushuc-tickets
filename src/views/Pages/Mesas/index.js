@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import MesacuatroView from "./Plantillas/Mesacuatro";
 import MesaochoView from "./Plantillas/Mesasocho";
@@ -15,7 +15,7 @@ import { EliminarsilladeMesa } from "utils/CarritoLocalStorang";
 import { deleteSillas } from "StoreRedux/Slice/sillasSlice";
 import { addSillas } from "StoreRedux/Slice/sillasSlice";
 import { AgregarAsiento } from "utils/CarritoLocalStorang";
-import { correlativosadd } from "utils/Querypanelsigui";
+import { agregarSillasExtra, correlativosadd } from "utils/Querypanelsigui";
 import SweetAlert from "react-bootstrap-sweetalert";
 import { setSpinersli } from "StoreRedux/Slice/SuscritorSlice";
 import { TotalSelecion } from "utils/CarritoLocalStorang";
@@ -24,7 +24,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style";
 import { displayMesaNombre } from "utils/constantes";
-import { cargarVentaMesas, mesaSoloCompleta, ventaMesasEnCache } from "utils/VentaMesasQuery";
+import { cargarVentaMesas, mesaSoloCompleta, normalizarVentaMesas, sillasExtraDe, ventaMesasEnCache } from "utils/VentaMesasQuery";
 function MesasView({ text, status, list = [] }) {
   // list llega undefined cuando se usa MesasView solo para la etiqueta de la fila
   // (<MesasView text={fila.fila} />). Sin este default, MesaEstado y los
@@ -49,16 +49,24 @@ function MesasView({ text, status, list = [] }) {
   var mapath = useSelector((state) => state.mapaLocalSlice.pathmap)
   // Metodo de venta de la localidad (admin -> evento -> "Método de venta"): mesas que solo se venden completas
   const idLocalidadVenta = (nombre && (nombre.id_localidad ?? nombre.idcolor)) || null
-  // En estado para que la mesa se vuelva a dibujar cuando llega la configuracion (antes solo se leia del cache)
-  const [ventaMesasConfig, setVentaMesasConfig] = useState(() => ventaMesasEnCache(idLocalidadVenta))
+  // Configuracion conocida desde el PRIMER dibujo: la lista de precios ya trae venta_mesas en la localidad elegida
+  // (seleccionmapa). Antes se esperaba la consulta al servidor y por un instante se veian las sillas.
+  // La consulta igual se hace (cache corto) por si el admin cambio el metodo hace poco.
+  const configInicial = (nombre && nombre.venta_mesas ? normalizarVentaMesas(nombre.venta_mesas) : null) || ventaMesasEnCache(idLocalidadVenta)
+  const [ventaMesasCargada, setVentaMesasCargada] = useState({ id: null, config: null })
   useEffect(() => {
     let vigente = true
-    cargarVentaMesas(idLocalidadVenta).then((config) => { if (vigente) setVentaMesasConfig(config) })
+    cargarVentaMesas(idLocalidadVenta).then((config) => { if (vigente) setVentaMesasCargada({ id: idLocalidadVenta, config }) })
     return () => { vigente = false }
   }, [idLocalidadVenta])
+  // La del servidor solo vale si es de ESTA localidad (al cambiar de localidad no se usa la de la anterior)
+  const ventaMesasConfig = ventaMesasCargada.id === idLocalidadVenta && ventaMesasCargada.config ? ventaMesasCargada.config : configInicial
   // Cliente en una mesa que solo se vende completa: se ve solo la mesa (sin sillas) y se compra entera.
   // El personal (panel / app de venta) sigue viendo y vendiendo las sillas.
   const soloMesaCliente = !!text && clienteInfo() == null && mesaSoloCompleta(ventaMesasConfig, text)
+  // Sillas extra que se pueden sumar a la mesa al comprarla (Metodo de venta); cliente y vendedor
+  const maxSillasExtra = text ? sillasExtraDe(ventaMesasConfig) : 0
+  const sillasExtraElegidas = useRef(0)
   function Estado(e) {
     let randon = sessionStorage.getItem("random") || ""
     let estado = list.find(f => f.silla == e)
@@ -379,7 +387,58 @@ function MesasView({ text, status, list = [] }) {
     }
     return <>Mesa {displayMesaNombre(mesa)} completa: <b>{list.length} lugares</b>{total}.</>
   }
+  // Selector "Sillas extra" del dialogo de la mesa (el dialogo se arma una vez, por eso el valor va en una ref)
+  function selectorSillasExtra() {
+    if (!maxSillasExtra) return null
+    const precioSilla = Number(nombre?.precio_tarjeta ?? nombre?.precio_normal)
+    return (
+      <div className="mesa-sillas-extra mt-3">
+        <label htmlFor={"sillas-extra-" + text} className="me-2">Sillas extra:</label>
+        <select id={"sillas-extra-" + text} defaultValue="0" className="form-select form-select-sm d-inline-block w-auto"
+          onChange={(e) => { sillasExtraElegidas.current = Number(e.target.value) || 0 }}>
+          {Array.from({ length: maxSillasExtra + 1 }, (_, n) => <option key={n} value={n}>{n === 0 ? "Ninguna" : n}</option>)}
+        </select>
+        <div className="small text-muted mt-1">
+          Hasta {maxSillasExtra} por mesa{Number.isFinite(precioSilla) ? `, $${precioSilla.toFixed(2)} cada una` : ""}. Cada silla extra tiene su propio boleto con QR.
+        </div>
+      </div>
+    )
+  }
+  // Una silla reservada pasa al carrito (igual para las de la mesa y las extra)
+  function sillaAlCarrito(silla, idsilla, info) {
+    AgregarAsiento({
+      id: nombre.id_localidad,
+      "localidad": nombre.localidad, "localidaEspacio": { "idcolor": nombre.id_localidad || nombre.idcolor,
+         "ideprecio": nombre.ideprecio, "espacio": nombre.id_espacio, ...nombre },
+          "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
+      seleccionmapa: nombre.localidad + "-" + silla,
+      "fila": silla.split("-")[0], "silla": silla, "estado": "seleccionado", "ids": idsilla, "cedula": info.cedula
+    })
+    usedispatch(addSillas({
+      "localidad": nombre.localidad, "localidaEspacio": nombre,
+      "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
+      seleccionmapa: nombre.localidad + "-" + silla, "fila": silla.split("-")[0],
+      "silla": silla, "estado": "seleccionado"
+    }))
+  }
+  // Despues de reservar la mesa: crea las sillas extra elegidas (reservadas, con su QR) y las suma al carrito
+  async function reservarSillasExtra(info, idsMesa) {
+    const cantidad = Math.min(sillasExtraElegidas.current || 0, maxSillasExtra)
+    sillasExtraElegidas.current = 0
+    if (!cantidad || !idsMesa.length) return
+    const r = await agregarSillasExtra({ id_silla: idsMesa[0], cantidad, cedula: info.cedula })
+    if (r && r.success && r.data && Array.isArray(r.data.sillas)) {
+      r.data.sillas.forEach((s) => sillaAlCarrito(s.silla, s.id, info))
+      usedispatch(setToastes({ show: true, message: r.message || "Sillas extra agregadas", color: 'bg-success', estado: 'Sillas extra' }))
+    } else {
+      usedispatch(setToastes({
+        show: true, message: ((r && r.message) || "No se pudieron agregar las sillas extra") + ". La mesa sí quedó seleccionada.",
+        color: 'bg-warning', estado: 'Sillas extra'
+      }))
+    }
+  }
   const succesLimit = (me) => {
+    sillasExtraElegidas.current = 0
     if (TotalSelecion() >= 10) {
       usedispatch(setToastes({
         show: true,
@@ -402,6 +461,7 @@ function MesasView({ text, status, list = [] }) {
         closeAnim={{ name: 'hideSweetAlert', duration: 500 }}
         showCancel>
         {soloMesaCliente ? textoCompraMesa(me) : <>En la mesa  {me}</>}
+        {selectorSillasExtra()}
       </SweetAlert>
     )
 
@@ -687,28 +747,17 @@ function MesasView({ text, status, list = [] }) {
 
     hideAlert()
     usedispatch(setSpinersli({ spiner: false }))
-    correlativosadd(datos).then(ou => {
+    correlativosadd(datos).then(async ou => {
       if (ou.success) {
         ou.insert.map((e => {
           let asiento = list.filter(ef => ef.idsilla == e)
           if (!asiento[0]) return
-          AgregarAsiento({
-            id: nombre.id_localidad,
-            "localidad": nombre.localidad, "localidaEspacio": { "idcolor": nombre.id_localidad || nombre.idcolor,
-               "ideprecio": nombre.ideprecio, "espacio": nombre.id_espacio, ...nombre },
-                "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
-            seleccionmapa: nombre.localidad + "-" + asiento[0].silla,
-            "fila": asiento[0].silla.split("-")[0], "silla": asiento[0].silla, "estado": "seleccionado", "ids": asiento[0].idsilla, "cedula": info.cedula
-          })
-          usedispatch(addSillas({
-            "localidad": nombre.localidad, "localidaEspacio": nombre,
-            "nombreConcierto": sessionStorage.getItem("consierto"), "valor": nombre.precio_normal,
-            seleccionmapa: nombre.localidad + "-" + asiento[0].silla, "fila": asiento[0].silla.split("-")[0],
-            "silla": asiento[0].silla, "estado": "seleccionado"
-          }))
+          sillaAlCarrito(asiento[0].silla, asiento[0].idsilla, info)
           let sillaids = document.getElementById("silla-" + e)
-          sillaids.classList.remove('disponible')
-          sillaids.classList.add('seleccionado')
+          if (sillaids) {
+            sillaids.classList.remove('disponible')
+            sillaids.classList.add('seleccionado')
+          }
         }))
         ou.update.map((e) => {
           let asiento = list.filter(ef => ef.idsilla == e)
@@ -720,6 +769,7 @@ function MesasView({ text, status, list = [] }) {
           }))
           EliminarsilladeMesa({ localidad: nombre.localidad + "-" + asiento[0].silla })
         })
+        if (ou.insert.length) await reservarSillasExtra(info, ou.insert)
         setTimeout(() => {
           usedispatch(setSpinersli({ spiner: true }))
         }, 1000);

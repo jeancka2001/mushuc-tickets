@@ -51,6 +51,13 @@ test("mixto: solo las mesas marcadas se ven sin sillas", async () => {
   expect(container.firstChild).not.toHaveClass("mesa-solo-completa")
 })
 
+test("sin parpadeo: si la localidad elegida ya trae venta_mesas, la mesa sale sin sillas desde el primer dibujo", () => {
+  sessionStorage.setItem("seleccionmapa", JSON.stringify({ id_localidad: 786, localidad: "MESAS BLOQUE A", precio_tarjeta: "50.00", venta_mesas: { modo: "completa", mesas: [] } }))
+  mockConfig = new Promise(() => {}) // el servidor todavia no responde
+  const { container } = render(<MesasView text="A1" status={4} list={sillas} />)
+  expect(container.firstChild).toHaveClass("mesa-solo-completa")
+})
+
 test("el personal (panel / app de venta) sigue viendo las sillas", async () => {
   mockPersonal = { id: 1 }
   const { container } = render(<MesasView text="A1" status={4} list={sillas} />)
