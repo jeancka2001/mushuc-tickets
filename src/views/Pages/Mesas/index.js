@@ -24,6 +24,7 @@ import { setToastes } from "StoreRedux/Slice/ToastSlice";
 import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { logWithCallback } from "utilsstile.js/style";
 import { displayMesaNombre } from "utils/constantes";
+import { destinoAlerta } from "./destinoAlerta";
 import { cargarVentaMesas, mesaSoloCompleta, normalizarVentaMesas, sillasExtraDe, ventaMesasEnCache } from "utils/VentaMesasQuery";
 function MesasView({ text, status, list = [], verComoCliente = false }) {
   // list llega undefined cuando se usa MesasView solo para la etiqueta de la fila
@@ -43,7 +44,9 @@ function MesasView({ text, status, list = [], verComoCliente = false }) {
   // chico/cortado cuando la localidad tenia pocas mesas. Portarlo a
   // document.body lo saca de ese contenedor transformado sin cambiar nada
   // de su contenido ni de cuando se abre/cierra.
-  const alertPortal = alert ? createPortal(alert, document.body) : null
+  // ...pero si el mapa esta en un modal, adentro de ese modal: en document.body su trampa de foco no dejaba usar el
+  // selector "Sillas extra" (ver destinoAlerta.js)
+  const alertPortal = alert ? createPortal(alert, destinoAlerta()) : null
   let user = getDatosUsuariosLocalStorag()
   const modalshow = useSelector((state) => state.SuscritorSlice.modal)
   var mapath = useSelector((state) => state.mapaLocalSlice.pathmap)
