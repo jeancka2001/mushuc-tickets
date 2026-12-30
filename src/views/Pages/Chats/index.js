@@ -16,10 +16,13 @@ import { clienteInfo } from "utils/DatosUsuarioLocalStorag"
 import { BuscarClientesChat, IniciarChatEquipo, ListaChats, MensajesChat, ResponderChat, mensajeChats } from "utils/ChatsQuery"
 import { CambiarEstadoSoporte, TomarSoporte } from "utils/SoporteQuery"
 import { enlaceWhatsApp, hace } from "views/Pages/Soporte/estados"
+import { TICKETERAS, TODAS, conteoTicketera, estiloTicketera, guardarTicketera, respuestasRapidas, ticketeraGuardada } from "./ticketeras"
 
 /* Admin > Chats: conversación en vivo con los clientes que escriben desde el botón de soporte de la página.
    Quien responde queda como responsable del chat. La lista y el chat abierto se actualizan solos; los mensajes nuevos también avisan en todo el panel
-   (components/NotificacionChats) con un botón que abre esta página en esa conversación. */
+   (components/NotificacionChats) con un botón que abre esta página en esa conversación.
+   Ticketeras: el admin global de Tickets ve los chats de Tickets Ecuador y de Mushuc Ticket por separado (o "Todas", cada
+   uno con su marca) y escribe desde la ticketera del chat; el resto solo ve la suya (ver ./ticketeras.js). */
 
 const FILTROS = [
     { valor: "sin_responder", texto: "Por atender" },
@@ -27,12 +30,6 @@ const FILTROS = [
     { valor: "sin_asignar", texto: "Sin asignar" },
     { valor: "activos", texto: "Activos" },
     { valor: "cerrados", texto: "Cerrados" },
-]
-const RAPIDAS = [
-    "Hola, soy del equipo de soporte de Mushuc Ticket. ¿En qué te puedo ayudar?",
-    "Ya estamos revisando tu caso, te aviso por aquí en un momento.",
-    "¿Me confirmas tu número de cédula para revisar tu compra?",
-    "¡Listo! Ya quedó solucionado. ¿Necesitas algo más?",
 ]
 const CADA_LISTA_MS = 7000
 const CADA_CHAT_MS = 3000
@@ -46,8 +43,10 @@ const iniciales = (n) => String(n || "?").trim().split(/\s+/).slice(0, 2).map((p
 
 /* Ventana "Nuevo chat": busca a la persona (nombre, cédula, correo o celular) y le envía un primer mensaje.
    Sirve para escribirle a quien no ha abierto un chat. Si ya tiene un chat activo, el mensaje va en ese mismo. */
-function NuevoChat({ abierto, onCerrar, onCreado }) {
+function NuevoChat({ abierto, onCerrar, onCreado, elegible, ticketeraInicial }) {
     const [q, setQ] = useState("")
+    // Desde que ticketera se escribe (solo la elige el admin global; por defecto la que esta mirando o Tickets)
+    const [ticketera, setTicketera] = useState("tickets")
     const [buscando, setBuscando] = useState(false)
     const [resultados, setResultados] = useState(null)
     const [elegido, setElegido] = useState(null)
@@ -55,7 +54,11 @@ function NuevoChat({ abierto, onCerrar, onCreado }) {
     const [enviando, setEnviando] = useState(false)
     const [error, setError] = useState("")
 
-    useEffect(() => { if (abierto) { setQ(""); setResultados(null); setElegido(null); setTexto(""); setError("") } }, [abierto])
+    useEffect(() => {
+        if (abierto) { setQ(""); setResultados(null); setElegido(null); setTexto(""); setError(""); setTicketera(ticketeraInicial === "mushuc" ? "mushuc" : "tickets") }
+    }, [abierto, ticketeraInicial])
+    const desde = elegible ? ticketera : undefined
+    const marcaEnvio = estiloTicketera(ticketera)
     useEffect(() => {
         if (!abierto || elegido) return undefined
         const busq = q.trim()
@@ -63,20 +66,20 @@ function NuevoChat({ abierto, onCerrar, onCreado }) {
         let vigente = true
         const t = setTimeout(async () => {
             setBuscando(true)
-            try { const r = await BuscarClientesChat(busq); if (vigente) { setResultados(r.clientes || []); setError("") } }
+            try { const r = await BuscarClientesChat(busq, desde); if (vigente) { setResultados(r.clientes || []); setError("") } }
             catch (e) { if (vigente) setError(mensajeChats(e, "No se pudo buscar")) }
             finally { if (vigente) setBuscando(false) }
         }, 350)
         return () => { vigente = false; clearTimeout(t) }
-    }, [q, abierto, elegido])
+    }, [q, abierto, elegido, desde])
 
     const enviar = async () => {
         if (!elegido || !texto.trim() || enviando) return
         setEnviando(true); setError("")
         try {
-            const r = await IniciarChatEquipo(elegido.cedula, texto.trim())
+            const r = await IniciarChatEquipo(elegido.cedula, texto.trim(), desde)
             if (r?.success === false) throw new Error(r.message)
-            onCreado(r.id)
+            onCreado(r.id, r.plataforma)
         } catch (e) { setError(mensajeChats(e, e?.message || "No se pudo enviar el mensaje")) }
         finally { setEnviando(false) }
     }
@@ -88,6 +91,17 @@ function NuevoChat({ abierto, onCerrar, onCreado }) {
                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
                     Escríbele a una persona aunque no haya abierto un chat. Le llega a su cuenta en la página (y por correo si tiene uno).
                 </Typography>
+                {elegible && (
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, flexWrap: "wrap", mb: 1.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 700, mr: 0.25 }}>Escribir desde:</Typography>
+                        {TICKETERAS.map((tk) => (
+                            <Chip key={tk.id} size="small" clickable label={tk.nombre} variant={ticketera === tk.id ? "filled" : "outlined"}
+                                onClick={() => { if (ticketera !== tk.id) { setTicketera(tk.id); setElegido(null); setResultados(null) } }}
+                                sx={ticketera === tk.id ? { bgcolor: tk.color, color: tk.texto, fontWeight: 700, "&:hover": { bgcolor: tk.color } } : undefined} />
+                        ))}
+                        <Typography variant="caption" color="text.secondary" sx={{ width: "100%" }}>El cliente lo verá como «Soporte {marcaEnvio.marca}» en la página de {marcaEnvio.nombre}.</Typography>
+                    </Box>
+                )}
                 {!elegido ? (
                     <>
                         <TextField autoFocus size="small" fullWidth placeholder="Buscar por nombre, cédula, correo o celular (mín. 3 letras)" value={q} onChange={(e) => setQ(e.target.value)}
@@ -118,7 +132,7 @@ function NuevoChat({ abierto, onCerrar, onCreado }) {
                             </Box>
                             <Button size="small" onClick={() => setElegido(null)}>Cambiar</Button>
                         </Box>
-                        {elegido.chat_activo ? <Alert severity="info" sx={{ mb: 1.5 }}>Esta persona ya tiene un chat activo: tu mensaje irá en ese mismo chat.</Alert> : null}
+                        {elegido.chat_activo ? <Alert severity="info" sx={{ mb: 1.5 }}>Esta persona ya tiene un chat activo{elegible ? ` en ${marcaEnvio.nombre}` : ""}: tu mensaje irá en ese mismo chat.</Alert> : null}
                         <TextField autoFocus multiline minRows={3} maxRows={8} fullWidth placeholder="Escribe el mensaje…" value={texto} onChange={(e) => setTexto(e.target.value)} inputProps={{ maxLength: 1000 }} />
                     </>
                 )}
@@ -140,6 +154,7 @@ export default function Chats() {
     const chatId = Number(params.get("chat")) || null
     const movil = useMediaQuery("(max-width:899px)")
     const [filtro, setFiltro] = useState("activos")
+    const [ticketera, setTicketera] = useState(ticketeraGuardada) // tickets | mushuc | todas (solo cuenta para el admin global)
     const [texto, setTexto] = useState("")
     const [busqueda, setBusqueda] = useState("")
     const [lista, setLista] = useState(null)
@@ -160,6 +175,8 @@ export default function Chats() {
     const campoRef = useRef(null)
     const peticionLista = useRef(0)
     const yo = clienteInfo()
+    // El backend dice si este usuario ve las dos ticketeras (admin global de Tickets en su panel)
+    const elegible = !!(lista && lista.puede_elegir_ticketera)
 
     useEffect(() => { const t = setTimeout(() => setBusqueda(texto.trim()), 350); return () => clearTimeout(t) }, [texto])
 
@@ -167,10 +184,11 @@ export default function Chats() {
     const cargarLista = useCallback(async () => {
         const mia = ++peticionLista.current
         try {
-            const r = await ListaChats({ filtro, q: busqueda })
+            const r = await ListaChats({ filtro, q: busqueda, ticketera })
             if (mia === peticionLista.current) { setLista(r); setError("") }
         } catch (e) { if (mia === peticionLista.current) setError(mensajeChats(e, "No se pudieron cargar los chats")) }
-    }, [filtro, busqueda])
+    }, [filtro, busqueda, ticketera])
+    const elegirTicketera = (v) => { setTicketera(v); guardarTicketera(v) }
     useEffect(() => { if (permitido) cargarLista() }, [permitido, cargarLista])
     useEffect(() => {
         if (!permitido) return undefined
@@ -218,7 +236,13 @@ export default function Chats() {
         try { sessionStorage.setItem("Suscritorid", JSON.stringify(cliente)) } catch (_e) { /* sin almacenamiento */ }
         navegar(`/admin/suscritor/${cliente.id}`)
     }
-    const chatCreado = async (id) => { setNuevoAbierto(false); setFiltro("activos"); await cargarLista(); abrirChat(id) }
+    const chatCreado = async (id, plataforma) => {
+        setNuevoAbierto(false); setFiltro("activos")
+        // Chat abierto en la otra ticketera: se pasa a esa para verlo en la lista
+        if (elegible && ticketera !== TODAS.id && plataforma && plataforma !== ticketera) elegirTicketera(plataforma)
+        else await cargarLista()
+        abrirChat(id)
+    }
     const volver = () => setParams({})
 
     const elegirFoto = (e) => {
@@ -278,6 +302,8 @@ export default function Chats() {
     const cerrado = conv && (conv.estado === "Resuelto" || conv.estado === "Cerrado")
     const wa = conv ? enlaceWhatsApp(conv.telefono) : ""
     const puedePerfil = !!cliente && (puedoVer("suscriptores") || ["admin", "super_admin", "superadmin"].includes(String(yo?.perfil || "").toLowerCase()))
+    const rapidas = respuestasRapidas(conv?.marca)
+    const marcaConv = conv?.plataforma ? estiloTicketera(conv.plataforma) : null
     const lugarVista = useMemo(() => (movil ? (chatId ? "chat" : "lista") : "ambos"), [movil, chatId])
 
     if (!permitido) return <Box sx={{ p: 3 }}><Alert severity="info">No tienes acceso a Chats. Pídele a un administrador que te dé la página de Soporte en Ajustes → Permisos de páginas.</Alert></Box>
@@ -295,6 +321,24 @@ export default function Chats() {
                         </Tooltip>
                     )}
                 </Box>
+                {elegible && (
+                    <Box role="tablist" aria-label="Ticketera" sx={{ display: "flex", gap: 0.5, p: 0.5, mb: 1.25, borderRadius: 999, bgcolor: "rgba(28,33,64,0.06)" }}>
+                        {[...TICKETERAS, TODAS].map((tk) => {
+                            const sel = ticketera === tk.id
+                            const n = conteoTicketera(lista.ticketeras, tk.id)
+                            return (
+                                <Tooltip key={tk.id} describeChild title={`${n.activos} activos · ${n.sin_responder} por atender`}>
+                                    <Button role="tab" aria-selected={sel} size="small" onClick={() => elegirTicketera(tk.id)}
+                                        sx={{ flex: tk.id === TODAS.id ? "0 0 auto" : 1, minWidth: 0, px: 1.25, borderRadius: 999, textTransform: "none", fontWeight: 700, whiteSpace: "nowrap",
+                                            bgcolor: sel ? tk.color : "transparent", color: sel ? tk.texto : "text.primary", "&:hover": { bgcolor: sel ? tk.color : "rgba(28,33,64,0.08)" } }}>
+                                        {tk.id === TODAS.id ? tk.nombre : tk.corto}
+                                        {n.sin_responder > 0 && <Box component="span" sx={{ ml: 0.75, px: 0.75, minWidth: 18, borderRadius: 999, bgcolor: "#d32f2f", color: "#fff", fontSize: "0.7rem", lineHeight: "18px" }}>{n.sin_responder}</Box>}
+                                    </Button>
+                                </Tooltip>
+                            )
+                        })}
+                    </Box>
+                )}
                 <TextField size="small" fullWidth placeholder="Buscar nombre, correo, celular…" value={texto} onChange={(e) => setTexto(e.target.value)}
                     InputProps={{ startAdornment: <InputAdornment position="start"><SearchIcon fontSize="small" /></InputAdornment> }} />
                 <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, mt: 1.25 }}>
@@ -329,6 +373,7 @@ export default function Chats() {
                             </Typography>
                             <Box sx={{ display: "flex", gap: 0.75, alignItems: "center", mt: 0.25 }}>
                                 <Typography variant="caption" color="text.secondary">{c.codigo}</Typography>
+                                {elegible && ticketera === TODAS.id && c.plataforma && (() => { const tk = estiloTicketera(c.plataforma); return <Chip size="small" label={tk.corto} sx={{ height: 18, fontSize: "0.66rem", fontWeight: 700, bgcolor: tk.color, color: tk.texto }} /> })()}
                                 {c.operador ? <Chip size="small" label={c.mio ? "Tuyo" : c.operador} color={c.mio ? "primary" : "default"} variant="outlined" sx={{ height: 18, fontSize: "0.66rem" }} /> : <Chip size="small" label="Sin asignar" variant="outlined" sx={{ height: 18, fontSize: "0.66rem" }} />}
                             </Box>
                         </Box>
@@ -360,6 +405,7 @@ export default function Chats() {
                         </Box>
                         {conv && (
                             <Box sx={{ display: "flex", gap: 0.75, alignItems: "center", flexWrap: "wrap" }}>
+                                {elegible && marcaConv && <Chip size="small" label={marcaConv.nombre} sx={{ fontWeight: 700, bgcolor: marcaConv.color, color: marcaConv.texto }} />}
                                 {conv.cliente_en_linea && <Chip size="small" color="success" variant="outlined" label="En línea" />}
                                 <Chip size="small" label={conv.estado} color={conv.estado === "Resuelto" || conv.estado === "Cerrado" ? "success" : conv.estado === "En proceso" ? "info" : "warning"} />
                                 {conv.operador && <Chip size="small" variant="outlined" label={conv.mio ? "Responsable: tú" : `Responsable: ${conv.operador}`} />}
@@ -394,8 +440,13 @@ export default function Chats() {
 
                     <Box sx={{ bgcolor: "background.paper", borderTop: "1px solid", borderColor: "divider", p: 1.25 }}>
                         {aviso && <Alert severity="error" sx={{ mb: 1 }} onClose={() => setAviso("")}>{aviso}</Alert>}
+                        {conv?.marca && (
+                            <Typography variant="caption" color="text.secondary" sx={{ display: "block", mb: 0.75 }}>
+                                El cliente ve tus respuestas como <b>Soporte {conv.marca}</b>{elegible && marcaConv ? ` (chat de ${marcaConv.nombre})` : ""}.
+                            </Typography>
+                        )}
                         <Box sx={{ display: "flex", gap: 0.75, overflowX: "auto", pb: 1 }}>
-                            {RAPIDAS.map((r) => <Chip key={r} size="small" variant="outlined" label={r.length > 38 ? `${r.slice(0, 37)}…` : r} title={r} onClick={() => { setRedactar(r); campoRef.current?.focus() }} sx={{ flex: "0 0 auto" }} />)}
+                            {rapidas.map((r) => <Chip key={r} size="small" variant="outlined" label={r.length > 38 ? `${r.slice(0, 37)}…` : r} title={r} onClick={() => { setRedactar(r); campoRef.current?.focus() }} sx={{ flex: "0 0 auto" }} />)}
                         </Box>
                         {foto && (
                             <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, mb: 1, p: 0.75, borderRadius: 2, bgcolor: "#f4f6fb" }}>
@@ -429,7 +480,7 @@ export default function Chats() {
             <Dialog open={!!ampliada} onClose={() => setAmpliada("")} maxWidth="lg">
                 <Box component="img" src={ampliada} alt="Imagen ampliada" onClick={() => setAmpliada("")} sx={{ maxWidth: "100%", maxHeight: "90vh", objectFit: "contain", cursor: "zoom-out" }} />
             </Dialog>
-            <NuevoChat abierto={nuevoAbierto} onCerrar={() => setNuevoAbierto(false)} onCreado={chatCreado} />
+            <NuevoChat abierto={nuevoAbierto} onCerrar={() => setNuevoAbierto(false)} onCreado={chatCreado} elegible={elegible} ticketeraInicial={ticketera} />
         </Box>
     )
 }
