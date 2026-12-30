@@ -36,6 +36,7 @@ import AvisoPush from "components/AvisoPush";
 import SoporteChat from "components/SoporteChat";
 import Nieve from "components/Nieve";
 import { reiniciarDescuentoAlCargar } from "utils/descuentoAlCargar";
+import { cargarLibreriasPanel } from "utils/libreriasPanel";
 
 // Recargar la pagina reinicia el descuento (si la direccion ya no trae ?desc=)
 reiniciarDescuentoAlCargar();
@@ -46,7 +47,9 @@ const BingoViewtiparamsasb = Loadable(lazy(() => import("views/Pages/Suscriptore
 const ResestPassword = Loadable(lazy(() => import("views/Pages/Susbcritorpage/Passwor")))
 const LoginPage = Loadable(lazy(() => import("views/Pages/LoginPage")))
 const AuthLayout = Loadable(lazy(() => import("layouts/Auth.js")))
-const AdminLayout = Loadable(lazy(() => import("layouts/Admin.js")))
+// El panel espera a sus librerias externas (Excel, pdfmake, JSZip, isotope) que ya no estan en index.html: los
+// visitantes de la pagina publica no las descargan (ver utils/libreriasPanel.js)
+const AdminLayout = Loadable(lazy(() => Promise.all([import("layouts/Admin.js"), cargarLibreriasPanel()]).then(([modulo]) => modulo)))
 //const Indexflas = Loadable(lazy(() => import("../src/views/Pages/Flasdeticket")))
 
 const Ventasnuevas = Loadable(lazy(() => import("views/Pages/VenderTiket.js/Ventas/index")))
