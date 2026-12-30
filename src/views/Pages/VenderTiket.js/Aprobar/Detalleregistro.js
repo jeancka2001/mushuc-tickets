@@ -39,6 +39,8 @@ import { infoTarjeta } from "utils/pagos/Queripagos";
 import Iframe from "views/Components/IFrame/Iframe";
 import { infoabimedia } from "utils/pagos/Queripagos";
 import { infoPagoPlux } from "utils/pagos/Queripagos";
+import ModalVerificarDeuna from "views/Components/MODAL/ModalVerificarDeuna";
+import { puedoVer } from "utils/permisosPaginas";
 import { agregarComprobanteAdicional, listarComprobantesAdicionales } from "utils/pagos/Queripagos";
 import { ComentarioRegistro } from "utils/pagos/Queripagos";
 import { updateRegistro } from "utils/pagos/Queripagos";
@@ -249,6 +251,10 @@ export default function DetalleCompraView() {
     // candidatas al pintarlo (ver pickCampoPagoPlux).
     const [pagopluxdata, setPagopluxdata] = useState(null)
     const [showVoucherPagoPlux, setShowVoucherPagoPlux] = useState(false)
+    // "Verificar pago Deuna": compras con Deuna que no estan pagadas (permiso verificar_deuna; el admin siempre)
+    const [showVerificarDeuna, setShowVerificarDeuna] = useState(false)
+    const verificarDeunaVisible = nombres.forma_pago === "Duna" && !["Pagado", "Devuelto"].includes(nombres.estado_pago)
+        && (String(clienteInfo()?.perfil || "").toLowerCase() === "admin" || puedoVer("verificar_deuna"))
     const [tarjetadata, setDataTarjeta] = useState({
         acquirer: "",
         cardholder: "",
@@ -1753,6 +1759,11 @@ export default function DetalleCompraView() {
                                                         </a> : ""
                                                 }
 
+                                                {verificarDeunaVisible ?
+                                                    <a className=" btn btn-default btn-sm" onClick={() => setShowVerificarDeuna(true)}>
+                                                        <i className="bi bi-shield-check text-success"></i> Verificar pago Deuna </a>
+                                                    : ""}
+
                                                 {nombres.estado_pago == "Pagado" && (nombres.conciliacion?.length || 0) == 0 ?
                                                     <a className=" btn btn-default btn-sm  "
                                                         onClick={() => conciliacion()}
@@ -2383,6 +2394,13 @@ export default function DetalleCompraView() {
                                             detener={() => logWithCallback("")}
                                             cierreDirecto={true}
                                         />
+                                        {showVerificarDeuna ? (
+                                            <ModalVerificarDeuna
+                                                compra={{ id: nombres.id }}
+                                                onClose={() => setShowVerificarDeuna(false)}
+                                                onAceptada={() => { setShowVerificarDeuna(false); history(-1) }}
+                                            />
+                                        ) : null}
                                         <Modal show={showVoucherPagoPlux} onHide={() => setShowVoucherPagoPlux(false)} centered>
                                             <Modal.Header closeButton>
                                                 <Modal.Title style={{ fontSize: "1.1em" }}>Voucher PagoPlux</Modal.Title>

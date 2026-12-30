@@ -610,3 +610,27 @@ export const listarComprobantesAdicionales = async (id_registraCompra) => {
         return { estado: false, data: [] }
     }
 }
+
+// Aprobar > detalle de la compra > "Verificar pago Deuna": le pregunta a Deuna si la compra se pago (no cambia nada)
+export const verificarPagoDeuna = async (id) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/deuna/verificar_compra", { id: Number(id) }, {
+            headers: { 'Content-Type': 'application/json', 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==', ...sesionPanel() }
+        })
+        return data
+    } catch (error) {
+        return { success: false, message: error?.response?.data?.message || "No se pudo verificar el pago. Intenta de nuevo." }
+    }
+}
+
+// Acepta el pago de Deuna verificado: Pagado + entradas. sillas: { [indice de la localidad]: [id de silla] } (las que faltan)
+export const aceptarPagoDeuna = async (id, sillas = {}) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/deuna/aceptar_compra", { id: Number(id), sillas }, {
+            headers: { 'Content-Type': 'application/json', 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==', ...sesionPanel() }
+        })
+        return data
+    } catch (error) {
+        return { success: false, message: error?.response?.data?.message || "No se pudo aceptar el pago. Intenta de nuevo." }
+    }
+}
