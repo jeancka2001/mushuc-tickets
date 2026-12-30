@@ -336,8 +336,13 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
     const editar = (loc) => { setRevision(null); setEditando({ loc, diseno: disenoInicial(loc.tipo, loc.diseno) }); };
     const verOpciones = (loc) => { setRevision(null); setEditando({ opciones: true, loc }); };
     const verVentas = (loc) => { setRevision(null); setEditando({ ventas: true, loc }); };
-    // Quien solo tiene "Ventas y asientos" (vendedores, organizadores) no ve los botones de editar la localidad
-    const soloVentas = !puedoVer("evento_localidades") && !puedoVer("tickets") && puedoVer("evento_ventas_asientos");
+    // Quien solo tiene "Ventas y asientos" (vendedores, organizadores) no ve los botones de editar la localidad.
+    // "Agregar o quitar sillas y mesas" (evento_sillas): solo "Editar asientos", sin cambiar el tipo ni los boletos por precio
+    // (el backend tambien lo verifica). Los dos necesitan el evento asignado al usuario.
+    const completo = puedoVer("evento_localidades") || puedoVer("tickets");
+    const soloSillas = !completo && puedoVer("evento_sillas");
+    const limitado = !completo && (soloSillas || puedoVer("evento_ventas_asientos"));
+    const verVentasAsientos = !soloSillas || puedoVer("evento_ventas_asientos");
     const nueva = () => { setRevision(null); setEditando({ nueva: true, nombre: "", descripcion: "", precio: "", comision: "1", diseno: disenoInicial("correlativo", null) }); };
     const cambiarTipo = (tipo) => setDiseno(disenoInicial(tipo, editando.loc ? editando.loc.diseno : null));
 
@@ -410,13 +415,15 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                                         <td className="text-end">{l.asientos}</td>
                                         <td className="text-end">{l.ocupados}</td>
                                         <td className="text-end text-nowrap">
-                                            {!soloVentas ? <>
-                                                <button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>Editar asientos</button>
+                                            {!limitado || soloSillas ? (
+                                                <button className="btn btn-sm btn-outline-primary" onClick={() => editar(l)}>{soloSillas ? "Agregar o quitar sillas" : "Editar asientos"}</button>
+                                            ) : null}
+                                            {!limitado ? <>
                                                 <button className="btn btn-sm btn-outline-secondary ms-1" onClick={() => verOpciones(l)}>
                                                     Opciones de compra{(l.modalidades || []).filter((m) => m.activo).length ? ` (${(l.modalidades || []).filter((m) => m.activo).length})` : ""}
                                                 </button>
                                             </> : null}
-                                            <button className="btn btn-sm btn-outline-success ms-1" onClick={() => verVentas(l)}>Ventas y asientos</button>
+                                            {verVentasAsientos ? <button className="btn btn-sm btn-outline-success ms-1" onClick={() => verVentas(l)}>Ventas y asientos</button> : null}
                                         </td>
                                     </tr>
                                 ))}
@@ -424,7 +431,7 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                             </tbody>
                         </table>
                     </div>
-                    {!soloVentas ? <button className="btn btn-sm btn-success" onClick={nueva} disabled={!lista.length}>Nueva localidad</button> : null}
+                    {!limitado ? <button className="btn btn-sm btn-success" onClick={nueva} disabled={!lista.length}>Nueva localidad</button> : null}
                 </>
             ) : editando.ventas ? (
                 <VentasLocalidadPanel codigoEvento={codigoEvento} loc={editando.loc} toast={toast} onVolver={() => { setEditando(null); cargar(); }} />
@@ -462,14 +469,17 @@ function LocalidadesAsientosPanel({ codigoEvento }) {
                     ) : null}
                     <div className="d-flex align-items-center gap-2 mb-3 flex-wrap">
                         <label className="mb-0">Tipo</label>
-                        <select className="form-select form-select-sm" style={{ width: 260 }} value={editando.diseno.tipo} onChange={(e) => cambiarTipo(e.target.value)}>
+                        <select className="form-select form-select-sm" style={{ width: 260 }} value={editando.diseno.tipo} onChange={(e) => cambiarTipo(e.target.value)} disabled={soloSillas}>
                             {TIPOS.map((t) => <option key={t.valor} value={t.valor}>{t.texto}</option>)}
                         </select>
                         <label className="mb-0 ms-md-3">Boletos por precio</label>
-                        <select className="form-select form-select-sm" style={{ width: 230 }} value={Number(editando.diseno.factor) || 1}
+                        <select className="form-select form-select-sm" style={{ width: 230 }} value={Number(editando.diseno.factor) || 1} disabled={soloSillas}
                             onChange={(e) => setDiseno((d) => ({ ...d, factor: Number(e.target.value) }))}>
                             {FACTORES.map((f) => <option key={f.valor} value={f.valor}>{f.texto}</option>)}
                         </select>
+                        {soloSillas ? (
+                            <small className="text-muted">Tu usuario puede agregar o quitar sillas, mesas o filas libres. El tipo y los boletos por precio los cambia un administrador.</small>
+                        ) : null}
                         {editando.loc && editando.diseno.tipo !== editando.loc.tipo ? (
                             <small className="text-warning">Cambio de tipo: los {editando.loc.ocupados} vendidos/reservados se reubican en los primeros asientos (los de una misma compra juntos) y las compras pagadas reciben otra vez sus boletos al correo, con el mismo QR.</small>
                         ) : null}

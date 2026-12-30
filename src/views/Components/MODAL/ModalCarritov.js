@@ -391,12 +391,12 @@ const ModalCarritoView = (prop) => {
                             if (ouput.data.find(e => e.typo == "fila")) {
                                 ouput.data.forEach(x => {
                                     if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                                        nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id }] })
+                                        nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula }] })
                                     }
                                     else {
                                         let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
                                         nuevoObjeto[indixe].asientos.push({
-                                            silla: x.silla, estado: x.estado, idsilla: x.id
+                                            silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
                                         })
                                     }
                                 })
@@ -424,7 +424,7 @@ const ModalCarritoView = (prop) => {
                                     let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
                                     let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
                                     nuevoObjeto[index].Mesas[sillas].asientos.push({
-                                        silla: x.silla, estado: x.estado, idsilla: x.id
+                                        silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
                                     })
                                 }) : ''
                                 usedispatch(cargarmapa(color))
@@ -597,12 +597,12 @@ const ModalCarritoView = (prop) => {
                 if (ouput.data.find(e => e.typo == "fila")) {
                     ouput.data.forEach(x => {
                         if (!nuevoObjeto.some(e => e.fila == x.fila)) {
-                            nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id }] })
+                            nuevoObjeto.push({ fila: x.fila, asientos: [{ silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula }] })
                         }
                         else {
                             let indixe = nuevoObjeto.findIndex(e => e.fila == x.fila)
                             nuevoObjeto[indixe].asientos.push({
-                                silla: x.silla, estado: x.estado, idsilla: x.id
+                                silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
                             })
                         }
                     })
@@ -630,7 +630,7 @@ const ModalCarritoView = (prop) => {
                         let index = nuevoObjeto.findIndex(z => z.fila == x.fila)
                         let sillas = nuevoObjeto[index].Mesas.findIndex(y => y.mesa == x.mesa)
                         nuevoObjeto[index].Mesas[sillas].asientos.push({
-                            silla: x.silla, estado: x.estado, idsilla: x.id
+                            silla: x.silla, estado: x.estado, idsilla: x.id, cedula: x.cedula
                         })
                     }) : ''
                     logWithCallback(precios)

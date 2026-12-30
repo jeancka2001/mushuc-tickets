@@ -120,3 +120,13 @@ test("localidad sin sillas extra: el dialogo no muestra el selector", async () =
   await screen.findByText("Si, Continuar")
   expect(screen.queryByLabelText("Sillas extra:")).toBeNull()
 })
+
+test("vendedor con la mesa ya tomada: tambien le suma sillas extra", async () => {
+  mockPersonal = { id: 7, perfil: "vendedores" }
+  render(<MesasView text="A1" status={4} list={mias} />)
+  fireEvent.click(document.getElementById("A1"))
+  const selector = await screen.findByLabelText("Sillas extra:")
+  fireEvent.change(selector, { target: { value: "1" } })
+  fireEvent.click(screen.getByText("Agregar sillas"))
+  await waitFor(() => expect(mockPedidosExtra).toEqual([{ id_silla: 1, cantidad: 1, cedula: "0102" }]))
+})
