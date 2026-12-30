@@ -623,6 +623,18 @@ export const verificarPagoDeuna = async (id) => {
     }
 }
 
+// Aprobar > detalle: datos del pago de Deuna o PagoPlux (aviso guardado y, con consultar, la consulta a la pasarela)
+export const datosPagoCompra = async (id, consultar = false) => {
+    try {
+        const { data } = await axios.post("https://api.t-ickets.com/ms_login/api/v1/pagos/datos_compra", { id: Number(id), consultar: !!consultar }, {
+            headers: { 'Content-Type': 'application/json', 'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ==', ...sesionPanel() }
+        })
+        return data
+    } catch (error) {
+        return { success: false, message: error?.response?.data?.message || "No se pudieron leer los datos del pago. Intenta de nuevo." }
+    }
+}
+
 // Acepta el pago de Deuna verificado: Pagado + entradas. sillas: { [indice de la localidad]: [id de silla] } (las que faltan)
 export const aceptarPagoDeuna = async (id, sillas = {}) => {
     try {
