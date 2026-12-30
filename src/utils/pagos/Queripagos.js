@@ -567,20 +567,6 @@ export const infoabimedia = async (parms) => {
 
 // Info de la transaccion en PagoPlux (equivalente a infoabimedia/infoTarjeta pero
 // para PagoPlux). "parms" es el id_transaccion, guardado como token_pago en la compra.
-export const infoPagoPlux = async (parms) => {
-    try {
-        let { data } = await axios.get("https://api.t-ickets.com/ms_login/pagoplux/payment/info/" + parms, {
-            headers: {
-                'Content-Type': 'application/json',
-                'authorization-ticket': 'Basic Ym9sZXRlcmlhOmJvbGV0ZXJpYQ=='
-            }
-        })
-        return data
-    } catch (error) {
-        return error
-    }
-}
-
 export const agregarComprobanteAdicional = async (id_registraCompra, url_imagen) => {
     try {
         let { data } = await axios.post("https://api.t-ickets.com/mikroti/Boleteria/comprobantes", {
